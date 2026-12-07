@@ -23,8 +23,8 @@ No new application build or full application test-suite run was performed for th
 
 ## Publication
 
-Target: the private `ls-cnr/Segmento` GitHub repository, tag `v1.0.0`.
+Target: `ls-cnr/Segmento`, tag `v1.0.0`. The repository was initially private and made public after explicit owner approval on 7 December 2026.
 
-Release assets are prepared under the ignored `dist/release-v1.0.0/` directory: the macOS DMG, English manual ZIP and `SHA256SUMS`. Release notes are in `docs/releases/v1.0.0.md`. Public hosting is not configured.
+Release assets are prepared under the ignored `dist/release-v1.0.0/` directory: the macOS DMG, English manual ZIP and `SHA256SUMS`. Release notes are in `docs/releases/v1.0.0.md`. A dedicated `gh-pages` branch publishes only the manual, with a version index and a `1.0/` folder.
 
-Publication and asset upload must be verified on GitHub after authentication becomes available. Local preparation does not imply a published release.
+The release is published with all three assets. Their GitHub-reported digests were checked against the local packages. GitHub Pages was enabled after the owner approved making the repository public; the initial private-repository attempt was rejected by the current GitHub plan.

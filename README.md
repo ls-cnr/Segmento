@@ -6,9 +6,9 @@ Segmento combines free-form vector drawing with structured diagrams. Draw a work
 
 ![Segmento workspace: a workflow, Layers panel and shape inspector](docs/manual/images/workspace.jpg)
 
-[Download v1.0.0](https://github.com/ls-cnr/Segmento/releases/tag/v1.0.0) · [Download the English HTML manual](https://github.com/ls-cnr/Segmento/releases/download/v1.0.0/Segmento-1.0.0-manual-en.zip) · [Report an issue](https://github.com/ls-cnr/Segmento/issues)
+[Read the 1.0 manual](https://ls-cnr.github.io/Segmento/1.0/) · [Download v1.0.0](https://github.com/ls-cnr/Segmento/releases/tag/v1.0.0) · [Download the English HTML manual](https://github.com/ls-cnr/Segmento/releases/download/v1.0.0/Segmento-1.0.0-manual-en.zip) · [Report an issue](https://github.com/ls-cnr/Segmento/issues)
 
-The repository is currently **private**. Repository access is required to view releases and download their assets.
+The source code, releases and versioned user manual are publicly available.
 
 ## What makes Segmento useful
 
@@ -90,7 +90,7 @@ PDF retains vectors and selectable Unicode text where supported, while effects t
 
 ## User manual
 
-Download **`Segmento-1.0.0-manual-en.zip`** from the release, extract it and open **`index.html`**. The manual works offline, including search, chapter navigation and screenshots.
+Read the [version 1.0 manual online](https://ls-cnr.github.io/Segmento/1.0/) or choose a version from the [manual index](https://ls-cnr.github.io/Segmento/). For offline use, download **`Segmento-1.0.0-manual-en.zip`** from the release, extract it and open **`index.html`**. The manual works offline, including search, chapter navigation and screenshots.
 
 Its thirteen chapters cover getting started; the workspace; documents/canvases/layers; shapes/text/images; connections/labels; selection/arrangement; groups/shape operations; complex objects/layouts; stencils/styles; import/export; macOS integration; shortcuts; and troubleshooting/limitations.
 
