@@ -1,0 +1,13 @@
+---
+title: Ordine
+---
+flowchart LR
+  %% un flusso di prova
+  A([Ricevi ordine]) --> B{Disponibile?}
+  B -->|Sì| C[Spedisci]
+  B -- No --> D[(Magazzino)]
+  D -.-> B
+  C ==> E((Fine)) & F[/Fattura/]
+  classDef caldo fill:#ffd7d7,stroke:#c00
+  class C caldo
+  style E fill:#d4f7d4

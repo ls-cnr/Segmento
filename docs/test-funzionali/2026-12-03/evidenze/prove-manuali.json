@@ -1,0 +1,57 @@
+[
+  {
+    "id": "DOC-04",
+    "method": "CUA, interazione reale macOS",
+    "observed": "Salva con nome: manuale-1 -> manuale-2, entrambi i file creati; successivo dialogo propone manuale-2"
+  },
+  {
+    "id": "DOC-05",
+    "method": "CUA, interazione reale macOS",
+    "observed": "Annullamento Save As mantiene manuale-2"
+  },
+  {
+    "id": "DOC-06",
+    "method": "CUA, interazione reale macOS",
+    "observed": "Provati Cancel, Save su file esistente e Don’t Save su documento senza nome; chiusura coerente"
+  },
+  {
+    "id": "DOC-07",
+    "method": "CUA, interazione reale macOS",
+    "observed": "Save alla chiusura di Untitled apre il pannello; Cancel lascia il documento aperto e modified"
+  },
+  {
+    "id": "DOC-08",
+    "method": "CUA, interazione reale macOS",
+    "observed": "Open annullato mantiene manuale-2 Edited"
+  },
+  {
+    "id": "OBJ-01",
+    "method": "CUA, interazione reale macOS",
+    "observed": "Shape trascinato nel canvas reale: rettangolo 130 x 70 pt"
+  },
+  {
+    "id": "UI-01",
+    "method": "CUA, interazione reale macOS",
+    "observed": "Cmd S, Cmd Shift S, Cmd O e Cmd W aprono i comandi nativi corretti"
+  },
+  {
+    "id": "GAP-CLIPBOARD",
+    "method": "CUA macOS",
+    "observed": "Creata forma in finestra A; Cmd C; Cmd N; Cmd V nella finestra B: rimangono 0 oggetti. Clipboard tra documenti non disponibile."
+  },
+  {
+    "id": "UI-04",
+    "method": "Browser IAB a viewport 820×520; CUA",
+    "observed": "I pannelli si sovrappongono al canvas ma si possono nascondere; pulsante sidebar e scorciatoia inspector liberano un canvas di 800×397 px. Viewport ripristinato."
+  },
+  {
+    "id": "EXP-14",
+    "method": "Browser IAB, CUA",
+    "observed": "Pannello con anteprima di due file aperto; tentativo download non confermato dallo strumento. Non validato come completato."
+  },
+  {
+    "id": "PRT-01",
+    "method": "CUA macOS",
+    "observed": "Il controllo manuale è stato interrotto da modifica della finestra da parte dell’utente. Nessun esito attribuito alla stampa."
+  }
+]

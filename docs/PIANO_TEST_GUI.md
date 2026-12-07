@@ -1,0 +1,214 @@
+# Piano dei test di interfaccia grafica (GUI) — OmniClone
+
+Test end-to-end con **Playwright** sulla versione web (`index.html`), servita in locale e guidata come farebbe
+un utente: mouse e tastiera reali, trascinamenti, clic con modificatori, menu contestuali, campi dell'inspector.
+Lo stato interno (`App`) viene letto **solo per verificare** il risultato, mai per provocarlo.
+
+```bash
+npm run test:gui            # Chromium + WebKit
+npm run test:gui -- --project=chromium
+npm run test:gui:report     # apre il report HTML di Playwright
+```
+
+Rapporto degli esiti: `test-results/gui-esiti.md` (generato a ogni esecuzione).
+
+## Classificazione degli esiti
+
+| Esito | Significato |
+|---|---|
+| **OK** | La funzione risponde e il risultato è quello atteso. |
+| **DIFETTO** | La funzione risponde ma il risultato è sbagliato; il rapporto riporta l'asserzione violata, cioè la causa. Ogni errore JavaScript nella pagina rende DIFETTO il caso. |
+| **NON IMPL** | La funzione non risponde: controllo disabilitato, dummy o assente (es. Layout, Importa, Impostazioni). |
+
+## Struttura gerarchica
+
+Il piano segue l'ordine in cui un utente costruisce un diagramma: prima **crea** i contenuti, poi li **seleziona**,
+poi ne **modifica le proprietà** dall'inspector, infine **lavora** liberamente sul disegno. Ogni livello usa
+contenuti creati con la GUI nel livello precedente (scena standard: due rettangoli, un'ellisse, una linea connessa,
+una linea libera, un testo).
+
+### 0. Interfaccia generale — `00-interfaccia.spec.mjs`
+- 0.1 Avvio: inspector vuoto, strumento Seleziona attivo, nessun pannello, area "Area 1" visibile, nessun errore JS.
+- 0.2 Rail: ogni strumento si attiva al clic e con la scorciatoia (V, S, C, T, E); stato attivo esclusivo.
+- 0.3 Pannelli Livelli / Stencil / Comandi mutuamente esclusivi; secondo clic chiude il pannello.
+- 0.4 Barra superiore: annulla/ripeti abilitati secondo la cronologia, punto "modifiche non salvate", schede documento (nuova, attiva, chiudi).
+- 0.5 Zoom: pulsanti, ⌘+ / ⌘− / ⌘0, percentuale aggiornata. Il menu della percentuale (0.5.4–0.5.5) ha Adatta alla finestra, Adatta alla selezione e Righelli (con spunta, mostra e nasconde i righelli) e resta dentro la finestra.
+- 0.6 Pannello Comandi: filtro, esecuzione di un comando, comandi disabilitati; «Seleziona connessi» prende i vicini diretti e i connettori (0.6.4) e apre la barra della selezione estesa (2.13).
+- 0.7 Pulizia dell'interfaccia: niente pulsante, finestra o voce di menu Impostazioni / Preferenze (0.7.1); nel browser niente semaforo disegnato e la prima scheda parte dal bordo (0.7.2); nell'app desktop resta solo lo spazio di 64 px per il semaforo nativo (0.7.3); il pannello Comandi ha solo comandi implementati: File (con i soli generici Importa… ed Esporta…), Modifica, Seleziona, Strumenti avanzati (solo Editor punti), Aiuto; niente categoria Documento, niente Importa SVG…, Esporta per OmniGraffle…, Diagramma, Pennello stile, Timbro, Magneti, Scala, Mano, Azioni, Guide, Outline, Stili e predefiniti, Divisore, Impostazioni né "Altri comandi" (0.7.4, 2026-12-07); Aiuto ▸ Scorciatoie da tastiera funziona (0.7.5); il pannello Livelli non ha la ricerca, Stencil e Comandi tengono la loro (0.7.6).
+- 0.9 Rail: Primo piano e Sfondo compaiono tra Editor punti e Linee guida solo con una selezione modificabile, cambiano l'ordine nel livello e si annullano (0.9.1–0.9.3).
+- 0.8 Esporta: si apre la finestra di export.
+- 0.10 Barra in basso a destra — `01-barra-aree.spec.mjs`: elenco delle aree, Righelli, − % +, Adatta alla larghezza, in quest'ordine.
+  - 0.10.1 La barra ha tutti i controlli; le voci dell'elenco sono solo testo; con una sola area niente frecce.
+  - 0.10.2 L'elenco segue le aree aggiunte dal pannello Livelli; l'area attiva è evidenziata.
+  - 0.10.3 Il clic su una voce passa a quell'area (didascalia, oggetti) senza aprire Livelli.
+  - 0.10.4 Al passaggio del mouse compare sopra la barra la miniatura dell'area (`Exporter.previewPNG`, la stessa del file .oc), con il nome; cambia passando su un'altra voce, sparisce uscendo, non cambia area.
+  - 0.10.5 Con 10 aree compaiono le frecce: l'area attiva è in vista, ogni freccia è disattivata al suo estremo, scorrono l'elenco, una voce raggiunta si sceglie con il clic.
+  - 0.10.6 Righelli mostra e nasconde i righelli; il pulsante resta acceso o spento anche quando si usa il menu della percentuale.
+  - 0.10.7 Adatta alla larghezza, con e senza righelli e su un'altra area: l'area occupa la larghezza visibile con un margine grigio di 12 px per lato, l'inizio dell'area resta in vista, la percentuale si aggiorna.
+
+### 1. Creazione — `10-creazione.spec.mjs`
+- 1.1 **Forme**: trascinamento (posizione e dimensioni), clic semplice (dimensioni predefinite), ⇧ (quadrato), ⌥ (dal centro), Esc annulla la creazione, la forma creata è selezionata e lo strumento torna a Seleziona.
+- 1.2 **Sagome**: ogni sagoma del selettore Sagoma applicata a una forma conserva dimensioni e testo.
+- 1.3 **Stencil**: doppio clic inserisce al centro, trascinamento sul canvas, ricerca.
+- 1.4 **Linee libere**: da vuoto a vuoto, linea corta da clic, Penna con più punti (Invio chiude), poligono chiuso; badge «lunghezza unità · angolo°» disegnando e trascinando un punto (1.4.1b) e tasti della linea nell'inspector.
+- 1.5 **Linee connesse**: forma → forma, solo un estremo connesso, stessa forma alle due estremità (anello), la linea segue la forma spostata.
+- 1.6 **Etichette**: Testo (T) su una linea, "+ Etichetta" dall'inspector, modifica con doppio clic, linea senza etichetta.
+- 1.7 **Testo**: strumento Testo crea un testo libero, digitazione, Esc conferma; doppio clic su forma per scrivere; Invio sulla selezione; testo multilinea.
+
+### 2. Selezione — `20-selezione.spec.mjs`
+- 2.1 **Singola**: clic su forma, testo, linea → inspector del tipo (intestazione, sottotitolo, sezioni previste), 8 maniglie, clic sul vuoto / Esc deselezionano. Testo nella forma opzionale ("+ Testo" o doppio clic e digitazione).
+- 2.2 **Multipla**: ⇧-clic aggiunge e toglie, rettangolo di selezione (basta toccare l'oggetto), ⌘A, chip dei tipi, clic su chip restringe, × esclude il tipo.
+- 2.3 **Inspector multiplo**: forme + linea → Allinea, Gruppo, Tratto; solo linee → niente Allinea; forme + testo → proprietà delle forme; "Misto" sui valori diversi.
+- 2.4 **Funzioni solo multiple**: Allinea (6 riferimenti), Distribuisci orizzontale/verticale, ridimensionamento con maniglie del gruppo, modifica di una proprietà su tutti gli oggetti.
+- 2.5 **Raggruppa** e **Unione** dai pulsanti dell'inspector → OK; **Layout** → NON IMPL.
+- 2.6 Sincronizzazione Livelli ↔ canvas: selezionare una riga seleziona l'oggetto e viceversa; Documento/Area deselezionano gli oggetti.
+- 2.7 **Livelli**: con più livelli il contenuto di tutti resta visibile; il pulsante ▸ comprime e mostra; clic sul livello → inspector Livello (Nome, Visibile, Stampabile, Bloccato, livello di disegno, Duplica/Elimina); la matita sceglie il livello di disegno senza cambiare selezione; un livello bloccato non diventa livello di disegno; tutte le aree restano aperte e la freccia di Area comprime/mostra senza selezionare.
+
+- 2.8 **Gruppi** — `21-gruppi.spec.mjs`: ⇧⌘G raggruppa forma, linea e testo; pulsanti Raggruppa/Separa; un clic su un componente seleziona tutto il gruppo; spostamento, copia/incolla e ⌥-trascinamento come unico elemento; gruppi annidati; gerarchia nei Livelli (rientri, comprimi/mostra, clic sulla riga gruppo); un secondo clic entra in focus; in focus un componente si sposta, ridimensiona ed elimina restando nel gruppo (un gruppo con un solo componente si scioglie); Esc risale un livello alla volta; ⌘Z annulla il raggruppamento; il gruppo si salva nel documento.
+
+- 2.9 **Editor punti** — `22-editor-punti.spec.mjs`: pulsante sotto Penna e Oggetto visibile solo con una forma selezionata; pulsante di modo (resta premuto, si spegne ripremendolo, con F, Esc o deselezionando); i punti sostituiscono le maniglie; trascinare un punto (anche su forma ruotata) lascia fermi gli altri; aggiunta dal punto intermedio; eliminazione con ⌫ fino a tre punti; cerchio con punti curvi; ⌥-clic angolo/curva; ⌘Z ripristina la forma; gruppo: solo in focus; forme combinate (2.9.13–16): punti del contorno modificabili restando forma combinata, contorno e buco separati (minimo tre punti ciascuno), curve semplificate e aggiunta di punti, ⌘Z.
+
+- 2.10 **Magneti** — `23-magneti.spec.mjs`: otto insiemi nel riquadro Magneti e loro posizioni (lati, angoli, 8/12/16 punti, vertici, vertici e metà lati, solo centro); magneti e centro visibili con lo strumento Linea, evidenziazione del magnete vicino; aggancio di inizio e fine a un magnete, al centro tramite l'anello e al centro se lontano dai magneti; il magnete segue spostamento e rotazione; linea collegata al centro e ai punti di un'altra linea, che ne segue gli spostamenti; ricollegamento trascinando l'estremo; distacco all'eliminazione; copia/incolla e annulla; collegamenti circolari tra linee. Cambiando l'insieme di magneti la linea passa al nuovo magnete più vicino (al centro con «Solo centro»).
+
+- 2.11 **Operazioni con le forme** — `24-operazioni-forme.spec.mjs`: sezione nel riquadro Gruppo; disabilitate se le forme non si toccano, con linee o testi, o con una forma lontana; Unione (contorno complessivo, stile e ombra della forma più indietro), Intersezione (solo area comune), Sottrai (morso e buco); lato condiviso: Unione sì, Intersezione no; inspector «Forma combinata» e Ripristina forme originali (anche dopo spostamento e ridimensionamento); ⌘Z; linee collegate che passano alla forma combinata e tornano all'originale; salvataggio, riapertura e copia senza id doppi; Editor punti sì, arrotondamento no sulla forma combinata; in Livelli la forma combinata mostra sotto di sé le forme originali (rientrate, comprimibili; un clic seleziona la forma combinata; la gerarchia sparisce col ripristino).
+
+- 2.12 **Linee guida** — `25-linee-guida.spec.mjs`: pulsante di modo sotto Editor punti (G, Esc, cambio strumento); trascinamento sul foglio = guida inclinata viola lunga quanto il foglio, ⇧ a 15° (orizzontale e verticale); in modalità le forme non si selezionano né si spostano; fuori modalità le guide non si selezionano e stanno sopra il disegno; selezione, spostamento, rotazione, angolo dalla barra (in alto al centro, come quella degli oggetti complessi), Elimina, ⌫, ⌘Z; attrazione di forme trascinate (anche all'incrocio), guida inclinata, punti di linea, creazione e ridimensionamento; ⌘ disattiva l'aggancio; salvataggio; le guide dei righelli sono le stesse guide.
+- 2.13 **Selezione estesa** — `26-selezione-estesa.spec.mjs`: Oggetti simili e Oggetti connessi selezionano subito e aprono una barra in alto al centro (sotto la barra dell'oggetto complesso, se c'è) che affina la selezione dagli oggetti di partenza; Fine, Esc o un clic sul disegno la chiudono.
+  - 2.13.1 Oggetti simili: stessa sagoma e stile (riempimento, bordo, ombra, testo); i criteri delle linee sono spenti per una forma; Dimensioni spento all'inizio; ignorare Riempimento aggiunge le forme di altro colore, ignorare Sagoma le ellissi dello stesso colore; Fine tiene la selezione.
+  - 2.13.2 Oggetti simili: «Cerca in» Livello (gli oggetti di partenza) o Tutta l'area; una linea trova le linee uguali, le punte contano finché non si ignorano; Esc e un clic sul disegno chiudono la barra.
+  - 2.13.3 Oggetti connessi in una catena A→B→C→D: da B i vicini diretti con le loro linee; il cursore Estensione arriva alla catena intera («tutta»); Antenati (A), Discendenti (C, D), anche limitati dal cursore; il comando Antenati apre la barra già a monte, fino in fondo.
+  - 2.13.4 In una gerarchia (dentro l'oggetto): Antenati di una foglia = foglia, radice e la loro linea, senza l'altra foglia; Discendenti della radice = tutto l'oggetto; risalendo dalla radice non c'è niente e il cursore è spento.
+
+### 3. Inspector — `30-inspector-forma.spec.mjs`, `31-inspector-linea.spec.mjs`, `32-inspector-testo-area.spec.mjs`
+Ogni campo viene modificato dall'inspector e verificato sul modello **e** sul disegno SVG.
+- 3.1 **Forma**: Geometria (X, Y, W, H, Mantieni proporzioni, Rotazione, Specchia), Sagoma (selettore, raggio), Riempimento (tipi, colore, campioni, secondo colore con la stessa palette del primo e lo scambio sotto il colore, angolo), Tratto (tipo, colore, spessore cursore/numero, pattern, giunzioni, estremità), Testo (font, dimensione, colore, B/I/U, interlinea), Posizione testo (allineamento, verticale, adattamento, a capo), Connessioni (consenti collegamenti, magneti).
+- 3.1 **Unità nei campi** (3.1.units): Geometria con lettera dell'asse e unità dell'area; Ombra in pt; opacità e scala in %; nomi delle sagome in italiano.
+- 3.2 **Forma — proprietà aggiuntive**: Ombra, Immagine, Magneti, Link e azioni (area e livello scelti da un menu e collegati per id: il link regge alla rinomina), Dati oggetto (nome, coppie chiave/valore), Note.
+- 3.3 **Linea**: Tratto, Punte (combo coda/punta con anteprima, dimensioni, collega dimensioni, inverti), Percorso (Retto/Curvo/Ortogonale/Bézier, raggio ortogonale), Connessioni (riepilogo, scollega coda/punta), Etichetta, Salti, Ombra, Dati, Note.
+- 3.4 **Testo**: Geometria, Testo, Posizione; "+ Sagoma" aggiunge Sagoma, Riempimento e Tratto; Fuori / Ritaglia / Adatta distinti; ridimensionamento manuale → Fuori.
+- 3.5 **Area**: Dimensioni (Flessibile/Fissa, pagine), Sfondo, Unità con Scala (1 cm = N px: righelli, geometria, griglia, arrotondamento, margini, linee guida, distanze del layout e passi della copia multipla nell'unità; cambiando unità la scala si conserva), Griglia, Dati area (nessun riquadro Layout: l'area non ha layout automatico); ↑ Trasferisci al Documento per sezione e Trasferisci tutto al Documento, che passano i valori alle aree che ereditano; badge Ereditato/Personalizzato per sezione, ripristino della singola sezione e "Ripristina tutto dal Documento".
+- 3.6 **Documento**: valori master (Dimensioni, Unità, Griglia, Sfondo) propagati alle aree che ereditano, non a quelle personalizzate; una nuova area eredita tutto; niente Format né Compress.
+- 3.7 **Stile iniziale**: con lo strumento Forma/Linea attivo e nessuna selezione, le modifiche valgono per i prossimi oggetti.
+- 3.1 Sagoma ▸ **Arrotondamento spigoli**: etichetta; arrotonda Rettangolo e poligoni (Esagono, Triangolo, Rombo, Stella, Fumetto) restando nel riquadro; disattivato su Cerchio e Nuvola; forme Penna arrotondabili; l'Editor punti conserva l'arrotondamento.
+- 3.7 **Sezioni aperte, chiuse e facoltative** — `33-inspector-sezioni.spec.mjs`: elenchi predefiniti per forma (senza Riempimento: le forme nuove non sono riempite), linea (senza Punte: le linee nuove non ne hanno) e testo; le sezioni facoltative aggiunte con il «+» compaiono al loro posto e aperte («+ Riempimento» riempie di bianco, «+ Punte» mette una punta piena); selezione multipla (Allinea e Gruppo aperte, il resto chiuso, Ombra del testo solo con un testo), gruppo e forma combinata (Riempimento e Tratto aperti); la scelta vale per tutte le forme; memoria separata per linee, testi, selezioni multiple, gruppi e forme combinate; la memoria resta in una nuova finestra dell'app; una proprietà aggiunta con il chip resta aperta.
+- 3.8 **Etichette delle linee** — `34-etichette-linee.spec.mjs`: menu Disposizione (Stile e Lato solo lungo il percorso); Semplice invariata; Ancorata ruota con la linea e mantiene la distanza, trascinamento della distanza; rombo di ancoraggio lungo la linea con aggancio al vertice; Direttrice: testo fermo quando la linea cambia forma, direttrice al nuovo ancoraggio, testo che viaggia con la linea spostata o duplicata; Lungo il percorso: Arcobaleno su spezzata, lettura da sinistra a destra, Inclinazione, Nastro 3D, Gradini (Gravità tolta: un documento che la usa mostra Arcobaleno), Lato sopra/sulla/sotto; trascinamento, doppio clic, salvataggio, ⌘Z.
+- 3.9 **Proprietà del testo** — `35-testo-tipografia.spec.mjs`: riquadro Tipografia per forme e testi (non per le linee); Margini interni orizzontale e verticale indipendenti staccano il testo dal bordo (anche nell'esportazione) e fanno crescere un testo indipendente solo nella loro direzione; un vecchio margine unico vale per entrambi; l'involucro rispetta i due margini; tracking positivo e negativo, una lettera per tspan nell'esportazione; coppie di crenatura dal riquadro (aggiungi, modifica, elimina) e con ⌥←/⌥→ mentre si scrive (⇧ a passi di 50, cursore che resta al suo posto, ⌘Z); crenatura del font attiva di base e disattivabile; involucro (nel riquadro Testo, nascosto per le linee) che riempie un cerchio dall'alto in basso; una parola senza maiuscole («prova») senza spazio sopra né discendenti tagliati; dimensione del font disattivata con l'involucro; con i margini, nell'esportazione e dopo il salvataggio.
+- 3.10 **Ombra del testo** — `36-ombra-testo.spec.mjs`: chip su forme e testi (non sulle linee), distinta dall'ombra della sagoma; ombra delle sole lettere a video; colore, opacità, sfocatura, spostamento e Nessuna (con ⌘Z); esportazione SVG con `feDropShadow`, involucro, PDF con l'ombra come immagine e il testo vettoriale sopra, salvataggio; valori mancanti presi dai predefiniti.
+- 3.11 **Layout gerarchico** (oggetto complesso) — `37-layout-gerarchico.spec.mjs`: il riquadro Livello non ha layout; la scena diventa un oggetto complesso; barra in alto solo con l'oggetto selezionato o aperto; albero dall'alto in basso (livelli, distanze, genitore centrato, nessuna sovrapposizione); quattro direzioni; distanze con i cursori della barra (dal vivo, un solo ⌘Z per trascinamento); livelli con frecce il più corte possibile, senza scelta nella barra; allineamento a sinistra, al centro, a destra (pulsanti a icona); cicli con la freccia di ritorno piegata; pieghe delle linee lunghe e riduzione degli incroci; + Nodo, + Figlio, + Fratello senza entrare nel testo (si continua subito con la struttura), con ⌘Z; niente Promuovi e Retrocedi; collassa (badge «+N», ⌘A esclude i nascosti) ed espandi con un clic sul badge; nodi non spostabili a mano (trascinamento, frecce, X) né allineabili, ricomposizione al ridimensionamento, altri livelli manuali; salvataggio e ritorno a Manuale; barra in due righe (Allinea seguito dalle operazioni, niente Cicli né Scambia, spiegazioni nei tooltip); cornice del diagramma (il bordo sposta con guide intelligenti e aggancio, ⌘ senza aggancio; l'angolo allarga le distanze, con ⌥ anche i nodi; ⌘Z); trascinare un nodo su un altro per farlo figlio, con ⌥ fratello (non su un discendente; radice con linea nuova; ⌘Z); frecce del layout selezionabili ma non scollegabili (maniglie, Stacca, menu).
+- 3.12 **Layout radiale** (oggetto complesso) — `38-layout-radiale.spec.mjs`: barra Radiale in due righe, valori predefiniti propri di ogni stile (resta il posto del diagramma); radice automatica al centro, anelli a distanza costante (almeno il raggio), genitore nel mezzo dei figli, nessuna sovrapposizione, linee dritte; cursori Raggio e Separazione (angolo aggiunto tra sotto-alberi) con ⌘Z; ampiezza 360°/180°/90° (ventaglio verso il basso); testo orizzontale o a raggiera (mai capovolto, rotazioni tolte tornando a Manuale); radice scelta (◎ Al centro) e di nuovo automatica; rotazione e ramo sull'asse (anche nel ventaglio); figlio e fratello senza modifica del testo, collassa con badge sul lato esterno, trascina come figlio; cornice che allarga il raggio (con ⌥ anche i nodi); salvataggio.
+- 3.13 ~~Layout a molle (force-directed)~~ — stile tolto il 2026-12-06 (con *Circolare*); `39-layout-molle.spec.mjs` rimosso.
+- 3.14 **Layout ortogonale (grafo libero, UML e ontologie)** (oggetto complesso) — `40-layout-ortogonale.spec.mjs`: barra in due righe senza operazioni da albero; forme ferme dove le mette l'utente e agganciate alla griglia (posizione e dimensioni), linee ortogonali con estremi sul bordo e lontane dalle altre forme, riapertura identica; trascinamento a passi di griglia con linee ricalcolate durante il gesto, frecce da tastiera di un passo, ⌘Z; forme e collegamenti nuovi agganciati e instradati, ＋ Nodo accanto alla forma selezionata e collegato; estremo trascinato su un'altra forma che ricollega la linea (⌘Z); cursori Griglia e Distanza con un ⌘Z ciascuno; penalità di piega; porte Lati, Flusso (uscite a destra, ingressi a sinistra) e Perimetro (attacchi distinti); incroci Ponte, Interruzione, Nessuno e Giunzione con pallini, anche nell'esportazione; Compatta (spazi stretti, ordine e allineamenti conservati, nessuna sovrapposizione, un ⌘Z); trascinamento di un tratto centrale; cornice a passi di griglia; ritorno a Manuale con le linee come prima; giunzione anche sulle linee che entrano nello stesso lato di una forma (sottoclassi verso la superclasse), con i pallini.
+- 3.15 **Layout a corsie (swimlane)** (oggetto complesso) — `41-layout-corsie.spec.mjs`: tre corsie pronte, barra in due righe; forme già presenti assegnate alla corsia sopra di loro, riapertura identica; nodo trascinato liberamente nella corsia e tenuto dentro, trascinato in un'altra corsia con etichetta *→ nome*, ruolo aggiornato (anche nella barra), frecce ortogonali ricalcolate, ⌘Z; intestazione trascinata che riordina le corsie con i loro nodi (barra di inserimento, ⌘Z, clic senza passo di annullamento); intestazione modificata (testo, colore ripreso dal corpo, forma) e ridimensionata (solo la sua corsia); sequenza: linee di vita, nodi centrati sulla linea che scorrono solo lungo di essa e cambiano partecipante, messaggi orizzontali, chiamata sulla stessa linea con un anello laterale; corsie orizzontali con intestazioni ruotate e ritorno verticale; larghezza adattiva (nodi affiancati) e cursore Corsia con ⌘Z; pool (contenitore, corsie spostate di una riga, riordino del pool intero, Sciogli pool, ⌘Z); intestazioni ripetute su ogni pagina (copie, nodi fuori, foglio allargato, esportazione); ＋ Corsia dopo la selezionata, ＋ Attività collegata; cornice che sposta e allarga, ritorno a Manuale e ad altri stili senza intestazioni nel diagramma; sequenza: attivazioni con magneti fitti sui lati dei messaggi, ⇹ Stacca / Riattacca di un'intestazione (⌘Z, assente in attività); larghezza Fissa con il cursore sulla corsia selezionata e Costante con tutte le corsie uguali; i messaggi restano al magnete dove li si disegna (seguono l'attivazione di partenza), quelli senza magnete al primo posto libero, mai sovrapposti.
+- 3.16 **Oggetti complessi** — `42-oggetti-complessi.spec.mjs`: diagrammi a layout automatico inseriti come oggetti: l'unico modo di avere un layout automatico (i livelli e le aree non ne hanno).
+  - Strumento *Oggetto* sotto Penna, con il sottomenu orizzontale dei sei tipi (Gerarchia, Radiale, Ortogonale, Classi UML, Attività, Sequenza).
+  - Un clic inserisce l'oggetto già disposto e selezionato intero: inspector *Oggetto – tipo*, cornice viola, barra del suo stile, livello senza layout.
+  - Radiale, ortogonale, attività con le corsie e sequenza con le linee di vita, indipendenti tra loro.
+  - Spostamento intero (anche con le frecce) e ⌘Z.
+  - Secondo clic o *Modifica parti* per lavorare sulle parti; i nuovi nodi e le linee ne fanno parte; Esc per uscire.
+  - *Converti in disegno* dall'inspector, con ⌘Z: un gruppo normale; attività e sequenza tengono i corpi delle corsie (rettangoli dietro le intestazioni), i pool e le linee di vita (linee tratteggiate) come forme. Lo stile non si cambia dall'inspector.
+  - Inspector dell'oggetto: Geometria dell'oggetto intero (X e Y lo spostano, W e H lo allargano; niente rotazione né capovolgimento), Tratto per tutte le parti, Riempimento e Ombra per le forme, Testo; niente Immagine né Magneti.
+  - Copia e incolla.
+  - 3.16.9 Cancellare una forma dentro l'oggetto toglie anche le linee collegate a essa, con un solo ⌘Z; fuori da un oggetto complesso la linea resta, libera a quell'estremo.
+  - Ortogonale: forme e linee disegnate dentro l'oggetto ne fanno parte, sulla griglia e con le linee instradate.
+- 3.18 **Ombre delle forme** — `44-ombre.spec.mjs`: ombra esterna e interna, anche insieme. 3.18.7–3.18.8: l'ombra esterna la proietta la sagoma intera anche senza riempimento e non si vede dentro la forma (niente angoli più scuri), neppure davanti agli oggetti; un tracciato aperto fa l'ombra del solo tratto. 3.18.9: il colore dell'ombra esterna, interna e del testo ha la palette come Riempimento e Tratto; nell'ombra del testo Colore e Opacità sono su due righe.
+  - Sezione Ombra: titoli Esterna e Interna; per ciascuna Colore, Opacità, Raggio, Distanza, Angolo (rotella), Intensità; le righe dell'interna compaiono quando è accesa; riepilogo Esterna / Interna / Esterna e interna.
+  - Esterna: distanza e angolo spostano l'ombra dal lato opposto alla luce; l'intensità rende piena una parte del raggio; opacità e colore; davanti agli oggetti.
+  - Interna: valori predefiniti, filtro in Moltiplica sul corpo della forma, insieme all'esterna o da sola, ⌘Z.
+  - Rotella dell'angolo: punta verso la luce, ⇧ a scatti di 15°, un passo di ⌘Z.
+  - La luce è della pagina: ruotando la forma l'ombra cade dallo stesso lato.
+  - Linea: solo l'esterna. Documenti con l'ombra vecchia (dx, dy): si aprono con distanza e angolo; l'ombra del testo resta com'era.
+- 3.17 **Classi UML** — `43-classi-uml.spec.mjs`: oggetto complesso derivato da Ortogonale, con classi UML come nodi e relazioni UML come linee.
+  - Inserimento: un'interfaccia e due classi, con una realizzazione e un'associazione; barra *Classi UML* con *＋ Classe*.
+  - Classe: tre compartimenti; nome in grassetto e centrato; membri a sinistra; `{static}` sottolineato; dimensione sulla griglia di 10.
+  - Varianti:
+    - interfaccia: tratteggiata, «interface» piccolo, operazioni in corsivo, *Mostra gli attributi*;
+    - astratta: grassetto corsivo, `{abstract}` in corsivo;
+    - enumerazione: i valori, niente operazioni se vuote.
+  - La dimensione segue il contenuto.
+  - Inspector *Classe UML*: tipo, nome, stereotipo, attributi e operazioni, con ⌘Z.
+  - Doppio clic sul compartimento sotto il puntatore, ⌘Invio, ⌘Z.
+  - Relazioni:
+    - tipo predefinito disegnando la linea;
+    - sei tipi, ciascuno con il suo aspetto; le punte non si cambiano a mano;
+    - tipi non ammessi disattivati, con il motivo;
+    - relazione non più ammessa in rosso, con l'avviso;
+    - ereditarietà circolare;
+    - Inverti verso.
+  - Estremità facoltative (molteplicità e ruolo):
+    - solo per associazione, aggregazione e composizione;
+    - ai due lati della linea, vicino alla classe;
+    - restano alla loro classe con Inverti verso;
+    - ⌘Z.
+  - Una forma disegnata dentro diventa una classe.
+  - ＋ Classe e Converti in disegno.
+
+### 4. Lavoro da utente — `40-interazioni.spec.mjs`
+- 4.1 Spostare: trascinamento, ⇧ vincola l'asse, frecce (1) e ⇧+frecce (10), selezione multipla mantiene le distanze.
+- 4.2 Ridimensionare da ognuna delle 8 maniglie, ⇧ mantiene le proporzioni, dimensione minima.
+- 4.3 Ruotare con ⌘ + maniglia d'angolo.
+- 4.4 Copia / Incolla / Taglia / Duplica (⌘C ⌘V ⌘X ⌘D), ⌥-trascinamento duplica; la copia è indipendente.
+- 4.5 Eliminare, Annulla e Ripeti (tastiera e pulsanti), anche di sequenze lunghe.
+- 4.6 Ordine: Primo piano / Sfondo / Avanti / Indietro.
+- 4.7 Blocca / Sblocca: un oggetto bloccato non si sposta.
+- 4.8 Punti delle linee: doppio clic aggiunge, ⌫ rimuove, trascinare un estremo collega/scollega, trascinare l'etichetta.
+- 4.9 Guide di allineamento rosse e quote "=" magenta durante creazione e spostamento.
+- 4.10 Copia stile / Incolla stile.
+- 4.11 Menu contestuali di forma, linea e canvas vuoto.
+- 4.12 Sessione libera: un diagramma completo costruito, modificato, annullato fino all'inizio e ripetuto fino alla fine.
+- 4.13 **Trascinamento con modificatori** — `41-trascinamento.spec.mjs`: punto di linea con ⇧ (orizzontale, 45°, verticale; nessun aggancio) e con ⌥ (sul bordo di una forma o su un'altra linea, senza aggancio; la linea non segue la forma); senza modificatori aggancio al magnete; creazione di una linea con ⇧ (orizzontale, 45°, verticale, anche premuto dall'inizio; nessun aggancio sopra una forma), con ⌥ (sul bordo senza aggancio) e con ⇧⌥ (retta fino al bordo di una forma o a un'altra linea, senza aggancio; anche trascinando un punto); ⌥-trascinamento copia e ⇧-trascinamento sull'asse per forma, testo, linea, gruppo; ⇧⌥ copia multipla: barra in alto al centro (come quella degli oggetti complessi), passi nell'unità dell'area, righe/colonne con anteprima, OK crea la griglia, passo modificabile, Annulla/Esc lasciano la sola copia, 1×1 la toglie, ⌘Z, forme collegate.
+
+### 6. File .oc — `60-formato-ogclone.spec.mjs`
+- 6.1 Salva scrive un archivio ZIP: `mimetype` per primo e non compresso, `manifest.json` e `document.json` compressi, immagini in `assets/<sha256>.png` (una copia per contenuto, riferite come `asset:`), `preview.png` con lato lungo 512; niente `data:` URL nel documento; dopo il salvataggio il documento non è modificato.
+- 6.2 Riaprendo il file il documento è identico: forme, linee, immagini, dati, note, guide, oggetti complessi, più aree.
+- 6.3 I dati calcolati dal layout (`layoutAt`, `fromPort`, `layoutOrig`, …) stanno nella `cache` dell'oggetto e tornano al loro posto.
+- 6.4 Vista: si riapre l'area attiva con zoom e scorrimento; ogni area ricorda la sua; cambiare la vista non rende il documento modificato.
+- 6.5 Non si aprono, con un messaggio: il vecchio formato JSON, un file che non è un documento OmniClone, uno ZIP di altro tipo, un archivio troncato, un pacchetto senza `document.json`; il documento aperto resta com'era.
+- 6.6 Versioni: maggiore più alta rifiutata; minore più alta aperta con avviso, campi sconosciuti conservati al salvataggio (documento, area, oggetto).
+- 6.7 File con difetti: riepilogo delle correzioni (id doppi, valori e colori non validi, estremi verso oggetti inesistenti, gruppi inesistenti o circolari, layout sconosciuto, area senza livelli, oggetti illeggibili, immagine mancante); documento modificato; segnaposto «immagine mancante» e riferimento conservato al salvataggio.
+- 6.8 La data di creazione resta quella del primo salvataggio; Esporta non offre più il documento OmniClone.
+- 6.9 Salva usa l'estensione `.oc` (download e selettore di file, con filtro `.oc`); un archivio `.ogclone` si apre ancora e il titolo perde l'estensione.
+- I test che salvavano e riaprivano il documento (2.8.16, 2.11.14, 2.12.11, 3.4.x, 3.11.14, 3.12, 3.14.2, 3.15.2, 3.18.6, 5.9b, 5.12, 5.13) passano ora dal file ZIP (`omni.reopen`, `omni.openDoc`, `omni.fileBytes`).
+
+### 7. OmniGraffle — `61-omnigraffle.spec.mjs`
+File di prova in `tests/gui/fixtures/graffle/`: un esempio per ogni contenitore e versione (OmniGraffle 5 plist XML, 5 e 6 XML gzip, 7 XML gzip, 7 pacchetto a cartella, 7.18 ZIP con plist XML e immagine, 7.19 ZIP con plist binario).
+- 7.1 Ogni file si apre come documento nuovo: numero di oggetti atteso, titolo senza estensione, documento modificato, nessun percorso né handle (Salva non sovrascrive il `.graffle`), resoconto «“…” è stato importato da OmniGraffle» con il conteggio e la nota sul `.oc`; OK lo chiude.
+- 7.2 Un pacchetto (cartella) mandato come ZIP non compresso, come fa l'app desktop: quattro aree, immagine importata come `data:` URL, le approssimazioni elencate nel resoconto.
+- 7.3 Albero di OmniGraffle 7: nove linee collegate alle forme, frecce piene, testi (anche quelli che vanno a capo da sé), carattere Helvetica Neue; spostando una forma l'inizio delle linee la segue.
+- 7.4 File rotti: gzip illeggibile («è danneggiato: i dati compressi non si leggono.») e plist senza disegni («non è un documento OmniGraffle: non contiene disegni.»); il documento aperto non cambia.
+- 7.5 Esporta ▸ OmniGraffle: formato nella finestra Esporta con Export Area (senza «whole page») e senza le opzioni delle immagini, anteprima = `preview.jpeg` del file, avviso per l'immagine di sfondo dell'area; il file `Untitled.graffle` è uno ZIP con `data.plist` (GraphDocumentVersion 16, un foglio per area, titolo del foglio, foglio a pagine: `CanvasSizingMode` 1, niente `CanvasSize`, sfondo bianco dalle 0, 0), `image1.png`, `preview.jpeg`; la linea ha Tail e Head sulle due forme; il testo è RTF con Unicode, a capo e parentesi protette; colore del riempimento; il documento aperto resta quello di prima.
+- 7.6 Andata e ritorno (esporta e riapri): posizione, dimensioni, rotazione, riempimento sfumato, tratto (spessore e tratteggio), carattere, note e dati delle forme; tipo, frecce, testo ed estremi della linea ortogonale; gruppi con nome; livelli con visibilità, stampa e blocco; la stella torna con i suoi 10 vertici.
+- 7.7 Linea ortogonale di OmniGraffle con un gomito: il percorso esce dal lato della forma dove inizia e tiene il gomito; un'etichetta senza contorno diventa il testo della linea.
+- 7.8 Comandi ▸ File ha solo il generico «Esporta…»; OmniGraffle si sceglie tra i formati della finestra Esporta.
+- 7.9 Linee che finiscono su un'altra linea (resistore di «circuito equivalente»): sul punto toccato della linea se è uno dei suoi punti, libere dove erano se la toccano altrove; griglia con il passo di OmniGraffle (GridSpacing 10, una suddivisione, linee principali spente), che torna uguale all'esportazione.
+- 7.10 Area del testo (`TextRelativeArea`, «4 tipi di Adaptation»): testo sotto l'icona → testo a sé, sotto la forma, centrato, senza a capo, raggruppato con la forma; area interna → margine sopra e sotto.
+- 7.11 Curva da centro a centro con un punto dentro la forma di partenza («28 [davide]…»): il punto nascosto è scartato, la curva parte dal bordo e non rientra nella forma, la punta resta visibile.
+- 7.12 Griglia di passo 1 pt («Architettura_workflow_adattivo_JANOT»): non si disegna (prima colorava di blu l'area); una griglia di 10 pt si vede.
+- 7.13 Esporta ▸ OmniGraffle, Export Area: tutto il documento → un foglio per area; area corrente → un foglio; oggetti selezionati → solo quelli, senza la linea verso un oggetto non selezionato. Esportare subito dopo aver cambiato l'area esporta la scelta nuova (prima poteva uscire il file calcolato per la scelta precedente).
+
+### 8. Importazione da altri formati — `62-importazione.spec.mjs`
+File di prova in `tests/gui/fixtures/import/`: `disegno.svg` (scritto a mano), `pianta.dxf` (Model Space e un layout di Paper Space), `arco-2004.dwg` (dai dati di prova di LibreDWG), `grafo.dot`, `flusso.mmd`, `sequenza.mmd`. Il tracciamento di Playwright è spento in questo file: inietta script nell'iframe isolato (`sandbox`) dove si legge l'SVG, e il browser lo segnala come errore in console.
+- 8.1.1 Comandi ▸ File ha solo il generico «Importa…»; il pannello ha quattro schede, Destinazione, Livello e l'anteprima; Importa è spento senza file.
+- 8.1.2 Ogni scheda mostra le opzioni del suo formato; Esc e Annulla chiudono senza cambiare il documento.
+- 8.2.1 SVG: rettangolo, ellisse, sfumatura, tracciati (anche composti, con il foro), testo su due righe, simbolo `<use>`, immagine interna; lo script e `onload` non vengono eseguiti, l'immagine esterna non è caricata (avviso); resoconto con il conteggio; un solo passo di Annulla toglie tutto.
+- 8.2.2 SVG: scala 1 px = 1 pt, dimensioni reali (96 px = 1 pollice) e adatta al foglio; «Separa gruppi nidificati» lascia un solo livello di gruppi; «Livelli del file» crea i livelli di Inkscape.
+- 8.2.3 Un file che non è SVG dà un errore nel pannello e Importa resta spento.
+- 8.3.1 DXF adattato al foglio in una nuova area: unità dell'area mm con la scala del disegno, livelli del file (colori ACI, tipi di linea), muro largo 432 pt.
+- 8.3.2 DXF a dimensioni reali: unità, numero di oggetti, livello spento non importato (avviso); quote come gruppi «Quota», testi, tratteggi e blocchi esclusi a richiesta.
+- 8.3.3 Paper Space: riquadro del foglio, cartiglio e finestra con il contenuto del Model Space in scala (avviso: senza ritaglio).
+- 8.3.4 DWG: convertito in DXF con LibreDWG (WebAssembly) e letto come DXF; i layout compaiono nella scelta della Vista.
+- 8.3.5 Un file che non è DXF né DWG dà un errore.
+- 8.4.1 DOT: oggetto complesso con layout gerarchico nella direzione del file (`rankdir`), forme e colori dai nodi, archi come connettori agganciati, etichette degli archi.
+- 8.4.2 DOT: layout radiale, forme indipendenti (senza oggetto complesso), archi come linee semplici non agganciate.
+- 8.4.3 Un DOT con errori di sintassi dà l'errore con il numero di riga.
+- 8.5.1 Mermaid (flowchart) in un documento nuovo con il nome del file: forme (rettangolo, rombo, stadio, cilindro, cerchio…), etichette sugli archi, `classDef`/`style`, tipi di freccia (punteggiata, spessa, senza punta), titolo.
+- 8.5.2 Testo incollato nella casella, livello corrente; un diagramma Mermaid non di flusso (sequenceDiagram) dà l'errore.
+- 8.6.1 Un file scelto nella scheda sbagliata passa da solo alla scheda del suo formato.
+
+### 5. Stili — `50-stili.spec.mjs`
+- 5.1 Pulsante Stili tra Stencil e Comandi; il pannello ha Colori, Font, Sagome preferite.
+- 5.2–5.3 Colori: un solo set per riempimento, tratto e testo, oppure tre set separati; togliere/aggiungere un colore cambia i campioni dell'inspector.
+- 5.4 Font: il selettore mostra solo i font scelti (più quello già usato dall'oggetto); si possono aggiungere font installati.
+- 5.5 Sagome preferite: l'inspector mostra solo quelle (più la sagoma in uso); "Importa sagome" non ancora disponibile.
+- 5.6–5.8 Salva su file (.omnistyle) e Carica da file; un file non valido viene rifiutato senza cambiare lo stile.
+- 5.9 Lo stile è salvato nel documento, si annulla/ripete, ogni scheda ha il suo; un documento nuovo usa il predefinito; Ripristina toglie lo stile dal documento.
+- 5.9b Aprire un documento con uno stile lo applica. 5.10 Resta sempre almeno un colore, un font e una sagoma.

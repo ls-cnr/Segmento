@@ -1,0 +1,52 @@
+{
+  "results": [
+    {
+      "name": "Presentazione rapida e crediti GPL",
+      "status": "PASS",
+      "detail": "Segmento - a cross operating System vectorial diagram application (1.0) designed and modeled by Luca Sabatucci, developed by ChatGPT e Claude Code."
+    },
+    {
+      "name": "Menu prodotto Segmento",
+      "status": "PASS",
+      "detail": "Segmento"
+    },
+    {
+      "name": "Licenza e crediti inclusi nel frontend",
+      "status": "PASS",
+      "detail": {
+        "licenseBytes": 35149
+      }
+    },
+    {
+      "name": "Apertura documento .oc precedente e nuovo salvataggio Segmento 1.0",
+      "status": "PASS",
+      "detail": {
+        "app": "Segmento",
+        "version": "1.0.0",
+        "platform": "web"
+      }
+    },
+    {
+      "name": "Lettura e resoconto del formato .graffle",
+      "status": "PASS",
+      "detail": {
+        "objects": 40
+      }
+    },
+    {
+      "name": "Export .graffle conserva la compatibilità senza vecchio marchio nella UI",
+      "status": "PASS",
+      "detail": {
+        "areas": 1
+      }
+    },
+    {
+      "name": "Metadati degli export PDF EPS SVG",
+      "status": "PASS",
+      "detail": "PDF/EPS/SVG generati"
+    }
+  ],
+  "runtimeErrors": [],
+  "passed": 7,
+  "total": 7
+}

@@ -1,0 +1,15 @@
+{
+  "product": "Segmento",
+  "version": "1.0.0",
+  "architecture": "arm64",
+  "date": "2026-12-07",
+  "dmg": "Segmento-1.0.0-macOS-arm64-zoom-fluido.dmg",
+  "dmgBytes": 4433355,
+  "dmgSHA256": "78557aeb2a6031dd0eaed075dd938edf77b681779e6f2a18dba212aec118c9a6",
+  "executableSHA256": "fd4c8c1bb5fa6d8cc8e576b938e04cddaa810dfdf9baeff0017ce62ec0dd4a04",
+  "appJavaScriptSHA256": "87c05cbe826085b24bd2ccde645df2a72a91c8a374a636bf32ab36f30a3930ea",
+  "sidebarDragDropSHA256": "620ca617f54b996fbc17ce3434c1ec92b52036bec110f5756b2d80ecd927fa88",
+  "signature": "ad hoc; codesign --verify --deep --strict passed",
+  "notarized": false,
+  "diskImageVerification": "hdiutil verify passed"
+}

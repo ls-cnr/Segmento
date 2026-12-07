@@ -1,0 +1,22 @@
+{
+  "name": "segmento",
+  "productName": "Segmento",
+  "version": "1.0.0",
+  "description": "A cross operating system vectorial diagram application.",
+  "private": true,
+  "scripts": {
+    "start": "tauri dev",
+    "dist": "CI=true tauri build",
+    "test:app": "OMNICLONE_TEST=1 tauri dev",
+    "test:functional": "node scripts/test-functional.mjs",
+    "test:gui": "playwright test",
+    "test:gui:report": "playwright show-report test-results/gui-html"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.1",
+    "@tauri-apps/cli": "2.12.4",
+    "http-server": "^14.1.1"
+  },
+  "author": "Luca Sabatucci",
+  "license": "GPL-3.0-or-later"
+}

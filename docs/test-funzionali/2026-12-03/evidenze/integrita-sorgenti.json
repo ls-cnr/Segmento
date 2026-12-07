@@ -1,0 +1,111 @@
+{
+  "algorithm": "SHA-256",
+  "files": {
+    "js/icons.js": {
+      "before": "07bc3ef683622f794460c8d48361a246cb22ef0e16be0f81a2702724f131cd7e",
+      "after": "07bc3ef683622f794460c8d48361a246cb22ef0e16be0f81a2702724f131cd7e",
+      "unchanged": true
+    },
+    "js/ui.js": {
+      "before": "a089481e17a5c7d9fa8496d9c415edd0935847d11aae38f4cabe6a914fb37132",
+      "after": "a089481e17a5c7d9fa8496d9c415edd0935847d11aae38f4cabe6a914fb37132",
+      "unchanged": true
+    },
+    "js/export.js": {
+      "before": "3cc655596b93b302b80eb1cba536043dc4ba31d84f54eee959b15f3e9ab17885",
+      "after": "3cc655596b93b302b80eb1cba536043dc4ba31d84f54eee959b15f3e9ab17885",
+      "unchanged": true
+    },
+    "js/render.js": {
+      "before": "6a24fbb3615eb7009d85802701eca86ab7b7e6bf5a87a78d098e62a2980bc646",
+      "after": "6a24fbb3615eb7009d85802701eca86ab7b7e6bf5a87a78d098e62a2980bc646",
+      "unchanged": true
+    },
+    "js/native-tauri.js": {
+      "before": "85f1b964275bb89e905b29a7ffed1d634d440c516005db4e1f05efe660f5e697",
+      "after": "85f1b964275bb89e905b29a7ffed1d634d440c516005db4e1f05efe660f5e697",
+      "unchanged": true
+    },
+    "js/model.js": {
+      "before": "459277dcb8e2a04495f2a223188fa7e98564b3e95cdd75fd7206b5f7e5bd1a79",
+      "after": "459277dcb8e2a04495f2a223188fa7e98564b3e95cdd75fd7206b5f7e5bd1a79",
+      "unchanged": true
+    },
+    "js/selftest.js": {
+      "before": "17b1b1958f24811f707fc211ce123c82d52fcdbe7b4085b46f98519b93105798",
+      "after": "17b1b1958f24811f707fc211ce123c82d52fcdbe7b4085b46f98519b93105798",
+      "unchanged": true
+    },
+    "js/app.js": {
+      "before": "7008c762864b3ab1bac3dd9e3db50ca95cfd73fc7e8d7800ab1475b6b07ddb3f",
+      "after": "7008c762864b3ab1bac3dd9e3db50ca95cfd73fc7e8d7800ab1475b6b07ddb3f",
+      "unchanged": true
+    },
+    "css/app.css": {
+      "before": "ec5304e5808bb035fb31b5e99f7417fbf789d5ac278e8770653a46f81b17a436",
+      "after": "ec5304e5808bb035fb31b5e99f7417fbf789d5ac278e8770653a46f81b17a436",
+      "unchanged": true
+    },
+    "scripts/stage-web.mjs": {
+      "before": "320b3748a4a0cd46d45e822c42a291c990d57743d7c48d25f6f327693a7e9662",
+      "after": "320b3748a4a0cd46d45e822c42a291c990d57743d7c48d25f6f327693a7e9662",
+      "unchanged": true
+    },
+    "index.html": {
+      "before": "3429aec754cd1f4286d4fcabcd8d63d823e7b5f0f48a247aece493f875dc1eef",
+      "after": "3429aec754cd1f4286d4fcabcd8d63d823e7b5f0f48a247aece493f875dc1eef",
+      "unchanged": true
+    },
+    "README.md": {
+      "before": "3af20a49b0ccb28ee0c66cf8e71acbdafc68cf4fb84aaabbc5256a172aa5d4fb",
+      "after": "3af20a49b0ccb28ee0c66cf8e71acbdafc68cf4fb84aaabbc5256a172aa5d4fb",
+      "unchanged": true
+    },
+    "package.json": {
+      "before": "b222a1a4f63a56aeb7946f7e2097a8d3145d6347fb91924e2898d1cc8f7e8671",
+      "after": "b222a1a4f63a56aeb7946f7e2097a8d3145d6347fb91924e2898d1cc8f7e8671",
+      "unchanged": true
+    },
+    "package-lock.json": {
+      "before": "8da9c2527962d4f9d2b876a542a20a6e5ef91abc4bd77570c4344680fe264c59",
+      "after": "8da9c2527962d4f9d2b876a542a20a6e5ef91abc4bd77570c4344680fe264c59",
+      "unchanged": true
+    },
+    "docs/PIANO_TEST_FUNZIONALI.md": {
+      "before": "086476a062ecad7b8c211da0b55f3d1c5d48c3a702d8d411dd486f360d87453b",
+      "after": "086476a062ecad7b8c211da0b55f3d1c5d48c3a702d8d411dd486f360d87453b",
+      "unchanged": true
+    },
+    "src-tauri/src/main.rs": {
+      "before": "c112f267b33c5f9acda58b87a84fcd82b9b5995dba379fce7bde7a5037367e48",
+      "after": "c112f267b33c5f9acda58b87a84fcd82b9b5995dba379fce7bde7a5037367e48",
+      "unchanged": true
+    },
+    "src-tauri/Cargo.toml": {
+      "before": "ba334dd37546221b8a0d5bb9773e907ea4edec7d4a6d77d72972176201f5e9da",
+      "after": "ba334dd37546221b8a0d5bb9773e907ea4edec7d4a6d77d72972176201f5e9da",
+      "unchanged": true
+    },
+    "src-tauri/Cargo.lock": {
+      "before": "74ec0d9d2ca1ab1df27a23dbcab8fa1719e560fe44da8fa72aa57a3b40420796",
+      "after": "74ec0d9d2ca1ab1df27a23dbcab8fa1719e560fe44da8fa72aa57a3b40420796",
+      "unchanged": true
+    },
+    "src-tauri/tauri.conf.json": {
+      "before": "dfe1ee9c9679f80afbe86684814a6669fa7e0552602d60beee5fff94bac37f20",
+      "after": "dfe1ee9c9679f80afbe86684814a6669fa7e0552602d60beee5fff94bac37f20",
+      "unchanged": true
+    },
+    "src-tauri/build.rs": {
+      "before": "8af41c0062014fc594e4bb9899e60ee9930ab57d4cf0c73041ff557d6ec736e6",
+      "after": "8af41c0062014fc594e4bb9899e60ee9930ab57d4cf0c73041ff557d6ec736e6",
+      "unchanged": true
+    },
+    "src-tauri/capabilities/default.json": {
+      "before": "25bee3dea422b1e5c63d29379b0ce751063f44bc3632644e6b2b45439fa9866d",
+      "after": "25bee3dea422b1e5c63d29379b0ce751063f44bc3632644e6b2b45439fa9866d",
+      "unchanged": true
+    }
+  },
+  "changed": []
+}

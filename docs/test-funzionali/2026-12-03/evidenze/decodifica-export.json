@@ -1,0 +1,205 @@
+[
+  {
+    "id": "EXP-01",
+    "variant": "decode-png",
+    "status": "PASS",
+    "detail": {
+      "size": [
+        576,
+        733
+      ],
+      "mode": "RGBA",
+      "bytes": 39173
+    }
+  },
+  {
+    "id": "EXP-01",
+    "variant": "decode-jpg",
+    "status": "PASS",
+    "detail": {
+      "size": [
+        576,
+        733
+      ],
+      "mode": "RGB",
+      "bytes": 22027
+    }
+  },
+  {
+    "id": "EXP-01",
+    "variant": "decode-gif",
+    "status": "PASS",
+    "detail": {
+      "size": [
+        576,
+        733
+      ],
+      "mode": "P",
+      "bytes": 9862
+    }
+  },
+  {
+    "id": "EXP-01",
+    "variant": "decode-bmp",
+    "status": "PASS",
+    "detail": {
+      "size": [
+        576,
+        733
+      ],
+      "mode": "RGB",
+      "bytes": 1266678
+    }
+  },
+  {
+    "id": "EXP-01",
+    "variant": "decode-tiff",
+    "status": "PASS",
+    "detail": {
+      "size": [
+        576,
+        733
+      ],
+      "mode": "RGB",
+      "bytes": 1266818
+    }
+  },
+  {
+    "id": "EXP-01",
+    "variant": "decode-psd",
+    "status": "PASS",
+    "detail": {
+      "size": [
+        576,
+        733
+      ],
+      "mode": "RGBA",
+      "bytes": 3377828
+    }
+  },
+  {
+    "id": "EXP-01",
+    "variant": "decode-svg",
+    "status": "PASS",
+    "detail": "XML valido e testo internazionale conservato"
+  },
+  {
+    "id": "EXP-01",
+    "variant": "decode-pdf",
+    "status": "PASS",
+    "detail": {
+      "pages": 1,
+      "text": "Audit è ? ? ?\nDestinazione\nConnessione\n"
+    }
+  },
+  {
+    "id": "EXP-11",
+    "variant": "unicode-pdf",
+    "status": "FAIL",
+    "error": "Testo estratto: 'è ? ? ?\\nSeconda riga\\nTerza riga'"
+  },
+  {
+    "id": "EXP-11",
+    "variant": "unicode-eps-stream",
+    "status": "FAIL",
+    "error": "EPS sostituisce simboli ed emoji con ?"
+  },
+  {
+    "id": "EXP-12",
+    "variant": "raster-match-bmp",
+    "status": "PASS",
+    "detail": "Pixel RGB identici al PNG di riferimento"
+  },
+  {
+    "id": "EXP-12",
+    "variant": "raster-match-tiff",
+    "status": "PASS",
+    "detail": "Pixel RGB identici al PNG di riferimento"
+  },
+  {
+    "id": "EXP-12",
+    "variant": "raster-match-psd",
+    "status": "PASS",
+    "detail": "Pixel RGB identici al PNG di riferimento"
+  },
+  {
+    "id": "EXP-05",
+    "variant": "alpha-png",
+    "status": "PASS",
+    "detail": "Angolo trasparente con opzione attiva; opaco con opzione disattiva"
+  },
+  {
+    "id": "EXP-05",
+    "variant": "alpha-tiff",
+    "status": "PASS",
+    "detail": "Angolo trasparente con opzione attiva; opaco con opzione disattiva"
+  },
+  {
+    "id": "EXP-05",
+    "variant": "alpha-gif",
+    "status": "PASS",
+    "detail": "Angolo trasparente con opzione attiva; opaco con opzione disattiva"
+  },
+  {
+    "id": "EXP-05",
+    "variant": "alpha-psd",
+    "status": "PASS",
+    "detail": "Angolo trasparente con opzione attiva; opaco con opzione disattiva"
+  },
+  {
+    "id": "EXP-06",
+    "variant": "dpi-metadata-e-dimensioni",
+    "status": "PASS",
+    "detail": {
+      "size72": [
+        576,
+        733
+      ],
+      "size144": [
+        1152,
+        1466
+      ],
+      "dpi72": [
+        72.009,
+        72.009
+      ],
+      "dpi144": [
+        143.99259999999998,
+        143.99259999999998
+      ]
+    }
+  },
+  {
+    "id": "EXP-08",
+    "variant": "tre-pagine-pdf",
+    "status": "PASS",
+    "detail": {
+      "pages": 3
+    }
+  },
+  {
+    "id": "EXP-13",
+    "variant": "annotazioni-pdf",
+    "status": "PASS",
+    "detail": "Annotazione presente solo quando richiesta"
+  },
+  {
+    "id": "EXP-13",
+    "variant": "PSD-conserva-due-layer",
+    "status": "FAIL",
+    "error": "Layer attesi: 2; layer PSD: 1"
+  },
+  {
+    "id": "EXP-14",
+    "variant": "zip-tre-file",
+    "status": "PASS",
+    "detail": {
+      "names": [
+        "Untitled - Canvas 1.svg",
+        "Untitled - Canvas 2.svg",
+        "Untitled - Canvas 3.svg"
+      ],
+      "CRC": "valid"
+    }
+  }
+]

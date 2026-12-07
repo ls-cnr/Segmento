@@ -1,0 +1,566 @@
+# Formato `.oc` 1.0 — specifica
+
+Stato: **implementato** (`js/ogclone.js`, 2026-12-06), versione del formato **1.0**. Finché l'applicazione non viene rilasciata la versione resta 1.0, anche se il formato cambia per seguire nuove funzioni (vedi §9).
+
+Data: 2026-12-06.
+
+---
+
+## 1. Scopo e principi
+
+`.oc` è il formato nativo di Segmento: Salva e Apri leggono e scrivono solo questo. Tutto il resto (.graffle, gli altri formati da definire, PNG/JPG/GIF/BMP/TIFF/PSD/PDF/EPS/SVG) passa per importatori ed esportatori separati (§13), che convertono da e verso il modello interno senza toccare il formato nativo.
+
+Il file deve conservare tutto quello che l'utente ha costruito:
+
+- le aree di disegno;
+- i livelli;
+- gli oggetti: forme, testi, linee, forme combinate, immagini;
+- i gruppi e gli **oggetti complessi**, cioè i diagrammi a layout automatico;
+- le linee guida;
+- lo stile del documento (colori, font, forme preferite);
+- i valori master del Documento ereditati dalle aree;
+- le proprietà che .graffle non ha.
+
+**Principi**
+
+1. **Un solo file**, compresso: un archivio ZIP con estensione `.oc` (§2).
+2. **Testo leggibile dentro**: il documento è JSON UTF-8, ispezionabile scompattando l'archivio.
+3. **Dati dell'utente separati dai calcoli.** Ciò che decide l'utente è la fonte di verità. Ciò che calcola il programma (percorsi instradati dal layout, posizioni dei nodi disposti, giunzioni) sta in una cache per oggetto (§7), che si può buttare e ricalcolare.
+4. **Risorse binarie fuori dal JSON**: le immagini sono file dell'archivio, una sola copia per contenuto (§6).
+5. **Versione dichiarata e controllata** a ogni apertura (§9).
+6. **Apertura robusta**: un file danneggiato in parte si apre comunque; i difetti vengono riparati e riferiti all'utente (§10).
+7. **Nessuna compatibilità con il JSON precedente.** I file `.ogclone` di prima (JSON semplice, `format: "omniclone", version: 1`) non vengono letti: aprendoli compare un messaggio che li dichiara di un formato superato. Decisione presa il 2026-12-06: quasi nessun diagramma esiste in quel formato.
+
+---
+
+## 2. Contenitore
+
+Un archivio **ZIP** (APPNOTE 6.3, senza ZIP64 né cifratura), estensione `.oc`. Si aprono anche i file con l'estensione `.ogclone`, il primo nome del formato: il contenuto si riconosce dai byte, non dall'estensione; Salva con nome li propone come `.oc`.
+
+| Voce | Obbligatoria | Compressione | Contenuto |
+|---|---|---|---|
+| `mimetype` | sì, **prima voce** | nessuna (stored) | il testo ASCII `application/vnd.omniclone+zip`, senza a capo |
+| `manifest.json` | sì | deflate | descrizione del pacchetto (§3) |
+| `document.json` | sì | deflate | il documento (§4–§8) |
+| `assets/<sha256>.<ext>` | se usate | stored per PNG/JPG/GIF/WebP, deflate per gli altri | immagini e altre risorse (§6) |
+| `preview.png` | consigliata | stored | miniatura della prima area (§11) |
+
+**Regole**
+
+- `mimetype` è la prima voce e non è compressa. Così il tipo si riconosce leggendo i primi byte del file (`PK…mimetype application/vnd.omniclone+zip`), come in EPUB e ODF.
+- **Nomi delle voci:** UTF-8, separatore `/`, niente percorsi assoluti né `..`. Un lettore ignora le voci che non conosce.
+- **Riconoscimento:** il lettore riconosce il file dalla firma ZIP e dal contenuto di `mimetype`, non dall'estensione.
+- **Errori:**
+  - firma ZIP corretta ma `mimetype` diverso → "non è un documento Segmento";
+  - JSON semplice (il vecchio formato) → messaggio di formato superato (§1.7).
+- **Dimensioni:** nessun limite nel formato. L'applicazione avvisa oltre i 200 MB.
+
+---
+
+## 3. `manifest.json`
+
+```json
+{
+  "format": "segmento",
+  "formatVersion": "1.0",
+  "generator": { "app": "Segmento", "version": "1.0.0", "platform": "macos" },
+  "created": "2026-12-06T10:15:00Z",
+  "modified": "2026-12-06T11:02:41Z",
+  "document": "document.json",
+  "preview": "preview.png",
+  "assets": [
+    { "path": "assets/9f2c…e1.png", "type": "image/png", "bytes": 48213, "width": 640, "height": 480 }
+  ]
+}
+```
+
+| Campo | Significato |
+|---|---|
+| `format` | sempre `"omniclone"` |
+| `formatVersion` | `"MAGGIORE.MINORE"` (§9) |
+| `generator` | chi ha scritto il file: informativo, per diagnosi |
+| `created`, `modified` | ISO 8601 UTC |
+| `document`, `preview` | voci dell'archivio |
+| `assets` | elenco delle risorse con tipo e dimensioni. Serve a controllare l'archivio senza leggere il documento; il riferimento vero è nel documento (§6) |
+
+---
+
+## 4. `document.json`: struttura generale
+
+```json
+{
+  "title": "Architettura",
+  "settings": { … },
+  "info": { … },
+  "master": { … },
+  "styleKit": { … },
+  "canvases": [ { … }, … ]
+}
+```
+
+Unità: **punti tipografici** (1 pt = 1/72 di pollice) per tutte le misure e le coordinate. L'origine è l'angolo in alto a sinistra dell'area, con y verso il basso. Angoli in gradi, in senso orario. Colori `#rrggbb` (minuscolo).
+
+Identificatori: stringhe opache, uniche **in tutto il documento** (non solo nell'area), conservate tra un salvataggio e l'altro. Sono id le aree (`c…`), i livelli (`l…`), gli oggetti e i gruppi.
+
+### 4.1 Documento
+
+| Campo | Tipo | Note |
+|---|---|---|
+| `title` | stringa | Nome mostrato. Aprendo un file, l'applicazione usa il nome del file. |
+| `margins` | `{ usePrinter, top, right, bottom, left }` | margini di stampa |
+| `settings.navigation`, `settings.defaults` | oggetti | come nel pannello Documento |
+| `info` | `{ subject, copyright, version, description, authors }` | dati del documento |
+| `master` | oggetto | valori del Documento ereditati dalle aree: `mode`, `minPagesX`, `minPagesY`, `pagesX`, `pagesY`, `showPageBreaks`, `units`, `scale`, `grid`, `fill` |
+| `view` | oggetto, facoltativo | dove si era rimasti: `{ canvas: "c…" }`, l'area attiva (D2). Se manca o l'id non esiste si apre la prima area. |
+| `styleKit` | oggetto | stile del documento (§8) |
+| `canvases` | array, almeno 1 | aree di disegno, nell'ordine delle schede |
+
+**Non entrano più nel file** le impostazioni `format` (Automatico / File singolo / Pacchetto) e `compress` del pannello Documento. Sono un retaggio di .graffle: il formato è sempre lo stesso ZIP compresso. Vanno tolte anche dal pannello (§12).
+
+### 4.2 Area di disegno
+
+```json
+{
+  "id": "c…", "name": "Area 1",
+  "mode": "flexible", "pagesX": 2, "pagesY": 1, "minPagesX": 1, "minPagesY": 1,
+  "width": 1152, "height": 733, "showPageBreaks": true,
+  "units": "cm", "scale": 5,
+  "grid": { "major": 72, "minor": 8, "snap": false, "show": false, "showMajor": true, "front": false, "print": false },
+  "fill": { "type": "solid", "color": "#ffffff" },
+  "background": { "src": "asset:9f2c…e1.png", "opacity": 1, "mode": "fit" },
+  "inherit": { "csize": true, "units": true, "grid": true, "cfill": true },
+  "notes": "",
+  "view": { "zoom": 1.25, "scrollX": 40, "scrollY": 0 },
+  "guides": [ { "axis": "v", "pos": 144 }, { "axis": "h", "pos": 300 } ],
+  "groups": [ … ],
+  "layers": [ … ]
+}
+```
+
+- `mode`: `"flexible"` (il foglio cresce col disegno; `minPages*` è il minimo) oppure `"fixed"` (`pagesX` × `pagesY` pagine).
+- `width` e `height` sono **derivati** da pagine e modo. Si scrivono per comodità di chi legge e si ricalcolano in apertura.
+- `inherit[sezione] = true`: l'area usa i valori di `document.master` per quella sezione. I valori sono copiati anche nell'area, che resta leggibile da sola.
+- `guides`: linee guida dell'area. `axis` è `"h"` (orizzontale, `pos` = y) oppure `"v"` (verticale, `pos` = x).
+- `background`: immagine di sfondo facoltativa, con riferimento a una risorsa (§6).
+- **Livelli:** `layers[0]` è il livello in cima (davanti), l'ultimo è quello in fondo. È l'ordine del pannello Livelli.
+- **Gruppi:** sono dell'area (§5.2), non dei livelli.
+
+### 4.3 Livello
+
+```json
+{ "id": "l…", "name": "Livello 1", "visible": true, "printable": true, "locked": false, "objects": [ … ] }
+```
+
+- `objects`: dal più indietro al più avanti (ordine di disegno).
+- **I livelli non hanno più un layout automatico.** Il layout vive solo negli oggetti complessi (§5.3). Decisione del 2026-12-06: si tengono gli oggetti complessi e si tolgono gli stili di layout dai livelli, per non avere due modi di fare la stessa cosa (§12).
+
+---
+
+## 5. Oggetti
+
+### 5.1 Campi comuni
+
+| Campo | Tipo | Note |
+|---|---|---|
+| `id` | stringa | unico nel documento |
+| `type` | `"shape"` \| `"line"` | Un testo è una `shape` con `isText: true`; una forma combinata è una `shape` con `combined`. |
+| `group` | id | gruppo che contiene direttamente l'oggetto (§5.2) |
+| `locked` | bool | |
+| `shadow` | ombra esterna: `{ type: "none"\|"drop"\|"front", color, opacity, blur, distance, angle, spread }` | `blur` è il raggio (pt), `distance` in pt, `angle` è la direzione da cui viene la luce (gradi in senso orario dalla destra: 270 = dall'alto), `spread` è l'intensità (0–1: la parte del raggio che resta piena). La luce è quella della pagina: non ruota con l'oggetto. |
+| `innerShadow` | ombra interna, solo forme e testi: `{ type: "none"\|"inner", color, opacity, blur, distance, angle, spread }` | come `shadow`; si disegna dentro la forma, in Moltiplica sopra riempimento e tratto |
+| `action` | `{ type: "none"\|"url"\|"canvas"\|"next"\|"prev"\|"layer", url?, canvas?, layer? }` | Link e azioni. Oggi `canvas` e `layer` sono **nomi**: nel formato diventano id (§12). |
+| `data` | `[ { k, v } ]` | dati dell'oggetto, coppie chiave/valore in ordine |
+| `notes` | stringa | note |
+| `cache` | oggetto | dati derivati (§7) |
+
+### 5.2 Gruppi
+
+I gruppi sono elencati in `canvas.groups`; gli oggetti restano piatti nei livelli e dichiarano il loro gruppo con `group`.
+
+```json
+{ "id": "g…", "parent": null, "name": "Gruppo" }
+```
+
+- `parent`: il gruppo che contiene questo gruppo, oppure `null`.
+- Tutti i membri di un gruppo stanno nello **stesso livello**.
+- Un gruppo ha almeno due elementi diretti, tra oggetti e sottogruppi. Fa eccezione un oggetto complesso, a cui ne basta uno.
+
+### 5.3 Oggetti complessi
+
+Un oggetto complesso è un gruppo con un `layout`:
+
+```json
+{
+  "id": "g…", "parent": null, "name": "Gerarchia",
+  "layout": { "type": "hierarchical", "direction": "TB", "rankSep": 60, "nodeSep": 40, "align": "center",
+              "origin": { "x": 200, "y": 150 } }
+}
+```
+
+**`type` e parametri** (i valori predefiniti sono quelli di `Layout.defaultsFor` alla versione del file):
+
+| `type` | Tipo nell'interfaccia | Parametri principali |
+|---|---|---|
+| `hierarchical` | Gerarchia | `direction` (`"TB"\|"BT"\|"LR"\|"RL"`), `rankSep`, `nodeSep`, `ranking`, `align`, `cycles`, `origin` |
+| `radial` | Radiale | `root`, `radius`, `span`, `gap`, `rotation`, `text`, `origin`, `center` |
+| `orthogonal` | Ortogonale | `direction`, `grid`, `minDist`, `bendPenalty`, `jumps`, `ports` |
+| `orthogonal` con `kind: "class"` | Classi UML | come Ortogonale; i membri sono classi (`uml`) e relazioni (`umlRel`), §5.4 e §5.6 |
+| `swimlane` con `kind: "activity"` | Attività | `orient`, `sizing`, `laneSize`, `headerSize`, `header`, `routing`, `length`, `pad`, `origin` |
+| `swimlane` con `kind: "sequence"` | Sequenza | come Attività; `routing` non si usa |
+
+**Membri.** Sono gli oggetti con `group` uguale all'id dell'oggetto complesso. Le proprietà che il layout legge restano sugli oggetti:
+
+- **Nodi:**
+  - `layoutCollapsed`: il nodo ha i discendenti nascosti;
+  - `layoutOrder`: l'ordine tra fratelli.
+- **Corsie:**
+  - nell'intestazione: `layoutLane` (`"lane"` \| `"pool"`), `layoutPool`, `layoutOrder`, `layoutLaneSize` (larghezza propria con Larghezza fissa), `layoutLaneInset` (intestazione staccata, solo in Sequenza);
+  - in un nodo: `layoutLaneId` (la sua corsia) e `layoutPos` `{ u, v }` (la posizione nella corsia).
+- **Messaggi di sequenza:** l'altezza del messaggio sull'attivazione di partenza è un dato dell'utente, scritto in `layoutMsgAt`.
+
+**Fuori dal layout:**
+
+- I nuovi campi `layout.junctions` e le posizioni calcolate non vanno nel layout: vanno nella cache dei membri (§7). `junctions` oggi sta nel layout e va spostato.
+- Un livello non ha `layout` (§4.3).
+- Un oggetto complesso non ne contiene un altro: oggi non è previsto, e il lettore tratta come gruppo normale un oggetto complesso annidato.
+
+### 5.4 Forme
+
+| Campo | Note |
+|---|---|
+| `x`, `y`, `w`, `h` | riquadro prima della rotazione |
+| `rotation` | gradi attorno al centro |
+| `flipH`, `flipV`, `keepAspect` | bool |
+| `shape` | nome della sagoma (`Rectangle`, `Circle`, `Diamond`, … l'elenco di `Model.SHAPE_NAMES`), `Custom` o `Compound` |
+| `radius` | raggio degli angoli |
+| `points`, `closed` | solo `Custom`: punti `[fx, fy, curvo]` in frazioni del riquadro, contorno chiuso o aperto |
+| `combined` | forma combinata: `{ op: "union"\|"intersection"\|"difference", originals: [oggetti], box, links }`. `originals` sono le forme di partenza complete, per poterle ripristinare. |
+| `fill` | `{ type: "none"\|"solid"\|"linear"\|"radial"\|"doubleLinear"\|"stipple"\|"marker"\|"plastic", color, color2, angle }` |
+| `stroke` | `{ type: "none"\|"single"\|"double", color, width, pattern: "solid"\|"dash"\|"dot"\|"dashdot"\|"longdash"\|"fine", join, cap }` |
+| `image` | immagine nella forma: `{ src: "asset:…", nw, nh, placement, opacity, scale }` (§6) |
+| `magnets` | insieme dei magneti: `"0"`, `"4"`, `"corners"`, `"8"`, `"12"`, `"16"`, `"vertices"`, `"vertices-sides"`, `"center"`, `"lr"`, `"tb"`. Se manca vale `"4"`. |
+| `allowConnections` | `false` se le linee non si possono collegare |
+| `uml` | classe UML: `{ kind: "class"\|"abstract"\|"interface"\|"enum", name, stereotype?, attrs, ops, showAttrs? }`. `attrs` e `ops` hanno un membro per riga; `{static}` e `{abstract}` sono marcatori nel testo. Se manca `stereotype` vale quello del tipo. `w` e `h` sono derivati dal contenuto. `text` non si usa. |
+| testo | vedi §5.5 |
+
+### 5.5 Testo (forme e testi liberi)
+
+| Campo | Note |
+|---|---|
+| `text` | stringa, con `\n` per gli a capo |
+| `isText` | testo libero: niente sagoma, il riquadro segue il testo |
+| `font` | `{ family, size, color, bold, italic, underline, … }` |
+| `textAlign`, `vAlign` | `"left"\|"center"\|"right"\|"justify"`, `"top"\|"middle"\|"bottom"` |
+| `wrap`, `textFit` | a capo automatico; `"overflow"\|"crop"\|"resize"` |
+| `textPadding`, `textPaddingX`, `textPaddingY` | margini interni |
+| `kernPairs` | crenatura manuale `{ "indice": valore }` |
+| `textShadow`, `textEnvelope`, contorno del testo | come nel pannello Testo |
+
+### 5.6 Linee
+
+| Campo | Note |
+|---|---|
+| `points` | `[ { x, y, corner?, h?: { ix, iy, ox, oy } } ]`. Il primo e l'ultimo sono gli estremi; `h` sono le maniglie di Bézier. |
+| `from`, `to` | id dell'oggetto collegato (forma o linea), oppure `null` |
+| `fromMagnet`, `toMagnet` | indice del magnete; `null` = centro |
+| `lineType` | `"straight"\|"curved"\|"bezier"\|"orthogonal"` |
+| `head`, `tail`, `headScale`, `tailScale`, `linkEndSizes` | punte |
+| `radius`, `hops` | raggio delle curve; salti agli incroci (`"none"`, …) |
+| `umlRel` | relazione UML: `"association"\|"aggregation"\|"composition"\|"generalization"\|"realization"\|"dependency"`. Punte e tratteggio derivano dal tipo. Il simbolo sta su `to`. `umlInvalid` è derivato e non si salva. |
+| `umlEnds` | estremità facoltative di associazione, aggregazione e composizione: `{ from?: { mult?, role? }, to?: { mult?, role? } }`, testi liberi (es. `"0..*"`, `"ordini"`). Si conservano anche con gli altri tipi, ma non si disegnano. |
+| `stroke` | come nelle forme |
+| etichetta | `text`, `font`, `labelMode` (`"simple"\|"pinned"\|"leader"\|"path"\|"rainbow"\|"skew"`), `labelPosition`, `labelOffset`, `labelAt`, `labelSide` |
+
+Quando un estremo è collegato, le sue coordinate in `points` sono indicative: in apertura vengono ricalcolate dalla forma collegata. Una linea che fa parte di un oggetto complesso ha il percorso nella cache (§7).
+
+---
+
+## 6. Risorse (`assets/`)
+
+**Dove stanno.** Le immagini non stanno più nel JSON come `data:` URL. Ogni contenuto diverso è un file `assets/<sha256>.<ext>`, dove lo SHA-256 è calcolato sui byte e scritto in esadecimale minuscolo.
+
+**Come si richiamano.** Dove il modello interno ha un `src`, il file ha `"asset:<sha256>.<ext>"`. Oggi i punti sono due: `image.src` delle forme e `background.src` delle aree.
+
+**Una sola copia.** Due forme con la stessa immagine puntano allo stesso file.
+
+**Salvataggio.**
+- I `data:` URL diventano risorse.
+- Le risorse non più usate non vengono scritte.
+
+**Apertura.**
+- Le risorse tornano `data:` URL, o `blob:` URL se le prestazioni lo richiedono.
+- Un riferimento a una risorsa mancante diventa un segnaposto grigio con l'avviso "immagine mancante". Il riferimento resta nel modello, così un salvataggio successivo non perde l'informazione.
+
+**Tipi ammessi:** PNG, JPEG, GIF, WebP, SVG. Il tipo dichiarato in `manifest.assets` deve corrispondere ai byte.
+
+---
+
+## 7. Dati derivati (`cache`)
+
+Alcuni campi li calcola il programma. Servono ad aprire il file **identico** a come è stato salvato e a esportarlo senza ricalcolare, ma non sono la fonte di verità: un lettore può buttarli e ricalcolarli.
+
+Nel file stanno in un oggetto `cache` dentro l'oggetto a cui appartengono. In apertura i campi tornano al loro posto nel modello interno.
+
+```json
+{ "id": "o…", "type": "line", "from": "o1", "to": "o2", "stroke": { … },
+  "points": [ { "x": 150, "y": 175 }, { "x": 150, "y": 245 } ],
+  "cache": { "fromPort": { "fx": 0.5, "fy": 1 }, "toPort": { "fx": 0.5, "fy": 0 },
+             "layoutOrig": { "lineType": "straight" } } }
+```
+
+| Campo | Dove | Cosa |
+|---|---|---|
+| `layoutAt` | nodi e intestazioni | posizione e misura assegnate dal layout l'ultima volta (serve a capire se l'utente l'ha poi spostato) |
+| `layoutHidden` | nodi | nascosto perché un antenato è collassato |
+| `layoutRotated` | intestazioni | ruotato dal layout (corsie orizzontali) |
+| `layoutOrig` | linee | tipo di linea e salti prima che il layout li cambiasse, per ripristinarli quando l'oggetto torna disegno normale |
+| `layoutSegs` | linee | tratti del percorso ortogonale spostati a mano |
+| `fromPort`, `toPort` | linee | porte scelte dal layout |
+| `junctions` | membri di un oggetto Ortogonale | pallini delle giunzioni. Oggi stanno in `group.layout.junctions`; nel file vanno nella `cache` del gruppo. |
+
+`points` di una linea instradata, così come `x` e `y` di un nodo disposto, restano campi normali: sono anche ciò che vede un lettore senza motore di layout.
+
+**Regola per chi legge:** se la cache manca o non è coerente (per esempio un id che non esiste), la si scarta e l'oggetto complesso viene ridisposto in apertura.
+
+---
+
+## 8. Stile del documento (`styleKit`)
+
+È lo stesso oggetto del file `.ocstyle` (formato `segmento-style`):
+
+```json
+{ "format": "segmento-style", "version": 1, "name": "Predefinito",
+  "colors": { "mode": "shared", "shared": ["#…"], "fill": ["#…"], "stroke": ["#…"], "text": ["#…"] },
+  "fonts": ["Helvetica", "…"], "shapes": ["Rectangle", "…"] }
+```
+
+Se manca, il documento usa lo stile predefinito. In apertura passa per la validazione di `StyleKit.sanitize`.
+
+---
+
+## 9. Versioni
+
+`formatVersion` è `"MAGGIORE.MINORE"`.
+
+- **Prima del rilascio** la versione è e resta **`1.0`**, anche quando il formato cambia per nuove funzioni. Ogni modifica a questa specifica in quel periodo si annota in §14, senza cambiare numero.
+- **Dopo il rilascio:**
+  - **MINORE** cresce per aggiunte compatibili: nuovi campi o nuovi valori che una versione precedente può ignorare;
+  - **MAGGIORE** cresce per cambiamenti incompatibili: campi rinominati o tolti, significati diversi.
+
+**In apertura**
+
+| File | Comportamento |
+|---|---|
+| stessa versione | apertura normale |
+| maggiore uguale, minore più alta | si apre con l'avviso "creato con una versione più recente: alcune funzioni potrebbero non essere visibili". I campi sconosciuti vengono **conservati** e riscritti al salvataggio. |
+| maggiore più alta | non si apre: "richiede una versione più recente di Segmento" |
+| versione più bassa (dopo il rilascio) | passa per la catena `migrate(x → x+1)` fino alla versione corrente; il salvataggio scrive la versione corrente |
+
+**Campi sconosciuti.** Un lettore conserva i campi che non conosce, a ogni livello: documento, area, livello, oggetto, gruppo. Non li interpreta e li riscrive com'erano.
+
+---
+
+## 10. Validazione in apertura
+
+Il lettore ripara e non rifiuta, tranne quando il file è illeggibile: ZIP rotto, `document.json` assente o non JSON, versione maggiore più alta.
+
+| Controllo | Riparazione |
+|---|---|
+| id doppi | i doppioni prendono un id nuovo; i riferimenti puntano al primo |
+| `from` o `to` verso un oggetto che non esiste | l'estremo diventa libero, nella posizione salvata |
+| `group` verso un gruppo che non esiste | il campo si toglie |
+| gruppo con `parent` inesistente o in un ciclo | `parent: null` |
+| gruppo con membri in livelli diversi | i membri vanno nel livello del primo |
+| gruppo senza membri, o con uno solo se non è un oggetto complesso | sciolto (`Model.cleanupGroups`) |
+| layout di tipo sconosciuto | l'oggetto complesso diventa un gruppo normale (avviso) |
+| campi fuori intervallo (misure negative, `NaN`, colori non validi) | valore predefinito |
+| area senza livelli | un livello vuoto |
+| risorsa mancante | segnaposto (§6) |
+| cache incoerente | scartata, layout ricalcolato (§7) |
+
+Le riparazioni vengono raccolte e, se ce ne sono, mostrate in un riepilogo dopo l'apertura. Il documento risulta modificato.
+
+---
+
+## 11. Anteprima (`preview.png`)
+
+- **Contenuto:** la prima area, disegnata come nell'esportazione PNG, senza griglia né interruzioni di pagina.
+- **Misura:** lato lungo di 512 px, sfondo dell'area.
+- **Uso:** elenco dei documenti recenti e, in futuro, l'anteprima di Quick Look nel Finder (estensione Tauri o plugin macOS).
+- È facoltativa: se manca, chi la usa mostra l'icona del documento.
+
+---
+
+## 12. Cambiamenti al modello da fare prima di implementare
+
+Stato al 2026-12-06: fatti tutti, 3 e 6 con l'implementazione del formato.
+
+1. ✅ **Togliere il layout dai livelli** (`layer.layout`), lasciando solo gli oggetti complessi:
+   - il menu Layout del pannello Livello;
+   - `setLayerLayout` sui livelli;
+   - i test 3.11–3.15, da riscrivere sugli oggetti complessi.
+
+   Il motore di layout resta com'è: lavora già su un "host" che può essere un oggetto complesso.
+2. ✅ **Togliere `canvas.layout`** (layout automatico dell'area per lo strumento Diagramma: `auto`, `type`, `direction`, `rankSep`, `objSep`) a favore degli oggetti complessi. Decisione D1 del 2026-12-06. Un'area non ha layout.
+3. ✅ **Spostare `group.layout.junctions` nella cache** (§7): nel file stanno in `group.cache.junctions`; nel modello in memoria restano in `layout.junctions`.
+4. ✅ **Togliere `format` e `compress`** dal pannello Documento (§4.1).
+5. ✅ **Collegamenti per id:** `action.canvas` e `action.layer` oggi sono nomi; rinominare un'area o un livello rompe il link. Nel formato diventano id.
+6. ✅ **Apertura binaria** (Tauri: `read_doc` manda i byte in base64, `save_document` e `write_document` ricevono i byte):
+   - oggi Apri legge testo (`f.text()`, `native.onOpen({ content })`) e Salva scrive testo (`save_document(content: String)`);
+   - con lo ZIP servono byte in entrambe le direzioni;
+   - il lato Tauri ha già `write_bytes` per l'esportazione e va aggiunta una lettura in byte.
+
+---
+
+## 13. Importazione ed esportazione (fuori dal formato)
+
+| Formato | Direzione | Stato |
+|---|---|---|
+| PNG, JPG, GIF, BMP, TIFF, PSD, PDF, EPS, SVG | esportazione | presente (`js/export.js`) |
+| **Formato `.graffle`** | importazione ed esportazione | **presente** (`js/graffle.js`, 2026-12-06). Si veda §13.1. `.gstencil` e `.gtemplate` non sono gestiti. |
+| **SVG** `.svg` | importazione | **presente** (`js/importer.js`, 2026-12-07). Si veda §13.2. |
+| **DXF** `.dxf` e **DWG** `.dwg` | importazione | **presente** (`js/importer.js` con `dxf` 5.3.1; il DWG passa da LibreDWG, GPL-3.0). Si veda §13.2. |
+| **DOT** (Graphviz) `.dot`, `.gv` | importazione | **presente** (`js/importer.js` con `dotparser` 1.1.1). Si veda §13.2. |
+| **Mermaid** `.mmd` (solo diagrammi di flusso) | importazione | **presente** (`js/importer.js`, lettore proprio). Si veda §13.2. |
+| altri formati | da definire | li indicherà l'utente |
+
+L'esportazione nel formato nativo esce dalla finestra Esporta: il documento si salva con Salva / Salva con nome. La voce "Segmento document" della finestra Esporta è stata tolta.
+
+### 13.1 .graffle
+
+**Importazione (Apri).** Apri riconosce un file .graffle dai byte, qualunque sia l'estensione. Vale per tutte le varianti trovate nei file dal 2009 al 2026 (GraphDocumentVersion 5–16):
+- plist XML semplice;
+- plist XML compresso con gzip;
+- pacchetto a cartella con `data.plist` e `imageN.*` (l'app desktop lo manda alla pagina come ZIP non compresso);
+- ZIP con `data.plist` (XML o plist binario `bplist00`), `preview.jpeg` e immagini.
+
+Il file diventa un documento **nuovo**, senza percorso, che Salva scrive come `.oc`. Il documento passa per `OgClone.write`/`OgClone.read` e così prende i valori predefiniti e le riparazioni del formato. Un resoconto elenca ciò che è stato approssimato, con il numero di casi.
+
+Corrispondenze principali:
+- fogli → aree; i livelli restano livelli; il foglio master va sotto, in un livello bloccato «Sfondo: …»;
+- gruppi e tabelle → gruppi;
+- `Bounds` e `Rotation`/`HFlip`/`VFlip` → posizione, rotazione, ribaltamenti;
+- forme: rettangolo (anche arrotondato), ellisse, rombo, poligoni, cilindro, nuvola, documento, nota, frecce, stella, croce, parallelogramma, trapezio, fumetto; i triangoli e le altre sagome di .graffle diventano forme personalizzate; le forme `Bezier` (ShapeData.UnitPoints) diventano forme personalizzate con le curve campionate; le sagome di stencil senza descrizione diventano rettangoli (avviso);
+- testo RTF: testo semplice con lo stile del primo carattere (avviso se il testo ha più stili; il testo ricco è previsto nella 2.0, §15), allineamento, margini (`Pad`, `VerticalPad`), posizione verticale (`TextPlacement`), a capo e adattamento;
+- linee: dritte, curve, Bézier (`ControlPoints`), ortogonali; `Tail` → inizio, `Head` → fine e punta; frecce e tratteggi mappati; una linea ortogonale con punti intermedi tiene i suoi gomiti e gli estremi dove .graffle li ha messi sulle forme (`fromPort`/`toPort` nella cache);
+- una linea che finisce su un'altra linea: se il punto toccato è uno dei punti di quella linea l'estremo vi resta attaccato (magnete), se è il suo centro va al centro; altrove (.graffle salva una posizione lungo la linea, `Position`) l'estremo resta libero nel punto salvato, perché qui un estremo non può scorrere lungo una linea;
+- griglia: `GridSpacing` è il passo, `MajorGridSpacing` il numero di passi per linea principale (qui `grid.minor`), `DrawMajorGrid` le linee principali; righe più vicine di 4 px sullo schermo (fogli con passo 1 pt) non si disegnano, il passo resta per l'aggancio;
+- area del testo (`TextRelativeArea`): dentro la forma diventa margine; fuori (per esempio il nome sotto un'icona) il testo diventa un oggetto a sé, raggruppato con la forma (gruppo «Forma con testo»);
+- linee curve o dritte salvate da centro a centro: i punti intermedi che cadono dentro la forma di partenza o di arrivo (invisibili in .graffle) sono scartati, così la linea esce dal bordo e la punta resta visibile;
+- etichette di linea senza contorno (con o senza il riempimento bianco predefinito) → testo della linea; le altre restano forme vicino alla linea (avviso);
+- ombre (vettore, sfocatura, colore; predefinita accesa), riempimenti pieni e sfumati, tratti;
+- immagini PNG, JPEG, GIF; TIFF, BMP e PDF passano per il browser (Safari/WebKit li legge, Chromium no: segnaposto «immagine non importata» e avviso); immagini oltre 4096 px ridotte;
+- note e dati dell'oggetto (`Notes`, `UserInfo`), blocco;
+- area: rettangolo del foglio (`CanvasSize`, sfondo o carta di stampa) allargato al disegno, spostato a 0, 0; colore di fondo, griglia, guide, note del foglio.
+
+**Esportazione (Esporta ▸ .graffle).** Il documento .graffle 7 è uno ZIP come lo salva .graffle 7.18 e successivi:
+- `data.plist`, plist XML, GraphDocumentVersion 16;
+- `imageN.png|jpg|gif|tiff|pdf` (gli altri formati, come SVG, sono convertiti in PNG);
+- `preview.jpeg`.
+
+**Export Area** sceglie cosa esportare, come per gli altri formati:
+- tutto il documento: un foglio per area;
+- l'area corrente;
+- gli oggetti selezionati: un foglio, con le linee tra di essi; una linea attaccata a un oggetto non selezionato resta libera a quell'estremo.
+
+Ogni foglio è a pagine (`CanvasSizingMode` 1, oppure 0 per un'area a dimensione fissa), come quelli che scrive .graffle:
+- `HPages` × `VPages` pagine da 576 × 733 pt;
+- sfondo (`BackgroundGraphic`) dalle 0, 0 su tutte le pagine;
+- niente `CanvasSize`.
+
+La modalità 2 (la tela senza bordi di .graffle 7) non si scrive: .graffle mette lo sfondo su un'origine sua, quindi lo sfondo scritto da qui non veniva usato e il foglio appariva grigio (verificato su «Figure Digital Practices», 2026-12-07).
+
+Ogni area diventa un foglio con i suoi livelli. Gruppi e oggetti complessi diventano gruppi. Il testo di una linea diventa un'etichetta collegata alla linea. Rettangolo (con raggio), ellisse, rombo, cilindro e nota usano le sagome di .graffle; le altre forme diventano forme `Bezier` con gli stessi punti. Il testo è RTF con un carattere (nome PostScript), un colore e un allineamento. Una linea ortogonale porta i suoi gomiti.
+
+Avvisi: contorni doppi, riempimenti speciali, forme con più contorni (resta il principale), testi delle linee lungo il tracciato o con richiamo, immagini di sfondo delle aree (non esportate). Il file è stato aperto in .graffle dall'utente il 2026-12-07: gli oggetti sono corretti, e lo sfondo grigio è stato corretto come descritto sopra.
+
+
+### 13.2 SVG, DXF/DWG, DOT, Mermaid
+
+**Dove.** Comandi ▸ File ▸ «Importa…» apre un pannello unico con una scheda per formato, come la finestra Esporta. Un file scelto nella scheda sbagliata viene riconosciuto dai byte e il pannello passa alla sua scheda. Per DOT e Mermaid il testo si può anche incollare.
+
+**Opzioni comuni**
+- Destinazione: area corrente (gli oggetti vanno nell'angolo in alto a sinistra della parte visibile), nuova area, nuovo documento (con il nome del file come titolo).
+- Livello: corrente, nuovo (con il nome del file), oppure, per DXF e SVG, i livelli del file.
+- Anteprima (`Exporter.previewPNG`) con il conteggio, le dimensioni e gli avvisi.
+
+**Come si importa.** Ogni formato diventa un frammento (livelli, gruppi, oggetti) che passa per `OgClone.write`/`OgClone.read`, e quindi prende i valori predefiniti e le riparazioni del formato. Poi entra nel documento con un solo passo di Annulla, selezionato. Un resoconto «“…” è stato importato da …» riporta il numero di oggetti, dove sono finiti e gli avvisi con il numero di casi. Il formato nativo non cambia.
+
+**SVG**
+- Il file è ripulito prima di leggerlo: via script, attributi `on*`, riferimenti esterni (`href` e `url()` verso altri file, `@import`), `foreignObject`, animazioni. Poi è disegnato in un iframe nascosto e isolato (`sandbox`, senza script), da cui si leggono trasformazioni (`getScreenCTM`) e stili calcolati, CSS compreso. `<use>` e `<symbol>` sono espansi.
+- rettangoli (anche arrotondati), cerchi ed ellissi → forme native se la trasformazione non deforma; altrimenti forme personalizzate;
+- tracciati chiusi → forme personalizzate; con più contorni → forme composte (fori pari-dispari); tracciati aperti, `line`, `polyline` → linee (Bézier per le curve);
+- testo e `tspan` → testi, con le righe, carattere, dimensione, grassetto, corsivo e allineamento;
+- immagini interne (`data:`) → immagini; immagini esterne non caricate (avviso);
+- sfumature lineari e radiali → sfumatura a due colori; marcatori → punte di freccia piene;
+- gruppi → gruppi (quelli vuoti o con un solo oggetto si sciolgono); i livelli di Inkscape → livelli, se scelti, altrimenti si sciolgono;
+- Scala: 1 px = 1 pt, dimensioni reali (96 px = 1 pollice), adatta al foglio. «Separa gruppi nidificati» lascia un solo livello di gruppi.
+- Avvisi: ritagli, maschere, filtri, pattern, testi lungo un tracciato o deformati, sfumature a più colori.
+
+**DXF e DWG**
+- Il DXF (testo) si legge con `dxf` (MIT). Un DWG è prima convertito in DXF da LibreDWG compilato in WebAssembly (`js/vendor/libredwg/`, 7,9 MB, caricato solo quando serve).
+- Vista: Model Space o uno dei layout di Paper Space. In un layout si disegnano il foglio, il cartiglio e le finestre: il riquadro della finestra e il contenuto del Model Space in scala, senza ritaglio (avviso).
+- Unità: «1 unità =» mm, cm, m, pollici, piedi; la proposta viene da `$INSUNITS`. «Scala automaticamente per adattare al foglio» (acceso all'inizio) riduce il disegno alla pagina; in una nuova area o in un nuovo documento l'area prende l'unità del disegno e la scala corrispondente (`canvas.units`, `canvas.scale`), così righelli e misure parlano in unità reali.
+- Livelli: i layer del DXF diventano livelli (nome, visibilità; i layer spenti o congelati si saltano se non si importano i livelli del file). Colori ACI (dall'entità, dal layer o dal blocco; il colore a 24 bit non è letto); tipi di linea: assi (CENTER, DASHDOT…) → tratto-punto, linee nascoste (HIDDEN, DASHED…) → tratteggio, DOT → punteggiata; spessore dal layer (`lineweight`), altrimenti 0,75 pt.
+- LINE, POLYLINE/LWPOLYLINE (anche con archi), ARC, CIRCLE, ELLIPSE, SPLINE → linee o forme; quelle chiuse e piene (SOLID, 3DFACE, HATCH) → forme.
+- Opzioni «Importa»:
+  - Quote: ogni DIMENSION diventa un gruppo «Quota» con il disegno del suo blocco `*D` (linee, frecce, testo);
+  - Testi e note: TEXT, MTEXT (codici di formato tolti, allineamento), ATTRIB;
+  - Tratteggi e campiture: HATCH pieni → forme piene; a motivo → riempimento semitrasparente del loro colore (avviso);
+  - Blocchi come gruppi: ogni INSERT diventa un gruppo con il nome del blocco (spento: gli oggetti restano sciolti). Gli INSERT sono espansi con la loro trasformazione, anche annidati e in serie (righe × colonne); le entità del blocco sul layer 0 prendono il layer e il colore dell'INSERT.
+- Avvisi: punti, maglie 3D, entità non gestite, spline nei contorni dei tratteggi.
+
+**DOT (Graphviz) e Mermaid**
+- DOT si legge con `dotparser` (MIT); Mermaid con un lettore proprio, solo per i diagrammi di flusso (`graph` / `flowchart`). Un altro tipo di diagramma Mermaid dà un errore che lo nomina; un errore di sintassi DOT indica la riga.
+- Nodi → forme (box, ellipse, diamond, cylinder… per DOT; `[ ]`, `( )`, `{ }`, `([ ])`, `[( )]`, `(( ))`, `@{ shape: … }`… per Mermaid), con etichette, colori, stili (`classDef`, `style`, `class`, `:::`); archi → frecce con etichetta, tratteggio, spessore, senza punta o con due punte.
+- Risultato: un oggetto complesso con il layout dell'app (gerarchico nella direzione del file o scelta, oppure radiale) e gli archi come connettori; oppure forme indipendenti, con gli archi come connettori agganciati o come linee semplici. Il layout è sempre quello dell'app: Graphviz non è incluso.
+- Avvisi: sottografi (i nodi entrano, i riquadri no), più grafi nello stesso file, anelli su un nodo.
+
+**Librerie** (in `js/vendor/`, con le licenze): `dxf.js` 5.3.1 (MIT), `dotparser.min.js` 1.1.1 (MIT), `libredwg/` (LibreDWG, **GPL-3.0**). Con LibreDWG incluso, il programma distribuito ricade sotto la GPL-3.0 (si veda `js/vendor/README.md`).
+
+---
+
+## 14. Domande aperte e registro delle modifiche
+
+**Domande aperte**
+
+- ~~D1~~ `canvas.layout`: **tolto** a favore degli oggetti complessi (2026-12-06, §12.2).
+- ~~D2~~ Vista: **salvata** (2026-12-06). Ogni area ha `view` (`zoom`, `scrollX`, `scrollY`: scorrimento in punti del documento rispetto all'angolo dell'area); il documento ha `view.canvas`, l'area attiva. Un valore mancante o fuori misura (zoom fuori da 0.1–8) si ignora. Salvare solo la vista non segna il documento come modificato.
+- ~~D3~~ Font non di sistema: **non incorporati** nella 1.0 (2026-12-06). Un font mancante si sostituisce in apertura, come oggi.
+
+**Registro** (modifiche alla 1.0 prima del rilascio)
+
+| Data | Modifica |
+|---|---|
+| 2026-12-06 | Prima stesura. |
+| 2026-12-06 | Approvati i cambiamenti al modello di §12 (1–5); tolto `canvas.layout` (D1); font non incorporati (D3). |
+| 2026-12-06 | Implementazione. Precisazioni: un file scritto a mano può omettere le parti di stile e le impostazioni dell'area: in apertura prendono i valori predefiniti, senza contare come riparazione. Ogni area ricorda la sua vista anche passando da un'area all'altra. `created` resta quello del primo salvataggio. Le immagini con un tipo non ammesso restano `data:` URL nel documento. |
+| 2026-12-06 | Classi UML: `layout.kind: "class"`, campi `uml` (forme) e `umlRel` (linee). Tolto `layoutRankShift`. |
+| 2026-12-06 | Classi UML: `umlEnds` (molteplicità e ruoli) sulle linee. |
+| 2026-12-06 | Ombre: `shadow` con `distance`, `angle`, `spread` al posto di `dx`, `dy`; nuovo `innerShadow`. Le ombre del testo (`textShadow`) restano con `dx`, `dy`. |
+| 2026-12-06 | Vista salvata (D2): `view` del documento e delle aree. Scala delle unità: `scale` dell'area e del master (punti per unità; se manca vale il fattore fisico dell'unità, es. 28.3465 per il cm). |
+| 2026-12-06 | §13.1: importazione ed esportazione .graffle (`js/graffle.js`). Il formato nativo non cambia. |
+| 2026-12-06 | Estensione dei file: `.oc` al posto di `.ogclone`. I file `.ogclone` si aprono ancora. Ombra esterna delle forme: la proietta la sagoma intera (anche senza riempimento) e non si disegna dentro la forma; il formato non cambia. |
+| 2026-12-06 | Nuova §15: elenco della versione 2.0. Il testo ricco è il primo punto. La 1.0 non cambia. |
+| 2026-12-07 | §13.1, esportazione .graffle: Export Area (documento, area corrente, selezione); fogli a pagine (modalità 1 o 0, senza `CanvasSize`) al posto della modalità 2, che in .graffle mostrava lo sfondo grigio. Il formato nativo non cambia. |
+| 2026-12-07 | §13.2: importazione da SVG, DXF/DWG, DOT, Mermaid (`js/importer.js`). Il formato nativo non cambia. |
+
+---
+
+## 15. Versione 2.0 del modello e di `.oc` (prevista)
+
+Elenco ordinato di ciò che entra nella 2.0. Nessun punto è ancora progettato in dettaglio: ogni punto va deciso e scritto in questa specifica prima del codice.
+
+1. **Testo ricco** (deciso il 2026-12-06, primo punto della 2.0).
+   - **Cosa:** stili diversi dentro lo stesso testo: grassetto, corsivo, sottolineato, colore, carattere, dimensione, apice e pedice. Per esempio «R» con il pedice «max», o una parte di un testo in blu.
+   - **Perché:**
+     - oggi `font` vale per tutto il testo (§5.5);
+     - i testi di .graffle con più stili prendono lo stile del primo carattere: l'importazione lo segnala (§13.1);
+     - nell'archivio di prova capita spesso, per esempio 16 testi in «Architettura_workflow_adattivo_JANOT».
+   - **Da decidere:**
+     - la rappresentazione nel file: `text` resta la stringa semplice (per la ricerca, i dati e i lettori che non conoscono gli stili), più i tratti con il loro stile;
+     - cosa vale anche per il testo delle linee;
+     - la modifica nel canvas e nel pannello Testo;
+     - la migrazione `1.x → 2.0` (§9);
+     - la lettura e la scrittura RTF per .graffle;
+     - l'esportazione SVG, PDF e PNG.

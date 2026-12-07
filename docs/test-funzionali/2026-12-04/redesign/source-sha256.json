@@ -1,0 +1,13 @@
+{
+  "index.html": "35e902f6fad9ee436b921b476edc7fdbda55a67704a52ddc30ee718288aea330",
+  "js/app.js": "3adb60e9ebc31306217b8d36fd907eea6d768e0f79723fdc49e5967673a9fcfb",
+  "js/ui.js": "b0645bd84cd2818458015dfec6e0feb5533386c90a83433d5d8e35b56808f5eb",
+  "js/render.js": "e7aebfd34a32a288982239ac59ccec312ebabaa9e8ba164653acb025710bad02",
+  "js/documents.js": "f0dde2aa6fde030d26dbaf6cb35f82d0061731b23eef908c5dec1a4333a1d0d2",
+  "js/modern.js": "45bc628306e8b72375d8d7991bd8b4fe765b0fec95e5fbec962e91eb8b6f0b3b",
+  "js/native-tauri.js": "35227fc9cac81e81802d6d18108b85cceba271a9c189480df43e2158e8071156",
+  "css/modern.css": "932bd61aa7984f723f07f0422a77e3b0e5717189fed589bf14d2ab4a8898de2f",
+  "src-tauri/src/main.rs": "f0e9fe17a94f2228721904eb89e9e346f69ed8f8d454cfeb50ae2fd7c0dfadd3",
+  "scripts/tests/redesign.js": "0b96896a11de9ee57b177bc71da74d3b64e4de9948ea4d72286bc5b5c81bf371",
+  "scripts/tests/validate-exports.py": "a724f9eff32709cb033ebbb2f963d4f6ea65a874459cce2a51fcf7e3ce0446ad"
+}

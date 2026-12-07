@@ -1,0 +1,19 @@
+{
+  "product": "Segmento",
+  "version": "1.0.0",
+  "architecture": "arm64",
+  "date": "2026-12-07",
+  "dmg": "Segmento-1.0.0-macOS-arm64-oc-ombre-quicklook.dmg",
+  "dmgBytes": 4445826,
+  "dmgSHA256": "994c0cdd2a89982d3bf079d44d01c530c5987cb9a95bffdf845f0ba47b30fa96",
+  "ocFormat": "segmento",
+  "quickLook": {
+    "bundleIdentifier": "local.omniclone.app.quicklook",
+    "contentType": "app.segmento.document",
+    "finderPreviewVerified": true,
+    "preview": "prima area del documento"
+  },
+  "signature": "ad hoc; codesign --verify --deep --strict passed",
+  "notarized": false,
+  "diskImageVerification": "hdiutil verify passed"
+}

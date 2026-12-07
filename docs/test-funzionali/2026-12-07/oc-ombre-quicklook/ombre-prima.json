@@ -1,0 +1,37 @@
+{
+  "results": [
+    {
+      "name": "Formato oc: nuovo manifest segmento e apertura di un documento precedente",
+      "status": "PASS",
+      "detail": "segmento"
+    },
+    {
+      "name": "Griglia 10x10 quadrati piccoli, ombra false",
+      "status": "PASS",
+      "detail": {
+        "shadow": false,
+        "objects": 100,
+        "filters": 0,
+        "handlerMeanMs": 1.394,
+        "handlerMaxMs": 2.2,
+        "frameMeanMs": 7.97,
+        "frameMaxMs": 15.3
+      }
+    },
+    {
+      "name": "Griglia 10x10 quadrati piccoli, ombra true",
+      "status": "PASS",
+      "detail": {
+        "shadow": true,
+        "objects": 100,
+        "filters": 100,
+        "handlerMeanMs": 2.678,
+        "handlerMaxMs": 3.5,
+        "frameMeanMs": 45.39,
+        "frameMaxMs": 408
+      }
+    }
+  ],
+  "passed": 3,
+  "total": 3
+}

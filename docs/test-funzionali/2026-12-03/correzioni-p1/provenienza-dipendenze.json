@@ -1,0 +1,32 @@
+[
+  {
+    "url": "https://registry.npmjs.org/opentype.js/1.3.4",
+    "sha256": "1776ba58d86773e32624d9581d017081781169724c3418935afff46fb7fb00e8",
+    "bytes": 3202
+  },
+  {
+    "url": "https://registry.npmjs.org/opentype.js/-/opentype.js-1.3.4.tgz",
+    "sha256": "891876b34f56bc0ac3a354247d53a5b7d70ede7552c274c1077567c91baf7262",
+    "bytes": 729650
+  },
+  {
+    "url": "https://raw.githubusercontent.com/notofonts/noto-fonts/main/hinted/ttf/NotoSans/NotoSans-Regular.ttf",
+    "sha256": "b85c38ecea8a7cfb39c24e395a4007474fa5a4fc864f6ee33309eb4948d232d5",
+    "bytes": 569208
+  },
+  {
+    "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/notoemoji/NotoEmoji%5Bwght%5D.ttf",
+    "sha256": "de6c18832938afc99caf132b39d6a30a19bac7f2e812e28db2535b4608d27551",
+    "bytes": 1982596
+  },
+  {
+    "url": "https://raw.githubusercontent.com/notofonts/noto-fonts/main/LICENSE",
+    "sha256": "0dab92d0544f7b233403f14b84a663bdbfa746982eda629e7f4f9ffe1b036feb",
+    "bytes": 4377
+  },
+  {
+    "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/notoemoji/OFL.txt",
+    "sha256": "500bb1ccf43df7bbb522112f9133a52b16e1c35e809632f5d8609b179152de5b",
+    "bytes": 4330
+  }
+]

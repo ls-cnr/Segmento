@@ -1,0 +1,1470 @@
+{
+  "environment": {
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "viewport": [
+      1280,
+      720
+    ],
+    "zoom": 0.7,
+    "isApp": false
+  },
+  "results": [
+    {
+      "id": "P1-F02",
+      "variant": "testo libero undo redo e annullamento editor",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 50
+    },
+    {
+      "id": "P1-F03",
+      "variant": "Bézier duplica incolla e indipendenza delle maniglie",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 34
+    },
+    {
+      "id": "P1-F05",
+      "variant": "blocco oggetto e layer: comandi e maniglie",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 42
+    },
+    {
+      "id": "P1-F06",
+      "variant": "nessuna creazione con tutti i layer indisponibili e fallback valido",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 46
+    },
+    {
+      "id": "P1-F07",
+      "variant": "Delete misto conserva aggancio bloccato; undo redo coerenti",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 32
+    },
+    {
+      "id": "P1-F08",
+      "variant": "elimina layer congela estremità e conserva Bézier e cronologia",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 31
+    },
+    {
+      "id": "P1-F14",
+      "variant": "collisioni nomi case sanitizzazione suffissi e ZIP",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": [
+        "Untitled - A.svg",
+        "Untitled - a (3).svg",
+        "Untitled - A (2).svg",
+        "Untitled - a-b.svg",
+        "Untitled - a-b (2).svg",
+        "Untitled - A (4).svg",
+        "Untitled - a (5).svg",
+        "Untitled - A (2) (2).svg",
+        "Untitled - a-b (3).svg",
+        "Untitled - a-b (4).svg"
+      ],
+      "ms": 37
+    },
+    {
+      "id": "P1-F15",
+      "variant": "Unicode PDF EPS con glifi e mappa testo",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": "Latino è Ω Ж 😀 € ™",
+      "ms": 134
+    },
+    {
+      "id": "P1-F15",
+      "variant": "fallback glifo di sistema e PDF su più canvas",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 61
+    },
+    {
+      "id": "P2-F04",
+      "variant": "Reverse doppio e profilo Bézier collegata con cronologia",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 37
+    },
+    {
+      "id": "P2-F09",
+      "variant": "agganci a sagome ruotate e specchiate",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 118
+    },
+    {
+      "id": "P2-F10",
+      "variant": "ingombro rotazioni arbitrarie e zoom selezione",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 30
+    },
+    {
+      "id": "P2-F11",
+      "variant": "magneti sul contorno ruotato e disattivati",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 29
+    },
+    {
+      "id": "P2-F12",
+      "variant": "Automatic Layout e Undo in una transazione per connessione e incolla",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 31
+    },
+    {
+      "id": "P2-F13",
+      "variant": "Force separa quattro nodi coincidenti e conserva blocco",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 31
+    },
+    {
+      "id": "P2-F16",
+      "variant": "ritaglio del testo su rombo esportato",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 59
+    },
+    {
+      "id": "P2-F17",
+      "variant": "pattern ombra sfumata sottolineatura su sfondo colorato",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 784
+    },
+    {
+      "id": "P2-F18",
+      "variant": "label linea grassetto corsivo e sottolineatura negli export",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 60
+    },
+    {
+      "id": "P2-F19",
+      "variant": "Print Grid con livelli non stampabili inclusi",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 29
+    },
+    {
+      "id": "P2-F20",
+      "variant": "PSD con tre layer distinti ed esclusioni",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 529
+    },
+    {
+      "id": "P2-F21",
+      "variant": "sfondo nei default e indipendenza fra canvas",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 35
+    },
+    {
+      "id": "P2-F23",
+      "variant": "ombre fronte retro differiscono nei pixel",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 169
+    },
+    {
+      "id": "USR-F24",
+      "variant": "Set Image mantiene box vuoto bianco, geometria e cronologia",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 58
+    },
+    {
+      "id": "USR-F24",
+      "variant": "Set Image multiplo con box diversi e selezione cambiata durante scelta",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 38
+    },
+    {
+      "id": "USR-F24",
+      "variant": "Set Image ignora oggetto bloccato durante scelta e nuovo documento",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 42
+    },
+    {
+      "id": "USR-F25",
+      "variant": "strumento Testo crea etichetta della linea senza testo separato",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 36
+    },
+    {
+      "id": "USR-F25",
+      "variant": "editor e label sul centro del percorso, anche con linea spezzata",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 32
+    },
+    {
+      "id": "USR-F25",
+      "variant": "label multilinea segue connessione, copia, salvataggio ed export",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 48
+    },
+    {
+      "id": "USR-F25",
+      "variant": "clic su label non aggiunge punti; linea bloccata non modificabile",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 37
+    },
+    {
+      "id": "RD-01",
+      "variant": "dimensioni shell e pannelli esclusivi",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 44
+    },
+    {
+      "id": "RD-02",
+      "variant": "selezione unica Documento Area oggetto e vuoto",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 45
+    },
+    {
+      "id": "RD-03",
+      "variant": "catalogo stencil completo e inserimento al centro",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": {
+        "stencils": 44,
+        "categories": [
+          "Basic",
+          "Flowchart",
+          "Annotations",
+          "Wireframe",
+          "Software"
+        ]
+      },
+      "ms": 34
+    },
+    {
+      "id": "RD-04",
+      "variant": "Comandi filtro Importa dummy e nessuna puntina",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 34
+    },
+    {
+      "id": "RD-05",
+      "variant": "Seleziona connessi si ferma ai vicini diretti",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 31
+    },
+    {
+      "id": "RD-06",
+      "variant": "inspector misto intersezione chip e proprietà aggiunte",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 41
+    },
+    {
+      "id": "RD-07",
+      "variant": "schede documento dati stili cronologia e zoom indipendenti",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 32
+    },
+    {
+      "id": "RD-08",
+      "variant": "chiusura scheda modificata Annulla e Non salvare",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 43
+    },
+    {
+      "id": "RD-09",
+      "variant": "apertura conserva documento modificato e deduplica percorso",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 31
+    },
+    {
+      "id": "RD-10",
+      "variant": "chiusura ultima scheda apre documento vuoto senza chiudere app",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 41
+    },
+    {
+      "id": "RD-11",
+      "variant": "Settings dummy barra contestuale implementata e disattivata",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 36
+    },
+    {
+      "id": "RD-12",
+      "variant": "riquadro multiplo otto maniglie e ridimensionamento coerente",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 32
+    },
+    {
+      "id": "RD-13",
+      "variant": "creazione dal centro quote corrispondenti ed Escape",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 39
+    },
+    {
+      "id": "RD-14",
+      "variant": "Cmd disattiva aggancio e guide rosse",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 40
+    },
+    {
+      "id": "RD-16",
+      "variant": "interlinea moltiplicatore su forma testo e label con persistenza",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 31
+    },
+    {
+      "id": "RD-17",
+      "variant": "salti Arco e Interruzione soltanto sulla linea davanti",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 31
+    },
+    {
+      "id": "RD-18",
+      "variant": "salti e interlinea nell’export SVG PDF PNG",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 55
+    },
+    {
+      "id": "OBJ-01",
+      "variant": "forma per trascinamento e clic",
+      "status": "PASS",
+      "method": "WebKit; eventi puntatore sintetici, cattura OS esclusa",
+      "detail": {
+        "objects": 2
+      },
+      "ms": 37
+    },
+    {
+      "id": "OBJ-02",
+      "variant": "tutte le sagome tramite inspector",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": {
+        "shapes": [
+          "Rectangle",
+          "Circle",
+          "Diamond",
+          "Triangle",
+          "RightTriangle",
+          "Pentagon",
+          "Hexagon",
+          "Octagon",
+          "Parallelogram",
+          "Trapezoid",
+          "Cross",
+          "Star",
+          "Arrow",
+          "DoubleArrow",
+          "Cylinder",
+          "Document",
+          "Cloud",
+          "Note",
+          "Callout"
+        ]
+      },
+      "ms": 31
+    },
+    {
+      "id": "OBJ-03",
+      "variant": "selezione singola e modificatori",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 31
+    },
+    {
+      "id": "OBJ-04",
+      "variant": "marquee in entrambe le direzioni",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": {
+        "criterion": "Intersezione: include anche il secondo oggetto solo parzialmente coperto"
+      },
+      "ms": 29
+    },
+    {
+      "id": "OBJ-05",
+      "variant": "sposta singolo multiplo e frecce Shift",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 30
+    },
+    {
+      "id": "OBJ-06",
+      "variant": "otto maniglie e proporzioni",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": "Otto maniglie e Shift; rotazione provata separatamente",
+      "ms": 38
+    },
+    {
+      "id": "OBJ-06",
+      "variant": "ridimensionamento forma ruotata",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 31
+    },
+    {
+      "id": "OBJ-07",
+      "variant": "geometria inspector",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 31
+    },
+    {
+      "id": "OBJ-08",
+      "variant": "rotazione e flip con immagine e testo persistenti",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": "Il flip riguarda sagoma e immagine; il testo resta leggibile",
+      "ms": 34
+    },
+    {
+      "id": "OBJ-09",
+      "variant": "copia incolla duplica taglia indipendenti",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 30
+    },
+    {
+      "id": "OBJ-10",
+      "variant": "ordine front back forward backward",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 31
+    },
+    {
+      "id": "OBJ-11",
+      "variant": "sei allineamenti e due distribuzioni",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 31
+    },
+    {
+      "id": "OBJ-12",
+      "variant": "elimina annulla ripeti con connessioni",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 30
+    },
+    {
+      "id": "TXT-01",
+      "variant": "testo libero multilinea accenti",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 37
+    },
+    {
+      "id": "TXT-02",
+      "variant": "editor forma e linea da doppio clic",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 32
+    },
+    {
+      "id": "TXT-03",
+      "variant": "annulla modifica testo libero",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 30
+    },
+    {
+      "id": "TXT-04",
+      "variant": "font singolo multiplo e label linea",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 33
+    },
+    {
+      "id": "TXT-05",
+      "variant": "allineamenti testo e wrapping nella forma",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 31
+    },
+    {
+      "id": "TXT-06",
+      "variant": "overflow crop resize nel canvas",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 31
+    },
+    {
+      "id": "TXT-07",
+      "variant": "testo vuoto e uscita senza cambiamenti",
+      "status": "FAIL",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "error": "Uscire senza cambiare il testo marca il documento come modificato\nError: Uscire senza cambiare il testo marca il documento come modificato\n    at assert (http://127.0.0.1:60184/js/functional.js?functional=1796383654228:16:62)\n    at http://127.0.0.1:60184/js/functional.js?functional=1796383654228:92:311\n    at test (http://127.0.0.1:60184/js/functional.js?functional=1796383654228:52:66)\n    at async tests (http://127.0.0.1:60184/js/functional.js?functional=1796383654228:92:3)\n    at async http://127.0.0.1:60184/js/functional.js?functional=1796383654228:63:38",
+      "ms": 35
+    },
+    {
+      "id": "STY-01",
+      "variant": "riempimenti esposti e parametri",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": {
+        "types": [
+          "none",
+          "solid",
+          "linear",
+          "radial",
+          "doubleLinear",
+          "stipple",
+          "marker",
+          "plastic"
+        ],
+        "note": "Marker condivide la rappresentazione solid; verifica visiva separata"
+      },
+      "ms": 31
+    },
+    {
+      "id": "STY-02",
+      "variant": "bordi pattern cap join",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 34
+    },
+    {
+      "id": "STY-03",
+      "variant": "ombra parametri e fronte retro",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 31
+    },
+    {
+      "id": "STY-04",
+      "variant": "copy style brush e tray",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": {
+        "copyPaste": true,
+        "brush": true,
+        "trayItems": 7,
+        "note": "Drag della tray verificato a parte"
+      },
+      "ms": 35
+    },
+    {
+      "id": "STY-05",
+      "variant": "stili strumento e nuovi documenti",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 35
+    },
+    {
+      "id": "LIN-01",
+      "variant": "connessioni dopo move e resize",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 31
+    },
+    {
+      "id": "LIN-02",
+      "variant": "aggancio a contorni non rettangolari e ruotati",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": [
+        {
+          "shape": "Rectangle",
+          "x": 200,
+          "y": 150
+        },
+        {
+          "shape": "Circle",
+          "x": 200,
+          "y": 150
+        },
+        {
+          "shape": "Diamond",
+          "x": 200,
+          "y": 150
+        },
+        {
+          "shape": "Triangle",
+          "x": 175.0000010570054,
+          "y": 150
+        }
+      ],
+      "ms": 31
+    },
+    {
+      "id": "LIN-03",
+      "variant": "quattro tipi di linea",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 31
+    },
+    {
+      "id": "LIN-04",
+      "variant": "aggiunta modifica rimozione punti per tipo",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 34
+    },
+    {
+      "id": "LIN-05",
+      "variant": "maniglie e Smooth Sharp",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 32
+    },
+    {
+      "id": "LIN-06",
+      "variant": "duplica e incolla Bézier con maniglie",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 38
+    },
+    {
+      "id": "LIN-07",
+      "variant": "inserimento Bézier conserva profilo",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": "Prima sezione campionata in 101 punti, errore inferiore a .001 pt",
+      "ms": 30
+    },
+    {
+      "id": "LIN-08",
+      "variant": "inversione Bézier conserva profilo",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 35
+    },
+    {
+      "id": "LIN-09",
+      "variant": "copia diagramma e linea singola",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 31
+    },
+    {
+      "id": "LIN-10",
+      "variant": "elimina forma e annulla",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 31
+    },
+    {
+      "id": "LIN-10",
+      "variant": "elimina layer e annulla",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 31
+    },
+    {
+      "id": "LIN-11",
+      "variant": "tutte le punte e scale",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": {
+        "tested": [
+          "none",
+          "filledArrow",
+          "openArrow",
+          "sharpArrow",
+          "hollowArrow",
+          "filledDiamond",
+          "openDiamond",
+          "filledCircle",
+          "openCircle",
+          "bar",
+          "crowFoot"
+        ],
+        "note": "Generazione e geometria, aspetto di tutte le punte da ispezionare visivamente"
+      },
+      "ms": 35
+    },
+    {
+      "id": "LIN-12",
+      "variant": "None Four Eight e connessioni disabilitate",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 32
+    },
+    {
+      "id": "ORG-01",
+      "variant": "canvas creazione rename copia cancellazione",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 33
+    },
+    {
+      "id": "ORG-02",
+      "variant": "layer create rename reorder duplicate delete",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": "Creazione, copia, eliminazione; riordino da sidebar verificato con i menu di layer",
+      "ms": 31
+    },
+    {
+      "id": "ORG-03",
+      "variant": "visibilità layer",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 31
+    },
+    {
+      "id": "ORG-04",
+      "variant": "blocco forma e tutti i comandi",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 31
+    },
+    {
+      "id": "ORG-05",
+      "variant": "blocco linea maniglie e reverse",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 33
+    },
+    {
+      "id": "ORG-06",
+      "variant": "creazione con tutti i layer bloccati",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 34
+    },
+    {
+      "id": "ORG-06",
+      "variant": "creazione con tutti i layer nascosti",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 34
+    },
+    {
+      "id": "ORG-06",
+      "variant": "fallback a layer modificabile",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 31
+    },
+    {
+      "id": "ORG-07",
+      "variant": "elimina selezione mista mantiene connessione protetta",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 31
+    },
+    {
+      "id": "ORG-08",
+      "variant": "copia layer canvas con connessioni",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 31
+    },
+    {
+      "id": "ORG-09",
+      "variant": "esclusione layer non stampabili negli export",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": "Il layer nascosto resta escluso anche includendo quelli non stampabili; stampa separata",
+      "ms": 31
+    },
+    {
+      "id": "ORG-10",
+      "variant": "sidebar tab ricerca selezione",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 39
+    },
+    {
+      "id": "CAN-01",
+      "variant": "Flexible nei quattro versi",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": {
+        "width": 2304,
+        "height": 2932
+      },
+      "ms": 32
+    },
+    {
+      "id": "CAN-02",
+      "variant": "Fixed due per due pagine",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 29
+    },
+    {
+      "id": "CAN-03",
+      "variant": "Fit Objects comprende ingombro ruotato",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 29
+    },
+    {
+      "id": "CAN-04",
+      "variant": "conversioni unità non ridimensionano oggetti",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": {
+        "pt": 72,
+        "in": 1,
+        "cm": 2.54,
+        "mm": 25.4
+      },
+      "ms": 36
+    },
+    {
+      "id": "CAN-05",
+      "variant": "griglia snap creazione move resize",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 37
+    },
+    {
+      "id": "CAN-06",
+      "variant": "Smart Guides attive e disattive",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 32
+    },
+    {
+      "id": "CAN-07",
+      "variant": "guide righelli spostamento eliminazione",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": "Creazione da menu righello; trascinamento guida sintetico; estrazione dal righello OS verificata separatamente",
+      "ms": 31
+    },
+    {
+      "id": "CAN-08",
+      "variant": "zoom fit selezione actual size",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 31
+    },
+    {
+      "id": "CAN-09",
+      "variant": "hand spazio pannelli senza mutazioni",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 34
+    },
+    {
+      "id": "TLS-01",
+      "variant": "strumenti singolo uso e persistenti",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 39
+    },
+    {
+      "id": "TLS-02",
+      "variant": "Pen aperto chiuso e annullato",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 44
+    },
+    {
+      "id": "TLS-03",
+      "variant": "Rubber Stamp forma e linea libera",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 36
+    },
+    {
+      "id": "TLS-04",
+      "variant": "ricerca e inserimento stencil",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": {
+        "firstInsertObjects": 3,
+        "secondInsertObjects": 3
+      },
+      "ms": 34
+    },
+    {
+      "id": "TLS-05",
+      "variant": "Diagram quattro direzioni",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 43
+    },
+    {
+      "id": "LAY-01",
+      "variant": "quattro algoritmi e quattro direzioni",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": [
+        {
+          "type": "hierarchical",
+          "positions": [
+            [
+              70,
+              80
+            ],
+            [
+              70,
+              194
+            ],
+            [
+              70,
+              308
+            ]
+          ]
+        },
+        {
+          "type": "circular",
+          "positions": [
+            [
+              150,
+              100
+            ],
+            [
+              219.2820323027551,
+              220
+            ],
+            [
+              80.71796769724492,
+              220.00000000000003
+            ]
+          ]
+        },
+        {
+          "type": "radial",
+          "positions": [
+            [
+              330.71796769724494,
+              370
+            ],
+            [
+              330.71796769724494,
+              494
+            ],
+            [
+              330.71796769724494,
+              618
+            ]
+          ]
+        },
+        {
+          "type": "force",
+          "positions": [
+            [
+              330.71796769724494,
+              370
+            ],
+            [
+              330.71796769724494,
+              517.7436903071192
+            ],
+            [
+              330.71796769724494,
+              665.4873806142386
+            ]
+          ]
+        }
+      ],
+      "ms": 32
+    },
+    {
+      "id": "LAY-02",
+      "variant": "cicli e blocchi",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 30
+    },
+    {
+      "id": "LAY-02",
+      "variant": "Force separa nodi coincidenti",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 29
+    },
+    {
+      "id": "LAY-03",
+      "variant": "Automatic Layout dopo nuovi collegamenti",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 42
+    },
+    {
+      "id": "ACT-01",
+      "variant": "browse next prev canvas layer",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": "Navigazione e layer; URL richiede apertura esterna separata",
+      "ms": 35
+    },
+    {
+      "id": "ACT-02",
+      "variant": "note dati proprietà su due oggetti e round trip",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 37
+    },
+    {
+      "id": "IMG-01",
+      "variant": "importazione PNG via drop e placement",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": {
+        "imported": 3
+      },
+      "ms": 342
+    },
+    {
+      "id": "IMG-02",
+      "variant": "sfondo salva riapre rimuove",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": "Persistenza e rimozione; scelta file immagine da pannello da verificare separatamente",
+      "ms": 38
+    },
+    {
+      "id": "DEF-01",
+      "variant": "default stili griglia unità dimensioni",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 31
+    },
+    {
+      "id": "DEF-01",
+      "variant": "default immagine di sfondo",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 36
+    },
+    {
+      "id": "DEF-02",
+      "variant": "ripristino factory conserva documento salvato",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": "Ripristino verificato nella sessione; persistenza dopo riavvio controllata separatamente",
+      "ms": 31
+    },
+    {
+      "id": "EXP-01",
+      "variant": "genera tutti i nove formati grafici",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": {
+        "files": [
+          {
+            "format": "png",
+            "bytes": 37564,
+            "w": 576,
+            "h": 733
+          },
+          {
+            "format": "jpg",
+            "bytes": 13750,
+            "w": 576,
+            "h": 733
+          },
+          {
+            "format": "gif",
+            "bytes": 9011,
+            "w": 576,
+            "h": 733
+          },
+          {
+            "format": "bmp",
+            "bytes": 1266678,
+            "w": 576,
+            "h": 733
+          },
+          {
+            "format": "tiff",
+            "bytes": 1266818,
+            "w": 576,
+            "h": 733
+          },
+          {
+            "format": "psd",
+            "bytes": 3377854,
+            "w": 576,
+            "h": 733
+          },
+          {
+            "format": "svg",
+            "bytes": 3844,
+            "w": 576,
+            "h": 733
+          },
+          {
+            "format": "pdf",
+            "bytes": 660265,
+            "w": 576,
+            "h": 733
+          },
+          {
+            "format": "eps",
+            "bytes": 10263689,
+            "w": 576,
+            "h": 733
+          }
+        ],
+        "note": "Generazione, validazione indipendente e confronto visivo sono risultati separati"
+      },
+      "ms": 890
+    },
+    {
+      "id": "EXP-02",
+      "variant": "export nativo modificabile",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 38
+    },
+    {
+      "id": "EXP-03",
+      "variant": "aree documento canvas pagina selezione",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": [
+        {
+          "area": "document",
+          "files": 3,
+          "w": 103,
+          "h": 53
+        },
+        {
+          "area": "canvas",
+          "files": 1,
+          "w": 103,
+          "h": 53
+        },
+        {
+          "area": "canvasFull",
+          "files": 1,
+          "w": 576,
+          "h": 733
+        },
+        {
+          "area": "selection",
+          "files": 1,
+          "w": 103,
+          "h": 53
+        }
+      ],
+      "ms": 38
+    },
+    {
+      "id": "EXP-04",
+      "variant": "ritaglio selezione con rotazione ombra bordo",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": {
+        "w": 161,
+        "h": 161
+      },
+      "ms": 45
+    },
+    {
+      "id": "EXP-05",
+      "variant": "trasparenza opaca e attiva",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": "Otto file da decodificare per verificare alpha e sfondo",
+      "ms": 365
+    },
+    {
+      "id": "EXP-06",
+      "variant": "72 144 ppi e conversione ppcm",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": {
+        "dpi72": [
+          576,
+          733
+        ],
+        "dpi144": [
+          1152,
+          1466
+        ],
+        "ppcm": [
+          576,
+          733
+        ]
+      },
+      "ms": 57
+    },
+    {
+      "id": "EXP-07",
+      "variant": "scale suffissi e qualità JPEG",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": {
+        "lowBytes": 5538,
+        "highBytes": 18696
+      },
+      "ms": 69
+    },
+    {
+      "id": "EXP-08",
+      "variant": "nomi canvas duplicati e caratteri sostituiti",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 36
+    },
+    {
+      "id": "EXP-08",
+      "variant": "PDF multipagina",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 32
+    },
+    {
+      "id": "EXP-09",
+      "variant": "inclusione non stampabili e nascosti",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 30
+    },
+    {
+      "id": "EXP-10",
+      "variant": "Print Grid con griglia invisibile editor",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 33
+    },
+    {
+      "id": "EXP-11",
+      "variant": "testo internazionale e Clip to Shape",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 49
+    },
+    {
+      "id": "EXP-12",
+      "variant": "matrice stili raster vettoriale",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": "Confrontare immagini e vettoriali: pattern, sfocatura e trasparenze",
+      "ms": 810
+    },
+    {
+      "id": "EXP-13",
+      "variant": "note PDF e PSD multilayer",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": {
+        "documentLayers": 2,
+        "notes": "Nota è"
+      },
+      "ms": 169
+    },
+    {
+      "id": "EXP-14",
+      "variant": "ZIP di più file",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": {
+        "files": [
+          "Untitled - Canvas 1.svg",
+          "Untitled - Canvas 2.svg",
+          "Untitled - Canvas 3.svg"
+        ],
+        "note": "Dialogo annullamento/sovrascrittura distinto"
+      },
+      "ms": 34
+    },
+    {
+      "id": "HIS-01",
+      "variant": "sequenza composta undo redo",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 31
+    },
+    {
+      "id": "HIS-02",
+      "variant": "nuova azione elimina redo",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 30
+    },
+    {
+      "id": "HIS-03",
+      "variant": "canvas layer undo e destinazione nuova forma",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 30
+    },
+    {
+      "id": "HIS-04",
+      "variant": "nuovo documento azzera cronologia",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": null,
+      "ms": 30
+    },
+    {
+      "id": "UI-01",
+      "variant": "pulsanti e menu selezione copia undo",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": "Menu callback e toolbar verificati; scorciatoie native provate tramite CUA",
+      "ms": 29
+    },
+    {
+      "id": "UI-03",
+      "variant": "menu contestuali bersagli",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": "Forma, linea, canvas e righello; altri bersagli verificati con ispezione dei menu disponibili",
+      "ms": 37
+    },
+    {
+      "id": "USE-01",
+      "variant": "reattività 100 500 1000 oggetti",
+      "status": "PASS",
+      "method": "Browser localhost; eventi DOM e callback UI reali",
+      "detail": [
+        {
+          "objects": 100,
+          "renderAndSidebarMs": 8,
+          "selectMoveZoomTextMs": 22,
+          "paperWidth": 1209.59375
+        },
+        {
+          "objects": 500,
+          "renderAndSidebarMs": 28,
+          "selectMoveZoomTextMs": 73,
+          "paperWidth": 1209.59375
+        },
+        {
+          "objects": 1000,
+          "renderAndSidebarMs": 59,
+          "selectMoveZoomTextMs": 158,
+          "paperWidth": 1209.59375
+        }
+      ],
+      "ms": 624
+    }
+  ],
+  "runtimeErrors": []
+}

@@ -1,0 +1,112 @@
+{
+ "format": "automatic",
+ "version": 1,
+ "title": "p1-save",
+ "compress": true,
+ "margins": {
+  "usePrinter": true,
+  "top": 18,
+  "right": 18,
+  "bottom": 18,
+  "left": 18
+ },
+ "info": {
+  "subject": "",
+  "copyright": "",
+  "version": "",
+  "description": "",
+  "authors": ""
+ },
+ "canvases": [
+  {
+   "id": "cmx7cdagc1n",
+   "name": "Canvas 1",
+   "mode": "flexible",
+   "pagesX": 1,
+   "pagesY": 1,
+   "width": 576,
+   "height": 733,
+   "showPageBreaks": true,
+   "fill": {
+    "type": "solid",
+    "color": "#ffffff"
+   },
+   "units": "pt",
+   "grid": {
+    "major": 72,
+    "minor": 8,
+    "snap": false,
+    "show": false,
+    "showMajor": true,
+    "front": false,
+    "print": false
+   },
+   "layout": {
+    "auto": false,
+    "type": "hierarchical",
+    "direction": "down",
+    "rankSep": 54,
+    "objSep": 36
+   },
+   "guides": [],
+   "notes": "",
+   "layers": [
+    {
+     "id": "lmx7cdagc1o",
+     "name": "Layer 1",
+     "visible": true,
+     "printable": true,
+     "locked": false,
+     "objects": [
+      {
+       "type": "shape",
+       "shape": "Rectangle",
+       "w": 100,
+       "h": 60,
+       "fill": {
+        "type": "solid",
+        "color": "#ffffff",
+        "color2": "#b8c8dc",
+        "angle": 90
+       },
+       "stroke": {
+        "type": "single",
+        "color": "#000000",
+        "width": 1,
+        "pattern": "solid",
+        "join": "miter",
+        "cap": "butt"
+       },
+       "shadow": {
+        "type": "none",
+        "color": "#000000",
+        "opacity": 0.45,
+        "blur": 4,
+        "dx": 0,
+        "dy": 2
+       },
+       "font": {
+        "family": "Helvetica",
+        "size": 12,
+        "color": "#000000",
+        "bold": false,
+        "italic": false,
+        "underline": false
+       },
+       "textAlign": "center",
+       "vAlign": "middle",
+       "wrap": true,
+       "textFit": "overflow",
+       "radius": 0,
+       "id": "omx7cdah91p",
+       "x": 100,
+       "y": 100,
+       "text": "Durante scrittura",
+       "rotation": 0
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

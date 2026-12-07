@@ -1,0 +1,20 @@
+[
+  {
+    "objects": 100,
+    "renderAndSidebarMs": 11,
+    "selectMoveZoomTextMs": 35,
+    "paperWidth": 1209.59375
+  },
+  {
+    "objects": 500,
+    "renderAndSidebarMs": 47,
+    "selectMoveZoomTextMs": 115,
+    "paperWidth": 1209.59375
+  },
+  {
+    "objects": 1000,
+    "renderAndSidebarMs": 72,
+    "selectMoveZoomTextMs": 193,
+    "paperWidth": 1209.59375
+  }
+]

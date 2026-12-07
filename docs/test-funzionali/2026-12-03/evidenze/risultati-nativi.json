@@ -1,0 +1,1304 @@
+{
+  "environment": {
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)",
+    "viewport": [
+      1440,
+      863
+    ],
+    "zoom": 1,
+    "isApp": true
+  },
+  "results": [
+    {
+      "id": "DOC-02",
+      "variant": "salva e riapre D1 dal disco",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": {
+        "objects": 13,
+        "filePath": "/tmp/omniclone-functional-2026-12-03/D1.ogclone"
+      },
+      "ms": 587
+    },
+    {
+      "id": "DOC-03",
+      "variant": "aggiornamento file esistente",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 534
+    },
+    {
+      "id": "DOC-09",
+      "variant": "D2 multicanvas e layer round trip",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": {
+        "canvases": 3,
+        "layers": 3
+      },
+      "ms": 530
+    },
+    {
+      "id": "DOC-10",
+      "variant": "modifica durante scrittura con ritardo controllato",
+      "status": "FAIL",
+      "method": "WebKit nativo; ritardo di scrittura controllato dal driver",
+      "error": "Le modifiche successive alla fotografia salvata sono marcate come salvate\nassert@tauri://localhost/js/functional-tests.js:11:67\n@tauri://localhost/js/functional-tests.js:63:304",
+      "ms": 164
+    },
+    {
+      "id": "OBJ-01",
+      "variant": "forma per trascinamento e clic",
+      "status": "PASS",
+      "method": "WebKit; eventi puntatore sintetici, cattura OS esclusa",
+      "detail": {
+        "objects": 2
+      },
+      "ms": 43
+    },
+    {
+      "id": "OBJ-02",
+      "variant": "tutte le sagome tramite inspector",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": {
+        "shapes": [
+          "Rectangle",
+          "Circle",
+          "Diamond",
+          "Triangle",
+          "RightTriangle",
+          "Pentagon",
+          "Hexagon",
+          "Octagon",
+          "Parallelogram",
+          "Trapezoid",
+          "Cross",
+          "Star",
+          "Arrow",
+          "DoubleArrow",
+          "Cylinder",
+          "Document",
+          "Cloud",
+          "Note",
+          "Callout"
+        ]
+      },
+      "ms": 45
+    },
+    {
+      "id": "OBJ-03",
+      "variant": "selezione singola e modificatori",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 35
+    },
+    {
+      "id": "OBJ-04",
+      "variant": "marquee in entrambe le direzioni",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": {
+        "criterion": "Intersezione: include anche il secondo oggetto solo parzialmente coperto"
+      },
+      "ms": 35
+    },
+    {
+      "id": "OBJ-05",
+      "variant": "sposta singolo multiplo e frecce Shift",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 35
+    },
+    {
+      "id": "OBJ-06",
+      "variant": "otto maniglie e proporzioni",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": "Otto maniglie e Shift; rotazione provata separatamente",
+      "ms": 48
+    },
+    {
+      "id": "OBJ-06",
+      "variant": "ridimensionamento forma ruotata",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 33
+    },
+    {
+      "id": "OBJ-07",
+      "variant": "geometria inspector",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 34
+    },
+    {
+      "id": "OBJ-08",
+      "variant": "rotazione e flip con immagine e testo persistenti",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": "Il flip riguarda sagoma e immagine; il testo resta leggibile",
+      "ms": 38
+    },
+    {
+      "id": "OBJ-09",
+      "variant": "copia incolla duplica taglia indipendenti",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 35
+    },
+    {
+      "id": "OBJ-10",
+      "variant": "ordine front back forward backward",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 35
+    },
+    {
+      "id": "OBJ-11",
+      "variant": "sei allineamenti e due distribuzioni",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 38
+    },
+    {
+      "id": "OBJ-12",
+      "variant": "elimina annulla ripeti con connessioni",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 34
+    },
+    {
+      "id": "TXT-01",
+      "variant": "testo libero multilinea accenti",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 36
+    },
+    {
+      "id": "TXT-02",
+      "variant": "editor forma e linea da doppio clic",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 37
+    },
+    {
+      "id": "TXT-03",
+      "variant": "annulla modifica testo libero",
+      "status": "FAIL",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "error": "Annulla non ripristina il testo libero: \"Dopo\" != \"Prima\"\nassert@tauri://localhost/js/functional-tests.js:11:67\neq@tauri://localhost/js/functional-tests.js:12:48\n@tauri://localhost/js/functional-tests.js:79:189\n@tauri://localhost/js/functional-tests.js:47:68",
+      "ms": 34
+    },
+    {
+      "id": "TXT-04",
+      "variant": "font singolo multiplo e label linea",
+      "status": "FAIL",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "error": "Label linea perde grassetto: null != \"700\"\nassert@tauri://localhost/js/functional-tests.js:11:67\neq@tauri://localhost/js/functional-tests.js:12:48\n@tauri://localhost/js/functional-tests.js:80:503\n@tauri://localhost/js/functional-tests.js:47:68",
+      "ms": 38
+    },
+    {
+      "id": "TXT-05",
+      "variant": "allineamenti testo e wrapping nella forma",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 35
+    },
+    {
+      "id": "TXT-06",
+      "variant": "overflow crop resize nel canvas",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 32
+    },
+    {
+      "id": "TXT-07",
+      "variant": "testo vuoto e uscita senza cambiamenti",
+      "status": "FAIL",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "error": "Uscire senza cambiare il testo marca il documento come modificato\nassert@tauri://localhost/js/functional-tests.js:11:67\n@tauri://localhost/js/functional-tests.js:83:317\n@tauri://localhost/js/functional-tests.js:47:68",
+      "ms": 35
+    },
+    {
+      "id": "STY-01",
+      "variant": "riempimenti esposti e parametri",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": {
+        "types": [
+          "none",
+          "solid",
+          "linear",
+          "radial",
+          "doubleLinear",
+          "stipple",
+          "marker",
+          "plastic"
+        ],
+        "note": "Marker condivide la rappresentazione solid; verifica visiva separata"
+      },
+      "ms": 36
+    },
+    {
+      "id": "STY-02",
+      "variant": "bordi pattern cap join",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 42
+    },
+    {
+      "id": "STY-03",
+      "variant": "ombra parametri e fronte retro",
+      "status": "FAIL",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "error": "Shadow In Front produce lo stesso markup di Shadow Beneath\nassert@tauri://localhost/js/functional-tests.js:11:67\n@tauri://localhost/js/functional-tests.js:86:437\n@tauri://localhost/js/functional-tests.js:47:68",
+      "ms": 36
+    },
+    {
+      "id": "STY-04",
+      "variant": "copy style brush e tray",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": {
+        "copyPaste": true,
+        "brush": true,
+        "trayItems": 7,
+        "note": "Drag della tray verificato a parte"
+      },
+      "ms": 34
+    },
+    {
+      "id": "STY-05",
+      "variant": "stili strumento e nuovi documenti",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 35
+    },
+    {
+      "id": "LIN-01",
+      "variant": "connessioni dopo move e resize",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 33
+    },
+    {
+      "id": "LIN-02",
+      "variant": "aggancio a contorni non rettangolari e ruotati",
+      "status": "FAIL",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "error": "Expected 175, got 200\nassert@tauri://localhost/js/functional-tests.js:11:67\napprox@tauri://localhost/js/functional-tests.js:13:36\n@tauri://localhost/js/functional-tests.js:90:353\n@tauri://localhost/js/functional-tests.js:47:68",
+      "ms": 31
+    },
+    {
+      "id": "LIN-03",
+      "variant": "quattro tipi di linea",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 36
+    },
+    {
+      "id": "LIN-04",
+      "variant": "aggiunta modifica rimozione punti per tipo",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 68
+    },
+    {
+      "id": "LIN-05",
+      "variant": "maniglie e Smooth Sharp",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 37
+    },
+    {
+      "id": "LIN-06",
+      "variant": "duplica e incolla Bézier con maniglie",
+      "status": "FAIL",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "error": "Maniglie perse dalla copia: [null,null,null] != [{\"ix\":0,\"iy\":0,\"ox\":80,\"oy\":-60},{\"ix\":-35,\"iy\":20,\"ox\":70,\"oy\":-90},{\"ix\":-60,\"iy\":35,\"ox\":0,\"oy\":0}]\nassert@tauri://localhost/js/functional-tests.js:11:67\neq@tauri://localhost/js/functional-tests.js:12:48\n@tauri://localhost/js/functional-tests.js:94:368",
+      "ms": 38
+    },
+    {
+      "id": "LIN-07",
+      "variant": "inserimento Bézier conserva profilo",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": "Prima sezione campionata in 101 punti, errore inferiore a .001 pt",
+      "ms": 33
+    },
+    {
+      "id": "LIN-08",
+      "variant": "inversione Bézier conserva profilo",
+      "status": "FAIL",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "error": "Il profilo cambia invertendo la Bézier\nassert@tauri://localhost/js/functional-tests.js:11:67\n@tauri://localhost/js/functional-tests.js:96:386\n@tauri://localhost/js/functional-tests.js:47:68",
+      "ms": 33
+    },
+    {
+      "id": "LIN-09",
+      "variant": "copia diagramma e linea singola",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 34
+    },
+    {
+      "id": "LIN-10",
+      "variant": "elimina forma e annulla",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 34
+    },
+    {
+      "id": "LIN-10",
+      "variant": "elimina layer e annulla",
+      "status": "FAIL",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "error": "Connessione superstite conserva riferimento al layer eliminato: \"omx7aay4u88\" != null\nassert@tauri://localhost/js/functional-tests.js:11:67\neq@tauri://localhost/js/functional-tests.js:12:48\n@tauri://localhost/js/functional-tests.js:99:221\n@tauri://localhost/js/functional-tests.js:47:68",
+      "ms": 32
+    },
+    {
+      "id": "LIN-11",
+      "variant": "tutte le punte e scale",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": {
+        "tested": [
+          "none",
+          "filledArrow",
+          "openArrow",
+          "sharpArrow",
+          "hollowArrow",
+          "filledDiamond",
+          "openDiamond",
+          "filledCircle",
+          "openCircle",
+          "bar",
+          "crowFoot"
+        ],
+        "note": "Generazione e geometria, aspetto di tutte le punte da ispezionare visivamente"
+      },
+      "ms": 50
+    },
+    {
+      "id": "LIN-12",
+      "variant": "None Four Eight e connessioni disabilitate",
+      "status": "FAIL",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "error": "Numero magneti non segue inspector: 4 != 0\nassert@tauri://localhost/js/functional-tests.js:11:67\neq@tauri://localhost/js/functional-tests.js:12:48\n@tauri://localhost/js/functional-tests.js:101:262\n@tauri://localhost/js/functional-tests.js:47:68",
+      "ms": 34
+    },
+    {
+      "id": "ORG-01",
+      "variant": "canvas creazione rename copia cancellazione",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 36
+    },
+    {
+      "id": "ORG-02",
+      "variant": "layer create rename reorder duplicate delete",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": "Creazione, copia, eliminazione; riordino da sidebar verificato con i menu di layer",
+      "ms": 33
+    },
+    {
+      "id": "ORG-03",
+      "variant": "visibilità layer",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 33
+    },
+    {
+      "id": "ORG-04",
+      "variant": "blocco forma e tutti i comandi",
+      "status": "FAIL",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "error": "Flip modifica un oggetto bloccato: \"{\\\"type\\\":\\\"shape\\\",\\\"shape\\\":\\\"Rectangle\\\",\\\"w\\\":100,\\\"h\\\":60,\\\"fill\\\":{\\\"type\\\":\\\"solid\\\",\\\"color\\\":\\\"#ffffff\\\",\\\"color2\\\":\\\"#b8c8dc\\\",\\\"angle\\\":90},\\\"stroke\\\":{\\\"type\\\":\\\"single\\\",\\\"color\\\":\\\"#000000\\\",\\\"width\\\":1,\\\"pattern\\\":\\\"solid\\\",\\\"join\\\":\\\"miter\\\",\\\"cap\\\":\\\"butt\\\"},\\\"shadow\\\":{\\\"type\\\":\\\"none\\\",\\\"color\\\":\\\"#000000\\\",\\\"opacity\\\":0.45,\\\"blur\\\":4,\\\"dx\\\":0,\\\"dy\\\":2},\\\"font\\\":{\\\"family\\\":\\\"Helvetica\\\",\\\"size\\\":12,\\\"color\\\":\\\"#000000\\\",\\\"bold\\\":false,\\\"italic\\\":false,\\\"underline\\\":false},\\\"textAlign\\\":\\\"center\\\",\\\"vAlign\\\":\\\"middle\\\",\\\"wrap\\\":true,\\\"textFit\\\":\\\"overflow\\\",\\\"radius\\\":0,\\\"id\\\":\\\"omx7aaybj9s\\\",\\\"x\\\":100,\\\"y\\\":100,\\\"text\\\":\\\"Bloccato\\\",\\\"rotation\\\":0,\\\"locked\\\":true,\\\"flipH\\\":true}\" != \"{\\\"type\\\":\\\"shape\\\",\\\"shape\\\":\\\"Rectangle\\\",\\\"w\\\":100,\\\"h\\\":60,\\\"fill\\\":{\\\"type\\\":\\\"solid\\\",\\\"color\\\":\\\"#ffffff\\\",\\\"color2\\\":\\\"#b8c8dc\\\",\\\"angle\\\":90},\\\"stroke\\\":{\\\"type\\\":\\\"single\\\",\\\"color\\\":\\\"#000000\\\",\\\"width\\\":1,\\\"pattern\\\":\\\"solid\\\",\\\"join\\\":\\\"miter\\\",\\\"cap\\\":\\\"butt\\\"},\\\"shadow\\\":{\\\"type\\\":\\\"none\\\",\\\"color\\\":\\\"#000000\\\",\\\"opacity\\\":0.45,\\\"blur\\\":4,\\\"dx\\\":0,\\\"dy\\\":2},\\\"font\\\":{\\\"family\\\":\\\"Helvetica\\\",\\\"size\\\":12,\\\"color\\\":\\\"#000000\\\",\\\"bold\\\":false,\\\"italic\\\":false,\\\"underline\\\":false},\\\"textAlign\\\":\\\"center\\\",\\\"vAlign\\\":\\\"middle\\\",\\\"wrap\\\":true,\\\"textFit\\\":\\\"overflow\\\",\\\"radius\\\":0,\\\"id\\\":\\\"omx7aaybj9s\\\",\\\"x\\\":100,\\\"y\\\":100,\\\"text\\\":\\\"Bloccato\\\",\\\"rotation\\\":0,\\\"locked\\\":true}\"\nassert@tauri://localhost/js/functional-tests.js:11:67\neq@tauri://localhost/js/functional-tests.js:12:48\n@tauri://localhost/js/functional-tests.js:105:395\n@tauri://localhost/js/functional-tests.js:47:68",
+      "ms": 33
+    },
+    {
+      "id": "ORG-05",
+      "variant": "blocco linea maniglie e reverse",
+      "status": "FAIL",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "error": "La linea bloccata espone maniglie attive\nassert@tauri://localhost/js/functional-tests.js:11:67\n@tauri://localhost/js/functional-tests.js:106:126\n@tauri://localhost/js/functional-tests.js:47:68",
+      "ms": 33
+    },
+    {
+      "id": "ORG-06",
+      "variant": "creazione con tutti i layer bloccati",
+      "status": "FAIL",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "error": "Creazione scrive comunque sul layer bloccato: 1 != 0\nassert@tauri://localhost/js/functional-tests.js:11:67\neq@tauri://localhost/js/functional-tests.js:12:48\n@tauri://localhost/js/functional-tests.js:107:193\n@tauri://localhost/js/functional-tests.js:47:68",
+      "ms": 36
+    },
+    {
+      "id": "ORG-06",
+      "variant": "creazione con tutti i layer nascosti",
+      "status": "FAIL",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "error": "Creazione inserisce un oggetto invisibile nel layer nascosto: 1 != 0\nassert@tauri://localhost/js/functional-tests.js:11:67\neq@tauri://localhost/js/functional-tests.js:12:48\n@tauri://localhost/js/functional-tests.js:108:195\n@tauri://localhost/js/functional-tests.js:47:68",
+      "ms": 33
+    },
+    {
+      "id": "ORG-06",
+      "variant": "fallback a layer modificabile",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 32
+    },
+    {
+      "id": "ORG-07",
+      "variant": "elimina selezione mista mantiene connessione protetta",
+      "status": "FAIL",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "error": "Delete scollega una linea da una forma bloccata non eliminata: null != \"omx7aaygqab\"\nassert@tauri://localhost/js/functional-tests.js:11:67\neq@tauri://localhost/js/functional-tests.js:12:48\n@tauri://localhost/js/functional-tests.js:110:258\n@tauri://localhost/js/functional-tests.js:47:68",
+      "ms": 33
+    },
+    {
+      "id": "ORG-08",
+      "variant": "copia layer canvas con connessioni",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 32
+    },
+    {
+      "id": "ORG-09",
+      "variant": "esclusione layer non stampabili negli export",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": "Il layer nascosto resta escluso anche includendo quelli non stampabili; stampa separata",
+      "ms": 34
+    },
+    {
+      "id": "ORG-10",
+      "variant": "sidebar tab ricerca selezione",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 35
+    },
+    {
+      "id": "CAN-01",
+      "variant": "Flexible nei quattro versi",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": {
+        "width": 2304,
+        "height": 2932
+      },
+      "ms": 32
+    },
+    {
+      "id": "CAN-02",
+      "variant": "Fixed due per due pagine",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 34
+    },
+    {
+      "id": "CAN-03",
+      "variant": "Fit Objects comprende ingombro ruotato",
+      "status": "FAIL",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "error": "Ingombro ruotato non incluso: {\"x\":100,\"y\":50,\"w\":300,\"h\":20}\nassert@tauri://localhost/js/functional-tests.js:11:67\n@tauri://localhost/js/functional-tests.js:116:283\n@tauri://localhost/js/functional-tests.js:47:68",
+      "ms": 31
+    },
+    {
+      "id": "CAN-04",
+      "variant": "conversioni unità non ridimensionano oggetti",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": {
+        "pt": 72,
+        "in": 1,
+        "cm": 2.54,
+        "mm": 25.4
+      },
+      "ms": 39
+    },
+    {
+      "id": "CAN-05",
+      "variant": "griglia snap creazione move resize",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 37
+    },
+    {
+      "id": "CAN-06",
+      "variant": "Smart Guides attive e disattive",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 34
+    },
+    {
+      "id": "CAN-07",
+      "variant": "guide righelli spostamento eliminazione",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": "Creazione da menu righello; trascinamento guida sintetico; estrazione dal righello OS verificata separatamente",
+      "ms": 33
+    },
+    {
+      "id": "CAN-08",
+      "variant": "zoom fit selezione actual size",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 36
+    },
+    {
+      "id": "CAN-09",
+      "variant": "hand spazio pannelli senza mutazioni",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 35
+    },
+    {
+      "id": "TLS-01",
+      "variant": "strumenti singolo uso e persistenti",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 36
+    },
+    {
+      "id": "TLS-02",
+      "variant": "Pen aperto chiuso e annullato",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 37
+    },
+    {
+      "id": "TLS-03",
+      "variant": "Rubber Stamp forma e linea libera",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 34
+    },
+    {
+      "id": "TLS-04",
+      "variant": "ricerca e inserimento stencil",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": {
+        "firstInsertObjects": 3,
+        "secondInsertObjects": 3
+      },
+      "ms": 37
+    },
+    {
+      "id": "TLS-05",
+      "variant": "Diagram quattro direzioni",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 42
+    },
+    {
+      "id": "LAY-01",
+      "variant": "quattro algoritmi e quattro direzioni",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": [
+        {
+          "type": "hierarchical",
+          "positions": [
+            [
+              70,
+              80
+            ],
+            [
+              70,
+              194
+            ],
+            [
+              70,
+              308
+            ]
+          ]
+        },
+        {
+          "type": "circular",
+          "positions": [
+            [
+              150,
+              100
+            ],
+            [
+              219.2820323027551,
+              220
+            ],
+            [
+              80.71796769724492,
+              220.00000000000003
+            ]
+          ]
+        },
+        {
+          "type": "radial",
+          "positions": [
+            [
+              330.71796769724494,
+              370
+            ],
+            [
+              330.71796769724494,
+              494
+            ],
+            [
+              330.71796769724494,
+              618
+            ]
+          ]
+        },
+        {
+          "type": "force",
+          "positions": [
+            [
+              330.71796769724494,
+              370
+            ],
+            [
+              330.71796769724494,
+              517.7436903071192
+            ],
+            [
+              330.71796769724494,
+              665.4873806142386
+            ]
+          ]
+        }
+      ],
+      "ms": 37
+    },
+    {
+      "id": "LAY-02",
+      "variant": "cicli e blocchi",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 34
+    },
+    {
+      "id": "LAY-02",
+      "variant": "Force separa nodi coincidenti",
+      "status": "FAIL",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "error": "Force lascia i due nodi perfettamente sovrapposti\nassert@tauri://localhost/js/functional-tests.js:11:67\n@tauri://localhost/js/functional-tests.js:130:162\n@tauri://localhost/js/functional-tests.js:47:68",
+      "ms": 33
+    },
+    {
+      "id": "LAY-03",
+      "variant": "Automatic Layout dopo nuovi collegamenti",
+      "status": "FAIL",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "error": "Automatic Layout non viene richiamato dalla creazione di linee tramite il canvas\nassert@tauri://localhost/js/functional-tests.js:11:67\n@tauri://localhost/js/functional-tests.js:131:436\n@tauri://localhost/js/functional-tests.js:47:68",
+      "ms": 37
+    },
+    {
+      "id": "ACT-01",
+      "variant": "browse next prev canvas layer",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": "Navigazione e layer; URL richiede apertura esterna separata",
+      "ms": 37
+    },
+    {
+      "id": "ACT-02",
+      "variant": "note dati proprietà su due oggetti e round trip",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 40
+    },
+    {
+      "id": "IMG-01",
+      "variant": "importazione PNG via drop e placement",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": {
+        "imported": 3
+      },
+      "ms": 350
+    },
+    {
+      "id": "IMG-02",
+      "variant": "sfondo salva riapre rimuove",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": "Persistenza e rimozione; scelta file immagine da pannello da verificare separatamente",
+      "ms": 38
+    },
+    {
+      "id": "DEF-01",
+      "variant": "default stili griglia unità dimensioni",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 35
+    },
+    {
+      "id": "DEF-01",
+      "variant": "default immagine di sfondo",
+      "status": "FAIL",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "error": "Immagine di sfondo non ereditata dal nuovo documento\nassert@tauri://localhost/js/functional-tests.js:11:67\n@tauri://localhost/js/functional-tests.js:137:179\n@tauri://localhost/js/functional-tests.js:47:68",
+      "ms": 33
+    },
+    {
+      "id": "DEF-02",
+      "variant": "ripristino factory conserva documento salvato",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": "Ripristino verificato nella sessione; persistenza dopo riavvio controllata separatamente",
+      "ms": 33
+    },
+    {
+      "id": "EXP-01",
+      "variant": "genera tutti i nove formati grafici",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": {
+        "files": [
+          {
+            "format": "png",
+            "bytes": 39173,
+            "w": 576,
+            "h": 733
+          },
+          {
+            "format": "jpg",
+            "bytes": 22027,
+            "w": 576,
+            "h": 733
+          },
+          {
+            "format": "gif",
+            "bytes": 9862,
+            "w": 576,
+            "h": 733
+          },
+          {
+            "format": "bmp",
+            "bytes": 1266678,
+            "w": 576,
+            "h": 733
+          },
+          {
+            "format": "tiff",
+            "bytes": 1266818,
+            "w": 576,
+            "h": 733
+          },
+          {
+            "format": "psd",
+            "bytes": 3377828,
+            "w": 576,
+            "h": 733
+          },
+          {
+            "format": "svg",
+            "bytes": 3527,
+            "w": 576,
+            "h": 733
+          },
+          {
+            "format": "pdf",
+            "bytes": 10152,
+            "w": 576,
+            "h": 733
+          },
+          {
+            "format": "eps",
+            "bytes": 36495,
+            "w": 576,
+            "h": 733
+          }
+        ],
+        "note": "Generazione, validazione indipendente e confronto visivo sono risultati separati"
+      },
+      "ms": 376
+    },
+    {
+      "id": "EXP-02",
+      "variant": "export nativo modificabile",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 38
+    },
+    {
+      "id": "EXP-03",
+      "variant": "aree documento canvas pagina selezione",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": [
+        {
+          "area": "document",
+          "files": 3,
+          "w": 103,
+          "h": 53
+        },
+        {
+          "area": "canvas",
+          "files": 1,
+          "w": 103,
+          "h": 53
+        },
+        {
+          "area": "canvasFull",
+          "files": 1,
+          "w": 576,
+          "h": 733
+        },
+        {
+          "area": "selection",
+          "files": 1,
+          "w": 103,
+          "h": 53
+        }
+      ],
+      "ms": 45
+    },
+    {
+      "id": "EXP-04",
+      "variant": "ritaglio selezione con rotazione ombra bordo",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": {
+        "w": 161,
+        "h": 161
+      },
+      "ms": 45
+    },
+    {
+      "id": "EXP-05",
+      "variant": "trasparenza opaca e attiva",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": "Otto file da decodificare per verificare alpha e sfondo",
+      "ms": 429
+    },
+    {
+      "id": "EXP-06",
+      "variant": "72 144 ppi e conversione ppcm",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": {
+        "dpi72": [
+          576,
+          733
+        ],
+        "dpi144": [
+          1152,
+          1466
+        ],
+        "ppcm": [
+          576,
+          733
+        ]
+      },
+      "ms": 73
+    },
+    {
+      "id": "EXP-07",
+      "variant": "scale suffissi e qualità JPEG",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": {
+        "lowBytes": 10725,
+        "highBytes": 23415
+      },
+      "ms": 85
+    },
+    {
+      "id": "EXP-08",
+      "variant": "nomi canvas duplicati e caratteri sostituiti",
+      "status": "FAIL",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "error": "Nomi file duplicati nello stesso export: 1 != 3\nassert@tauri://localhost/js/functional-tests.js:11:67\neq@tauri://localhost/js/functional-tests.js:12:48\n@tauri://localhost/js/functional-tests.js:146:272",
+      "ms": 35
+    },
+    {
+      "id": "EXP-08",
+      "variant": "PDF multipagina",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 40
+    },
+    {
+      "id": "EXP-09",
+      "variant": "inclusione non stampabili e nascosti",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 34
+    },
+    {
+      "id": "EXP-10",
+      "variant": "Print Grid con griglia invisibile editor",
+      "status": "FAIL",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "error": "Print Grid ignorato quando Show Grid è disattivato\nassert@tauri://localhost/js/functional-tests.js:11:67\n@tauri://localhost/js/functional-tests.js:149:268",
+      "ms": 34
+    },
+    {
+      "id": "EXP-11",
+      "variant": "testo internazionale e Clip to Shape",
+      "status": "FAIL",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "error": "Export SVG ignora Clip to Shape\nassert@tauri://localhost/js/functional-tests.js:11:67\n@tauri://localhost/js/functional-tests.js:150:395",
+      "ms": 54
+    },
+    {
+      "id": "EXP-12",
+      "variant": "matrice stili raster vettoriale",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": "Confrontare immagini e vettoriali: pattern, sfocatura e trasparenze",
+      "ms": 59
+    },
+    {
+      "id": "EXP-13",
+      "variant": "note PDF e PSD multilayer",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": {
+        "documentLayers": 2,
+        "notes": "Nota è"
+      },
+      "ms": 155
+    },
+    {
+      "id": "EXP-14",
+      "variant": "ZIP di più file",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": {
+        "files": [
+          "Untitled - Canvas 1.svg",
+          "Untitled - Canvas 2.svg",
+          "Untitled - Canvas 3.svg"
+        ],
+        "note": "Dialogo annullamento/sovrascrittura distinto"
+      },
+      "ms": 36
+    },
+    {
+      "id": "HIS-01",
+      "variant": "sequenza composta undo redo",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 39
+    },
+    {
+      "id": "HIS-02",
+      "variant": "nuova azione elimina redo",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 33
+    },
+    {
+      "id": "HIS-03",
+      "variant": "canvas layer undo e destinazione nuova forma",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 34
+    },
+    {
+      "id": "HIS-04",
+      "variant": "nuovo documento azzera cronologia",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 33
+    },
+    {
+      "id": "UI-01",
+      "variant": "pulsanti e menu selezione copia undo",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": "Menu callback e toolbar verificati; scorciatoie native provate tramite CUA",
+      "ms": 37
+    },
+    {
+      "id": "UI-02",
+      "variant": "focus input non sposta diagramma e menu testo",
+      "status": "FAIL",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "error": "Menu focus testo non standard: [\"Undo\",\"Redo\",\"[]\",\"Cut\",\"Copy\",\"Paste\",\"Duplicate\",\"Delete\",\"[]\",\"Select All\",\"Deselect All\",\"Select ▸\"]\nassert@tauri://localhost/js/functional-tests.js:11:67\n@tauri://localhost/js/functional-tests.js:159:472",
+      "ms": 300
+    },
+    {
+      "id": "UI-03",
+      "variant": "menu contestuali bersagli",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": "Forma, linea, canvas e righello; altri bersagli verificati con ispezione dei menu disponibili",
+      "ms": 43
+    },
+    {
+      "id": "USE-01",
+      "variant": "reattività 100 500 1000 oggetti",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": [
+        {
+          "objects": 100,
+          "renderAndSidebarMs": 7,
+          "selectMoveZoomTextMs": 26,
+          "paperWidth": 1209.59375
+        },
+        {
+          "objects": 500,
+          "renderAndSidebarMs": 23,
+          "selectMoveZoomTextMs": 84,
+          "paperWidth": 1209.59375
+        },
+        {
+          "objects": 1000,
+          "renderAndSidebarMs": 44,
+          "selectMoveZoomTextMs": 157,
+          "paperWidth": 1209.59375
+        }
+      ],
+      "ms": 611
+    },
+    {
+      "id": "USE-02",
+      "variant": "1000 oggetti copia annulla salva riapri export",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": {
+        "objects": 1000,
+        "svgBytes": 454591
+      },
+      "ms": 1224
+    },
+    {
+      "id": "DOC-01",
+      "variant": "New crea seconda finestra vuota",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": {
+        "windows": 2
+      },
+      "ms": 419
+    },
+    {
+      "id": "STY-04",
+      "variant": "trascinamento Style Tray",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 46
+    },
+    {
+      "id": "ORG-02",
+      "variant": "riordino e rename da sidebar",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 39
+    },
+    {
+      "id": "ORG-01",
+      "variant": "rename canvas da sidebar",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 36
+    },
+    {
+      "id": "LIN-02",
+      "variant": "rettangolo ruotato",
+      "status": "FAIL",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "error": "Expected 160, got 200\nassert@tauri://localhost/js/functional-tests.js:11:67\napprox@tauri://localhost/js/functional-tests.js:13:36\n@tauri://localhost/js/functional-tests.js:63:134\n@tauri://localhost/js/functional-tests.js:47:68",
+      "ms": 31
+    },
+    {
+      "id": "LIN-12",
+      "variant": "Allow Connections disabilitato",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": null,
+      "ms": 33
+    },
+    {
+      "id": "LIN-12",
+      "variant": "magneti Eight Around",
+      "status": "FAIL",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "error": "Values differ: 4 != 8\nassert@tauri://localhost/js/functional-tests.js:11:67\neq@tauri://localhost/js/functional-tests.js:12:48\n@tauri://localhost/js/functional-tests.js:65:145\n@tauri://localhost/js/functional-tests.js:47:68",
+      "ms": 33
+    },
+    {
+      "id": "ORG-05",
+      "variant": "drag punto di linea bloccata",
+      "status": "FAIL",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "error": "Trascinare una maniglia modifica la linea bloccata: \"[{\\\"x\\\":80,\\\"y\\\":100,\\\"h\\\":{\\\"ix\\\":0,\\\"iy\\\":0,\\\"ox\\\":80,\\\"oy\\\":-60}},{\\\"x\\\":245,\\\"y\\\":215,\\\"corner\\\":true,\\\"h\\\":{\\\"ix\\\":-35,\\\"iy\\\":20,\\\"ox\\\":70,\\\"oy\\\":-90}},{\\\"x\\\":380,\\\"y\\\":240,\\\"h\\\":{\\\"ix\\\":-60,\\\"iy\\\":35,\\\"ox\\\":0,\\\"oy\\\":0}}]\" != \"[{\\\"x\\\":80,\\\"y\\\":100,\\\"h\\\":{\\\"ix\\\":0,\\\"iy\\\":0,\\\"ox\\\":80,\\\"oy\\\":-60}},{\\\"x\\\":220,\\\"y\\\":200,\\\"corner\\\":true,\\\"h\\\":{\\\"ix\\\":-35,\\\"iy\\\":20,\\\"ox\\\":70,\\\"oy\\\":-90}},{\\\"x\\\":380,\\\"y\\\":240,\\\"h\\\":{\\\"ix\\\":-60,\\\"iy\\\":35,\\\"ox\\\":0,\\\"oy\\\":0}}]\"\nassert@tauri://localhost/js/functional-tests.js:11:67\neq@tauri://localhost/js/functional-tests.js:12:48\n@tauri://localhost/js/functional-tests.js:66:248\n@tauri://localhost/js/functional-tests.js:47:68",
+      "ms": 38
+    },
+    {
+      "id": "ORG-04",
+      "variant": "brush su forma bloccata",
+      "status": "FAIL",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "error": "Values differ: \"#cc4400\" != \"#ffffff\"\nassert@tauri://localhost/js/functional-tests.js:11:67\neq@tauri://localhost/js/functional-tests.js:12:48\n@tauri://localhost/js/functional-tests.js:67:312\n@tauri://localhost/js/functional-tests.js:47:68",
+      "ms": 35
+    },
+    {
+      "id": "ORG-04",
+      "variant": "arrange su forma bloccata",
+      "status": "FAIL",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "error": "Bring to Front cambia ordine di un oggetto bloccato: \"omx7b04b62m\" != \"omx7b04b62l\"\nassert@tauri://localhost/js/functional-tests.js:11:67\neq@tauri://localhost/js/functional-tests.js:12:48\n@tauri://localhost/js/functional-tests.js:68:139\n@tauri://localhost/js/functional-tests.js:47:68",
+      "ms": 34
+    },
+    {
+      "id": "LIN-11",
+      "variant": "catalogo visuale punte",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": {
+        "heads": [
+          "none",
+          "filledArrow",
+          "openArrow",
+          "sharpArrow",
+          "hollowArrow",
+          "filledDiamond",
+          "openDiamond",
+          "filledCircle",
+          "openCircle",
+          "bar",
+          "crowFoot"
+        ]
+      },
+      "ms": 50
+    },
+    {
+      "id": "OBJ-02",
+      "variant": "catalogo visuale sagome",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": {
+        "shapes": [
+          "Rectangle",
+          "Circle",
+          "Diamond",
+          "Triangle",
+          "RightTriangle",
+          "Pentagon",
+          "Hexagon",
+          "Octagon",
+          "Parallelogram",
+          "Trapezoid",
+          "Cross",
+          "Star",
+          "Arrow",
+          "DoubleArrow",
+          "Cylinder",
+          "Document",
+          "Cloud",
+          "Note",
+          "Callout"
+        ]
+      },
+      "ms": 46
+    },
+    {
+      "id": "UI-03",
+      "variant": "menu sidebar punto pannello toolbar",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": "Menu di canvas/layer/oggetto, intestazione inspector, toolbar e punto linea",
+      "ms": 46
+    },
+    {
+      "id": "GAP-COMBINE",
+      "variant": "Combine Shapes osservazione",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": {
+        "implemented": false,
+        "message": "Combine Shapes builds a single compound path in OmniGraffle Pro. In this clone the shapes are grouped by aligning them; use the Pen tool for custom outlines."
+      },
+      "ms": 34
+    },
+    {
+      "id": "GAP-FORMAT",
+      "variant": "Flat Package compressione su disco",
+      "status": "PASS",
+      "method": "WebKit nativo, comandi e DOM reali",
+      "detail": [
+        {
+          "format": "flat",
+          "compress": false,
+          "path": "/tmp/omniclone-functional-2026-12-03/format-flat-false.ogclone",
+          "serialization": "{\n \"format\": \"flat\",\n \"version\": 1,\n \"title\": \"format-flat-false\",\n \"compress\": false,\n \"margins\": {"
+        },
+        {
+          "format": "flat",
+          "compress": true,
+          "path": "/tmp/omniclone-functional-2026-12-03/format-flat-true.ogclone",
+          "serialization": "{\n \"format\": \"flat\",\n \"version\": 1,\n \"title\": \"format-flat-true\",\n \"compress\": true,\n \"margins\": {\n "
+        },
+        {
+          "format": "package",
+          "compress": false,
+          "path": "/tmp/omniclone-functional-2026-12-03/format-package-false.ogclone",
+          "serialization": "{\n \"format\": \"package\",\n \"version\": 1,\n \"title\": \"format-package-false\",\n \"compress\": false,\n \"margi"
+        },
+        {
+          "format": "package",
+          "compress": true,
+          "path": "/tmp/omniclone-functional-2026-12-03/format-package-true.ogclone",
+          "serialization": "{\n \"format\": \"package\",\n \"version\": 1,\n \"title\": \"format-package-true\",\n \"compress\": true,\n \"margins"
+        }
+      ],
+      "ms": 45
+    }
+  ],
+  "runtimeErrors": []
+}

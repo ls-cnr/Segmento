@@ -1,0 +1,79 @@
+{
+  "label": "after",
+  "results": [
+    {
+      "name": "Pinch continuo: disegno di 400 forme e 80 connettori",
+      "status": "PASS",
+      "detail": {
+        "objects": 480,
+        "inputSamples": 36,
+        "liveFullRenders": 0,
+        "totalFullRenders": 1,
+        "renderMs": 7.9,
+        "handlerMeanMs": 0.117,
+        "handlerMaxMs": 0.2,
+        "frameMeanMs": 19.04,
+        "frameMaxMs": 68.6,
+        "stableDrawingNodes": true,
+        "finalZoom": 1.216
+      }
+    },
+    {
+      "name": "Wheel: campioni ravvicinati accumulati senza perdere la scala finale",
+      "status": "PASS",
+      "detail": {
+        "zoom": 1.1972173631218141,
+        "fullRenders": 1
+      }
+    },
+    {
+      "name": "WebKit: transizione graduale, inversione e nessun doppione wheel",
+      "status": "PASS",
+      "detail": {
+        "intermediate": 1.3441041023980842,
+        "final": 0.75
+      }
+    },
+    {
+      "name": "Ancoraggio del punto del documento, senza deriva fra fotogrammi",
+      "status": "PASS",
+      "detail": {
+        "initial": {
+          "x": 310,
+          "y": 306
+        },
+        "during": {
+          "x": 309.9869744906317,
+          "y": 305.93107015150196
+        },
+        "after": {
+          "x": 310,
+          "y": 306.1111111111111
+        }
+      }
+    },
+    {
+      "name": "Limiti, valori non validi e scorrimento ordinario",
+      "status": "PASS",
+      "detail": "10%–800%; pan normale intatto"
+    },
+    {
+      "name": "Interazione col disegno termina lo zoom prima di modificare",
+      "status": "PASS",
+      "detail": 1.5
+    },
+    {
+      "name": "Cambio documento non riceve fotogrammi del gesto precedente",
+      "status": "PASS",
+      "detail": 1
+    },
+    {
+      "name": "Zoom discreto interrompe il pinch senza riprendere il vecchio obiettivo",
+      "status": "PASS",
+      "detail": 0.8
+    }
+  ],
+  "runtimeErrors": [],
+  "passed": 8,
+  "total": 8
+}

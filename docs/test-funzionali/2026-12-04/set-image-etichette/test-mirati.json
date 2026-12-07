@@ -1,0 +1,128 @@
+[
+  {
+    "ambiente": "nativo",
+    "id": "USR-F24",
+    "variant": "Set Image mantiene box vuoto bianco, geometria e cronologia",
+    "status": "PASS",
+    "method": "WebKit nativo isolato; eventi DOM e callback UI reali",
+    "detail": null,
+    "ms": 51
+  },
+  {
+    "ambiente": "nativo",
+    "id": "USR-F24",
+    "variant": "Set Image multiplo con box diversi e selezione cambiata durante scelta",
+    "status": "PASS",
+    "method": "WebKit nativo isolato; eventi DOM e callback UI reali",
+    "detail": null,
+    "ms": 39
+  },
+  {
+    "ambiente": "nativo",
+    "id": "USR-F24",
+    "variant": "Set Image ignora oggetto bloccato durante scelta e nuovo documento",
+    "status": "PASS",
+    "method": "WebKit nativo isolato; eventi DOM e callback UI reali",
+    "detail": null,
+    "ms": 40
+  },
+  {
+    "ambiente": "nativo",
+    "id": "USR-F25",
+    "variant": "strumento Testo crea etichetta della linea senza testo separato",
+    "status": "PASS",
+    "method": "WebKit nativo isolato; eventi DOM e callback UI reali",
+    "detail": null,
+    "ms": 36
+  },
+  {
+    "ambiente": "nativo",
+    "id": "USR-F25",
+    "variant": "editor e label sul centro del percorso, anche con linea spezzata",
+    "status": "PASS",
+    "method": "WebKit nativo isolato; eventi DOM e callback UI reali",
+    "detail": null,
+    "ms": 37
+  },
+  {
+    "ambiente": "nativo",
+    "id": "USR-F25",
+    "variant": "label multilinea segue connessione, copia, salvataggio ed export",
+    "status": "PASS",
+    "method": "WebKit nativo isolato; eventi DOM e callback UI reali",
+    "detail": null,
+    "ms": 86
+  },
+  {
+    "ambiente": "nativo",
+    "id": "USR-F25",
+    "variant": "clic su label non aggiunge punti; linea bloccata non modificabile",
+    "status": "PASS",
+    "method": "WebKit nativo isolato; eventi DOM e callback UI reali",
+    "detail": null,
+    "ms": 38
+  },
+  {
+    "ambiente": "web",
+    "id": "USR-F24",
+    "variant": "Set Image mantiene box vuoto bianco, geometria e cronologia",
+    "status": "PASS",
+    "method": "Browser localhost; eventi DOM e callback UI reali",
+    "detail": null,
+    "ms": 62
+  },
+  {
+    "ambiente": "web",
+    "id": "USR-F24",
+    "variant": "Set Image multiplo con box diversi e selezione cambiata durante scelta",
+    "status": "PASS",
+    "method": "Browser localhost; eventi DOM e callback UI reali",
+    "detail": null,
+    "ms": 33
+  },
+  {
+    "ambiente": "web",
+    "id": "USR-F24",
+    "variant": "Set Image ignora oggetto bloccato durante scelta e nuovo documento",
+    "status": "PASS",
+    "method": "Browser localhost; eventi DOM e callback UI reali",
+    "detail": null,
+    "ms": 46
+  },
+  {
+    "ambiente": "web",
+    "id": "USR-F25",
+    "variant": "strumento Testo crea etichetta della linea senza testo separato",
+    "status": "PASS",
+    "method": "Browser localhost; eventi DOM e callback UI reali",
+    "detail": null,
+    "ms": 31
+  },
+  {
+    "ambiente": "web",
+    "id": "USR-F25",
+    "variant": "editor e label sul centro del percorso, anche con linea spezzata",
+    "status": "PASS",
+    "method": "Browser localhost; eventi DOM e callback UI reali",
+    "detail": null,
+    "ms": 29
+  },
+  {
+    "ambiente": "web",
+    "id": "USR-F25",
+    "variant": "label multilinea segue connessione, copia, salvataggio ed export",
+    "status": "PASS",
+    "method": "Browser localhost; eventi DOM e callback UI reali",
+    "detail": null,
+    "ms": 51
+  },
+  {
+    "ambiente": "web",
+    "id": "USR-F25",
+    "variant": "clic su label non aggiunge punti; linea bloccata non modificabile",
+    "status": "PASS",
+    "method": "Browser localhost; eventi DOM e callback UI reali",
+    "detail": null,
+    "ms": 31
+  }
+]

@@ -1,0 +1,441 @@
+{
+ "format": "automatic",
+ "version": 1,
+ "title": "Untitled",
+ "compress": true,
+ "margins": {
+  "usePrinter": true,
+  "top": 18,
+  "right": 18,
+  "bottom": 18,
+  "left": 18
+ },
+ "info": {
+  "subject": "",
+  "copyright": "",
+  "version": "",
+  "description": "",
+  "authors": ""
+ },
+ "canvases": [
+  {
+   "id": "cmx7aawdc2l",
+   "name": "Canvas 1",
+   "mode": "flexible",
+   "pagesX": 1,
+   "pagesY": 1,
+   "width": 576,
+   "height": 733,
+   "showPageBreaks": true,
+   "fill": {
+    "type": "solid",
+    "color": "#ffffff"
+   },
+   "units": "pt",
+   "grid": {
+    "major": 72,
+    "minor": 8,
+    "snap": false,
+    "show": false,
+    "showMajor": true,
+    "front": false,
+    "print": false
+   },
+   "layout": {
+    "auto": false,
+    "type": "hierarchical",
+    "direction": "down",
+    "rankSep": 54,
+    "objSep": 36
+   },
+   "guides": [],
+   "notes": "",
+   "layers": [
+    {
+     "id": "lmx7aaweg2r",
+     "name": "Layer 3",
+     "visible": false,
+     "printable": true,
+     "locked": false,
+     "objects": [
+      {
+       "type": "shape",
+       "shape": "Rectangle",
+       "w": 100,
+       "h": 50,
+       "fill": {
+        "type": "solid",
+        "color": "#ffffff",
+        "color2": "#b8c8dc",
+        "angle": 90
+       },
+       "stroke": {
+        "type": "single",
+        "color": "#000000",
+        "width": 1,
+        "pattern": "solid",
+        "join": "miter",
+        "cap": "butt"
+       },
+       "shadow": {
+        "type": "none",
+        "color": "#000000",
+        "opacity": 0.45,
+        "blur": 4,
+        "dx": 0,
+        "dy": 2
+       },
+       "font": {
+        "family": "Helvetica",
+        "size": 12,
+        "color": "#000000",
+        "bold": false,
+        "italic": false,
+        "underline": false
+       },
+       "textAlign": "center",
+       "vAlign": "middle",
+       "wrap": true,
+       "textFit": "overflow",
+       "radius": 0,
+       "id": "omx7aaweh2s",
+       "x": 100,
+       "y": 300,
+       "text": "Nascosto",
+       "rotation": 0
+      }
+     ]
+    },
+    {
+     "id": "lmx7aawee2o",
+     "name": "Layer 2",
+     "visible": true,
+     "printable": false,
+     "locked": false,
+     "objects": [
+      {
+       "type": "shape",
+       "shape": "Rectangle",
+       "w": 100,
+       "h": 50,
+       "fill": {
+        "type": "solid",
+        "color": "#ffffff",
+        "color2": "#b8c8dc",
+        "angle": 90
+       },
+       "stroke": {
+        "type": "single",
+        "color": "#000000",
+        "width": 1,
+        "pattern": "solid",
+        "join": "miter",
+        "cap": "butt"
+       },
+       "shadow": {
+        "type": "none",
+        "color": "#000000",
+        "opacity": 0.45,
+        "blur": 4,
+        "dx": 0,
+        "dy": 2
+       },
+       "font": {
+        "family": "Helvetica",
+        "size": 12,
+        "color": "#000000",
+        "bold": false,
+        "italic": false,
+        "underline": false
+       },
+       "textAlign": "center",
+       "vAlign": "middle",
+       "wrap": true,
+       "textFit": "overflow",
+       "radius": 0,
+       "id": "omx7aaweg2p",
+       "x": 250,
+       "y": 180,
+       "text": "Non stampabile",
+       "rotation": 0
+      },
+      {
+       "type": "line",
+       "points": [
+        {
+         "x": 100,
+         "y": 75
+        },
+        {
+         "x": 300,
+         "y": 205
+        }
+       ],
+       "stroke": {
+        "type": "single",
+        "color": "#000000",
+        "width": 1,
+        "pattern": "solid",
+        "join": "miter",
+        "cap": "butt"
+       },
+       "shadow": {
+        "type": "none",
+        "color": "#000000",
+        "opacity": 0.45,
+        "blur": 4,
+        "dx": 0,
+        "dy": 2
+       },
+       "lineType": "straight",
+       "head": "filledArrow",
+       "tail": "none",
+       "headScale": 1,
+       "tailScale": 1,
+       "radius": 8,
+       "hops": "none",
+       "id": "omx7aaweg2q",
+       "from": "omx7aawee2n",
+       "to": "omx7aaweg2p"
+      }
+     ]
+    },
+    {
+     "id": "lmx7aawdc2m",
+     "name": "Layer 1",
+     "visible": true,
+     "printable": true,
+     "locked": true,
+     "objects": [
+      {
+       "type": "shape",
+       "shape": "Rectangle",
+       "w": 100,
+       "h": 50,
+       "fill": {
+        "type": "solid",
+        "color": "#ffffff",
+        "color2": "#b8c8dc",
+        "angle": 90
+       },
+       "stroke": {
+        "type": "single",
+        "color": "#000000",
+        "width": 1,
+        "pattern": "solid",
+        "join": "miter",
+        "cap": "butt"
+       },
+       "shadow": {
+        "type": "none",
+        "color": "#000000",
+        "opacity": 0.45,
+        "blur": 4,
+        "dx": 0,
+        "dy": 2
+       },
+       "font": {
+        "family": "Helvetica",
+        "size": 12,
+        "color": "#000000",
+        "bold": false,
+        "italic": false,
+        "underline": false
+       },
+       "textAlign": "center",
+       "vAlign": "middle",
+       "wrap": true,
+       "textFit": "overflow",
+       "radius": 0,
+       "id": "omx7aawee2n",
+       "x": 50,
+       "y": 50,
+       "text": "Base",
+       "rotation": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cmx7aaweh2t",
+   "name": "Canvas 2",
+   "mode": "flexible",
+   "pagesX": 1,
+   "pagesY": 1,
+   "width": 576,
+   "height": 733,
+   "showPageBreaks": true,
+   "fill": {
+    "type": "solid",
+    "color": "#ffffff"
+   },
+   "units": "pt",
+   "grid": {
+    "major": 72,
+    "minor": 8,
+    "snap": false,
+    "show": false,
+    "showMajor": true,
+    "front": false,
+    "print": false
+   },
+   "layout": {
+    "auto": false,
+    "type": "hierarchical",
+    "direction": "down",
+    "rankSep": 54,
+    "objSep": 36
+   },
+   "guides": [],
+   "notes": "",
+   "layers": [
+    {
+     "id": "lmx7aaweh2u",
+     "name": "Layer 1",
+     "visible": true,
+     "printable": true,
+     "locked": false,
+     "objects": [
+      {
+       "type": "shape",
+       "shape": "Rectangle",
+       "w": 110,
+       "h": 60,
+       "fill": {
+        "type": "solid",
+        "color": "#ffffff",
+        "color2": "#b8c8dc",
+        "angle": 90
+       },
+       "stroke": {
+        "type": "single",
+        "color": "#000000",
+        "width": 1,
+        "pattern": "solid",
+        "join": "miter",
+        "cap": "butt"
+       },
+       "shadow": {
+        "type": "none",
+        "color": "#000000",
+        "opacity": 0.45,
+        "blur": 4,
+        "dx": 0,
+        "dy": 2
+       },
+       "font": {
+        "family": "Helvetica",
+        "size": 12,
+        "color": "#000000",
+        "bold": false,
+        "italic": false,
+        "underline": false
+       },
+       "textAlign": "center",
+       "vAlign": "middle",
+       "wrap": true,
+       "textFit": "overflow",
+       "radius": 0,
+       "id": "omx7aawei2v",
+       "x": 100,
+       "y": 100,
+       "text": "Canvas due",
+       "rotation": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cmx7aawei2w",
+   "name": "Canvas 3",
+   "mode": "flexible",
+   "pagesX": 1,
+   "pagesY": 1,
+   "width": 576,
+   "height": 733,
+   "showPageBreaks": true,
+   "fill": {
+    "type": "solid",
+    "color": "#ffffff"
+   },
+   "units": "pt",
+   "grid": {
+    "major": 72,
+    "minor": 8,
+    "snap": false,
+    "show": false,
+    "showMajor": true,
+    "front": false,
+    "print": false
+   },
+   "layout": {
+    "auto": false,
+    "type": "hierarchical",
+    "direction": "down",
+    "rankSep": 54,
+    "objSep": 36
+   },
+   "guides": [],
+   "notes": "",
+   "layers": [
+    {
+     "id": "lmx7aawei2x",
+     "name": "Layer 1",
+     "visible": true,
+     "printable": true,
+     "locked": false,
+     "objects": [
+      {
+       "type": "shape",
+       "shape": "Rectangle",
+       "w": 110,
+       "h": 60,
+       "fill": {
+        "type": "solid",
+        "color": "#ffffff",
+        "color2": "#b8c8dc",
+        "angle": 90
+       },
+       "stroke": {
+        "type": "single",
+        "color": "#000000",
+        "width": 1,
+        "pattern": "solid",
+        "join": "miter",
+        "cap": "butt"
+       },
+       "shadow": {
+        "type": "none",
+        "color": "#000000",
+        "opacity": 0.45,
+        "blur": 4,
+        "dx": 0,
+        "dy": 2
+       },
+       "font": {
+        "family": "Helvetica",
+        "size": 12,
+        "color": "#000000",
+        "bold": false,
+        "italic": false,
+        "underline": false
+       },
+       "textAlign": "center",
+       "vAlign": "middle",
+       "wrap": true,
+       "textFit": "overflow",
+       "radius": 0,
+       "id": "omx7aawei2y",
+       "x": 200,
+       "y": 100,
+       "text": "Canvas tre",
+       "rotation": 0
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

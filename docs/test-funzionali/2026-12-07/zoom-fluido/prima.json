@@ -1,0 +1,25 @@
+{
+  "label": "before",
+  "results": [
+    {
+      "name": "Pinch continuo: disegno di 400 forme e 80 connettori",
+      "status": "PASS",
+      "detail": {
+        "objects": 480,
+        "inputSamples": 36,
+        "liveFullRenders": 36,
+        "totalFullRenders": 36,
+        "renderMs": 195.6,
+        "handlerMeanMs": 20.244,
+        "handlerMaxMs": 24.9,
+        "frameMeanMs": 36.03,
+        "frameMaxMs": 74.3,
+        "stableDrawingNodes": false,
+        "finalZoom": 1.216
+      }
+    }
+  ],
+  "runtimeErrors": [],
+  "passed": 1,
+  "total": 1
+}

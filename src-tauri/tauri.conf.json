@@ -1,0 +1,71 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Segmento",
+  "version": "1.0.0",
+  "identifier": "local.omniclone.app",
+  "build": {
+    "frontendDist": "../web-dist",
+    "beforeDevCommand": "node scripts/stage-web.mjs",
+    "beforeBuildCommand": "node scripts/stage-web.mjs",
+    "beforeBundleCommand": "node scripts/build-quicklook.mjs"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "app",
+      "dmg"
+    ],
+    "category": "public.app-category.graphics-design",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.png"
+    ],
+    "fileAssociations": [
+      {
+        "ext": [
+          "oc",
+          "ogclone"
+        ],
+        "name": "Segmento Document",
+        "description": "Segmento Document",
+        "role": "Editor",
+        "rank": "Owner",
+        "contentTypes": [
+          "app.segmento.document"
+        ],
+        "exportedType": {
+          "identifier": "app.segmento.document",
+          "conformsTo": [
+            "public.data"
+          ]
+        }
+      },
+      {
+        "ext": [
+          "graffle"
+        ],
+        "name": "Graffle (.graffle) Document",
+        "description": "Graffle (.graffle) Document",
+        "role": "Viewer",
+        "rank": "Alternate"
+      }
+    ],
+    "macOS": {
+      "signingIdentity": "-",
+      "minimumSystemVersion": "11.0",
+      "files": {
+        "PlugIns/SegmentoQuickLook.appex": "quicklook/build/SegmentoQuickLook.appex"
+      }
+    }
+  }
+}

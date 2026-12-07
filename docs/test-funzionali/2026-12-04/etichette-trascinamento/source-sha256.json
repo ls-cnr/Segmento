@@ -1,0 +1,8 @@
+{
+  "js/app.js": "70b491a11a80616a61ff38cf64060b41e8ce2ef267af4d8b59ba87987dd06db8",
+  "js/modern.js": "13549efc27da1a3e0ee668e9bb547c22e76573e13c292bd0a51c5bf7a8389407",
+  "js/ui.js": "6de42da2183ca42eef13322fa41d59969c1016c030321c0bbd8de6b5485e6e71",
+  "js/render.js": "6715f0f8badb1f8102e8750231217bbb1967fb06f2453f5ea6a14399171b2612",
+  "scripts/tests/redesign.js": "126f6d4e3f5d3c8860e25f0c491abca10c2bdeb7568b61039eba578927100906",
+  "scripts/tests/validate-exports.py": "51bb3ff23d47ac2bb3aaedd07991ab9d6cef82190362719708e15f37cf19a1d7"
+}

@@ -1,0 +1,60 @@
+{
+  "results": [
+    {
+      "name": "Formato oc: nuovo manifest segmento e apertura di un documento precedente",
+      "status": "PASS",
+      "detail": {
+        "new": "segmento",
+        "previous": "omniclone",
+        "resaved": "segmento"
+      }
+    },
+    {
+      "name": "Griglia 10x10 quadrati piccoli, ombra false",
+      "status": "PASS",
+      "detail": {
+        "shadow": false,
+        "objects": 100,
+        "filters": 0,
+        "handlerMeanMs": 0.961,
+        "handlerMaxMs": 2.1,
+        "frameMeanMs": 7.77,
+        "frameMaxMs": 10.3
+      }
+    },
+    {
+      "name": "Griglia 10x10 quadrati piccoli, ombra true",
+      "status": "PASS",
+      "detail": {
+        "shadow": true,
+        "objects": 100,
+        "filters": 100,
+        "handlerMeanMs": 0.872,
+        "handlerMaxMs": 2.3,
+        "frameMeanMs": 8.99,
+        "frameMaxMs": 29.6
+      }
+    },
+    {
+      "name": "Spostamento: filtri conservati e posizioni uguali al rendering completo",
+      "status": "PASS",
+      "detail": 100
+    },
+    {
+      "name": "Spostamento parziale e connessioni: percorso aggiornato senza rigenerare le ombre",
+      "status": "PASS",
+      "detail": "Forma e connettore coerenti"
+    },
+    {
+      "name": "Salvataggio con anteprima Quick Look della prima area",
+      "status": "PASS",
+      "detail": {
+        "format": "segmento",
+        "preview": "preview.png",
+        "bytes": 88876
+      }
+    }
+  ],
+  "passed": 6,
+  "total": 6
+}

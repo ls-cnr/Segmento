@@ -1,0 +1,441 @@
+[
+  {
+    "id": "EXP-01",
+    "variant": "decode-png",
+    "status": "PASS",
+    "detail": {
+      "size": [
+        576,
+        733
+      ],
+      "mode": "RGBA",
+      "bytes": 39370
+    }
+  },
+  {
+    "id": "EXP-01",
+    "variant": "decode-jpg",
+    "status": "PASS",
+    "detail": {
+      "size": [
+        576,
+        733
+      ],
+      "mode": "RGB",
+      "bytes": 22251
+    }
+  },
+  {
+    "id": "EXP-01",
+    "variant": "decode-gif",
+    "status": "PASS",
+    "detail": {
+      "size": [
+        576,
+        733
+      ],
+      "mode": "P",
+      "bytes": 9896
+    }
+  },
+  {
+    "id": "EXP-01",
+    "variant": "decode-bmp",
+    "status": "PASS",
+    "detail": {
+      "size": [
+        576,
+        733
+      ],
+      "mode": "RGB",
+      "bytes": 1266678
+    }
+  },
+  {
+    "id": "EXP-01",
+    "variant": "decode-tiff",
+    "status": "PASS",
+    "detail": {
+      "size": [
+        576,
+        733
+      ],
+      "mode": "RGB",
+      "bytes": 1266818
+    }
+  },
+  {
+    "id": "EXP-01",
+    "variant": "decode-psd",
+    "status": "PASS",
+    "detail": {
+      "size": [
+        576,
+        733
+      ],
+      "mode": "RGBA",
+      "bytes": 3377854
+    }
+  },
+  {
+    "id": "EXP-01",
+    "variant": "decode-svg",
+    "status": "PASS",
+    "detail": "XML valido e testo internazionale conservato"
+  },
+  {
+    "id": "EXP-01",
+    "variant": "decode-pdf",
+    "status": "PASS",
+    "detail": {
+      "pages": 1,
+      "text": "Audit è Ω Ж 😀\nDestinazione\nConnessione\n"
+    }
+  },
+  {
+    "id": "EXP-11",
+    "variant": "unicode-pdf",
+    "status": "PASS",
+    "detail": null
+  },
+  {
+    "id": "EXP-11",
+    "variant": "unicode-eps-stream",
+    "status": "PASS",
+    "detail": "Ispezione stream EPS, rendering indipendente non disponibile"
+  },
+  {
+    "id": "EXP-12",
+    "variant": "raster-match-bmp",
+    "status": "PASS",
+    "detail": "Pixel RGB identici al PNG di riferimento"
+  },
+  {
+    "id": "EXP-12",
+    "variant": "raster-match-tiff",
+    "status": "PASS",
+    "detail": "Pixel RGB identici al PNG di riferimento"
+  },
+  {
+    "id": "EXP-12",
+    "variant": "raster-match-psd",
+    "status": "PASS",
+    "detail": "Pixel RGB identici al PNG di riferimento"
+  },
+  {
+    "id": "EXP-05",
+    "variant": "alpha-png",
+    "status": "PASS",
+    "detail": "Angolo trasparente con opzione attiva; opaco con opzione disattiva"
+  },
+  {
+    "id": "EXP-05",
+    "variant": "alpha-tiff",
+    "status": "PASS",
+    "detail": "Angolo trasparente con opzione attiva; opaco con opzione disattiva"
+  },
+  {
+    "id": "EXP-05",
+    "variant": "alpha-gif",
+    "status": "PASS",
+    "detail": "Angolo trasparente con opzione attiva; opaco con opzione disattiva"
+  },
+  {
+    "id": "EXP-05",
+    "variant": "alpha-psd",
+    "status": "PASS",
+    "detail": "Angolo trasparente con opzione attiva; opaco con opzione disattiva"
+  },
+  {
+    "id": "EXP-06",
+    "variant": "dpi-metadata-e-dimensioni",
+    "status": "PASS",
+    "detail": {
+      "size72": [
+        576,
+        733
+      ],
+      "size144": [
+        1152,
+        1466
+      ],
+      "dpi72": [
+        72.009,
+        72.009
+      ],
+      "dpi144": [
+        143.99259999999998,
+        143.99259999999998
+      ]
+    }
+  },
+  {
+    "id": "EXP-08",
+    "variant": "tre-pagine-pdf",
+    "status": "PASS",
+    "detail": {
+      "pages": 3
+    }
+  },
+  {
+    "id": "EXP-13",
+    "variant": "annotazioni-pdf",
+    "status": "PASS",
+    "detail": "Annotazione presente solo quando richiesta"
+  },
+  {
+    "id": "EXP-13",
+    "variant": "PSD-conserva-due-layer",
+    "status": "PASS",
+    "detail": {
+      "layers": 2
+    }
+  },
+  {
+    "id": "EXP-14",
+    "variant": "zip-tre-file",
+    "status": "PASS",
+    "detail": {
+      "names": [
+        "Untitled - Canvas 1.svg",
+        "Untitled - Canvas 2.svg",
+        "Untitled - Canvas 3.svg"
+      ],
+      "CRC": "valid"
+    }
+  },
+  {
+    "id": "P1-F15",
+    "variant": "Unicode PDF: testo estratto e rendering PDFium",
+    "status": "PASS",
+    "detail": "Latino è Ω Ж 😀 € ™"
+  },
+  {
+    "id": "P1-F14",
+    "variant": "ZIP: dieci nomi univoci e CRC validi",
+    "status": "PASS",
+    "detail": [
+      "Untitled - A.svg",
+      "Untitled - a (3).svg",
+      "Untitled - A (2).svg",
+      "Untitled - a-b.svg",
+      "Untitled - a-b (2).svg",
+      "Untitled - A (4).svg",
+      "Untitled - a (5).svg",
+      "Untitled - A (2) (2).svg",
+      "Untitled - a-b (3).svg",
+      "Untitled - a-b (4).svg"
+    ]
+  },
+  {
+    "id": "P1-F15",
+    "variant": "PDF multipagina e glifo di sistema",
+    "status": "PASS",
+    "detail": [
+      "漢 Ω Ж 😀",
+      "Seconda Ω Ж 😀"
+    ]
+  },
+  {
+    "id": "P1-F15",
+    "variant": "Rendering Ghostscript: p1-unicode-eps",
+    "status": "PASS",
+    "detail": {
+      "interpreter": "GPL Ghostscript 10.08.0 (2026-09-08)",
+      "size": [
+        1152,
+        1466
+      ]
+    }
+  },
+  {
+    "id": "P1-F15",
+    "variant": "Rendering Ghostscript: p1-unicode-fallback-eps",
+    "status": "PASS",
+    "detail": {
+      "interpreter": "GPL Ghostscript 10.08.0 (2026-09-08)",
+      "size": [
+        1152,
+        1466
+      ]
+    }
+  },
+  {
+    "id": "P2-F17",
+    "variant": "pattern, blur e sottolineatura: pdf",
+    "status": "PASS",
+    "detail": {
+      "meanAbsoluteRGB": [
+        1.9877622377622377,
+        1.8585664335664336,
+        2.7537121212121214
+      ],
+      "tolerance": 6
+    }
+  },
+  {
+    "id": "P2-F16",
+    "variant": "ritaglio del testo: pdf",
+    "status": "PASS",
+    "detail": {
+      "meanAbsoluteRGB": [
+        2.744006791171477,
+        2.744006791171477,
+        2.744006791171477
+      ],
+      "tolerance": 6
+    }
+  },
+  {
+    "id": "P2-F17",
+    "variant": "pattern, blur e sottolineatura: eps",
+    "status": "PASS",
+    "detail": {
+      "meanAbsoluteRGB": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tolerance": 6
+    }
+  },
+  {
+    "id": "P2-F16",
+    "variant": "ritaglio del testo: eps",
+    "status": "PASS",
+    "detail": {
+      "meanAbsoluteRGB": [
+        6.0943633276740234,
+        6.0943633276740234,
+        6.0943633276740234
+      ],
+      "tolerance": 8
+    }
+  },
+  {
+    "id": "P2-F18",
+    "variant": "label linea con stili e sottolineatura",
+    "status": "PASS",
+    "detail": {
+      "meanAbsoluteRGB": [
+        1.3311230158730158,
+        1.3311230158730158,
+        1.3311230158730158
+      ],
+      "tolerance": 6
+    }
+  },
+  {
+    "id": "P2-F23",
+    "variant": "Shadow In Front cambia i pixel della forma",
+    "status": "PASS",
+    "detail": {
+      "meanDifferenceRGB": [
+        143.10041666666666,
+        114.19339583333333,
+        38.3109375
+      ]
+    }
+  },
+  {
+    "id": "P2-F23",
+    "variant": "fedeltà PDF ombra drop",
+    "status": "PASS",
+    "detail": {
+      "meanAbsoluteRGB": [
+        0.15770921985815603,
+        0.12526241134751773,
+        0.04109219858156028
+      ],
+      "tolerance": 6
+    }
+  },
+  {
+    "id": "P2-F23",
+    "variant": "fedeltà PDF ombra front",
+    "status": "PASS",
+    "detail": {
+      "meanAbsoluteRGB": [
+        0.06218439716312057,
+        0.3866241134751773,
+        0.08958156028368794
+      ],
+      "tolerance": 6
+    }
+  },
+  {
+    "id": "P2-F20",
+    "variant": "piani RGBA, composito, ordine e nomi Unicode: False",
+    "status": "PASS",
+    "detail": {
+      "layers": 2,
+      "asciiNames": [
+        "Sopra ?",
+        "Base"
+      ],
+      "unicodeName": "Sopra Ω",
+      "composite": "pixel identical",
+      "recomposedMaxError": 1,
+      "independentPlanes": true
+    }
+  },
+  {
+    "id": "P2-F20",
+    "variant": "piani RGBA, composito, ordine e nomi Unicode: True",
+    "status": "PASS",
+    "detail": {
+      "layers": 3,
+      "asciiNames": [
+        "Non stampabile",
+        "Sopra ?",
+        "Base"
+      ],
+      "unicodeName": "Sopra Ω",
+      "composite": "pixel identical",
+      "recomposedMaxError": 1,
+      "independentPlanes": true
+    }
+  },
+  {
+    "id": "P2-F20",
+    "variant": "layer nascosti esclusi anche includendo non stampabili",
+    "status": "PASS",
+    "detail": 2
+  },
+  {
+    "id": "USR-F24",
+    "variant": "dimensioni SVG e pixel PNG dopo Set Image",
+    "status": "PASS",
+    "detail": {
+      "box": [
+        85,
+        145
+      ],
+      "imageIntrinsic": [
+        240,
+        60
+      ],
+      "pixels": "image stretched within original box; transparent quadrant preserved"
+    }
+  },
+  {
+    "id": "USR-F25",
+    "variant": "ancoraggio strutturale e testo nell’export SVG",
+    "status": "PASS",
+    "detail": "Etichetta multilinea contenuta nel gruppo SVG della linea"
+  },
+  {
+    "id": "USR-F25",
+    "variant": "testo PDF e confronto rendering con PNG",
+    "status": "PASS",
+    "detail": {
+      "text": "Freccia\nAncorata",
+      "meanAbsoluteRGB": [
+        0.1574762808349146,
+        0.1574762808349146,
+        0.1574762808349146
+      ],
+      "tolerance": 6
+    }
+  }
+]

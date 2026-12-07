@@ -1,0 +1,69 @@
+/*
+Copyright (C) 2026 Luca Sabatucci
+SPDX-License-Identifier: GPL-3.0-or-later
+
+This file is part of Segmento.
+Segmento is free software: you can redistribute it and/or modify it under the
+terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later version.
+Segmento is distributed WITHOUT ANY WARRANTY; without even the implied warranty
+of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
+*/
+
+// App self-test: runs only when the app is started with OMNICLONE_TEST=1 (see README),
+// prints a report on stdout and quits.
+(function () {
+  if (!window.__OMNICLONE_TEST__ || !window.native) return;
+  const { invoke } = window.__TAURI__.core;
+  const out = (k, v) => invoke('selftest_log', { line: `${k}: ${typeof v === 'string' ? v : JSON.stringify(v)}` });
+  const wait = (ms) => new Promise(r => setTimeout(r, ms));
+  window.addEventListener('load', async () => {
+    try {
+      await wait(800);
+      await out('startup', { app: document.body.classList.contains('is-app'), objects: App.allObjects().length, title: App.doc.title, dirty: App.dirty, menubarHidden: getComputedStyle(document.querySelector('#menubar')).display });
+      let info = await invoke('selftest_info');
+      const tmp = info.tmp;
+      await out('menu', info.menu.map(m => m.label));
+      await out('file menu', (info.menu.find(m => m.label === 'File') || { items: [] }).items);
+      await out('edit menu', (info.menu.find(m => m.label === 'Edit') || { items: [] }).items.slice(0, 4));
+      App.checkpoint(); App.addObject(App.makeShape(100, 100, 120, 60)); App.changed();
+      await wait(200);
+      info = await invoke('selftest_info');
+      await out('after edit', { dirty: App.dirty, window: info.window, title: info.title });
+      App.filePath = tmp;
+      const saved = await App.saveFile();
+      await wait(200);
+      info = await invoke('selftest_info');
+      await out('after save', { saved: !!saved, dirty: App.dirty, window: info.window, title: info.title });
+      // text field focus switches Edit to the standard text actions
+      const inp = document.createElement('input'); document.body.appendChild(inp); inp.focus();
+      await wait(400);
+      info = await invoke('selftest_info');
+      await out('edit menu (text focus)', (info.menu.find(m => m.label === 'Edit') || { items: [] }).items.slice(0, 4));
+      inp.remove(); document.activeElement && document.activeElement.blur();
+      App.styles.shape.fill.color = '#ff0000'; App.canvas().grid.show = true; App.canvas().units = 'cm';
+      App.saveCurrentAsDefaults();
+      App.blankDocument();
+      const r = { objects: App.allObjects().length, fill: App.styles.shape.fill.color, grid: App.canvas().grid.show, units: App.canvas().units, pristine: App.isPristine() };
+      App.restoreFactoryDefaults(); App.blankDocument();
+      r.afterReset = { fill: App.styles.shape.fill.color, grid: App.canvas().grid.show, units: App.canvas().units };
+      await out('defaults', r);
+      App.syncWindow();
+      await wait(200);
+      await invoke('selftest_open', { path: tmp }); // the blank window is reused
+      await wait(800);
+      info = await invoke('selftest_info');
+      await out('after open', { objects: App.allObjects().length, title: App.doc.title, filePath: App.filePath === tmp, dirty: App.dirty, windows: info.windows.length });
+      const files = await Exporter.generate({ format: 'pdf', area: 'document', transparent: false, includeNonPrinting: false, resolution: 72, resUnit: 'in', quality: .8, notes: false, pretty: false, sizes: [{ scale: 100, suffix: '' }] });
+      await out('export', files.map(x => x.name + ' ' + x.data.length));
+      const png = await Exporter.generate({ format: 'png', area: 'document', transparent: false, includeNonPrinting: false, resolution: 144, resUnit: 'in', quality: .8, notes: false, pretty: false, sizes: [{ scale: 100, suffix: '' }] });
+      await out('export png', png.map(x => x.name + ' ' + x.data.length));
+      await out('binary bridge', await invoke('selftest_raw', png[0].data, { headers: { 'x-name': encodeURIComponent(png[0].name) } }));
+      await out('done', 'ok');
+    } catch (e) {
+      await out('error', e && (e.stack || String(e)));
+    } finally {
+      invoke('selftest_exit');
+    }
+  });
+})();

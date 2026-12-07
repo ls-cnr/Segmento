@@ -1,0 +1,11 @@
+// Un piccolo processo, come lo scriverebbe Graphviz
+digraph Processo {
+  rankdir=LR;
+  node [shape=box, style="rounded,filled", fillcolor="#e8f0ff"];
+  Inizio [shape=ellipse, fillcolor="#d4f7d4"];
+  Decisione [shape=diamond, label="Va\nbene?"];
+  Inizio -> Analisi -> Decisione;
+  Decisione -> Fine [label="sì"];
+  Decisione -> Analisi [label="no", style=dashed];
+  subgraph cluster_fine { Fine [shape=doublecircle]; }
+}

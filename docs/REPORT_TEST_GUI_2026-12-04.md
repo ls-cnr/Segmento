@@ -1,0 +1,1515 @@
+# Rapporto test GUI — 4 dicembre 2026
+
+Suite Playwright descritta in [PIANO_TEST_GUI.md](PIANO_TEST_GUI.md): 333 casi per browser, eseguiti su
+**Chromium** e **WebKit** (lo stesso motore dell'app Tauri su macOS). Due esecuzioni complete consecutive
+hanno dato lo stesso risultato. Il dettaglio di ogni caso è in `test-results/gui-esiti.md`, rigenerato a ogni esecuzione.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 318 | 5 | 10 | 333 |
+| WebKit | 316 | 7 | 10 | 333 |
+
+## Dopo le correzioni
+
+Tutti i difetti sotto sono stati corretti. Suite rieseguita per intero (335 casi per browser, inclusi 2 nuovi casi di regressione):
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 325 | 0 | 10 | 335 |
+| WebKit | 325 | 0 | 10 | 335 |
+
+| # | Correzione |
+|---|---|
+| D1 | `onPointerDown` (`js/app.js`): il trascinamento `move` parte solo se nella selezione c'è almeno un oggetto non bloccato. |
+| D2 | Strumento Testo: `e.preventDefault()` sul `pointerdown`, così il `mousedown` compatibile, che in WebKit arriva al nodo SVG appena ridisegnato e staccato, non sposta più il focus fuori dall'editor. |
+| D3–D4 | `onKeyDown`: Invio e Spazio su un'opzione di elenco o su una combo (`[role=option]`, `[role=combobox]`) agiscono sul controllo e non come scorciatoie del canvas. |
+| D5 | `commitTextEdit`: per un testo appena creato con lo strumento Testo la prima digitazione fa parte del passo di creazione. Se il testo viene abbandonato vuoto, quel passo viene tolto dalla cronologia. Nuovi casi 4.5.7 e 4.5.8. |
+| D6 | `UI.init` (`js/ui.js`): Esc chiude il menu contestuale aperto prima di ogni altra gestione di Esc. |
+
+## Pannello Livelli ed ereditarietà Documento → Aree
+
+Nuove funzioni, richieste dopo la prima tornata di correzioni:
+
+- **Livelli sempre aperti**: il contenuto di tutti i livelli resta visibile; il pulsante ▸ di ogni livello lo comprime e lo mostra (lo stato è ricordato).
+- **Livello selezionabile**: il clic sulla riga apre l'inspector Livello (Nome, Visibile, Stampabile, Bloccato, livello di disegno, numero di oggetti, Duplica/Elimina) e, se il livello non è bloccato, lo rende livello di disegno. La matita sceglie solo il livello di disegno, senza toccare la selezione.
+- **Ereditarietà reale**: il Documento contiene i valori master di Dimensioni, Unità, Griglia e Sfondo. Ogni Area mostra per sezione "Ereditato" finché non la modifica, poi "Personalizzato" con il pulsante di ripristino; la sezione Ereditarietà riassume lo stato e ripristina tutto. I documenti esistenti ricavano il master dall'Area 1.
+- **Difetto trovato e corretto durante i test**: bloccando il livello di disegno, i nuovi oggetti finivano su un altro livello mentre l'interfaccia indicava ancora quello bloccato. Ora il livello di disegno passa al primo livello scrivibile.
+
+Suite rieseguita per intero (346 casi per browser: 11 nuovi, 3 ex NON IMPL ora verificati):
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 339 | 0 | 7 | 346 |
+| WebKit | 339 | 0 | 7 | 346 |
+
+## Seconda segnalazione: stile, punte, testo, aree
+
+| # | Segnalazione | Esito e correzione |
+|---|---|---|
+| S1 | Copia stile → Incolla stile non funziona (browser) | **Causa probabile**: sul Mac i browser riservano ⌥⌘C ai propri strumenti (Chrome: Ispeziona elemento; Firefox: Ispettore; Safari con menu Sviluppo: Console), quindi la pagina non riceve la scorciatoia, lo stile non viene copiato e Incolla stile resta disattivato. Playwright invia i tasti direttamente alla pagina e non può riprodurlo. Nel browser ora valgono anche ⌥⇧⌘C / ⌥⇧⌘V, mostrate nei menu e nel pannello Comandi (nuovo caso 4.4.8b). Le altre vie erano già funzionanti: scorciatoie ⌥⌘C/⌥⌘V, menu contestuale e pannello Comandi incollano lo stile. Migliorato: lo stile ora comprende dimensioni delle punte, collegamento delle dimensioni, Fuori/Ritaglia/Adatta e A capo; la copia mostra una conferma e aggiorna subito il menu nativo dell'app; nel pannello Comandi c'è "Incolla stile" accanto a "Copia stile". Nuovi casi 4.4.9–4.4.11. |
+| S2 | Punte con dimensioni collegate: il valore digitato non aggiorna l'altra estremità | **DIFETTO** confermato: il modello si aggiornava, ma il controllo della coda che riceveva il fuoco (Tab) restava al valore vecchio, perché l'inspector non aggiorna mai il controllo che ha il fuoco. Ora salta solo il campo in cui si sta digitando. Nuovo caso 3.3.arrows-link-2. |
+| S3 | Nella Forma il testo deve essere opzionale | Testo e Posizione del testo compaiono solo se la forma ha un testo; altrimenti c'è "+ Testo", che apre subito la scrittura. Anche doppio clic e digitazione li fanno comparire. Nuovi casi 2.1.1b–d. |
+| S4 | Selezionando un'Area le altre si chiudono | Aree aperte di default, come i livelli; freccia a sinistra di Area e Livello per comprimere/mostrare (ricordata), senza selezionare. "Canvas N" ora si legge "Area N". Nuovo caso 2.7.10. |
+| S5 | Nel Testo la Sagoma deve essere opzionale | "+ Sagoma" aggiunge Sagoma, Riempimento e Tratto (sostituisce "+ Riempimento" e "+ Tratto"); resta visibile se il testo ha riempimento, tratto o sagoma non rettangolare. Caso 3.4.4 aggiornato. |
+| S6 | Nel Testo Ritaglia, Adatta e Fuori fanno la stessa cosa | **DIFETTO** confermato: un Testo veniva sempre ridimensionato sul contenuto. Ora solo con Adatta; con Fuori e Ritaglia mantiene il riquadro. Ridimensionare un Testo a mano lo passa a Fuori (prima lo trasformava in Forma). Nuovi casi 3.4.4b, 3.4.4c. |
+
+Suite rieseguita per intero (357 casi per browser):
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 350 | 0 | 7 | 357 |
+| WebKit | 350 | 0 | 7 | 357 |
+
+## Nuova funzione: pannello Stili
+
+Pulsante **Stili** tra Stencil e Comandi. Il pannello definisce i colori (un solo set, oppure tre set per riempimento, tratto e testo), i font del selettore e le sagome preferite; l'inspector mostra solo queste scelte, più quelle già usate dall'oggetto selezionato (segnate «fuori stile»). Il Testo ha ora anche i campioni di colore. Lo stile è salvato **nel documento** (`styleKit` nel file): si annulla con ⌘Z, ogni documento ha il suo e un documento nuovo parte dallo stile predefinito; si salva/carica anche come file `.omnistyle` per riusarlo in altri documenti. L'importazione di sagome è rimandata (pulsante presente ma disattivato).
+
+**Caricamento da file (segnalazione successiva).** Nel browser automatico salvataggio e caricamento funzionavano; due cause possibili nell'uso reale, entrambe corrette:
+- i selettori di file filtravano per `.ogclone` / `.omnistyle`, estensioni che Safari (e il selettore classico) non conosce e può mostrare in grigio: ora non c'è filtro e il contenuto viene controllato dopo la lettura, con un messaggio chiaro;
+- **DIFETTO**: il campo "Formato documento" (`format: automatic/flat`) usa la stessa chiave del marcatore di file e all'apertura veniva cancellato; ora resta.
+"Carica da file…" negli Stili accetta anche un documento `.ogclone` e ne prende lo stile. Icona `palette` aggiunta al font delle icone (procedura in `assets/fonts/README.md`). Nuovi casi 5.11–5.13, con `tests/gui/fixtures/senza-titolo-3.ogclone`.
+
+Suite rieseguita per intero (371 casi per browser, 14 in `50-stili.spec.mjs`):
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 364 | 0 | 7 | 371 |
+| WebKit | 364 | 0 | 7 | 371 |
+
+## Nuova funzione: Gruppi
+
+**Raggruppa** (⇧⌘G, menu Disponi, menu contestuale, pulsante nella sezione Gruppo dell'inspector) unisce più elementi, anche di tipo diverso (forme, linee, testi, altri gruppi), in un gruppo che si seleziona, sposta, copia/incolla e duplica (⌥-trascinamento) come un unico elemento. **Separa** (⇧⌘U) lo scioglie. I gruppi si annidano: raggruppare un gruppo con altri elementi crea una gerarchia a più livelli.
+- **Modello**: gli oggetti restano nei loro livelli; `o.group` indica il gruppo che li contiene direttamente, `canvas.groups` elenca i gruppi (`id`, `parent`, `name`). Al raggruppamento i componenti diventano contigui nel livello del componente più in primo piano. Un gruppo vuoto viene eliminato, uno con un solo componente si scioglie. Tutto passa per la cronologia (⌘Z) e viene salvato nel file.
+- **Livelli**: ogni gruppo è una riga con freccia per comprimere/mostrare e il numero di componenti; i componenti sono rientrati sotto di essa, i gruppi annidati un livello più a destra. Clic sulla riga → seleziona il gruppo; clic su un componente → lo seleziona dentro il suo gruppo.
+- **Focus**: un clic su un gruppo già selezionato entra nel gruppo: gli elementi esterni si attenuano, una cornice tratteggiata grigia delimita il gruppo e i componenti si selezionano, spostano, ridimensionano o eliminano singolarmente restando nel gruppo. Con gruppi annidati si scende un livello per clic; Esc risale di un livello (riselezionando il gruppo), il clic sul vuoto o fuori dal gruppo esce.
+- L'inspector di un gruppo si intitola «Gruppo» e mostra la sezione Gruppo per prima. **Unisci** e **Layout** restano NON IMPL.
+
+Nuovo file `tests/gui/21-gruppi.spec.mjs` (casi 2.8.1–2.8.16); il caso 2.5.1 da NON IMPL diventa OK. Suite rieseguita per intero (387 casi per browser):
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 381 | 0 | 6 | 387 |
+| WebKit | 381 | 0 | 6 | 387 |
+
+## Nuova funzione: Editor punti
+
+Pulsante di modo **Editor punti** nella barra di sinistra, subito sotto Penna (scorciatoia F). Compare solo quando è selezionata una sola forma (non con linee, testi, selezioni multiple o un gruppo intero; in focus su un componente di un gruppo sì). Premuto resta grigio finché non lo si ripreme; esce anche con Esc o deselezionando, mentre passando direttamente a un'altra forma resta attivo.
+- **Visualizzazione**: al posto della cornice con le 8 maniglie, la sagoma è ripassata in blu e ne mostra i punti: quadrati per gli angoli, cerchi per i punti curvi, il punto selezionato in arancione; un cerchietto chiaro a metà di ogni lato serve ad aggiungere punti.
+- **Modifica**: trascinare un punto cambia la sagoma (con aggancio alla griglia, ⌘ per disattivarlo) senza spostare gli altri punti, anche su forme ruotate; clic o trascinamento sul cerchietto intermedio aggiunge un punto; un punto selezionato si elimina con ⌫ (restano almeno tre punti); ⌥-clic alterna angolo e curva.
+- **Modello**: alla prima modifica la forma diventa `Custom` con gli stessi punti (rettangolo e terminatore conservano l'arrotondamento, le curve di cerchio, nuvola, cilindro ecc. diventano punti curvi; i ribaltamenti vengono incorporati). I punti curvi passano per il punto con tangenti Catmull-Rom; le forme Penna esistenti restano invariate. Il riquadro si riadatta ai punti; ⌘Z riporta la forma originale.
+
+Nuovo file `tests/gui/22-editor-punti.spec.mjs` (casi 2.9.1–2.9.12). Suite rieseguita per intero (399 casi per browser):
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 393 | 0 | 6 | 399 |
+| WebKit | 393 | 0 | 6 | 399 |
+
+## Nuova funzione: Magneti
+
+Prima i magneti si vedevano ma non servivano: una linea andava sempre al centro della forma. Ora:
+- **Insiemi di magneti** (riquadro Magneti): Solo centro, Quattro lati (predefinito), Quattro angoli, Otto punti, Dodici punti, Sedici punti, Vertici della sagoma (gli spigoli della sagoma, anche dopo l'Editor punti), Vertici e metà lati. Il **centro** è sempre un magnete: agganciata lì la linea si comporta come prima (punta al centro e si ferma sul bordo).
+- **Aggancio**: con lo strumento Linea si vedono i magneti di tutte le forme (punti blu, anello per il centro); vicino a un magnete (entro 9 px a schermo) questo si evidenzia in arancione e la linea vi si aggancia, sia all'inizio sia alla fine; dentro una forma ma lontano dai magneti si aggancia al centro. Lo stesso vale trascinando l'estremo di una linea esistente. Il magnete segue la forma quando si sposta, si ridimensiona o ruota.
+- **Magneti delle linee**: ogni punto di una linea e il suo centro (metà della lunghezza) sono magneti, quindi una linea può collegarsi a un'altra linea e ne segue gli spostamenti. Avvicinandosi a una linea mentre si collega se ne vedono i magneti. Collegamenti circolari (A su B e B su A) non bloccano il calcolo.
+- **Modello**: `line.fromMagnet` / `line.toMagnet` = indice del magnete (assente = centro). Eliminando l'oggetto di arrivo la linea si stacca dove si trovava; copia/incolla e ⌘Z conservano il collegamento.
+
+- **Cambio dei magneti** (segnalazione successiva): se dall'inspector si cambia l'insieme di magneti (o la sagoma) di una forma con linee agganciate a un magnete, ogni linea passa al nuovo magnete più vicino al precedente; con «Solo centro» va al centro. È un unico passo di ⌘Z. Caso 2.10.15.
+
+Nuovo file `tests/gui/23-magneti.spec.mjs` (casi 2.10.1–2.10.15). Suite rieseguita per intero (414 casi per browser):
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 408 | 0 | 6 | 414 |
+| WebKit | 408 | 0 | 6 | 414 |
+
+Il caso 3.4.4 falliva raramente sotto carico (circa 1 volta su 30): leggeva le sezioni dell'inspector prima del suo aggiornamento, che avviene al fotogramma successivo. Ora attende l'aggiornamento; ripetuto 50 volte senza errori. Non era un difetto dell'app.
+
+## Arrotondamento spigoli (5 dicembre)
+
+**Perché funzionava solo sui rettangoli.** Il valore (`radius`) veniva passato a tutte le sagome, ma solo il generatore del Rettangolo lo usava; gli altri lo ignoravano.
+
+**Correzione.**
+- Tutte le sagome a poligono (Rombo, Triangolo, Triangolo rettangolo, Pentagono, Esagono, Ottagono, Parallelogramma, Trapezio, Croce, Stella, Freccia, Doppia freccia, Fumetto) ora arrotondano gli spigoli con lo stesso contorno delle forme Penna/Custom, che limita il raggio a metà del lato più corto. Anche le forme Penna e quelle modificate con l'Editor punti si arrotondano, sui punti ad angolo. Il Fumetto è ora descritto come poligono (stesso aspetto).
+- Sulle sagome senza spigoli (Cerchio, Nuvola, Cilindro, Documento, Nota, Terminatore, Custom con soli punti curvi) il campo è disattivato, con il suggerimento «Questa sagoma non ha spigoli da arrotondare».
+- Nell'inspector la proprietà si chiama **«Arrotondamento spigoli»**, con l'etichetta sopra il campo. La stessa proprietà compariva anche in Tratto ▸ «Angoli»: quel doppione è stato tolto.
+- Convertendo un poligono arrotondato con l'Editor punti l'arrotondamento resta; i magneti «Vertici della sagoma» restano sugli spigoli teorici.
+
+Nuovi casi 3.1.sag-1b – 3.1.sag-1f (9 per browser). Suite rieseguita per intero (423 casi per browser):
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 417 | 0 | 6 | 423 |
+| WebKit | 417 | 0 | 6 | 423 |
+
+## Trascinamento con modificatori e copia multipla (5 dicembre)
+
+**Punti di una linea.**
+- **⇧** mentre si trascina un punto: il tratto verso il punto vicino resta dritto (orizzontale, verticale o a 45°). L'estremo non si aggancia a forme o magneti.
+- **⌥** mentre si trascina un punto: il punto va sul bordo più vicino di una forma o su un'altra linea (entro 12 px a schermo), ma resta libero: niente aggancio, la linea non segue la forma. Sulle linee Bézier, ⌥ premuto *prima* del clic su un punto continua a estrarre le maniglie, come prima.
+- Senza modificatori l'estremo si aggancia ai magneti, come prima.
+
+**Forme, testi, linee, gruppi.** ⌥-trascinamento crea una copia e ⇧-trascinamento blocca l'asse: c'erano già, ora verificati per i quattro tipi. Correzione: con ⇧ e la griglia magnetica attiva la coordinata bloccata poteva spostarsi di qualche punto per l'aggancio alla griglia; ora resta identica.
+
+**Copia multipla (⇧⌥-trascinamento).** Al rilascio appare la copia e, in basso a sinistra, la barra «Copia multipla» con Righe, Colonne, passo orizzontale ↔ e verticale ↕ e il numero di copie. Il passo nella direzione del trascinamento è lo spostamento della copia; l'altro è la dimensione dell'oggetto più lo stesso spazio. Le celle ancora da creare si vedono in anteprima trasparente; la copia già fatta segue la sua cella e si attenua se la griglia la esclude (1×1). **OK** (o Invio) crea la griglia e seleziona le copie; **Annulla**, Esc o un clic sulla tela lasciano solo la prima copia, dove era stata rilasciata. ⌘Z dopo OK torna alla sola copia. Funziona anche con più oggetti, gruppi e forme collegate (ogni copia ha le sue linee). Massimo 50 righe e 50 colonne.
+
+Nuovo file `tests/gui/41-trascinamento.spec.mjs` (casi 4.13.1–4.13.14, 20 per browser). Suite rieseguita per intero (443 casi per browser):
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 437 | 0 | 6 | 443 |
+| WebKit | 437 | 0 | 6 | 443 |
+
+## Nuova funzione: Operazioni con le forme (5 dicembre)
+
+Nel riquadro **Gruppo** dell'inspector, sotto Raggruppa/Separa/Layout, la sezione **Operazioni con le forme** ha tre pulsanti: **Unione**, **Intersezione**, **Sottrai** (al posto del vecchio «Unisci» dummy).
+- **Unione**: un'unica forma con il solo contorno esterno complessivo (spariscono i bordi interni). **Intersezione**: solo l'area comune a tutte le forme. **Sottrai**: le forme davanti ritagliano quella più indietro e scompaiono; se sono tutte dentro, lasciano un buco.
+- **Quando si abilitano**: almeno due forme (non linee né testi), sbloccate, e ognuna deve toccare almeno un'altra (sovrapporsi o condividere un lato). Se non si toccano i pulsanti sono disabilitati e la nota lo spiega; Intersezione è disabilitata anche se non esiste un'area comune a tutte (es. forme che condividono solo un lato).
+- **Geometria**: le forme diventano poligoni in coordinate di pagina (spigoli esatti per i contorni dritti, contorno campionato per curve e arrotondamenti; rotazione e ribaltamento inclusi); l'operazione usa la libreria **polygon-clipping 0.15.7** (MIT, `js/vendor/polygon-clipping.umd.min.js`, offline). Il risultato è una forma `Compound` (contorni e buchi normalizzati al riquadro), che si sposta, ridimensiona, salva e copia come le altre.
+- **Stile**: la forma risultante prende riempimento, tratto e ombra (e gli altri stili) della forma più indietro; testo e immagine non vengono ereditati.
+- **Reversibile**: ⌘Z annulla; inoltre selezionando il risultato l'inspector mostra «Forma combinata · Unione di N forme» e il riquadro **Forma combinata** con **Ripristina forme originali**, che rimette le forme di partenza (seguendo eventuali spostamenti e ridimensionamenti) e ricollega al loro magnete le linee che vi erano agganciate (durante la combinazione le linee si agganciano alla forma combinata).
+- La forma combinata non ha arrotondamento spigoli (l'Editor punti è stato aggiunto il 5 dicembre, vedi sotto); il vecchio comando «Combine Shapes» esegue l'Unione.
+
+Nuovo file `tests/gui/24-operazioni-forme.spec.mjs` (casi 2.11.1–2.11.15); il caso 2.5.2 (prima NON IMPL per «Unisci» dummy) ora verifica l'Unione. Suite rieseguita per intero (458 casi per browser):
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 453 | 0 | 5 | 458 |
+| WebKit | 453 | 0 | 5 | 458 |
+
+## Nuova funzione: disposizione delle etichette delle linee (5 dicembre)
+
+Nel riquadro **Etichetta** dell'inspector della linea c'è il menu **Disposizione**:
+- **Semplice**: come prima, orizzontale al centro della linea; trascinandola scorre lungo la linea.
+- **Ancorata**: il testo è legato a un punto di ancoraggio della linea, con una distanza fissa misurata nel sistema della linea stessa. Ruota con la linea (senza mai capovolgersi) e la segue se la linea cambia forma o si sposta. Trascinando il testo cambia la distanza.
+- **Direttrice**: il testo è libero sul foglio, unito al punto di ancoraggio da una direttrice spezzata (un tratto orizzontale, poi dritta fino alla linea) che finisce con un punto. Se la linea cambia forma (forme collegate spostate, punti modificati) il testo resta fermo e la direttrice si adatta. Se si sposta la linea stessa (trascinandola, con le frecce, duplicandola, copiandola) il testo viaggia con essa.
+- **Lungo il percorso**: una lettera per carattere, lungo il percorso visibile della linea (spezzata, curva o Bézier), centrata nel punto di ancoraggio. Si legge sempre da sinistra a destra, anche su una linea disegnata da destra a sinistra. **Stile**:
+  - **Arcobaleno**: ogni lettera ruota secondo la tangente.
+  - **Inclinazione**: lettere con i lati verticali, inclinate in modo che la base segua la curva.
+  - **Nastro 3D**: base orizzontale e lati perpendicolari alla linea, scorciati in prospettiva.
+  - **Gradini**: lettere dritte che salgono e scendono a scalini.
+
+  Inclinazione e Gradini distanziano le lettere in orizzontale, così non si sovrappongono nei tratti ripidi. **Lato**: sopra la linea, sulla linea (con un alone del colore di fondo) o sotto. Trascinando il testo scorre lungo la linea; il doppio clic lo modifica.
+- **Punto di ancoraggio**: per Ancorata e Direttrice, con la linea selezionata un rombo arancione sulla linea si trascina lungo il percorso e si aggancia agli estremi, ai vertici e al punto medio.
+- Tutto si salva nel documento (`labelMode`, `labelPath`, `labelSide`, `labelOffset`, `labelAt`) e si annulla con ⌘Z.
+
+Nuovo file `tests/gui/34-etichette-linee.spec.mjs` (casi 3.8.1–3.8.12). Suite rieseguita per intero (499 casi per browser):
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 494 | 0 | 5 | 499 |
+| WebKit | 494 | 0 | 5 | 499 |
+
+## Nuova funzione: Linee guida (5 dicembre)
+
+- **Modalità «Linee guida»**: pulsante di modo nella barra di sinistra, subito sotto Editor punti, sempre visibile (anche tasto **G**). Resta premuto finché non lo si ripreme. Si esce anche con Esc, con «Fine» nella barra o scegliendo un altro strumento. In basso a sinistra una barra dice cosa fare e, con una guida selezionata, ne mostra l'**Angolo** (modificabile) e il pulsante **Elimina**.
+- **In modalità**:
+  - trascinando sul foglio si traccia una linea guida che passa per i due punti, a qualunque inclinazione (⇧: passi di 15°);
+  - un clic su una guida la seleziona; trascinandola si sposta, e trascinando il punto bianco la si ruota attorno al suo punto pieno (⇧: 15°);
+  - ⌫ o Elimina la tolgono, le frecce la spostano di 1 pt (⇧: 10 pt), ⌘Z annulla;
+  - il menu contestuale offre Elimina, Elimina tutte ed Esci.
+  - Il disegno non reagisce: le forme non si selezionano, non si spostano e non si modificano (nemmeno con il doppio clic).
+- **Aspetto**: viola (#8b3dff), sempre lunghe quanto il foglio, sempre in primo piano. Fuori dalla modalità non si possono selezionare: un clic sulla guida seleziona la forma che sta sotto.
+- **Attrattori**: entro 8 punti dello schermo da una guida, si appoggiano alla guida, o all'incrocio di due guide:
+  - una forma trascinata, con i suoi spigoli, le metà dei lati o il centro;
+  - il punto di una linea, la fine di una nuova linea e un punto dell'Editor punti;
+  - lo spigolo di una forma che si disegna;
+  - lo spigolo o il lato di una forma che si ridimensiona (per le forme non ruotate).
+
+  Con ⌘ premuto l'aggancio è disattivato, come per la griglia. L'aggancio alla griglia («Aggancia alla griglia») resta com'era: con la griglia le coordinate vanno sempre sulla linea della griglia; una guida vicina ha la precedenza.
+- **Guide dei righelli**: le guide trascinate dai righelli, dal menu o dal pannello Guide sono le stesse linee guida. Sono viola, si modificano solo in modalità e si possono anche inclinare. Il pannello Guide mostra quelle inclinate con il loro angolo. Le guide si salvano nel documento, una serie per area.
+
+Nuovo file `tests/gui/25-linee-guida.spec.mjs` (casi 2.12.1–2.12.11). Suite rieseguita per intero (487 casi per browser):
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 482 | 0 | 5 | 487 |
+| WebKit | 482 | 0 | 5 | 487 |
+
+## Forme combinate: Editor punti e gerarchia in Livelli; ⇧ e ⇧⌥ nel disegno delle linee (5 dicembre)
+
+- **Editor punti sulla forma combinata**: il pulsante compare anche per le forme combinate. Ogni contorno e ogni buco ha i suoi punti (con i punti intermedi per aggiungerne). Si possono trascinare, aggiungere ed eliminare (⌫), e ogni contorno tiene almeno tre punti. I segmenti sono sempre dritti: ⌥-clic non trasforma i punti in curve. La forma resta una forma combinata, con Ripristina forme originali.
+- **Meno punti sulle curve**: al momento della combinazione i contorni campionati (cerchi, arrotondamenti) sono semplificati, togliendo i punti allineati entro 0,3 pt. Un cerchio unito a un rettangolo mostra così meno di 48 punti in tutto.
+- **Livelli**: la forma combinata («Forma combinata») ha il triangolino e il numero di forme, come un gruppo. Sotto, rientrate e in corsivo, compaiono le forme originali, dalla più avanti alla più indietro. Non sono oggetti del disegno: un clic seleziona la forma combinata. Con il ripristino la gerarchia sparisce e tornano le forme.
+- **Disegno di una linea**:
+  - **⇧** la tiene orizzontale, verticale o a 45° dal punto di partenza, anche se è premuto già all'inizio. La fine resta libera e non si aggancia alle forme.
+  - **⌥** porta la fine sul bordo più vicino di una forma o su una linea, senza agganciarla.
+  - **⇧⌥** fa entrambe le cose: la linea resta dritta e si ferma dove la sua direzione incontra il bordo di una forma o un'altra linea, vicino al puntatore. Non si aggancia al magnete, quindi spostando la forma la linea non la segue.
+- La stessa combinazione ⇧⌥ vale ora anche trascinando un punto di una linea esistente (prima vinceva ⇧).
+
+Nuovi casi: 2.9.13–2.9.16 in `22-editor-punti.spec.mjs`, 2.11.16 in `24-operazioni-forme.spec.mjs` (2.11.15 ora verifica che l'Editor punti sia disponibile), 4.13.15–4.13.21 in `41-trascinamento.spec.mjs`. Suite rieseguita per intero (476 casi per browser):
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 471 | 0 | 5 | 476 |
+| WebKit | 471 | 0 | 5 | 476 |
+
+## Sezioni dell'inspector aperte/chiuse (5 dicembre)
+
+- **Predefinito**: tutte le sezioni aperte tranne **Geometria** e **Connessioni** (per le linee la loro sezione Connessioni).
+- **Memoria per tipo**: cinque memorie separate — forme, linee, testi, gruppi e forme combinate (una sola memoria per entrambi), selezioni multiple. Aprire o chiudere una sezione vale per tutti gli elementi dello stesso tipo; anche una proprietà aggiunta con un chip («+ Ombra»…) resta aperta per quel tipo.
+- **Tra un uso e l'altro**: la memoria è salvata nelle impostazioni dell'app (`localStorage`, chiave `omniclone.inspectorPanes`), non nel documento.
+- Documento, Area, Livello e stile della nuova forma mantengono il comportamento precedente.
+
+Nuovo file `tests/gui/33-inspector-sezioni.spec.mjs` (casi 3.7.1–3.7.6; la persistenza è verificata aprendo una seconda finestra dell'app con le stesse impostazioni). Suite rieseguita per intero (464 casi per browser):
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 459 | 0 | 5 | 464 |
+| WebKit | 459 | 0 | 5 | 464 |
+
+## Proprietà del testo: margini interni, tracking, crenatura, involucro (5 dicembre)
+
+Valgono per il testo dentro le forme e per i testi indipendenti (non per le etichette delle linee).
+- **Margini interni** (riquadro *Posizione del testo*): due campi, **↔ orizzontale** (sinistra e destra) e **↕ verticale** (sopra e sotto), in punti, predefiniti 4. Un documento con il vecchio margine unico (`textPadding`) lo usa in entrambe le direzioni finché non si modifica uno dei due campi. Vale a video, nell'editor, nell'esportazione e nel calcolo della dimensione dei testi indipendenti, che crescono con i margini.
+- **Tipografia** (nuovo riquadro, dopo *Testo*):
+  - **Spaziatura (tracking)** in millesimi di em, da cursore o campo: allarga o stringe tutte le lettere.
+  - **Crenatura del font (automatica)**: attiva di base; spenta, il font non avvicina più le coppie come AV.
+  - **Crenatura delle coppie**: elenco di coppie di lettere con il loro valore in millesimi di em; si aggiungono, modificano ed eliminano dal riquadro. Mentre si scrive, **⌥←** e **⌥→** con il cursore tra due lettere stringono o allargano quella coppia di 10 (⇧: 50); il cursore resta dov'era e ⌘Z annulla.
+- **Distorsione con involucro** (riquadro *Testo*, sotto il font; non per le linee): il testo viene stirato per riempire la sagoma, e la dimensione del font viene disattivata perché non conta più. Ogni riga è portata alla larghezza della più larga, il blocco all'altezza della forma (meno i margini) misurata sull'inchiostro reale, dalla cima delle lettere della prima riga al fondo dei discendenti dell'ultima, e ogni sottile striscia orizzontale alla larghezza del contorno a quell'altezza. Funziona con tutte le sagome, Penna e forme combinate comprese (per queste si usa l'ingombro esterno, i buchi sono ignorati).
+- Nell'esportazione SVG/PDF il testo con tracking o crenatura ha una lettera per `tspan` in posizione esplicita, così schermo ed esportazione coincidono.
+- Si salva nel documento (`textPaddingX`, `textPaddingY`, `textEnvelope`, `font.tracking`, `font.kerning`, `kernPairs`).
+- Etichette delle linee: tolto lo stile **Gravità**; un documento che lo usa mostra Arcobaleno.
+
+Nuovo file `tests/gui/35-testo-tipografia.spec.mjs` (casi 3.9.1–3.9.9); aggiornati gli elenchi dei riquadri attesi in `20-selezione`, `32-inspector-testo-area` e `33-inspector-sezioni`. Suite rieseguita per intero (508 casi per browser):
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 503 | 0 | 5 | 508 |
+| WebKit | 503 | 0 | 5 | 508 |
+
+### Correzione dell'involucro
+
+Segnalato: con «prova» rimaneva spazio bianco sopra il testo e la p veniva tagliata in fondo. L'altezza del blocco era calcolata sull'altezza della H maiuscola, senza discendenti: le parole senza maiuscole partivano più in basso e i discendenti finivano oltre il fondo della forma. Ora si usa l'inchiostro reale della prima e dell'ultima riga. La casella è stata spostata nel riquadro *Testo* e disattiva il campo della dimensione. Nuovi casi 3.9.8b (rasterizza il testo: nessuno spazio sopra, nulla oltre il fondo; fallisce con il calcolo precedente, 40 pt di vuoto in alto) e 3.9.8c. Suite rieseguita per intero (510 casi per browser):
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 505 | 0 | 5 | 510 |
+| WebKit | 505 | 0 | 5 | 510 |
+
+### Margini orizzontali e verticali
+
+Il margine interno unico è diviso in orizzontale e verticale; valgono a video, nell'editor, nell'esportazione, nella dimensione dei testi indipendenti e nell'involucro (le strisce si stringono del margine orizzontale, il blocco del verticale). Casi 3.9.2, 3.9.3 e 3.9.9 aggiornati, nuovo 3.9.2b (vecchio margine unico). Suite rieseguita per intero (511 casi per browser):
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 506 | 0 | 5 | 511 |
+| WebKit | 506 | 0 | 5 | 511 |
+
+## Nuova funzione: Ombra del testo (5 dicembre)
+
+Nuovo riquadro **Ombra del testo**, distinto da *Ombra* (che resta l'ombra della sagoma). Si aggiunge con il chip «+ Ombra del testo» su forme, testi indipendenti e selezioni multiple (non sulle linee).
+- Tipo (**Nessuna** / **Sotto il testo**), colore con opacità, sfocatura e spostamento X/Y. Valori iniziali: nero al 50%, sfocatura 3, spostamento 1, 2.
+- A video è un `text-shadow` CSS sulle lettere; nell'esportazione SVG/PNG un filtro `feDropShadow` sul solo testo; con la distorsione con involucro l'ombra segue il testo deformato.
+- Nel PDF solo l'ombra sfocata diventa un'immagine, sotto: le lettere restano testo vero, selezionabile.
+- Si salva nel documento (`textShadow`), si annulla con ⌘Z ed è copiata con Copia/Incolla stile.
+
+Nuovo file `tests/gui/36-ombra-testo.spec.mjs` (casi 3.10.1–3.10.5); aggiunto il chip negli elenchi attesi di `20-selezione` (2.1.9) e `32-inspector-testo-area` (3.4.4). Suite rieseguita per intero (516 casi per browser):
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 511 | 0 | 5 | 516 |
+| WebKit | 511 | 0 | 5 | 516 |
+
+## Sezioni dell'inspector: aperte, chiuse e facoltative per tipo (5 dicembre)
+
+Ogni tipo di selezione ha il suo elenco di sezioni. *Aperta* / *chiusa* è lo stato la prima volta (poi vale quello ricordato per quel tipo); *facoltativa* vuol dire che la sezione non c'è finché non si aggiunge con il suo «+» (o finché l'oggetto non la usa già).
+
+| Tipo | Sezioni |
+|---|---|
+| Forma | Geometria (chiusa), Sagoma (aperta), Riempimento (facoltativa), Tratto (aperta), Testo con Posizione del testo (facoltativa), Tipografia e Ombra del testo (facoltative, solo se c'è il testo), Ombra, Immagine, Magneti (facoltative), Connessioni (chiusa); Link e azioni, Dati oggetto, Note restano facoltative in fondo |
+| Linea | Tratto (aperta), Percorso (aperta), Punte, Etichetta, Ombra, Salti (facoltative), Connessioni (chiusa); Dati oggetto, Note facoltative |
+| Testo | Geometria (chiusa), Testo (aperta), Tipografia (facoltativa), Posizione del testo (aperta), Sagoma (facoltativa), Ombra (facoltativa, solo se c'è la sagoma), Ombra del testo (facoltativa); Link e azioni, Dati oggetto, Note facoltative |
+| Selezione multipla | Geometria (chiusa), Allinea e distribuisci, Gruppo (aperte), Riempimento, Ombra, Tratto, Testo, Posizione del testo, Tipografia (chiuse), Ombra del testo (chiusa, se c'è almeno un testo), Salti ed Etichetta (chiuse, se c'è almeno una linea) |
+| Gruppo | Gruppo, Riempimento, Tratto (aperte) |
+| Forma combinata | Forma combinata, Riempimento, Tratto (aperte) |
+
+- **Nuovi predefiniti**: una forma nuova non ha riempimento, una linea nuova non ha punte. «+ Riempimento» dà un riempimento bianco pieno, «+ Punte» una punta piena; entrambi si annullano con ⌘Z. Il diagramma di esempio mantiene forme bianche e frecce.
+- Selezione di sole linee: Geometria, Allinea e le sezioni delle forme non compaiono; restano Punte, Percorso e Connessioni (chiuse) per poterle modificare insieme.
+- Gruppi e forme combinate non condividono più la memoria: ognuno ha la sua, come forme, linee, testi e selezioni multiple.
+- Il supporto dei test (`openPane`) aggiunge con il «+» una sezione facoltativa che non c'è ancora.
+
+Test aggiornati: `20-selezione` (2.1.1–2.1.3, 2.1.9, 2.3.1–2.3.4), `24-operazioni-forme` (2.11.15), `31-inspector-linea` (Inverti coda e punta), `32-inspector-testo-area` (3.4.4), `33-inspector-sezioni` (riscritto: 3.7.1, nuovi 3.7.1b e 3.7.1c, 3.7.2–3.7.5), `35-testo-tipografia` (3.9.1), `40-interazioni` (4.5.3: aggiungere il riempimento è un passo annullabile). Suite rieseguita per intero (518 casi per browser):
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 513 | 0 | 5 | 518 |
+| WebKit | 513 | 0 | 5 | 518 |
+
+## Nuova funzione: layout automatico di un livello — Gerarchico (5 dicembre)
+
+Il layout automatico si sceglie per **livello** (riquadro *Livello* ▸ *Layout*: Manuale o Gerarchico; gli altri stili sono elencati come «prossimamente»). Nella stessa area possono convivere livelli automatici e manuali. Il codice è in `js/layout.js`.
+
+- **Algoritmo (Sugiyama)**: i nodi sono le forme e i testi collegati del livello, gli archi le linee tra loro.
+  1. *Cicli*: le frecce che chiudono un anello si invertono solo per il calcolo, con l'euristica **Greedy (Eades)** (predefinita: inverte meno frecce possibile; a parità parte dal nodo più vicino alle radici) o **In profondità (DFS)**.
+  2. *Livelli*: **Percorso più lungo** (le foglie in basso), **Albero compatto** (le radici scendono vicino ai figli), **Network simplex** (predefinito: frecce più corte possibile).
+  3. Le frecce lunghe più di un livello hanno nodi invisibili, che diventano le pieghe della linea.
+  4. *Ordine nel livello*: passate del baricentro in su e in giù, più la trasposizione dei vicini, per ridurre gli incroci; a parità vale l'ordine dei fratelli.
+  5. *Coordinate*: ogni livello è impacchettato con la distanza tra nodi (minimi quadrati), i figli di un genitore affiancati e allineati a lui (**centro**, **sinistra**, **destra**); il genitore si centra sui figli.
+- **Barra del layout** in alto, quando si lavora sul livello (selezione nel livello, o livello di disegno senza selezione): Direzione (↓ ↑ → ←), Tra livelli, Tra nodi, Livelli, Allinea, Cicli; tutto annullabile con ⌘Z.
+- **Operazioni**: + Nodo (nuova radice), + Figlio, + Fratello (subito a destra), Promuovi / Retrocedi (il nodo cambia livello e i vicini si spostano per fargli posto), Collassa / Espandi (i discendenti spariscono; un badge viola «+N» sul nodo dice quanti sono e un clic lo riespande), Scambia fratelli (due nodi selezionati, o il nodo con il fratello accanto: il ramo li segue). I nuovi nodi prendono lo stile del nodo di partenza e aprono subito la scrittura.
+- **Operazioni inibite** nel livello automatico: trascinare i nodi, spostarli con le frecce, cambiare X/Y (il layout li rimette al loro posto), Allinea e distribuisci. Ridimensionare un nodo o scriverci ricompone il livello.
+- I nodi nascosti non si disegnano, non si selezionano con ⌘A né con il riquadro di selezione, e non escono nell'esportazione; tornando a *Manuale* ricompaiono.
+- Si salva nel documento (`layer.layout`, e per nodo `layoutOrder`, `layoutRankShift`, `layoutCollapsed`). Il vecchio *Layout globale* dell'area resta e ignora i livelli che hanno un layout proprio.
+
+Nuovo file `tests/gui/37-layout-gerarchico.spec.mjs` (casi 3.11.1–3.11.14). Suite rieseguita per intero (532 casi per browser):
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 527 | 0 | 5 | 532 |
+| WebKit | 527 | 0 | 5 | 532 |
+
+## Layout gerarchico: cursori, spiegazioni, cornice, trascina come figlio (2026-12-05)
+
+Interventi chiesti dopo la prima prova del layout gerarchico:
+
+- **Distanze con cursori.** *Tra livelli* e *Tra nodi* sono cursori da 0 a 240 pt, con il valore accanto. Il diagramma segue dal vivo e tutto un trascinamento è un solo passo di ⌘Z. ⌘Z funziona anche con il cursore ancora attivo: la barra non blocca più le scorciatoie con ⌘.
+- **Spiegazioni nella barra.** Una riga in fondo dice cosa fa il comando sotto il puntatore, e altrimenti cosa fanno le scelte correnti di *Livelli* e *Cicli*. Calcola anche se una scelta conta nel diagramma corrente:
+  - senza cicli il menu *Cicli* è disattivato («nessun ciclo in questo diagramma»);
+  - se le tre assegnazioni dei livelli danno lo stesso risultato, la riga lo dice;
+  - con un ciclo conta le frecce invertite;
+  - spiega perché *Scambia fratelli* è disattivato (il nodo non ha fratelli, oppure i due nodi non sono fratelli).
+- **Livelli: tre esiti distinti.** *Albero compatto* ora mette ogni nodo il più in alto possibile, con tutte le radici sul primo livello. *Network simplex* invece accorcia le frecce: una seconda radice scende accanto ai suoi figli. Prima le due scelte coincidevano.
+- **Cornice del diagramma.** Lavorando sul livello compare una cornice viola tratteggiata:
+  - trascinandone il bordo, o la maniglia in alto a sinistra, si sposta tutto il diagramma (`layout.origin`);
+  - la maniglia in basso a destra lo allarga o lo stringe, ricalcolando distanza tra livelli e tra nodi.
+  Alla prima applicazione il diagramma resta dove stavano i nodi, invece di ripartire dal margine sinistro.
+- **Trascina come figlio.** Si trascina un nodo su un altro: il bersaglio si evidenzia con la scritta «diventa figlio» e, al rilascio, la linea dal vecchio genitore parte dal nuovo. Una radice riceve una linea nuova. Non si può rilasciare su un proprio discendente. ⌘Z annulla.
+
+`37-layout-gerarchico.spec.mjs` cambia in tre punti:
+
+- 3.11.4 ora usa i cursori, compreso un trascinamento vero con un solo passo di ⌘Z;
+- 3.11.5 distingue albero compatto e network simplex;
+- nuovi i casi 3.11.15 (spiegazioni), 3.11.16 (cornice: sposta e allarga, ⌘Z) e 3.11.17 (trascina come figlio, discendente rifiutato, radice, ⌘Z).
+
+Suite rieseguita per intero (535 casi per browser):
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 530 | 0 | 5 | 535 |
+| WebKit | 530 | 0 | 5 | 535 |
+
+## Layout gerarchico: frecce bloccate, ⌥ fratello, ⌥ ridimensiona, guide (2026-12-05, secondo giro)
+
+- **Frecce non scollegabili.** Nel livello automatico una freccia si seleziona (i capi appaiono come segni non interattivi) ma non si stacca dai nodi. Sono bloccati:
+  - le maniglie dei capi e dei punti;
+  - i pulsanti *Stacca* del riquadro Connessioni;
+  - le voci *Detach* del menu contestuale;
+  - `App.detachEnd`.
+- **⌥ durante il trascinamento di un nodo.** La scritta diventa «diventa fratello», anche premendo ⌥ a mouse fermo. Al rilascio il nodo passa sotto il genitore del bersaglio, subito dopo di lui; con un bersaglio radice diventa radice e perde la freccia entrante.
+- **Livelli rimosso** dalla barra. Il layout usa sempre *network simplex*, cioè frecce il più corte possibile.
+- **Allinea con icone.** Ogni pulsante mostra la barra del genitore sopra i due figli, a sinistra, al centro o a destra, con la descrizione nel tooltip.
+- **Angolo della cornice.** Senza ⌥ cambiano solo le distanze (le frecce si allungano). Con ⌥ anche i nodi si ridimensionano, in proporzione, insieme alle distanze.
+- **Spostare la cornice usa gli agganci delle forme:** guide intelligenti sugli oggetti degli altri livelli, griglia, guide dei righelli, ⇧ per un solo asse, ⌘ per disattivare l'aggancio.
+
+`37-layout-gerarchico.spec.mjs` cambia così:
+
+- 3.11.5 verifica che *Livelli* non c'è più e che le frecce restano corte;
+- 3.11.6 verifica le icone;
+- 3.11.16 aggiunge il ridimensionamento con ⌥ e il suo ⌘Z;
+- 3.11.17 aggiunge «diventa fratello» con ⌥ e il suo ⌘Z;
+- nuovi i casi 3.11.18 (frecce non scollegabili) e 3.11.19 (guide e aggancio della cornice, ⌘ senza aggancio).
+
+Suite rieseguita per intero (537 casi per browser):
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 532 | 0 | 5 | 537 |
+| WebKit | 532 | 0 | 5 | 537 |
+
+## Layout gerarchico ripulito e layout Radiale (2026-12-05, terzo giro)
+
+**Gerarchico**
+
+- *Cicli* e *Scambia fratelli* sono tolti dalla barra. I cicli si gestiscono sempre con il metodo greedy di Eades. Per riordinare i fratelli si usa ⌥+trascina («diventa fratello»).
+- La barra sta in due righe:
+  - prima riga: Direzione e i due cursori;
+  - seconda riga: le icone di Allinea, subito seguite da ＋ Nodo / ＋ Figlio / ＋ Fratello / Promuovi / Retrocedi / Collassa.
+  La riga di spiegazione è tolta; le spiegazioni restano nei tooltip.
+- Un nodo nuovo, creato con ＋ Nodo, ＋ Figlio o ＋ Fratello, resta selezionato e non entra in modifica del testo. La barra resta visibile e si può continuare subito con la struttura. Ogni operazione è un passo di ⌘Z.
+
+**Radiale** (nuovo: `js/layout.js`, `applyRadial`)
+
+- **Radice al centro:**
+  - *Automatica*: tra i nodi a cui non arriva nessuna freccia, quello con più connessioni (se ogni nodo è in un ciclo, il più connesso in assoluto);
+  - *◎ Al centro*: il nodo selezionato, salvato in `layout.root`, con gli anelli ricalcolati attorno a lui.
+- Gli altri nodi stanno su anelli concentrici, in base alla distanza dalla radice, lungo un albero di copertura percorso nell'ordine dei fratelli. Le componenti staccate pendono dalla radice.
+- **Ampiezza:** 360°, 180° o 90°; il ventaglio è aperto verso il basso.
+- **Raggio:** distanza minima tra due anelli. Un anello si allarga da solo se i suoi nodi si toccherebbero.
+- **Separazione:** angolo minimo aggiunto tra sotto-alberi vicini.
+- **Rotazione:** angolo di partenza (−180°…180°).
+- **⤒ Ramo sull'asse:** ruota tutto il diagramma per portare il ramo selezionato in alto; nel ventaglio, sull'asse del ventaglio.
+- **Testo:** orizzontale o a raggiera. A raggiera il nodo ruota lungo il raggio senza mai capovolgersi (`o.layoutRotated`); la rotazione sparisce tornando a orizzontale, a Gerarchico o a Manuale.
+- Valgono anche qui:
+  - ＋ Nodo, ＋ Figlio, ＋ Fratello e Collassa (il badge sta sul lato esterno del nodo);
+  - il trascinamento come figlio o fratello;
+  - la cornice: il bordo sposta il diagramma, l'angolo cambia il raggio (per bisezione), con ⌥ anche i nodi;
+  - le guide durante lo spostamento;
+  - le frecce non scollegabili.
+- Ogni stile parte dai suoi valori predefiniti; cambiando stile si conserva solo il posto del diagramma.
+
+Test:
+
+- `37-layout-gerarchico.spec.mjs`:
+  - 3.11.9: il nodo nuovo non va in modifica e si aggiunge subito un nipote;
+  - 3.11.15: barra in due righe, niente Cicli né Scambia;
+  - 3.11.7 senza la scelta dei cicli;
+  - 3.11.12 (scambio) tolto.
+- Nuovo `38-layout-radiale.spec.mjs` (3.12.1–3.12.9).
+
+Suite rieseguita per intero (545 casi per browser):
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 540 | 0 | 5 | 545 |
+| WebKit | 540 | 0 | 5 | 545 |
+
+## Layout A molle (force-directed) (2026-12-05)
+
+Nuovo stile *A molle* (`js/layout.js`, `applyForce`): una simulazione fisica.
+
+**Forze**
+
+- **Repulsione:** ogni coppia di nodi si respinge, più debolmente con la distanza.
+- **Molla:** ogni linea ha una lunghezza a riposo, misurata tra i bordi dei due nodi, e una **rigidità**.
+- **Gravità:** una debole attrazione verso il centro del diagramma impedisce alle parti staccate di allontanarsi.
+- **Collisione:** un margine attorno a ogni forma. Si applica dopo la prima fase di raffreddamento, così i nodi possono passarsi accanto mentre il grafo si districa. Alla fine alcune passate garantiscono zero sovrapposizioni.
+- **Iterazioni:** la simulazione si raffredda e si ferma dopo il numero scelto di passi, o prima se nulla si muove più.
+
+**Valori predefiniti** (scelti contando gli incroci su sei disposizioni di partenza): repulsione 1500, molla 100 pt, rigidità 0,5, gravità 0,1, collisione 12 pt, 300 iterazioni.
+
+**Stabilità**
+
+- La simulazione parte sempre dalla stessa disposizione: una spirale attorno al centro, nell'ordine di visita dalla radice, con una spinta casuale da un seme (`layout.seed`).
+- Il risultato dipende solo da struttura, parametri e nodi fissati. Ricalcolare, annullare o riaprire il documento non sposta nulla.
+- Nella prima versione la simulazione ripartiva dalle posizioni correnti e il grafo continuava ad allargarsi a ogni modifica.
+
+**Nodi fissati** (`o.layoutPinned`)
+
+- La disposizione libera si calcola come se nessun nodo fosse fissato. Da lì i nodi fissati vanno al loro posto e gli altri si riassestano, a temperatura più bassa.
+- Fissare un nodo dov'è non cambia nulla.
+- Si fissa trascinando il nodo (gli altri si ridispongono durante il trascinamento) oppure con *⊙ Fissa/Libera* sui nodi selezionati.
+- *Libera tutti* libera ogni nodo; anche un clic sullo spillo viola nell'angolo libera il nodo.
+- Gli spilli spariscono tornando a Manuale.
+
+**Altre operazioni**
+
+- **↯ Scuoti:** nuovo seme, quindi nuova disposizione; ⌘Z la riporta.
+- ＋ Nodo, ＋ Figlio, ＋ Fratello e Collassa.
+- **Cornice:**
+  - il bordo sposta rigidamente tutto, nodi fissati e centro compresi, con le guide;
+  - l'angolo allunga la molla (per bisezione), con ⌥ anche i nodi.
+- In questo stile il trascinamento fissa il nodo invece di farlo diventare figlio.
+
+**Corretto anche:** durante i trascinamenti che ridispongono il diagramma a ogni movimento (nodo a molle, cornice), il foglio non si allarga più. Prima si spostava sotto il puntatore quando il diagramma usciva dall'area, e il nodo trascinato finiva altrove. Il foglio si adatta al rilascio.
+
+**Test**
+
+- Nuovo `39-layout-molle.spec.mjs` (3.13.1–3.13.8).
+- 3.11.1 ora verifica come stile non ancora disponibile *Circolare*.
+- La suite completa ha dato 1094 OK e 2 DIFETTO, cioè 3.11.1 nei due browser, che si aspettava *A molle* ancora disattivato. Corretto il test, 3.11.1 passa in entrambi.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 548 | 0 | 5 | 553 |
+| WebKit | 548 | 0 | 5 | 553 |
+
+## Layout Ortogonale (2026-12-06)
+
+Nuovo stile *Ortogonale* (`js/layout.js`, `applyOrtho`). I nodi vengono disposti a livelli come nel *Gerarchico*. Le linee vengono poi instradate su una griglia, solo con tratti orizzontali e verticali.
+
+**Parametri**
+
+- **Griglia** (10 pt): gli angoli dei nodi e i tratti delle linee si agganciano alle linee della griglia.
+- **Distanza** (10 pt): distanza minima tra una linea e una forma che non sia la sua, e tra due linee.
+- **Pieghe** (3): costo di ogni piega nel percorso. Più è alto, più le linee sono dritte, anche se più lunghe.
+- **Incroci:** *Nessuno*, *Ponte* (archetto), *Interruzione*, *Giunzione*.
+  - In *Giunzione* le linee che partono dallo stesso nodo condividono il tronco e un pallino segna dove si separano.
+  - I pallini fanno parte del disegno e restano nell'esportazione.
+- **Porte:**
+  - *Flusso*: uscite da un lato, ingressi dal lato opposto, nel verso della direzione;
+  - *Lati*: ogni linea esce dal lato rivolto all'altro nodo;
+  - *Perimetro*: attacchi distribuiti in modo uniforme su tutto il contorno, ruotati per stare il più vicino possibile all'altro estremo.
+
+**Instradamento**
+
+- Ricerca A* sui punti della griglia, con stato (punto, direzione) e senza inversioni a U.
+- Il costo somma la lunghezza, le pieghe, il passaggio troppo vicino a forme o ad altre linee e gli incroci.
+- Le linee della stessa sorgente pagano metà, così condividono il tronco.
+- Da ogni attacco parte un breve tratto perpendicolare fino alla prima linea di griglia utile.
+- Le linee si salvano come punti, con gli attacchi in `fromPort`/`toPort`. Tornando a Manuale, o passando a un altro stile, gli attacchi spariscono e le linee ritrovano tipo e salti di prima.
+
+**Operazioni**
+
+- **⇲ Compatta:** riduce passo per passo la distanza tra i livelli e tra i nodi, finché pieghe, incroci e violazioni della distanza minima non aumentano. Un solo ⌘Z.
+- **Trascinamento di un tratto:** selezionata una linea, sui tratti centrali compaiono maniglie viola.
+  - Trascinandole, il tratto si sposta, agganciato alla griglia, e i tratti vicini restano ortogonali.
+  - Gli estremi restano agli attacchi.
+  - La posizione si salva in `layoutSegs` e sopravvive ai ricalcoli.
+- ＋ Nodo, ＋ Figlio, ＋ Fratello e Collassa, come negli altri stili.
+
+**Prestazioni:** 8–16 ms per ricalcolo con 10 nodi e 12 linee.
+
+**Test**
+
+- Nuovo `40-layout-ortogonale.spec.mjs` (3.14.1–3.14.9).
+- Si verificano geometricamente:
+  - tratti solo orizzontali e verticali;
+  - nodi e pieghe sulla griglia;
+  - distanza minima da ogni forma estranea;
+  - attacchi sul lato giusto per ogni modo delle porte.
+- *Circolare* è stato saltato, come richiesto; resta tra gli stili non ancora disponibili.
+- La suite completa ha dato 1114 OK, 0 DIFETTO e 10 NON IMPL, al primo giro.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 557 | 0 | 5 | 562 |
+| WebKit | 557 | 0 | 5 | 562 |
+
+## Layout Corsie (swimlane) (2026-12-06)
+
+Nuovo stile *Corsie* (`js/layout.js`, `applySwim`). Serve per due tipi di diagrammi UML: di **attività** e di **sequenza**.
+
+**Struttura**
+
+- Le **intestazioni** delle corsie sono forme del livello (`o.layoutLane = 'lane'`), in ordine (`layoutOrder`).
+  - Si modificano come qualunque forma: testo, tipo di forma, colori.
+  - Non si spostano: trascinata, un'intestazione riordina le corsie, e ogni corsia porta con sé i suoi nodi.
+- Ogni altro nodo appartiene a una corsia (`o.layoutLaneId`, l'attributo ruolo/proprietario) e ha un posto dentro di essa (`o.layoutPos`). Il posto è relativo alla corsia, quindi i nodi seguono la corsia quando questa si sposta o si allarga.
+- Un nodo spostato a mano, in qualunque modo (trascinamento, frecce, ispettore), entra nella corsia in cui cade il suo centro e viene tenuto dentro di essa. Per accorgersi dello spostamento si confronta con l'ultimo riquadro disposto (`o.layoutAt`).
+- Passando a uno stile con le forme già presenti, nascono da due a quattro corsie sopra di esse, e ogni forma entra nella corsia sopra di lei. Con il livello vuoto nascono tre corsie.
+
+**Parametri**
+
+- **Diagramma:**
+  - *Attività*: corpi delle corsie colorati come l'intestazione; i nodi stanno dove li metti.
+  - *Sequenza*: ogni corsia diventa una linea di vita tratteggiata. I nodi (attivazioni) stanno sulla linea e scorrono solo lungo di essa; trascinandoli si allineano agli altri nodi.
+    - Una linea tra due nodi che si sovrappongono lungo il flusso è un messaggio orizzontale.
+    - Una chiamata sulla stessa linea di vita esce di lato con un anello.
+- **Corsie:** *Verticali* (colonne, flusso dall'alto in basso) od *Orizzontali* (righe, flusso da sinistra a destra, intestazione ruotata di 90°).
+- **Larghezza:**
+  - *Fissa*: il cursore Corsia (200 pt). Ridimensionando un'intestazione si cambia solo la sua corsia.
+  - *Adattiva*: ogni corsia è larga quanto i nodi affiancati che contiene, con i margini.
+- **Intestazioni:** *All'inizio* oppure *Su ogni pagina*.
+  - Con *Su ogni pagina*, una copia delle intestazioni compare all'inizio di ogni pagina, anche in stampa e nell'esportazione.
+  - I nodi restano fuori dalle copie.
+- **Linee** (solo attività): *Ortogonali* usa l'instradatore dello stile Ortogonale, con le intestazioni come ostacoli; *Libere* lascia le frecce come le disegni.
+
+**Operazioni**
+
+- **Cambio di corsia:** si trascina un nodo in un'altra corsia. Durante il trascinamento la corsia di arrivo è evidenziata e compare *→ nome*. Il ruolo si aggiorna, le frecce si ricalcolano e la barra mostra *Corsia: nome*.
+- **Riordino:** si trascina un'intestazione. Una barra viola indica dove andrà la corsia.
+- **＋ Corsia** (dopo quella selezionata, nel suo pool).
+- **＋ Pool:** raggruppa le corsie selezionate, o tutte quelle libere, sotto un contenitore con intestazione propria. Le corsie fuori dal pool hanno un'intestazione alta due righe.
+- **Sciogli pool.**
+- **＋ Attività / ＋ Attivazione:** aggiunge un nodo in fondo alla corsia; in Attività lo collega al nodo selezionato.
+- **Cornice:** il bordo sposta tutto; l'angolo allarga corsie e lunghezza (con ⌥ anche i nodi).
+
+**Corretto anche**
+
+- Quando il foglio si allarga in alto o a sinistra, gli oggetti venivano spostati ma l'origine dei layout automatici no. Ora si spostano anche l'origine (e il centro dello stile A molle) e i riquadri disposti.
+- Il foglio si allarga anche per contenere i corpi delle corsie, che non sono oggetti.
+
+**Difetti trovati durante lo sviluppo**
+
+- La posizione nella corsia veniva salvata già arrotondata alla griglia: spostando la cornice a piccoli passi, i nodi scivolavano di qualche punto. Ora si salva prima dell'arrotondamento.
+- In sequenza, una linea tra due nodi della stessa linea di vita passava sopra i nodi e ne intercettava il clic. Ora esce di lato con un anello.
+
+**Test**
+
+- Nuovo `41-layout-corsie.spec.mjs` (3.15.1–3.15.12).
+- La suite completa ha dato 1138 OK, 0 DIFETTO e 10 NON IMPL, al primo giro.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 569 | 0 | 5 | 574 |
+| WebKit | 569 | 0 | 5 | 574 |
+
+## Layout Ortogonale rivisto: grafo libero (2026-12-06)
+
+Lo stile *Ortogonale* non dispone più le forme ad albero. Ora è un editor di **grafi liberi**, pensato per diagrammi UML e ontologie: l'utente mette e collega le forme come vuole, il layout si occupa solo di griglia e linee.
+
+**Forme**
+
+- Restano dove l'utente le mette. Il layout le aggancia alla griglia: posizione e dimensioni, quindi tutti e quattro gli angoli.
+- Trascinate, si muovono a passi di griglia e le linee si ricalcolano a ogni passo, durante il trascinamento.
+- Le frecce da tastiera le spostano di un passo di griglia.
+- Con lo strumento Linea si collegano due forme qualsiasi: la linea diventa subito ortogonale.
+
+**Linee**
+
+- Sempre ortogonali e gestite dal layout, con lo stesso instradatore di prima: distanza minima, penalità di piega, incroci, porte.
+- Selezionata una linea:
+  - gli estremi verdi si trascinano su un'altra forma per ricollegarla;
+  - le maniglie viola spostano i tratti centrali.
+- Se un estremo viene staccato, la linea torna dell'utente.
+
+**Barra**
+
+- Prima riga: Griglia, Distanza, Pieghe.
+- Seconda riga:
+  - Incroci;
+  - Porte: *Lati* (predefinito, verso l'altra forma), *Flusso* (ingressi a sinistra, uscite a destra), *Perimetro*;
+  - **⇲ Compatta**;
+  - **＋ Nodo:** una forma accanto a quella selezionata, collegata a lei.
+- Tolte: Direzione, ＋ Figlio, ＋ Fratello e Collassa.
+
+**Compatta:** restringe le fasce vuote tra le forme, prima le colonne e poi le righe, a un margine piccolo. Ordine e allineamenti delle forme restano gli stessi. Un solo ⌘Z.
+
+**Cornice:**
+
+- il bordo sposta tutto a passi di griglia;
+- l'angolo distribuisce lo spazio tra le forme (con ⌥ ridimensiona anche le forme).
+
+**Test**
+
+- `40-layout-ortogonale.spec.mjs` riscritto (3.14.1–3.14.12). Nuovi i casi su:
+  - forme ferme e agganciate;
+  - trascinamento a passi di griglia con linee già ricalcolate a metà gesto;
+  - frecce da tastiera;
+  - forme e collegamenti nuovi;
+  - ricollegamento di un estremo;
+  - compattazione che conserva ordine e allineamenti;
+  - cornice a passi di griglia.
+- Nel caso dei pallini di giunzione il test usa le porte *Flusso*. Con *Lati* le uscite di una forma vanno su lati diversi e non formano un tronco comune: è il comportamento corretto.
+- La suite completa ha dato 1144 OK, 0 DIFETTO e 10 NON IMPL.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 572 | 0 | 5 | 577 |
+| WebKit | 572 | 0 | 5 | 577 |
+
+## Ritocchi a Ortogonale e Corsie; tolti A molle e Circolare (2026-12-06)
+
+**Tolti gli stili *A molle* e *Circolare*.**
+
+- Spariscono dal riquadro Livello, insieme al codice:
+  - la simulazione;
+  - gli spilli;
+  - le operazioni Fissa, Libera tutti e Scuoti;
+  - i cursori della barra.
+- Rimosso `39-layout-molle.spec.mjs`. 3.11.1 ora verifica che i due stili non siano tra le scelte.
+- Un documento salvato con lo stile *A molle* si apre con quel livello in Manuale.
+
+**Ortogonale: giunzione anche sulle linee in ingresso.**
+
+- Con *Giunzione*, le linee che entrano nello stesso lato di una forma condividono la porta e il tronco, e un pallino segna dove si separano. Prima valeva solo per le linee in uscita.
+- È il caso tipico delle sottoclassi verso la superclasse in un diagramma UML.
+
+**Corsie, diagramma di sequenza**
+
+- Le nuove attivazioni hanno magneti fitti sui due lati dove arrivano i messaggi, circa ogni 10 pt: sinistra e destra, oppure sopra e sotto con le corsie orizzontali.
+- I due nuovi insiemi di magneti (*Fitti a sinistra e a destra*, *Fitti in alto e in basso*) si possono scegliere per qualunque forma nel riquadro Magneti.
+- **⇹ Stacca / Riattacca:** l'intestazione selezionata si separa dalle vicine, con un margine di 16 pt per lato; la linea di vita resta al centro. Serve per esempio quando un partecipante diventa un cilindro (database).
+
+**Corsie, larghezza**
+
+- *Fissa*: ogni corsia ha la sua larghezza. Il cursore Corsia agisce sulla corsia selezionata, o su quella del nodo selezionato, e mostra la sua larghezza. Senza selezione agisce sulle corsie che non hanno una larghezza propria.
+- *Costante*: tutte le corsie larghe uguali; il cursore, o il ridimensionamento di un'intestazione, le cambia tutte.
+- *Adattiva*: invariata.
+- Tornando da Costante a Fissa, ogni corsia ritrova la sua larghezza.
+
+**Test**
+
+- Nuovi casi:
+  - 3.14.13: linee in ingresso unite, con i pallini;
+  - 3.15.13: magneti delle attivazioni;
+  - 3.15.14: Stacca e Riattacca;
+  - 3.15.15: larghezza Fissa per corsia e Costante.
+- 2.10.1 ora conosce i due nuovi insiemi di magneti.
+- **Prima esecuzione:** 1134 OK e 2 DIFETTO, cioè 2.10.1 nei due browser, che si aspettava l'elenco dei magneti senza le due nuove voci. Corretto il test: 30 OK su `23-magneti.spec.mjs`.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 568 | 0 | 5 | 573 |
+| WebKit | 568 | 0 | 5 | 573 |
+
+## Corsie, sequenza: i messaggi restano al magnete scelto (2026-12-06)
+
+**Difetto segnalato.** In un diagramma di sequenza il layout agganciava ogni messaggio sempre a 10 pt dall'inizio del tratto in cui le due attivazioni si sovrappongono. Ignorava quindi il magnete dove lo si disegnava: un secondo messaggio finiva sopra il primo, e uno disegnato a metà saliva in cima.
+
+**Correzione**
+
+- Il messaggio resta all'altezza del magnete dove lo si disegna, o di quello a cui lo si ricollega.
+- L'altezza è salvata come distanza dall'inizio dell'attivazione di partenza (`layoutMsgAt`), quindi il messaggio la segue quando la si sposta.
+- Un messaggio collegato senza magnete va al primo posto libero, 10 pt dopo gli altri, e non si sovrappone a nessuno.
+- La posizione viene tolta solo tornando a Manuale.
+
+**Test.** Nuovo caso 3.15.16:
+- messaggi disegnati col mouse a 40, 140 e 100 pt;
+- due collegati senza magnete, nessuno sovrapposto;
+- l'attivazione spostata si porta dietro il messaggio.
+
+
+## Oggetti complessi: diagrammi a layout automatico come oggetti (2026-12-06)
+
+Un prototipo da confrontare con i layout dei livelli, che restano invariati.
+
+**Strumento Oggetto.**
+- Nella barra a sinistra sotto Penna, prima di Editor punti.
+- Un clic apre a destra un sottomenu orizzontale: Gerarchia, Radiale, Ortogonale, Attività, Sequenza.
+- Scelto il tipo, un clic sul disegno inserisce l'oggetto in quel punto, già disposto e selezionato. Si parte con radice e figli, centro e quattro nodi, due classi collegate, oppure tre corsie.
+
+**Modello.**
+- Un oggetto complesso è un gruppo con un layout proprio (`group.layout`, gli stessi parametri dei livelli).
+- Il motore lo vede come un livello che contiene solo i membri del gruppo. Un livello con layout ignora gli oggetti complessi che contiene.
+- Copia, incolla, eliminazione e ⌘Z sono quelli dei gruppi. La copia incollata ha un suo layout, spostato con lei.
+
+**Uso.**
+- **Selezionato intero:** l'inspector mostra *Oggetto – Gerarchia* (ecc.), la cornice viola e la barra del suo stile. Si trascina o si sposta con le frecce intero, e il layout lo segue; l'angolo della cornice lo allarga.
+- **Le parti:** un secondo clic, o *Modifica parti*, entra nell'oggetto. Le parti si selezionano una alla volta con la barra del suo stile (＋ Figlio, ＋ Attivazione, corsie…). Le forme e le linee disegnate dentro, o le linee tra due sue parti, ne fanno parte. Esc esce.
+- **Inspector, riquadro *Oggetto complesso*:**
+  - *Stile*, per cambiare tipo (le corsie nuove entrano nell'oggetto);
+  - *Modifica parti*;
+  - *Converti in disegno*: diventa un gruppo normale, senza layout automatico, e ogni parte si modifica liberamente.
+
+**Test.**
+- Nuovo file `42-oggetti-complessi.spec.mjs`, casi da 3.16.1 a 3.16.7.
+- 2.9.1 ora verifica l'ordine Penna, Oggetto, Editor punti.
+- Prima esecuzione: 2 DIFETTO, cioè 2.9.1 nei due browser, che si aspettava Editor punti subito sotto Penna. Corretto il test.
+- Seconda esecuzione, suite completa (comprende anche il caso 3.15.16 dei messaggi di sequenza):
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 576 | 0 | 5 | 581 |
+| WebKit | 576 | 0 | 5 | 581 |
+
+## Oggetti complessi: conversione con le corsie, inspector (2026-12-06)
+
+**Difetto segnalato.** *Converti in disegno* perdeva le linee di vita di una sequenza e i corpi delle corsie di un'attività, perché li disegna il layout e non sono forme.
+
+**Correzione.** Prima della conversione diventano forme del gruppo, dietro alle intestazioni, con lo stesso aspetto:
+- corpi delle corsie: rettangoli del colore dell'intestazione schiarito;
+- pool: rettangoli senza riempimento;
+- linee di vita: linee tratteggiate non collegate.
+
+**Inspector**
+- Tolta la scelta dello stile.
+- Per un oggetto selezionato intero l'inspector ha:
+  - *Oggetto complesso* (Modifica parti, Converti in disegno);
+  - *Geometria* dell'oggetto intero: X e Y lo spostano, W e H lo allargano come l'angolo della cornice, e non ci sono rotazione, capovolgimento e proporzioni;
+  - *Tratto*, per forme e linee;
+  - *Riempimento* e *Ombra*, solo per le forme;
+  - *Testo*.
+- Non ci sono *Immagine* né *Magneti*.
+
+**Test**
+- 3.16.5 riscritto: conversione di gerarchia, attività e sequenza, con ⌘Z, e nessuna scelta dello stile.
+- Nuovo 3.16.8: riquadri dell'inspector dell'oggetto.
+- Suite completa: 1154 OK, 0 DIFETTO, 10 NON IMPL.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 577 | 0 | 5 | 582 |
+| WebKit | 577 | 0 | 5 | 582 |
+
+
+## Modello ripulito prima del formato .ogclone (2026-12-06)
+
+Cambiamenti di §12 di [FORMATO_OGCLONE.md](FORMATO_OGCLONE.md), approvati dall'utente.
+
+**Tolto**
+- Il layout dei livelli: il menu Layout del riquadro Livello e `setLayerLayout` sui livelli. Un diagramma automatico è ora solo un oggetto complesso.
+- `canvas.layout`, cioè il layout automatico dell'area per lo strumento Diagramma: il riquadro *Diagram Layout*, i comandi *Lay Out Now* e `App.layout()`. Lo strumento Diagramma mette il nuovo nodo sotto, come i figli di una gerarchia.
+- *Format* e *Compress* dal riquadro Documento.
+
+**Cambiato**
+- *Link e azioni*: *Vai all'area* e *Mostra/nascondi livello* si scelgono da un menu e il link conserva l'id. Rinominare l'area o il livello non rompe più il collegamento.
+
+**Test**
+- 3.11–3.15 riscritti sugli oggetti complessi: la scena diventa un oggetto con `App.diagramFrom`.
+- 3.11.1 riscritto: il riquadro Livello non ha il layout; la barra compare con l'oggetto selezionato; la conversione la toglie.
+- 3.5.9: l'area non ha il riquadro Layout.
+- 3.6.5: il Documento non ha Format né Compress.
+- Nuovo 3.2.8b: menu delle aree e dei livelli, id salvato, link che regge alla rinomina, azioni eseguite.
+- Suite completa: 1156 OK, 0 DIFETTO, 10 NON IMPL.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 578 | 0 | 5 | 583 |
+| WebKit | 578 | 0 | 5 | 583 |
+
+## Unità con scala, ereditarietà verso il Documento, barre in alto (2026-12-06)
+
+**Richieste**
+- *Layout globale* nelle proprietà dell'Area: già tolto nel giro precedente con `canvas.layout`, verificato.
+- Unità: si sceglieva l'unità ma non c'era una conversione px → unità.
+- Ereditarietà: si poteva solo tornare ai valori del Documento, non trasferirli al Documento.
+- Gerarchico: togliere *Promuovi* e *Retrocedi*.
+- Barre di *Linee guida* e *Copia multipla* in alto, come quella degli oggetti complessi.
+- Formato: la vista si salva nel file (decisione D2, registrata nella specifica; si implementa con il formato).
+
+**Unità e scala**
+- Il riquadro *Unità* ha la *Scala*: «1 cm = 5 px». Senza scala vale la misura vera (1 cm = 28,35 px).
+- La scala si eredita dal Documento come l'unità. Cambiare unità conserva la scala: 5 px = 1 cm diventa 0,5 px = 1 mm.
+- Usano l'unità e la scala:
+  - righelli, didascalia dell'area, dimensioni dell'area, coordinate e misure durante il disegno;
+  - Geometria (X, Y, W, H), anche degli oggetti complessi;
+  - passo della griglia, arrotondamento degli spigoli (forme e linee ortogonali), margini del Documento;
+  - posizioni delle linee guida;
+  - distanze della barra del layout (Tra livelli, Tra nodi, Raggio, Griglia, Distanza, Corsia);
+  - passi ↔ ↕ della copia multipla.
+- Restano in punti tipografici: dimensione del font, spessore del tratto, sfocature e spostamenti delle ombre, margini interni del testo.
+
+**Ereditarietà**
+- Nel badge *Personalizzato* di ogni sezione c'è ↑ *Trasferisci al Documento*, accanto a ↻ *Ripristina dal Documento*. I valori dell'area diventano quelli del Documento e di tutte le aree che li ereditano, e la sezione torna *Ereditato*. Si annulla con ⌘Z.
+- Il riquadro *Ereditarietà* ha anche *Trasferisci tutto al Documento*.
+
+**Gerarchico**
+- Tolti *Promuovi* e *Retrocedi*, con il campo `layoutRankShift`. Un valore rimasto in un vecchio documento non conta più.
+
+**Barre in alto**
+- *Linee guida* e *Copia multipla* sono ora in alto al centro del disegno, con lo stesso aspetto della barra degli oggetti complessi. C'è una sola barra alla volta: con una delle due aperta, quella del layout si nasconde.
+
+**Correzione durante il lavoro**
+- Un commento finito in mezzo alla riga di `layoutBar` disattivava il controllo della barra nascosta e dava errori JavaScript in modalità guide. Trovato dai test 2.12 e corretto.
+
+**Test**
+- Nuovi:
+  - 3.5.14: scala, geometria, griglia, arrotondamento, cambio d'unità, barra del layout;
+  - 3.5.15: margini nell'unità del Documento;
+  - 3.5.16: trasferire una sezione al Documento, con ⌘Z;
+  - 3.5.17: *Trasferisci tutto*, con unità e scala;
+  - 2.12.9b: barra delle guide in alto al centro;
+  - 4.13.9b: passi della copia multipla nell'unità.
+- Riscritti:
+  - 3.11.10: niente Promuovi e Retrocedi;
+  - 3.11.15: ordine dei pulsanti senza di loro;
+  - 4.13.9: barra in alto.
+- Suite completa: 1168 OK, 0 DIFETTO, 10 NON IMPL.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 584 | 0 | 5 | 589 |
+| WebKit | 584 | 0 | 5 | 589 |
+
+## Ogni misura con la sua unità; lunghezza e angolo delle linee; giro dell'interfaccia (2026-12-06)
+
+**Richieste**
+- Ogni misura deve riportare l'unità scelta: mancava in Geometria.
+- Disegnando una linea non compariva il popup con lunghezza e angolo.
+- Fare un giro nell'interfaccia per allineare il resto.
+- Spessore del tratto e misure tipografiche restano in pt (confermato dall'utente).
+
+**Unità nei campi**
+- Geometria (X, Y, W, H): la lettera dell'asse sta prima del valore e l'unità dell'area dopo (es. «X 3,53 cm»). Vale anche per gli oggetti complessi.
+- Il riepilogo della sezione Geometria riporta l'unità.
+- Ombra e Ombra del testo: *Distanza* ha «X … pt» e «Y … pt», come la *Sfocatura*.
+- I cursori senza numero mostrano il valore in %: opacità dell'ombra, dell'ombra del testo, dell'immagine e dello sfondo; scala dell'immagine.
+- La didascalia dell'area è «Area 1 · 20,3 × 25,9 cm» (prima «20 × 26 · cm»).
+
+**Linee**
+- Mentre si disegna una linea compare il badge «lunghezza unità · angolo°», come la dimensione delle forme.
+- Lo stesso badge compare trascinando un punto di una linea, per il segmento che si muove.
+- L'angolo va in senso orario dall'orizzontale, come gli altri angoli dell'app.
+- Con lo strumento Linea, l'inspector mostra i tasti della linea: ⇧ retta, ⌥ fino al bordo senza collegare, ⌘ ignora aggancio, Esc. Prima mostrava quelli delle forme (proporzioni, dal centro).
+
+**Giro dell'interfaccia: testi rimasti in inglese, ora in italiano**
+- Nomi delle sagome: titolo dell'inspector, Livelli, suggerimenti della scelta della sagoma, riepilogo. Le chiavi nel file restano quelle di sempre.
+- Nomi delle unità (Centimetri, Millimetri…).
+- Spiegazioni:
+  - area flessibile;
+  - Percorso: punti intermedi, aiuto della modifica dei punti;
+  - Link e azioni;
+  - Impostazioni predefinite.
+- Segnaposto: Dati oggetto (Nome, Chiave, Valore), Note, Descrizione.
+- Caselle della griglia: *Linee principali*, *Griglia davanti*.
+- Riepiloghi delle sezioni: *Nessuno*, *Attiva*, *Retto*, *Flessibile*, *n pagine*, *Visibile*/*Nascosta*.
+
+**Test**
+- Nuovi:
+  - 1.4.1b: badge di lunghezza e angolo disegnando e trascinando un estremo, con la scala dell'area; tasti della linea e delle forme nell'inspector;
+  - 3.1.units: unità di Geometria e Ombra, valori in % dei cursori, nome italiano della sagoma.
+- Aggiornati ai nomi italiani: 2.1.1, 2.11.16, 3.5.5 e 3.5.14.
+
+**Esecuzione**
+- La prima suite completa ha dato 1168 OK e 4 DIFETTO: erano 2.1.1 e 2.11.16, che cercavano ancora «Rectangle» e «Circle», su entrambi i browser. Corretti i due test, i loro file passano (164 OK).
+- Suite completa finale: 1172 OK, 0 DIFETTO, 10 NON IMPL.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 586 | 0 | 5 | 591 |
+| WebKit | 586 | 0 | 5 | 591 |
+
+## Oggetto complesso Classi UML (2026-12-06)
+
+**Richiesta**
+- Nuovo oggetto complesso *Classi UML*, derivato da Ortogonale.
+- I nodi sono classi UML e le loro varianti; le frecce sono le sei relazioni standard.
+- Come vincolare le relazioni a queste categorie.
+
+**Modello**
+- È un oggetto Ortogonale con `layout.kind = "class"`: stessa griglia, stesso instradamento, stessa barra.
+- **Classe:** forma con `uml = { kind, name, stereotype?, attrs, ops, showAttrs? }`.
+  - `kind`: `class`, `abstract`, `interface`, `enum`.
+  - `attrs` e `ops`: un membro per riga.
+  - Il testo libero della forma non si usa.
+- **Relazione:** linea con `umlRel`: `association`, `aggregation`, `composition`, `generalization`, `realization`, `dependency`.
+
+**Disegno della classe**
+- Tre compartimenti impilati, senza spazi, larghi quanto la classe; margini interni 8 orizzontale e 6 verticale.
+- Intestazione:
+  - lo stereotipo piccolo e normale;
+  - il nome in grassetto, centrato; grassetto corsivo se la classe è astratta.
+- Attributi e operazioni allineati a sinistra.
+- `{static}` sottolinea il membro, `{abstract}` lo mette in corsivo; i marcatori non si vedono.
+- **Interfaccia:** «interface», bordo tratteggiato, operazioni in corsivo; niente attributi, salvo *Mostra gli attributi*.
+- **Astratta:** «abstract».
+- **Enumerazione:** «enumeration» e i valori; le operazioni compaiono solo se ce ne sono.
+- La dimensione segue il contenuto ed è arrotondata alla griglia di 10. Un ridimensionamento a mano viene riportato alla dimensione del contenuto.
+
+**Relazioni: come sono vincolate**
+- Il tipo è una proprietà della linea. L'aspetto (punta, tratteggio, dimensione del simbolo) segue sempre il tipo e viene rimesso a ogni aggiornamento. Il riquadro Punte non c'è.
+- Il simbolo sta sempre sulla destinazione: A → B si legge «A è parte di / specializza / realizza / dipende da B».
+- Una linea disegnata tra due classi parte con il tipo più probabile:
+  - verso un'interfaccia: realizzazione (generalizzazione se anche la sorgente è un'interfaccia);
+  - altrimenti: associazione.
+- Riquadro *Relazione UML*: sei pulsanti con l'icona del simbolo. I tipi che le due classi non ammettono sono disattivati e il motivo compare passando sopra:
+  - generalizzazione solo nella stessa famiglia (classe → classe, interfaccia → interfaccia), mai con enumerazioni, mai verso se stessa;
+  - realizzazione solo da una classe verso un'interfaccia;
+  - aggregazione e composizione solo con una classe come intero;
+  - niente ereditarietà circolare (generalizzazione o realizzazione).
+- Se una relazione diventa non ammessa dopo, per esempio perché cambia il tipo di una classe, la linea non viene cambiata: si disegna in rosso e il riquadro mostra l'avviso con il motivo. Il rosso non compare in esportazione.
+- *Inverti verso* scambia sorgente e destinazione.
+
+**Modifica**
+- Inspector *Classe UML*: Tipo, Nome, Stereotipo, Attributi (Valori per un'enumerazione), Operazioni, Mostra gli attributi (solo interfaccia). Ogni modifica è un passo di ⌘Z. Cambiando tipo, lo stereotipo predefinito segue, a meno che l'utente ne abbia scritto un altro.
+- Doppio clic su un compartimento: lo modifica sul disegno. Il nome sta su una riga; i membri uno per riga, e le righe vuote si tolgono. ⌘Invio conferma.
+- *＋ Classe* nella barra aggiunge una classe accanto a quella selezionata, associata a lei.
+- Una forma disegnata dentro l'oggetto diventa una classe.
+- *Converti in disegno* tiene l'aspetto delle classi.
+
+**Difetto trovato e corretto**
+- Il doppio clic apriva sempre il nome: l'involucro di `beginTextEdit` in `js/modern.js` non passava il compartimento. Ora lo passa.
+
+**Test** — `43-classi-uml.spec.mjs`, sezione 3.17, 10 casi:
+- 3.17.1–3.17.4: inserimento, i tre compartimenti, le varianti, la dimensione che segue il contenuto.
+- 3.17.5–3.17.6: modifica dall'inspector e sul disegno.
+- 3.17.7–3.17.9: relazioni predefinite, aspetto per tipo, tipi disattivati, relazioni non più ammesse, ereditarietà circolare, Inverti verso.
+- 3.17.10: ＋ Classe e Converti in disegno.
+- Aggiornato 3.16.1: il sottomenu Oggetto ha sei tipi.
+
+**Esecuzione**
+- Suite completa: 1192 OK, 0 DIFETTO, 10 NON IMPL.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 596 | 0 | 5 | 601 |
+| WebKit | 596 | 0 | 5 | 601 |
+
+**Limiti noti**
+- La dimensione delle classi è sempre automatica.
+- Molteplicità e nomi dei ruoli alle estremità delle associazioni non ci sono ancora.
+
+## Classi UML: molteplicità e ruoli alle estremità (2026-12-06)
+
+**Richiesta**
+- Aggiungere molteplicità e nomi dei ruoli alle estremità delle associazioni, come elementi facoltativi.
+
+**Comportamento**
+- Si scrivono solo per associazione, aggregazione e composizione: le relazioni che in UML li ammettono.
+- Ogni estremità ha due campi facoltativi, *molteplicità* e *ruolo*. Un campo vuoto non disegna nulla.
+- Posizione: accanto alla classe di quell'estremità, sul primo tratto del percorso.
+  - La molteplicità sta su un lato della linea, il ruolo sull'altro.
+  - Se c'è un simbolo (rombo), i testi stanno fuori dal simbolo.
+  - Seguono il tratto: sopra e sotto se è orizzontale, a sinistra e a destra se è verticale.
+  - Testo in tondo, un punto più piccolo del font della linea.
+- Inspector, riquadro *Relazione UML*:
+  - righe *Sorgente* e *Destinazione*, ciascuna con molteplicità e ruolo;
+  - la molteplicità suggerisce 1, 0..1, *, 0..*, 1..*, ma accetta qualsiasi testo (es. 2..5);
+  - passando sull'etichetta compare il nome della classe;
+  - ogni modifica è un passo di ⌘Z.
+- Passando a generalizzazione, realizzazione o dipendenza, i valori restano salvati ma non si disegnano, e le righe si nascondono. Tornando a un'associazione ricompaiono.
+- *Inverti verso* scambia anche le estremità: ogni molteplicità resta accanto alla sua classe.
+- Nell'esempio inserito, Cliente → Ordine ha «1» dal lato di Cliente e «0..* ordini» dal lato di Ordine.
+- Nel file: `umlEnds = { from: { mult, role }, to: { mult, role } }` sulla linea. Esiste solo se almeno un valore è scritto.
+
+**Test**
+- 3.17.11: valori dell'esempio, suggerimenti, aggiunta e rimozione, il campo che sparisce quando è tutto vuoto, ⌘Z.
+- 3.17.12: visibili solo per i tipi che li ammettono; Inverti verso; posizione ai due lati della linea, vicino alla classe.
+
+**Esecuzione**
+- Suite completa: 1196 OK, 0 DIFETTO, 10 NON IMPL.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 598 | 0 | 5 | 603 |
+| WebKit | 598 | 0 | 5 | 603 |
+
+## Ombre delle forme: esterna e interna (2026-12-06)
+
+**Richiesta**
+- Ombra esterna e ombra interna (in Moltiplica), anche insieme.
+- Controlli fini, con cursori o rotelle: Raggio, Distanza, Angolo, Intensità, Opacità.
+
+**Comportamento**
+- La sezione *Ombra* ha due parti, *Esterna* e *Interna*, ciascuna con il suo menu e gli stessi controlli:
+  - *Colore*;
+  - *Opacità*: cursore, in %;
+  - *Raggio*: cursore da 0 a 40 e campo, in pt;
+  - *Distanza*: cursore da 0 a 40 e campo, in pt;
+  - *Angolo*: rotella e campo, in gradi;
+  - *Intensità*: cursore, in %.
+- *Esterna*: Nessuna, Dietro gli oggetti, Davanti agli oggetti.
+- *Interna*: Nessuna, Dentro la forma (Moltiplica). Si disegna sopra riempimento e tratto, il testo resta pulito. Per le linee non c'è.
+- **Angolo:** la direzione da cui viene la luce. Va in senso orario dalla destra, come gli altri angoli dell'app: 270° = luce dall'alto, ombra in basso. La rotella punta verso la luce; con ⇧ va a scatti di 15°.
+- **La luce è della pagina:** ruotando una forma la sua ombra cade sempre dallo stesso lato. Prima girava con la forma.
+- **Intensità:** la parte del raggio che resta piena prima di sfumare. 0% = sfumatura su tutto il raggio; 100% = ombra netta, grande quanto il raggio. L'estensione dell'ombra resta quella del raggio.
+- Riepilogo della sezione: Nessuna, Esterna, Interna, Esterna e interna.
+- Le ombre dei documenti aperti, delle impostazioni predefinite salvate e degli stili (dx, dy) diventano distanza e angolo. L'ombra del testo non cambia.
+
+**Limite**
+- Il PDF vettoriale non disegna le ombre delle forme, né prima né ora. PNG, JPEG e SVG sì.
+
+**Test**
+- Nuovo `44-ombre.spec.mjs`, sezione 3.18, 6 casi:
+  - 3.18.1: la sezione;
+  - 3.18.2: ombra esterna;
+  - 3.18.3: ombra interna, anche insieme all'esterna, con ⌘Z;
+  - 3.18.4: rotella dell'angolo;
+  - 3.18.5: luce della pagina con la forma ruotata;
+  - 3.18.6: linea e documenti con l'ombra vecchia.
+- Aggiornati a distanza e angolo: 3.1.units e 3.2.2 (`30-inspector-forma`), 2.11.4 (`24-operazioni-forme`).
+
+**Esecuzione**
+- Suite completa: 1208 OK, 0 DIFETTO, 10 NON IMPL.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 604 | 0 | 5 | 609 |
+| WebKit | 604 | 0 | 5 | 609 |
+
+## Formato .ogclone 1.0: archivio ZIP (2026-12-06)
+
+**Richiesta**
+- Implementare il formato nativo secondo `docs/FORMATO_OGCLONE.md`.
+
+**Comportamento**
+- **Salva e Salva con nome** scrivono un archivio ZIP:
+  - `mimetype` per primo, non compresso;
+  - `manifest.json` e `document.json`, compressi;
+  - le immagini in `assets/<sha256>.<ext>`, una copia per contenuto;
+  - `preview.png`, la prima area con lato lungo 512 px.
+  - Nel documento le immagini sono riferimenti `asset:` e i dati calcolati dal layout stanno nella `cache` dell'oggetto (le giunzioni in quella del gruppo).
+  - Lo ZIP è scritto a mano (`CompressionStream`); `unzip -t` lo dà corretto.
+- **Apri** riconosce il file dai byte, non dall'estensione.
+  - Rifiuta con un messaggio: il vecchio JSON («formato JSON delle versioni precedenti…»), un file che non è un documento OmniClone, un archivio danneggiato o senza `document.json`, una versione maggiore più alta. Il documento aperto non cambia.
+  - Una versione minore più alta si apre con un avviso; i campi sconosciuti si conservano.
+- **Riparazioni in apertura** (§10): id doppi, estremi di linea verso oggetti inesistenti, gruppi inesistenti o circolari, membri di un gruppo su più livelli, layout sconosciuto, valori e colori non validi, aree senza livelli, oggetti illeggibili, cache incoerente, immagine mancante.
+  - Le correzioni compaiono in un riepilogo e il documento risulta modificato.
+  - Un'immagine mancante si disegna come segnaposto grigio «immagine mancante» e il riferimento resta per il salvataggio successivo.
+- **Vista (D2):** il file ricorda l'area attiva e, per ogni area, zoom e scorrimento. Anche passando da un'area all'altra ognuna ritrova la sua vista. La vista non rende il documento modificato.
+- **Data di creazione:** `created` resta quella del primo salvataggio, `modified` cambia.
+- **Esporta** non offre più «OmniClone document»: il documento si salva con Salva.
+- **Carica da file** nel pannello Stili legge lo stile anche da un `.ogclone` ZIP.
+- **App Tauri:**
+  - Apri legge i byte (base64 verso la pagina);
+  - Salva e Salva con nome ricevono i byte come corpo grezzo (`save_document`, `write_document`; tolto `write_file`);
+  - il pannello Apri propone solo `.ogclone`.
+  - `cargo check` passa. L'autotest dell'app (`OMNICLONE_TEST=1 npx tauri dev`) non è partito in questo ambiente: resta da provare sul Mac.
+
+**Test**
+- Nuovo `60-formato-ogclone.spec.mjs`, sezione 6, casi 6.1–6.8.
+- Nuova fixture `senza-titolo-3.ogclone` in ZIP. Quella vecchia diventa `vecchio-formato-json.ogclone`, usata per il messaggio di formato superato.
+- I test che salvavano e riaprivano passando dal JSON ora passano dal file ZIP, con i nuovi aiuti `omni.reopen`, `omni.openDoc` e `omni.fileBytes`.
+- 5.12 non controlla più il Formato del documento, che è stato tolto.
+
+**Esecuzione**
+- Suite completa: 1224 OK, 0 DIFETTO, 10 NON IMPL.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 612 | 0 | 5 | 617 |
+| WebKit | 612 | 0 | 5 | 617 |
+
+## Rifiniture: ombre, palette, barra strumenti, zoom, estensione .oc, pulizia dell'interfaccia (2026-12-06)
+
+**Richiesta**
+- Correggere l'ombra delle sagome, che aveva i vertici più scuri.
+- Togliere il semaforo disegnato in alto a sinistra.
+- Dare ai colori delle ombre (forma e testo) la stessa palette degli altri colori.
+- Aggiungere Porta in primo piano / Porta sullo sfondo nella barra strumenti.
+- Aggiungere Righelli e Adatta alla finestra al menu dello zoom.
+- Salvare con estensione `.oc`.
+- Togliere il pulsante e il pannello Impostazioni.
+- Ripulire il pannello Comandi.
+
+**Comportamento**
+- **Ombra:** la proietta la sagoma intera, anche senza riempimento, e non si disegna dentro la forma. Così non ci sono più due ombre sovrapposte agli spigoli.
+- **Palette:** Colore delle Ombre e delle Ombre del testo hanno pozzetto più campioni; l'opacità del testo ha una riga sua.
+- **Barra strumenti:** «Primo piano» e «Sfondo» stanno tra Editor punti e Linee guida e si vedono solo con un oggetto non bloccato selezionato.
+- **Menu dello zoom:** contiene Adatta alla finestra, Adatta alla selezione e Righelli (con spunta).
+- **Estensione `.oc`:**
+  - Salva propone `.oc`;
+  - un `.ogclone` si apre ancora;
+  - l'app desktop associa entrambe le estensioni.
+- **Interfaccia:**
+  - nessun semaforo disegnato nel browser; nell'app resta uno spazio invisibile per i pulsanti nativi;
+  - niente Impostazioni né Preferenze;
+  - Comandi ha solo comandi implementati, con le categorie File, Modifica, Seleziona, Strumenti avanzati, Documento e Aiuto.
+
+**Test**
+- 0.5.4–0.5.5 (menu zoom).
+- 0.7.1–0.7.5 (pulizia dell'interfaccia; prima erano NON IMPL).
+- 0.9.1–0.9.3 (pulsanti di ordine).
+- 3.18.7–3.18.9 (ombre e palette).
+- 6.9 (`.oc`).
+- 2.12.1 aggiornato al nuovo ordine della barra.
+
+## OmniGraffle: importazione ed esportazione (2026-12-06)
+
+**Richiesta**
+- Importatore ed esportatore OmniGraffle.
+- L'importatore deve reggere tutte le varianti dell'archivio di prova: 87 file dal 2009 al 2026.
+
+**Studio dei file.** Le varianti trovate:
+- GraphDocumentVersion da 5 a 16;
+- plist XML semplice;
+- XML compresso gzip;
+- pacchetti a cartella (`data.plist` più `imageN.*`, a volte compresso);
+- ZIP con `data.plist` XML (OmniGraffle 7.18) o binario `bplist00` (7.19 e successivi), più `preview.jpeg` e immagini;
+- immagini PNG, JPEG, GIF, TIFF, BMP e PDF, incorporate nel plist (vecchi file) o in file separati.
+
+La corrispondenza è descritta in `docs/FORMATO_OGCLONE.md` §13.1.
+
+**Comportamento**
+- **Apri** riconosce un `.graffle` dai byte e lo apre come documento nuovo, senza percorso: Salva scrive un `.oc` e il file originale non cambia.
+  - Un resoconto dice quante aree e quanti oggetti sono stati importati e, con il numero di casi, cosa è stato approssimato: testi con più stili, sagome di stencil senza descrizione, tabelle, immagini che il browser non legge, etichette con riquadro.
+  - Un file rotto dà un messaggio e il documento aperto non cambia.
+- **App desktop:**
+  - `.graffle` entra nel pannello Apri e nelle associazioni (ruolo Viewer, rango Alternate, per non sostituire OmniGraffle);
+  - un pacchetto a cartella viene impacchettato in uno ZIP non compresso (`zip_folder` in `main.rs`, con test `cargo test zips_a_package_folder`).
+- **Esporta ▸ OmniGraffle** (anche Comandi ▸ File ▸ «Esporta per OmniGraffle…»):
+  - scrive uno ZIP OmniGraffle 7 con `data.plist` (GraphDocumentVersion 16), immagini e `preview.jpeg`;
+  - la finestra mostra l'anteprima e gli avvisi (per esempio l'immagine di sfondo dell'area, che non viene esportata).
+- **Fedeltà verificata a vista** sulle anteprime salvate da OmniGraffle in 41 file. Correzioni nate dal confronto:
+  - il triangolo verticale di OmniGraffle punta in basso;
+  - le linee ortogonali tengono i loro gomiti e gli estremi sulle forme, ed escono dal lato giusto della forma di partenza;
+  - le etichette con il riempimento bianco predefinito diventano testo della linea e restano diritte;
+  - il tratteggio 1 è fine.
+
+**Verifiche fuori dalla suite**
+- I 87 file si importano senza errori in Chromium e WebKit (il più grande, 145 MB con immagini di 7460×5270 px, in circa 2,6 s, con le immagini ridotte a 4096 px).
+- Andata e ritorno (importa → esporta → reimporta) su tutti gli 87: stesso numero di oggetti per area, stessi collegamenti, stessi testi.
+- Ogni `data.plist` esportato è letto senza errori dal `plistlib` di Python.
+- **Non verificato:** l'apertura dei file esportati in OmniGraffle stesso, che non è disponibile in questo ambiente.
+
+**Test**
+- Nuovo `61-omnigraffle.spec.mjs`, sezione 7, casi 7.1–7.8 (7.1 per sei varianti di file).
+- Fixture in `tests/gui/fixtures/graffle/`: sette file piccoli presi dall'archivio, un esempio per ogni contenitore e versione.
+
+**Esecuzione** (una suite completa per le due sezioni)
+- 1278 OK, 0 DIFETTO, 4 NON IMPL.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 639 | 0 | 2 | 641 |
+| WebKit | 639 | 0 | 2 | 641 |
+
+## OmniGraffle: correzioni dal confronto con i file originali (2026-12-06)
+
+**Segnalazioni** (confronto a vista tra OmniGraffle e la nostra importazione)
+- «circuito equivalente»: fili attaccati al centro della resistenza invece che al punto toccato; griglia sbagliata.
+- «4 tipi di Adaptation»: il nome sotto le icone dei documenti era dentro l'icona e allineato a sinistra.
+- «28 [davide] Il Sindaco individua…»: mancava la punta della freccia tra Sindaco e Decide.
+- «Architettura_workflow_adattivo_JANOT»: uno sfondo blu che in OmniGraffle non c'è, in entrambe le aree.
+
+**Correzioni**
+- Linea che finisce su un'altra linea: resta sul punto toccato se è uno dei punti di quella linea; altrove resta libera dove era.
+- Griglia: `GridSpacing` è il passo, `MajorGridSpacing` il numero di passi per linea principale, `DrawMajorGrid` le linee principali (lettura e scrittura).
+- Area del testo (`TextRelativeArea`):
+  - fuori dalla forma il testo diventa un oggetto a sé, raggruppato con la forma;
+  - dentro diventa margine;
+  - un testo senza a capo ora resta centrato anche quando è più largo della sua forma.
+- Curve salvate da centro a centro: i punti intermedi che cadono dentro la forma di partenza o di arrivo vengono scartati. Prima la curva rientrava nella forma e la punta restava nascosta sotto di essa.
+- Griglia troppo fitta: le righe più vicine di 4 px sullo schermo non si disegnano, in qualsiasi documento. JANOT ha una griglia visibile di 1 pt, che prima colorava di blu tutta l'area. Il passo resta, per l'aggancio.
+
+**Verifiche fuori dalla suite**
+- Andata e ritorno su tutti gli 87 file: 87 uguali.
+- I quattro file segnalati sono stati riaperti e confrontati a vista con le immagini di OmniGraffle.
+
+**Test**
+- Nuovi casi 7.9–7.12 in `61-omnigraffle.spec.mjs`.
+- 7.2 aggiornato: il pacchetto di prova ha due testi sotto le icone, quindi la prima area ha 57 oggetti invece di 55.
+
+**Esecuzione** (suite completa)
+- 1286 OK, 0 DIFETTO, 4 NON IMPL.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 643 | 0 | 2 | 645 |
+| WebKit | 643 | 0 | 2 | 645 |
+
+**Ancora aperto:** testi con stili misti, per esempio «R» con il pedice «max» o una parte colorata in blu. Il modello ha un solo stile per testo, quindi ogni testo prende lo stile del primo carattere. Per supportarli serve il testo ricco, che cambia il formato nativo. Deciso il 2026-12-06: è il primo punto della versione 2.0 del modello e di `.oc` (`docs/FORMATO_OGCLONE.md` §15).
+
+## OmniGraffle: esportazione provata in OmniGraffle (2026-12-07)
+
+**Segnalazioni dell'utente** («Figure Digital Practices», esportato e aperto in OmniGraffle)
+- Gli oggetti escono corretti.
+- La finestra Esporta non permette di scegliere cosa esportare (Export Area), come invece gli altri formati.
+- Il file esportato ha uno sfondo grigio che l'originale non ha.
+
+**Causa dello sfondo grigio.** I fogli erano scritti nella modalità 2 di OmniGraffle 7 (la tela senza bordi), con lo sfondo dalle 0, 0. Nei 76 fogli originali in quella modalità lo sfondo ha invece un'origine propria, più ampia del disegno. Lo sfondo scritto da qui non veniva usato e restava il grigio del vuoto. I fogli a pagine dei file originali (modalità 0 e 1, 15 fogli) hanno lo sfondo dalle 0, 0 e niente `CanvasSize`.
+
+**Correzioni**
+- Ogni foglio esportato è a pagine:
+  - modalità 1, oppure 0 per un'area a dimensione fissa;
+  - `HPages` × `VPages` pagine da 576 × 733 pt;
+  - lo sfondo copre tutte le pagine;
+  - niente `CanvasSize`.
+- **Export Area** anche per OmniGraffle:
+  - tutto il documento;
+  - l'area corrente;
+  - gli oggetti selezionati: le linee verso oggetti non selezionati restano libere a quell'estremo.
+  
+  La voce «whole page» non c'è, perché un foglio è sempre l'area intera.
+- Finestra Esporta, per tutti i formati: un Export premuto subito dopo aver cambiato un'opzione poteva salvare il file calcolato per l'opzione precedente. Ora prima si calcolano i file per l'opzione nuova. Il difetto è stato trovato dal test 7.13.
+
+**Verifiche fuori dalla suite**
+- Andata e ritorno su tutti gli 87 file: 87 uguali.
+- **Da riprovare in OmniGraffle:** il file esportato, per confermare che lo sfondo ora è bianco.
+
+**Test**
+- 7.5 aggiornato: c'è Export Area; il foglio è a pagine, senza `CanvasSize`, con lo sfondo bianco dalle 0, 0.
+- Nuovo 7.13: le tre scelte di Export Area.
+
+**Esecuzione** (suite completa)
+- 1286 OK, 2 DIFETTO, 4 NON IMPL.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 644 | 0 | 2 | 646 |
+| WebKit | 642 | 2 | 2 | 646 |
+
+I due DIFETTO sono 3.7.3 e 3.7.4 (`33-inspector-sezioni.spec.mjs`, memoria delle sezioni dell'inspector), solo in WebKit. Rieseguiti da soli tre volte: 8 su 8 OK ogni volta. Sono instabili sotto il carico della suite completa e non toccano il codice cambiato qui. Restano da rendere stabili.
+
+## Barra delle aree in basso a destra (2026-12-07)
+
+**Richiesta.** La pillola dello zoom in basso a destra mostrava solo «− % +». Ora serve anche per passare da un'area all'altra senza aprire il pannello Livelli.
+
+**Cosa c'è ora**, da sinistra a destra:
+- **Elenco delle aree** del documento, solo testo; l'area attiva è evidenziata.
+  - Al passaggio del mouse su una voce compare, sopra la barra, la miniatura dell'area con il suo nome. L'immagine è quella di `Exporter.previewPNG`, la stessa dell'anteprima del file .oc. Resta in memoria finché l'area non cambia.
+  - Il clic su una voce passa a quell'area (`App.switchCanvas`).
+  - Se le voci non ci stanno (al massimo 320 px, o il 40% della finestra), compaiono le frecce ‹ ›. Ognuna si spegne al suo estremo; anche la rotella scorre l'elenco. L'area attiva viene sempre portata in vista.
+- **Righelli**: mostra e nasconde i righelli; acceso quando sono visibili, anche se cambiati dal menu o con ⌘R.
+- **Zoom** − % +, come prima. Il menu della percentuale resta invariato.
+- **Adatta alla larghezza** (`App.zoomFitWidth`): la larghezza dell'area occupa lo spazio visibile, con 12 px di grigio per lato. Se l'area è più alta della finestra, ne resta in vista l'inizio, con la didascalia.
+
+**File:** `js/ui.js` (barra, elenco, miniatura), `js/app.js` (`zoomFitWidth`), `js/modern.js` (aggiorna l'elenco a ogni refresh), `css/app.css`, `css/modern.css`.
+
+**Test.** Nuovo `01-barra-aree.spec.mjs`, sezione 0.10, 7 casi per browser:
+- elenco;
+- miniatura al passaggio;
+- cambio area;
+- frecce di scorrimento;
+- Righelli;
+- Adatta alla larghezza.
+
+I test 0.5.x esistenti sullo zoom passano senza modifiche.
+
+**Esecuzione** (suite completa, `npx playwright test`): 1306 casi, 1302 OK, 0 DIFETTO, 4 NON IMPL.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 651 | 0 | 2 | 653 |
+| WebKit | 651 | 0 | 2 | 653 |
+
+In questa esecuzione sono passati anche 3.7.3 e 3.7.4 in WebKit, noti come instabili sotto carico. I numeri per browser sono ricavati dal totale: 0 falliti e 2 NON IMPL per browser, come nelle esecuzioni precedenti. `test-results/gui-esiti.md` era stato intanto riscritto da un'altra esecuzione parziale.
+
+## Importazione da SVG, DXF/DWG, DOT e Mermaid (2026-12-07)
+
+**Richiesta.** Importare da SVG, DWG/DXF, DOT (Graphviz) e Mermaid. Un pannello unico con una scheda per formato, come Esporta, aperto da Comandi ▸ File.
+
+**Scelte dell'utente**
+- Pannello unico.
+- Anche il DWG, con LibreDWG (GPL-3.0).
+- Per DOT e Mermaid solo i layout dell'app, senza Graphviz.
+- Mermaid: solo i diagrammi di flusso, con un lettore proprio.
+
+**Cosa c'è ora**
+- Comandi ▸ File ▸ «Importa…», e una voce per formato.
+- Opzioni comuni:
+  - destinazione: area corrente, nuova area, nuovo documento;
+  - livello: corrente, nuovo, o i livelli del file;
+  - anteprima con conteggio, dimensioni e avvisi.
+- SVG: scala (1 px = 1 pt, dimensioni reali, adatta al foglio) e «Separa gruppi nidificati».
+- DXF/DWG:
+  - vista: Model Space o un layout di Paper Space;
+  - unità;
+  - «Scala automaticamente per adattare al foglio»;
+  - quote, testi, tratteggi e blocchi da includere o no.
+- DOT/Mermaid:
+  - oggetto complesso con layout, oppure forme indipendenti;
+  - layout gerarchico (con la direzione) o radiale;
+  - frecce come connettori o linee semplici.
+
+Le corrispondenze sono descritte in `FORMATO_OGCLONE.md` §13.2.
+
+**File**
+- `js/importer.js` (nuovo);
+- `js/vendor/dxf.js`, `js/vendor/dotparser.min.js`, `js/vendor/libredwg/` (nuovi, con le licenze);
+- `index.html`, `js/modern.js`, `css/app.css`, `js/vendor/README.md`.
+
+**Licenza.** Con LibreDWG incluso, il programma distribuito ricade sotto la GPL-3.0. Senza `js/vendor/libredwg/`, il DWG dà un errore e tutto il resto funziona.
+
+**Test.** Nuovo `62-importazione.spec.mjs`, sezione 8, 16 casi per browser. File di prova in `tests/gui/fixtures/import/`. Il tracciamento di Playwright è spento in questo file. Inietta script nell'iframe isolato dove si legge l'SVG, e il browser lo segnala come errore in console.
+
+| Caso | Contenuto | Chromium | WebKit |
+|---|---|:-:|:-:|
+| 8.1.1 | Voci in Comandi ▸ File, quattro schede, opzioni comuni | OK | OK |
+| 8.1.2 | Voci per formato; Esc e Annulla | OK | OK |
+| 8.2.1 | SVG: forme, sfumatura, tracciati, testo, immagine; script non eseguiti; un Annulla | OK | OK |
+| 8.2.2 | SVG: tre scale, gruppi nidificati, livelli Inkscape | OK | OK |
+| 8.2.3 | SVG non valido: errore | OK | OK |
+| 8.3.1 | DXF adattato al foglio, nuova area in mm con scala, livelli del file | OK | OK |
+| 8.3.2 | DXF: unità, dimensioni reali, opzioni quote/testi/tratteggi/blocchi | OK | OK |
+| 8.3.3 | DXF Paper Space: foglio, cartiglio, finestra in scala | OK | OK |
+| 8.3.4 | DWG convertito con LibreDWG, layout del file | OK | OK |
+| 8.3.5 | DXF non valido: errore | OK | OK |
+| 8.4.1 | DOT: oggetto complesso gerarchico, connettori | OK | OK |
+| 8.4.2 | DOT: radiale, forme indipendenti, linee semplici | OK | OK |
+| 8.4.3 | DOT con errore di sintassi: riga indicata | OK | OK |
+| 8.5.1 | Mermaid: forme, etichette, stili, frecce, documento nuovo | OK | OK |
+| 8.5.2 | Mermaid incollato; diagramma non di flusso: errore | OK | OK |
+| 8.6.1 | File nella scheda sbagliata: cambio di scheda | OK | OK |
+
+**Test aggiornato.** 0.7.4 controllava che «Importa…» non fosse tra i comandi, perché non era implementato. Ora controlla che ci sia. Nella prima esecuzione completa era l'unico difetto, in entrambi i browser: 1332 OK, 2 DIFETTO, 4 NON IMPL.
+
+**Esecuzione** (suite completa, `npx playwright test`, dopo la correzione di 0.7.4): 1338 casi, 1334 OK, 0 DIFETTO, 4 NON IMPL.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 667 | 0 | 2 | 669 |
+| WebKit | 667 | 0 | 2 | 669 |
+
+I numeri per browser sono ricavati dal totale: 0 falliti e 2 NON IMPL per browser, come nelle esecuzioni precedenti. Anche 3.7.3 e 3.7.4, instabili in WebKit sotto carico, sono passati.
+
+**Fuori dalla suite**
+- Apri non manda i file SVG, DXF, DWG, DOT o Mermaid all'importazione.
+- Il trascinamento di questi file sulla finestra non è gestito.
+
+## Comandi ripuliti, palette del secondo colore, cancellazione nei complessi, Livelli senza ricerca (2026-12-07)
+
+**Richieste dell'utente**
+
+1. **Comandi ▸ File:** restano solo i generici «Importa…» ed «Esporta…». Tolte le voci Importa SVG…, Importa DXF / DWG…, Importa DOT (Graphviz)…, Importa Mermaid… ed Esporta per OmniGraffle…; il formato si sceglie dalle schede delle due finestre.
+2. **Comandi non implementati:** tolti Diagramma, Pennello stile, Timbro, Magneti, Scala, Mano, Azioni, Guide, Outline, Stili e predefiniti.
+   - Strumenti avanzati ha solo Editor punti.
+   - La categoria Documento non c'è più.
+   - Gli strumenti restano nell'app; sono tolti solo dal pannello Comandi.
+3. **Riempimento a gradiente:** il secondo colore ha la stessa palette del primo, con i colori dello stile (`StyleKit`). Il pulsante di scambio sta sotto il colore, così le due palette hanno la stessa larghezza.
+4. **Oggetti complessi:** cancellando una forma si cancellano anche le linee collegate che fanno parte di un oggetto complesso. Vale per tutti i tipi (gerarchia, radiale, ortogonale, classi, attività, sequenza). Un solo ⌘Z rimette tutto.
+   - Fuori dagli oggetti complessi resta il comportamento di prima: la linea rimane, libera a quell'estremo.
+5. **Pannello Livelli:** niente ricerca, né la lente nell'intestazione né la casella in fondo. Stencil e Comandi tengono la loro.
+
+**File:** `js/modern.js`, `js/ui.js`, `js/stylekit.js`, `js/app.js` (`deleteSelection`), `css/modern.css`.
+
+**Test**
+
+| Caso | Contenuto | Chromium | WebKit |
+|---|---|:-:|:-:|
+| 0.7.4 (aggiornato) | Comandi: solo i comandi implementati; senza la categoria Documento | OK | OK |
+| 0.7.6 (nuovo) | Livelli senza ricerca; Stencil e Comandi con la loro | OK | OK |
+| 3.1.fill-6 (nuovo) | Secondo colore: stessa palette del primo, il clic imposta `color2` | OK | OK |
+| 3.16.9 (nuovo) | Gerarchia: cancellata una foglia, sparisce la sua linea, ⌘Z; fuori dall'oggetto la linea resta libera | OK | OK |
+| 7.8 (aggiornato) | Solo «Esporta…»; OmniGraffle dalla scheda | OK | OK |
+| 8.1.1, 8.1.2 (aggiornati) | Solo «Importa…»; i formati dalle schede (le altre prove della sezione 8 aprono la scheda così) | OK | OK |
+
+**Esecuzione** (suite completa, `npx playwright test`): 1344 casi, 1340 OK, 0 DIFETTO, 4 NON IMPL.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 670 | 0 | 2 | 672 |
+| WebKit | 670 | 0 | 2 | 672 |
+
+I numeri per browser sono ricavati dal totale: 0 falliti e 2 NON IMPL per browser, come nelle esecuzioni precedenti.
+
+## Selezione estesa: oggetti simili e oggetti connessi (2026-12-07)
+
+**Richiesta.** Due funzioni mancanti, ognuna con una barra in alto per affinare la selezione.
+- **Oggetti simili** confronta gli attributi di stile dell'oggetto scelto e seleziona gli elementi che li condividono. Nella barra si scelgono le proprietà da considerare.
+- **Oggetti connessi** segue le linee agganciate. Un cursore regola l'estensione a catena; ci sono anche Antenati e Discendenti.
+
+**Oggetti simili** (Comandi ▸ Seleziona ▸ Oggetti simili, e menu Modifica ▸ Seleziona)
+- Criteri:
+  - Tipo (forma, linea, testo, immagine);
+  - Sagoma;
+  - Riempimento (tipo e colori);
+  - Colore, spessore e tipo del bordo;
+  - Ombra (esterna e interna);
+  - Stile del testo (carattere, dimensione, grassetto, corsivo, sottolineato, colore);
+  - per le linee: Tipo di linea e Punte;
+  - Dimensioni.
+- Tutti i criteri sono accesi all'inizio, tranne Dimensioni. Quelli che non valgono per gli oggetti di partenza sono spenti e grigi, per esempio le punte per una forma.
+- «Cerca in»: il livello degli oggetti di partenza (la richiesta: «cerca nel layer»), oppure tutta l'area. I livelli nascosti o bloccati sono esclusi.
+- Con più oggetti di partenza, entra ciò che somiglia ad almeno uno di essi. Nei gruppi si confrontano gli oggetti selezionabili a quel livello: fuori dai gruppi, o dentro il gruppo in modifica.
+- Prima era un confronto fisso: tipo, sagoma e colore di riempimento.
+
+**Oggetti connessi** (Comandi ▸ Seleziona ▸ Oggetti connessi, «Seleziona connessi», più i nuovi comandi Antenati e Discendenti)
+- Segue le linee agganciate agli oggetti (ai magneti o al centro). Una linea va dall'oggetto da cui parte a quello in cui arriva.
+- Direzione:
+  - Tutti: ogni direzione;
+  - Antenati: risale le frecce verso la radice;
+  - Discendenti: le segue verso i rami.
+- **Estensione**: il numero di passi lungo le connessioni. Il massimo del cursore è la lunghezza della catena nella direzione scelta, e lì la barra scrive «tutta».
+  - Tutti parte dai vicini diretti, come prima.
+  - Antenati e Discendenti partono dalla catena intera.
+- Si selezionano gli oggetti raggiunti, le linee percorse e quelle che uniscono due oggetti raggiunti. Partendo da una linea si parte dai suoi due estremi.
+- Dentro un oggetto complesso si resta nell'oggetto.
+
+**Barra.** Sta in alto al centro, come la Copia multipla, sotto la barra dell'oggetto complesso se c'è. Mostra il conteggio. Si chiude con Fine, Esc, un clic sul disegno o un cambio di selezione fatto in altro modo; la selezione resta.
+
+**File:**
+- `js/selectmore.js` (nuovo);
+- `index.html`;
+- `js/ui.js`: Seleziona ▸ Oggetti simili, Oggetti connessi, Antenati, Discendenti;
+- `js/modern.js`: comandi e traduzioni;
+- `css/modern.css`.
+
+**Test.** Nuovo `26-selezione-estesa.spec.mjs`, sezione 2.13, 4 casi per browser. 0.6.4 («Seleziona connessi» prende i vicini diretti) passa senza modifiche.
+
+| Caso | Contenuto | Chromium | WebKit |
+|---|---|:-:|:-:|
+| 2.13.1 | Simili: sagoma e stile; criteri ignorati (riempimento, sagoma); criteri delle linee spenti; Fine | OK | OK |
+| 2.13.2 | Simili: livello o area; linee e punte; Esc e clic chiudono | OK | OK |
+| 2.13.3 | Connessi: vicini, catena intera col cursore, antenati, discendenti, comando Antenati | OK | OK |
+| 2.13.4 | Gerarchia: antenati di una foglia, discendenti della radice, niente sopra la radice | OK | OK |
+
+**Esecuzione** (suite completa, `npx playwright test`): 1352 casi, 1348 OK, 0 DIFETTO, 4 NON IMPL.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| Chromium | 674 | 0 | 2 | 676 |
+| WebKit | 674 | 0 | 2 | 676 |
+
+I numeri per browser sono ricavati dal totale: 0 falliti e 2 NON IMPL per browser, come nelle esecuzioni precedenti.
+
+## Difetti rilevati nella prima esecuzione
+
+| # | Caso | Browser | Comportamento osservato | Causa |
+|---|---|---|---|---|
+| D1 | 4.7.1 Blocco | entrambi | Trascinare un oggetto bloccato genera errori JS a ogni movimento (l'oggetto non si sposta). | `onPointerMove`, caso `move` (`js/app.js:1066`): con soli oggetti bloccati `drag.objs` è vuoto, `M.bbox([])` restituisce `null` e `bb.x` fallisce. Il controllo sui bloccati che precede lo `switch` non intercetta l'elenco vuoto. |
+| D2 | 1.6.1 Testo su linea · 1.7.7 Testo su forma | WebKit | Con lo strumento Testo, il clic su una linea o una forma esistente apre l'editor e lo chiude subito: non si può scrivere. | Subito dopo `beginTextEdit` l'editor riceve un `blur` e il gestore in `js/app.js:1463` chiama `commitTextEdit`. In Chromium non accade. Da verificare nell'app Tauri, che usa WebKit. |
+| D3 | 3.3.arrows-kbd | entrambi | Nella combo Punte, con un'opzione evidenziata, Invio apre l'editor dell'etichetta della linea invece di scegliere la punta. | La scorciatoia globale Invio (`onKeyDown`, `js/app.js`) non esclude i `button` (tra i campi esclusi ci sono solo input/textarea/select/contenteditable) e chiama `preventDefault`, per cui il clic del pulsante non arriva. |
+| D4 | 3.3.arrows-kbd-2 | entrambi | Spazio su un'opzione della combo non la sceglie. | Lo Spazio globale attiva la mano/panoramica e chiama `preventDefault`. È la stessa causa di D3. |
+| D5 | 4.5.6 Annulla testo | entrambi | Dopo aver creato un testo libero, il primo ⌘Z lascia un testo vuoto; ne serve un secondo. | La creazione (`checkpoint` + `addObject`) e la conferma della digitazione sono due passi separati nella cronologia. |
+| D6 | 4.9.5 Menu contestuale | entrambi | Esc non chiude il menu contestuale. | `closeMenus()` (`js/ui.js:20`) non viene mai chiamata su Escape. |
+
+## Non implementato (NON IMPL)
+
+Come previsto in [DECISIONI_E_BACKLOG.md](redesign/DECISIONI_E_BACKLOG.md): Layout della selezione (Raggruppa e Unione/Intersezione/Sottrai: implementati, vedi sopra);
+Impostazioni; Importa; semafori della finestra nel browser. (Ereditarietà Documento → Aree: implementata, vedi sopra.)
+Fuori dal backlog: **Connessioni ▸ "Consenti etichette"**. L'opzione viene salvata (`labelLines`), ma trascinare la forma
+su una linea non la aggancia come etichetta.
+
+## Comportamenti annotati (non difetti)
+
+- ⌘ premuto *prima* del clic su un oggetto selezionato lo toglie dalla selezione, e su una maniglia d'angolo ruota.
+  Per spostare o ridimensionare senza aggancio, ⌘ va premuto a trascinamento iniziato.
+- Nell'inspector moderno le frecce ▴▾ dei campi numerici sono nascoste; restano le frecce della tastiera.
+
+## Come leggere un DIFETTO
+
+La colonna "Causa" di `gui-esiti.md` riporta il messaggio dell'asserzione violata. Gli errori JavaScript della pagina
+riportano anche file e riga (es. `@ onPointerMove (js/app.js:1066:20)`). Screenshot e trace di ogni caso fallito
+sono in `test-results/gui/`; si aprono con `npm run test:gui:report`.

@@ -1,0 +1,42 @@
+{
+  "native": [
+    {
+      "objects": 100,
+      "renderAndSidebarMs": 7,
+      "selectMoveZoomTextMs": 26,
+      "paperWidth": 1209.59375
+    },
+    {
+      "objects": 500,
+      "renderAndSidebarMs": 23,
+      "selectMoveZoomTextMs": 84,
+      "paperWidth": 1209.59375
+    },
+    {
+      "objects": 1000,
+      "renderAndSidebarMs": 44,
+      "selectMoveZoomTextMs": 157,
+      "paperWidth": 1209.59375
+    }
+  ],
+  "web": [
+    {
+      "objects": 100,
+      "renderAndSidebarMs": 5,
+      "selectMoveZoomTextMs": 16,
+      "paperWidth": 1209.59375
+    },
+    {
+      "objects": 500,
+      "renderAndSidebarMs": 18,
+      "selectMoveZoomTextMs": 70,
+      "paperWidth": 1209.59375
+    },
+    {
+      "objects": 1000,
+      "renderAndSidebarMs": 46,
+      "selectMoveZoomTextMs": 132,
+      "paperWidth": 1209.59375
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "js/app.js": "40795c2a5a1f77eaf686b066cb66556591446070d9916dac5ae6789208420450",
+  "js/modern.js": "ccd62bf978212f433363fbfb4309c133c6f752d4128f5db393cbe093a98b420f",
+  "js/ui.js": "b0807a1454ec245479443bbfeccd1ffc112d0584b591e07678a6c74cd43b7d67",
+  "js/render.js": "3bb66918a8b136e49f1ff4145d07835a21971f3fdb6b767f6896bd52404f940c",
+  "js/model.js": "f6c8c466dc07a23c493b825f3b4d273e497465a16a7497823caa2fe1464ec871",
+  "css/modern.css": "65d6da2ca687ebf51494a27467219fd3d682d6e13d2c9e86208baf4f612d969e",
+  "scripts/tests/redesign.js": "517e4f02d0b444711c01f6af0bb5aa8d7442aa76642f526bc1f97bc1f7e59df7",
+  "scripts/tests/functional.js": "60d55dc5813bee44bd975a4b7d082aae0d3345c04295631c41a753b410fa7b14",
+  "scripts/tests/validate-exports.py": "bb192814d24bcf7a4fc4636b802422dcafa36f2fdc9ff2ea6c3ed399f8a165a1"
+}

@@ -1,0 +1,158 @@
+{
+  "results": [
+    {
+      "name": "Menu contestuali: forma, linea e sfondo senza effetti",
+      "status": "PASS",
+      "detail": "3 superfici; documento e selezione invariati"
+    },
+    {
+      "name": "Menu contestuali: inspector, livelli, stencil e campo",
+      "status": "PASS",
+      "detail": "4 superfici senza menu"
+    },
+    {
+      "name": "Comandi rimossi e comandi restanti operativi",
+      "status": "PASS",
+      "detail": [
+        "Nuovo",
+        "Apri…",
+        "Salva",
+        "Importa…",
+        "Esporta…",
+        "Stampa…",
+        "Annulla",
+        "Ripeti",
+        "Taglia",
+        "Copia",
+        "Incolla",
+        "Copia stile",
+        "Incolla stile",
+        "Tutto",
+        "Niente",
+        "Oggetti simili",
+        "Oggetti connessi",
+        "Scorciatoie da tastiera",
+        "Presentazione rapida"
+      ]
+    },
+    {
+      "name": "Rail: ordine e visibilità con forme, linee, selezione multipla e bloccata",
+      "status": "PASS",
+      "detail": [
+        "select",
+        "shape",
+        "line",
+        "text",
+        "pen",
+        "object",
+        "points",
+        "front",
+        "back",
+        "similar",
+        "connected",
+        "guides"
+      ]
+    },
+    {
+      "name": "Oggetti simili dal nuovo pulsante",
+      "status": "PASS",
+      "detail": {
+        "selected": 2
+      }
+    },
+    {
+      "name": "Oggetti connessi dal nuovo pulsante e direzioni nella barra",
+      "status": "PASS",
+      "detail": "Vicini diretti e catena direzionale corretti"
+    },
+    {
+      "name": "Riempimenti: 6 opzioni implementate e scelta funzionante",
+      "status": "PASS",
+      "detail": [
+        "none",
+        "solid",
+        "linear",
+        "radial",
+        "doubleLinear",
+        "stipple"
+      ]
+    },
+    {
+      "name": "Riempimenti preesistenti: nessuna perdita aprendo e salvando",
+      "status": "PASS",
+      "detail": "La rimozione riguarda le opzioni, non i documenti esistenti"
+    },
+    {
+      "name": "Oggetto complesso hierarchical: interno, esterno e destinazione esplicita",
+      "status": "PASS",
+      "detail": {
+        "kind": "hierarchical",
+        "members": 7,
+        "independent": "omxd9zop12q"
+      }
+    },
+    {
+      "name": "Oggetto complesso radial: interno, esterno e destinazione esplicita",
+      "status": "PASS",
+      "detail": {
+        "kind": "radial",
+        "members": 11,
+        "independent": "omxd9zop435"
+      }
+    },
+    {
+      "name": "Oggetto complesso orthogonal: interno, esterno e destinazione esplicita",
+      "status": "PASS",
+      "detail": {
+        "kind": "orthogonal",
+        "members": 5,
+        "independent": "omxd9zop83e"
+      }
+    },
+    {
+      "name": "Oggetto complesso class: interno, esterno e destinazione esplicita",
+      "status": "PASS",
+      "detail": {
+        "kind": "class",
+        "members": 7,
+        "independent": "omxd9zopd3p"
+      }
+    },
+    {
+      "name": "Oggetto complesso activity: interno, esterno e destinazione esplicita",
+      "status": "PASS",
+      "detail": {
+        "kind": "activity",
+        "members": 5,
+        "independent": "omxd9zopg3y"
+      }
+    },
+    {
+      "name": "Oggetto complesso sequence: interno, esterno e destinazione esplicita",
+      "status": "PASS",
+      "detail": {
+        "kind": "sequence",
+        "members": 5,
+        "independent": "omxd9zopi47"
+      }
+    },
+    {
+      "name": "Oggetto complesso: connessioni fra membri e cronologia",
+      "status": "PASS",
+      "detail": "Connessione interna preservata; annulla/ripeti forma indipendente"
+    },
+    {
+      "name": "Oggetto complesso: padding della cornice a zoom differenti",
+      "status": "PASS",
+      "detail": "0.5x, 1x, 2x"
+    },
+    {
+      "name": "Oggetto complesso: roundtrip .oc conserva forma esterna indipendente",
+      "status": "PASS",
+      "detail": "Struttura persistita correttamente"
+    }
+  ],
+  "runtimeErrors": [],
+  "passed": 17,
+  "total": 17
+}

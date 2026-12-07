@@ -1,0 +1,101 @@
+{
+  "results": [
+    {
+      "name": "Stili: nuovo nome .ocstyle e format segmento-style",
+      "status": "PASS",
+      "detail": "Prova.ocstyle"
+    },
+    {
+      "name": "Stili: caricamento nuovo formato e compatibilità precedente",
+      "status": "PASS",
+      "detail": "Due formati letti, solo il nuovo scritto; formato estraneo rifiutato"
+    },
+    {
+      "name": "Bézier: ritiro del punto selezionato, estremità e cronologia",
+      "status": "PASS",
+      "detail": "Punto intermedio ed estremità; annulla/ripeti"
+    },
+    {
+      "name": "Bézier: controllo contestuale e protezione degli oggetti bloccati",
+      "status": "PASS",
+      "detail": "Nascosto fuori Bézier, disabilitato senza punto o con blocco"
+    },
+    {
+      "name": "Livelli: riordino aree conserva area attiva e annulla/ripeti",
+      "status": "PASS",
+      "detail": "Aree riordinate senza cambiare documento attivo"
+    },
+    {
+      "name": "Livelli: riordino dei layer e trasferimento di una forma",
+      "status": "PASS",
+      "detail": "Riordino e spostamento tra livelli della stessa area"
+    },
+    {
+      "name": "Livelli: riordino elementi segue ordine visivo inverso",
+      "status": "PASS",
+      "detail": "In cima alla lista = in primo piano nel disegno"
+    },
+    {
+      "name": "Livelli: gruppo complesso trasferito intero, senza estrarre le parti",
+      "status": "PASS",
+      "detail": "Trascinare una parte sposta tutto il gruppo esterno"
+    },
+    {
+      "name": "Livelli: connessioni preservate tra layer e blocchi rispettati",
+      "status": "PASS",
+      "detail": "Connessioni tra livelli mantenute; destinazione bloccata rifiutata"
+    },
+    {
+      "name": "Livelli: trasferimento di un layer tra aree e gruppi complessi conservati",
+      "status": "PASS",
+      "detail": "Layer, layout e gruppo spostati; nuovo livello vuoto in origine; annulla/ripeti"
+    },
+    {
+      "name": "Livelli: oggetto tra aree congela solo i collegamenti esterni",
+      "status": "PASS",
+      "detail": "Posizione assoluta conservata per estremità scollegata"
+    },
+    {
+      "name": "Livelli: selezione multipla fra aree mantiene connessioni interne",
+      "status": "PASS",
+      "detail": "Tre oggetti trasferiti insieme"
+    },
+    {
+      "name": "Livelli: trascinare una linea tra aree scollega riferimenti esterni",
+      "status": "PASS",
+      "detail": "Linea trasferita libera, estremità preservate"
+    },
+    {
+      "name": "Livelli: salvataggio .oc dopo trasferimento di gruppo complesso",
+      "status": "PASS",
+      "detail": "Gruppo, layout e livelli validi nel file"
+    },
+    {
+      "name": "Trackpad WebKit: scala cumulativa, zoom inverso e niente doppia applicazione",
+      "status": "PASS",
+      "detail": "1 → 1.5 → 2 → 0.75; wheel ignorato durante gesto WebKit"
+    },
+    {
+      "name": "Trackpad Chromium: Ctrl+wheel, limiti e scorrimento normale",
+      "status": "PASS",
+      "detail": "Pinch/wheel zoom; pan normale intatto; limiti 10%–800%"
+    },
+    {
+      "name": "Trackpad: il punto sotto il gesto resta ancorato durante lo zoom",
+      "status": "PASS",
+      "detail": {
+        "before": {
+          "x": 310,
+          "y": 306
+        },
+        "after": {
+          "x": 310,
+          "y": 306
+        }
+      }
+    }
+  ],
+  "runtimeErrors": [],
+  "passed": 17,
+  "total": 17
+}

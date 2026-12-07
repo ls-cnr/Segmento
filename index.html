@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Untitled — Segmento</title>
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/modern.css">
+</head>
+<body data-tool="select">
+  <div id="menubar" class="menubar"></div>
+
+  <div class="window">
+    <div id="toolbar" class="toolbar"></div>
+
+    <div class="main">
+      <aside id="sidebar" class="sidebar"></aside>
+
+      <section class="editor">
+        <div class="ruler-row">
+          <div id="ruler-corner" class="ruler-corner"></div>
+          <canvas id="ruler-h" class="ruler ruler-h"></canvas>
+        </div>
+        <div class="canvas-row">
+          <canvas id="ruler-v" class="ruler ruler-v"></canvas>
+          <div id="scroller" class="scroller">
+            <div id="stage" class="stage">
+              <svg id="paper" xmlns="http://www.w3.org/2000/svg">
+                <g id="content"></g>
+                <g id="overlay"></g>
+              </svg>
+              <div id="text-editor" class="text-editor" contenteditable="true" spellcheck="false"></div>
+            </div>
+          </div>
+        </div>
+        <div id="statusbar" class="statusbar"></div>
+      </section>
+
+      <aside id="inspector" class="inspector"></aside>
+    </div>
+  </div>
+
+  <div id="measure" class="measure"></div>
+
+  <script src="js/native-tauri.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/vendor/polygon-clipping.umd.min.js"></script>
+  <script src="js/model.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/ogclone.js"></script>
+  <script src="js/graffle.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/documents.js"></script>
+  <script src="js/vendor/opentype.min.js"></script>
+  <script src="js/export-fonts.js"></script>
+  <script src="js/export.js"></script>
+  <script src="js/importer.js"></script>
+  <script src="js/selectmore.js"></script>
+  <script src="js/modern.js"></script>
+  <script src="js/stylekit.js"></script>
+  <script src="js/sidebar-dnd.js"></script>
+  <script src="js/selftest.js"></script>
+  <script>
+    App.init();
+    Documents.init();
+    UI.init();
+    ModernUI.init();
+    StyleKit.init();
+    SidebarDnD.init();
+    requestAnimationFrame(() => {
+      const sc = document.getElementById('scroller');
+      sc.scrollLeft = 0; sc.scrollTop = 0;
+      App.drawRulers();
+    });
+  </script>
+</body>
+</html>

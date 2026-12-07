@@ -1,0 +1,12 @@
+{
+  "js/app.js": "ffb4f541fbc2f0b81c317efd70b428ccdf2fed2177abfca2400631cfbe85f223",
+  "js/ui.js": "d0ee9bccbf09cbb317cf236d99f7af164747d2ed97df4ec27f49b885535cc0fc",
+  "js/render.js": "d5f1f67c6bcc4b4d150e2654538edc0261b2e627fc5c284fe34c2468e1ad6ff2",
+  "js/export.js": "55931d3335c57fa493ab09ce29994357aeda7752948aa1570910c7e9e2316f83",
+  "js/export-fonts.js": "36e4c50c74190a1af6a897a7c41e004515b6957f4009793263a9b5ecf0388610",
+  "js/vendor/opentype.min.js": "c0f9c7ca85e18075a8819e5fe2dee6e1d535f9a2269f5314f36cce94a183adba",
+  "index.html": "a250236b4da35395a25b38b7d64eef934f13181aed8ddf09d3b598afbf254c29",
+  "scripts/test-functional.mjs": "278687461a6ba7d595b7da8c6a33dee5c8dcd843ab02d95038705523b00c1947",
+  "scripts/tests/functional.js": "b673c34454ad19527b15b030a4d7f9587e98fdb5e842099d6e305a3b25f1412d",
+  "scripts/tests/validate-exports.py": "18105e4e5d5daf55a804e634487f1e7f094563e649674856b2f45b32f89e2b72"
+}
