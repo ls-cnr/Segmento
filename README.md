@@ -6,7 +6,7 @@ Segmento combines free-form vector drawing with structured diagrams. Draw a work
 
 ![Segmento workspace: a workflow, Layers panel and shape inspector](docs/manual/images/workspace.jpg)
 
-[Read the 1.0 manual](https://ls-cnr.github.io/Segmento/1.0/) · [Download v1.0.0](https://github.com/ls-cnr/Segmento/releases/tag/v1.0.0) · [Download the English HTML manual](https://github.com/ls-cnr/Segmento/releases/download/v1.0.0/Segmento-1.0.0-manual-en.zip) · [Report an issue](https://github.com/ls-cnr/Segmento/issues)
+[Launch the web app](https://ls-cnr.github.io/Segmento/app/1.0/) · [Read the 1.0 manual](https://ls-cnr.github.io/Segmento/1.0/) · [Download v1.0.0](https://github.com/ls-cnr/Segmento/releases/tag/v1.0.0) · [Download the English HTML manual](https://github.com/ls-cnr/Segmento/releases/download/v1.0.0/Segmento-1.0.0-manual-en.zip) · [Report an issue](https://github.com/ls-cnr/Segmento/issues)
 
 The source code, releases and versioned user manual are publicly available.
 
@@ -37,11 +37,45 @@ Imports offer previews and report conversion approximations. Mermaid support is 
 
 ## Download and installation
 
-The **1.0.0 release package targets macOS Apple Silicon (arm64)**. Download the DMG from [Releases](https://github.com/ls-cnr/Segmento/releases), open it and copy **Segmento.app** into **Applications**.
+Choose the browser edition or the native macOS app:
 
-This is a locally signed, non-notarized macOS build. No Windows, Linux, Intel macOS or universal installer is supplied with this release. The editor also runs in a browser from a local HTTP server; the project contains the web frontend and Tauri desktop source.
+| Edition | Platforms | How to start |
+|---|---|---|
+| **Web — online** | Windows, macOS and Linux with a recent desktop browser | [Launch Segmento 1.0](https://ls-cnr.github.io/Segmento/app/1.0/). No installation or account required. |
+| **Web — downloadable ZIP** | Windows, macOS and Linux with a recent desktop browser and a local HTTP server | Download [Segmento-1.0.0-web.zip](https://github.com/ls-cnr/Segmento/releases/download/v1.0.0/Segmento-1.0.0-web.zip), extract it, then follow the local-start instructions below. |
+| **Native macOS** | Apple Silicon (arm64) | Download the DMG from [Releases](https://github.com/ls-cnr/Segmento/releases), open it and copy **Segmento.app** into **Applications**. |
 
-The macOS package includes **Segmento Quick Look**. Select a saved `.oc` document in Finder and press **Space** to preview its first drawing area. Older documents without a preview need to be opened and saved again; enable Segmento Quick Look if macOS asks you to select a provider.
+**Language:** the application interface is currently in **Italian**. Text localization is planned for upcoming updates. The README, manual and web-package instructions are in English.
+
+### Use the web edition
+
+The online edition runs directly in your browser. Open or import a diagram, edit it and save your `.oc` document to your computer. Where browser file-access APIs are available, Segmento uses file dialogs; otherwise it uses uploads and downloads. Repeated saves can create separate downloaded copies. Save before closing or reloading a tab.
+
+The web frontend targets modern desktop browsers on Windows, macOS and Linux. Browser checks cover Chromium/WebKit engines on macOS; not every operating-system/browser combination has been validated. Mobile and touch-only use are not a validated 1.0 target. Some shortcut labels retain macOS symbols; use **Ctrl** for the main editing shortcuts on Windows/Linux, or the Commands panel if the browser reserves a shortcut.
+
+To use the downloaded ZIP locally:
+
+1. Extract the **complete** archive and keep its folders together.
+2. Install **Python 3** if necessary, then open a terminal in the extracted `Segmento-1.0.0-web` folder.
+3. Run the command for your platform:
+
+   ```bash
+   # macOS / Linux
+   python3 serve.py
+
+   # Windows
+   py -3 serve.py
+   ```
+
+4. The script opens `http://127.0.0.1:8000/`. Keep the terminal open; press **Ctrl+C** there to stop the server. If the port is occupied, add `--port 8001`.
+
+Any static HTTP server can serve the extracted folder. Open the app through HTTP, rather than double-clicking `index.html`: import libraries and WebAssembly need a server. The ZIP includes application libraries, fonts and WebAssembly; npm, Rust and a desktop installer are not required. Once Python is installed and the ZIP extracted, this local edition can run without an Internet connection. The hosted edition requires an Internet connection to load; it is not an installable offline PWA.
+
+### Native macOS integration
+
+The DMG is locally signed (ad hoc), **not notarized**. No native Windows, Linux, Intel macOS or universal installer is supplied in 1.0; those desktop systems can use the web edition.
+
+The macOS package adds native menus, Finder file associations and **Segmento Quick Look**. Select a saved `.oc` document in Finder and press **Space** to preview its first drawing area. Older documents without a preview need to be opened and saved again; enable Segmento Quick Look if macOS asks you to select a provider. Finder integration is specific to the native app.
 
 ## Quick start
 
@@ -51,7 +85,7 @@ The macOS package includes **Segmento Quick Look**. Select a saved `.oc` documen
 4. Refine fills, strokes, text and arrowheads in the inspector. Use **Object** (`Oggetto`) for an automatically arranged complex object.
 5. Save an editable **`.oc`** document, then export a copy for sharing or printing.
 
-The screenshots show the currently shipped interface, which contains Italian labels. The README and manual are in English, with visible UI labels included where they help identify a control.
+The screenshots show the currently shipped interface, which contains Italian labels. Text localization is planned for upcoming updates. The README and manual are in English, with visible UI labels included where they help identify a control.
 
 ## Editing features
 
@@ -120,6 +154,15 @@ npx http-server . -p 4317 -c-1
 Open `http://127.0.0.1:4317/index.html` in a recent browser. Use HTTP rather than opening the editor as a `file://` URL, since optional import libraries need to load correctly.
 
 ## Build and test
+
+To recreate the web release ZIP (Python 3 required):
+
+```bash
+python3 scripts/package-web.py
+```
+
+The archive is written to `dist/release-v1.0.0/`. To stage the versioned website after building the manual and web ZIP, run `node scripts/build-pages.mjs`; see [`docs/website/README.md`](docs/website/README.md).
+
 
 ```bash
 npm run dist                     # macOS app and DMG on a Mac
