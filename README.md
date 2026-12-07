@@ -175,18 +175,6 @@ Desktop builds stage the web frontend automatically. The macOS bundling hook bui
 
 The GUI suite currently collects **1,358 cases across Chromium and WebKit**. Collection is not an execution result: the final 1.0 refinements were checked with targeted functional tests, native Quick Look checks and Finder verification; the complete suite was not rerun as one final release pass. Historical reports are retained under `docs/`.
 
-The older `test:functional` runner and some scripts in `scripts/tests/` refer to earlier APIs; use the current GUI format tests for `.oc` compatibility checks.
-
-## Current limitations and feedback
-
-- Mermaid import supports flowcharts, not every Mermaid diagram family.
-- Custom favorite-shape import and a complete general Settings panel are not implemented.
-- Secondary-click context menus are intentionally absent; use the rail, inspector, Commands panel or shortcuts.
-- Layer-tree transfers preserve complete groups and complex objects rather than extracting individual members.
-- Quick Look shows the saved first area; a separate Finder thumbnail extension is not included.
-- Format conversions can approximate unsupported geometry, effects, fonts or semantics.
-
-See the manual’s [troubleshooting chapter](docs/manual/troubleshooting.html) for practical guidance. When [reporting an issue](https://github.com/ls-cnr/Segmento/issues), include version, platform, reproduction steps, expected/actual behavior and a small sample document when shareable.
 
 ## License and credits
 
