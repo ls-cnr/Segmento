@@ -1,0 +1,394 @@
+/*
+Copyright (C) 2026 Luca Sabatucci
+SPDX-License-Identifier: GPL-3.0-or-later
+
+This file is part of Segmento.
+Segmento is free software: you can redistribute it and/or modify it under the
+terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later version.
+Segmento is distributed WITHOUT ANY WARRANTY; without even the implied warranty
+of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
+*/
+
+/* The native .ogclone format, version 1.0 (docs/FORMATO_OGCLONE.md): a ZIP archive with
+ *   mimetype        (first, stored)  application/vnd.omniclone+zip
+ *   manifest.json   (deflate)        what the package holds
+ *   document.json   (deflate)        the document, with images moved out to assets/ and derived data in `cache`
+ *   assets/<sha256>.<ext>            images, one copy per content
+ *   preview.png     (stored)         thumbnail of the first area
+ * OgClone.write(doc) gives the bytes; OgClone.read(bytes) gives { doc, warnings, manifest } or throws an Error whose
+ * message completes the sentence "“name” …". The reader repairs what it can and lists the repairs (§10). */
+(function () {
+  const M = window.Model;
+  const MIME = 'application/vnd.omniclone+zip', FORMAT = 'segmento', VERSION = '1.0', APP_VERSION = '1.0.0';
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  const fail = (msg) => { const e = new Error(msg); e.ogclone = true; return e; };
+
+  /* ---------- ZIP ---------- */
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = (b) => { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  async function pipe(bytes, stream) { return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer()); }
+  const deflate = (b) => pipe(b, new CompressionStream('deflate-raw'));
+  const inflate = (b) => pipe(b, new DecompressionStream('deflate-raw'));
+
+  // entries: [{ name, data: Uint8Array, store }] in archive order
+  async function zipWrite(entries) {
+    const d = new Date();
+    const time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+    const date = ((Math.max(1980, d.getFullYear()) - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    const parts = [], central = [];
+    let off = 0;
+    for (const e of entries) {
+      const name = enc.encode(e.name), crc = crc32(e.data), body = e.store ? e.data : await deflate(e.data), method = e.store ? 0 : 8;
+      const h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, method, true);
+      h.setUint16(10, time, true); h.setUint16(12, date, true); h.setUint32(14, crc, true); h.setUint32(18, body.length, true);
+      h.setUint32(22, e.data.length, true); h.setUint16(26, name.length, true); h.setUint16(28, 0, true);
+      parts.push(new Uint8Array(h.buffer), name, body);
+      central.push({ name, crc, method, csize: body.length, usize: e.data.length, off });
+      off += 30 + name.length + body.length;
+    }
+    const cdStart = off;
+    for (const c of central) {
+      const h = new DataView(new ArrayBuffer(46));
+      h.setUint32(0, 0x02014b50, true); h.setUint16(4, 20, true); h.setUint16(6, 20, true); h.setUint16(8, 0x0800, true); h.setUint16(10, c.method, true);
+      h.setUint16(12, time, true); h.setUint16(14, date, true); h.setUint32(16, c.crc, true); h.setUint32(20, c.csize, true); h.setUint32(24, c.usize, true);
+      h.setUint16(28, c.name.length, true); h.setUint32(42, c.off, true);
+      parts.push(new Uint8Array(h.buffer), c.name);
+      off += 46 + c.name.length;
+    }
+    const end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, central.length, true); end.setUint16(10, central.length, true);
+    end.setUint32(12, off - cdStart, true); end.setUint32(16, cdStart, true);
+    parts.push(new Uint8Array(end.buffer));
+    const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+    let at = 0; for (const p of parts) { out.set(p, at); at += p.length; }
+    return out;
+  }
+
+  // The archive's entries by name; the data is read (and checked) on demand.
+  function zipRead(bytes) {
+    const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    let eocd = -1;
+    for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) if (v.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    if (eocd < 0) throw fail('è danneggiato: l\'archivio ZIP è incompleto.');
+    const count = v.getUint16(eocd + 10, true), cdOff = v.getUint32(eocd + 16, true);
+    if (cdOff === 0xffffffff || count === 0xffff) throw fail('usa ZIP64, che il formato non prevede.');
+    const map = new Map();
+    let p = cdOff;
+    for (let i = 0; i < count; i++) {
+      if (p + 46 > bytes.length || v.getUint32(p, true) !== 0x02014b50) throw fail('è danneggiato: l\'indice dell\'archivio non è leggibile.');
+      const flags = v.getUint16(p + 8, true), method = v.getUint16(p + 10, true), crc = v.getUint32(p + 16, true);
+      const csize = v.getUint32(p + 20, true), usize = v.getUint32(p + 24, true);
+      const nl = v.getUint16(p + 28, true), xl = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true), lo = v.getUint32(p + 42, true);
+      const name = dec.decode(bytes.subarray(p + 46, p + 46 + nl));
+      p += 46 + nl + xl + cl;
+      if (flags & 1) throw fail('è cifrato: il formato non prevede la cifratura.');
+      if (lo + 30 > bytes.length || v.getUint32(lo, true) !== 0x04034b50) throw fail('è danneggiato: una voce dell\'archivio non è leggibile.');
+      const start = lo + 30 + v.getUint16(lo + 26, true) + v.getUint16(lo + 28, true);
+      if (start + csize > bytes.length) throw fail('è danneggiato: l\'archivio è troncato.');
+      if (name.startsWith('/') || name.split('/').includes('..')) continue; // never a path outside the archive
+      map.set(name, { name, method, crc, usize, raw: bytes.subarray(start, start + csize), first: i === 0 });
+    }
+    return map;
+  }
+  async function entryBytes(e) {
+    if (!e) return null;
+    let data;
+    if (e.method === 0) data = e.raw;
+    else if (e.method === 8) { try { data = await inflate(e.raw); } catch (err) { return null; } }
+    else return null;
+    if (data.length !== e.usize || crc32(data) !== e.crc) return null;
+    return data;
+  }
+
+  /* ---------- assets ---------- */
+  const TYPES = { png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml' };
+  const STORED = new Set(['png', 'jpg', 'gif', 'webp']);
+  // the real type of some bytes (the name or the data: URL may lie)
+  function sniff(b) {
+    if (b.length > 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return 'png';
+    if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'jpg';
+    if (b.length > 6 && b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x38) return 'gif';
+    if (b.length > 12 && dec.decode(b.subarray(0, 4)) === 'RIFF' && dec.decode(b.subarray(8, 12)) === 'WEBP') return 'webp';
+    const head = dec.decode(b.subarray(0, 1024)).toLowerCase();
+    if (head.includes('<svg')) return 'svg';
+    return null;
+  }
+  function fromDataURL(url) {
+    const m = /^data:([^,]*?)(;base64)?,(.*)$/s.exec(url);
+    if (!m) return null;
+    if (m[2]) { try { const s = atob(m[3]); const b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b; } catch (e) { return null; } }
+    try { return enc.encode(decodeURIComponent(m[3])); } catch (e) { return null; }
+  }
+  function toDataURL(b, ext) {
+    let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+    return `data:${TYPES[ext]};base64,${btoa(s)}`;
+  }
+  async function sha256(b) {
+    const h = new Uint8Array(await crypto.subtle.digest('SHA-256', b));
+    return [...h].map(x => x.toString(16).padStart(2, '0')).join('');
+  }
+  async function imageSize(b, ext) {
+    if (!window.createImageBitmap || ext === 'svg') return null;
+    try { const bm = await createImageBitmap(new Blob([b], { type: TYPES[ext] })); const s = { width: bm.width, height: bm.height }; bm.close && bm.close(); return s; } catch (e) { return null; }
+  }
+  // every { src } of the document (image of a shape, background of an area, anywhere they nest)
+  function eachSrc(node, fn) {
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node)) { node.forEach(n => eachSrc(n, fn)); return; }
+    if (typeof node.src === 'string') fn(node);
+    for (const k in node) if (node[k] && typeof node[k] === 'object') eachSrc(node[k], fn);
+  }
+
+  /* ---------- derived data (§7) ---------- */
+  const CACHE_KEYS = ['layoutAt', 'layoutHidden', 'layoutRotated', 'layoutOrig', 'layoutSegs', 'fromPort', 'toPort'];
+  const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
+  const CACHE_OK = {
+    layoutAt: (v) => v && typeof v === 'object' && ['x', 'y'].every(k => v[k] === undefined || isNum(v[k])),
+    layoutHidden: (v) => typeof v === 'boolean',
+    layoutRotated: (v) => typeof v === 'boolean' || isNum(v),
+    layoutOrig: (v) => v && typeof v === 'object',
+    layoutSegs: (v) => v && typeof v === 'object',
+    fromPort: (v) => v && typeof v === 'object' && Object.values(v).every(x => isNum(x) || typeof x === 'string'),
+    toPort: (v) => v && typeof v === 'object' && Object.values(v).every(x => isNum(x) || typeof x === 'string'),
+    junctions: (v) => Array.isArray(v) && v.every(p => p && isNum(p.x) && isNum(p.y)),
+  };
+  function cacheOut(d) {
+    for (const c of d.canvases || []) {
+      for (const g of c.groups || []) if (g.layout && g.layout.junctions) { g.cache = { ...(g.cache || {}), junctions: g.layout.junctions }; delete g.layout.junctions; }
+      for (const l of c.layers || []) for (const o of l.objects || []) {
+        const cache = {};
+        for (const k of CACHE_KEYS) if (o[k] !== undefined) { cache[k] = o[k]; delete o[k]; }
+        if (Object.keys(cache).length) o.cache = { ...(o.cache || {}), ...cache };
+      }
+    }
+  }
+  function cacheIn(d, note) {
+    let dropped = 0;
+    const take = (o, keys, put) => {
+      if (o.cache === undefined) return;
+      const cache = o.cache; delete o.cache;
+      if (!cache || typeof cache !== 'object' || Array.isArray(cache)) { dropped++; return; }
+      for (const k in cache) {
+        if (!keys.includes(k)) { (o._cacheKeep = o._cacheKeep || {})[k] = cache[k]; continue; } // a newer version's cache: kept as it was
+        if (CACHE_OK[k](cache[k])) put(k, cache[k]); else dropped++;
+      }
+      if (o._cacheKeep) { o.cache = o._cacheKeep; delete o._cacheKeep; }
+    };
+    for (const c of d.canvases || []) {
+      for (const g of c.groups || []) take(g, ['junctions'], (k, v) => { if (g.layout) g.layout.junctions = v; });
+      for (const l of c.layers || []) for (const o of l.objects || []) take(o, CACHE_KEYS, (k, v) => { o[k] = v; });
+    }
+    if (dropped) note('Dati calcolati non validi: scartati, il layout viene ricalcolato');
+  }
+
+  /* ---------- writing ---------- */
+  // opts: { created (ISO date of the first save), preview (PNG bytes) }
+  async function write(doc, opts = {}) {
+    const d = M.clone(doc);
+    const assets = new Map(); // sha.ext → { path, type, data }
+    const pending = [];
+    eachSrc(d, (node) => {
+      if (!node.src.startsWith('data:')) return;
+      pending.push((async () => {
+        const b = fromDataURL(node.src); if (!b) return;
+        const ext = sniff(b); if (!ext) return; // not a type the format admits: stays as it is
+        const name = `${await sha256(b)}.${ext}`;
+        if (!assets.has(name)) assets.set(name, { path: `assets/${name}`, type: TYPES[ext], ext, data: b });
+        node.src = `asset:${name}`;
+      })());
+    });
+    await Promise.all(pending);
+    cacheOut(d);
+    const now = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+    const list = [...assets.values()].sort((a, b) => a.path < b.path ? -1 : 1);
+    const manifest = {
+      format: FORMAT, formatVersion: VERSION,
+      generator: { app: 'Segmento', version: APP_VERSION, platform: window.native ? 'macos' : 'web' },
+      created: opts.created || now, modified: now,
+      document: 'document.json',
+      ...(opts.preview ? { preview: 'preview.png' } : {}),
+      assets: [],
+    };
+    for (const a of list) manifest.assets.push({ path: a.path, type: a.type, bytes: a.data.length, ...(await imageSize(a.data, a.ext) || {}) });
+    const entries = [
+      { name: 'mimetype', data: enc.encode(MIME), store: true },
+      { name: 'manifest.json', data: enc.encode(JSON.stringify(manifest, null, 1)) },
+      { name: 'document.json', data: enc.encode(JSON.stringify(d, null, 1)) },
+      ...list.map(a => ({ name: a.path, data: a.data, store: STORED.has(a.ext) })),
+      ...(opts.preview ? [{ name: 'preview.png', data: opts.preview, store: true }] : []),
+    ];
+    return zipWrite(entries);
+  }
+
+  /* ---------- reading ---------- */
+  async function read(input) {
+    const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
+    if (!bytes.length) throw fail('è vuoto.');
+    const first = bytes.subarray(0, 64).findIndex(b => b > 32);
+    if (first >= 0 && bytes[first] === 0x7b) { // "{": the JSON of the versions before the ZIP format
+      let old = null; try { old = JSON.parse(dec.decode(bytes)); } catch (e) { old = null; }
+      if (old && Array.isArray(old.canvases)) throw fail('è nel formato JSON delle versioni precedenti di Segmento, che non si apre più: il documento Segmento ora è un archivio ZIP con estensione .oc.');
+      throw fail('non è un documento Segmento.');
+    }
+    if (!(bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 3 && bytes[3] === 4)) throw fail('non è un documento Segmento.');
+    const zip = zipRead(bytes);
+    const mt = await entryBytes(zip.get('mimetype'));
+    if (!mt || dec.decode(mt).trim() !== MIME) throw fail('non è un documento Segmento.');
+    const warnings = [], note = (w) => warnings.push(w);
+    let manifest = null;
+    try { manifest = JSON.parse(dec.decode(await entryBytes(zip.get('manifest.json')))); } catch (e) { manifest = null; }
+    if (!manifest || typeof manifest !== 'object') { manifest = {}; note('Descrizione del pacchetto (manifest.json) mancante o illeggibile'); }
+    const [maj, min] = String(manifest.formatVersion || VERSION).split('.').map(n => parseInt(n, 10) || 0);
+    const [cmaj, cmin] = VERSION.split('.').map(Number);
+    if (maj > cmaj) throw fail(`richiede una versione più recente di Segmento (formato ${manifest.formatVersion}).`);
+    const newer = maj === cmaj && min > cmin;
+    if (newer) note('Creato con una versione più recente: alcune funzioni potrebbero non essere visibili');
+    const docEntry = zip.get(typeof manifest.document === 'string' ? manifest.document : 'document.json') || zip.get('document.json');
+    if (!docEntry) throw fail('è danneggiato: manca il documento (document.json).');
+    let doc = null;
+    const db = await entryBytes(docEntry);
+    try { doc = db && JSON.parse(dec.decode(db)); } catch (e) { doc = null; }
+    if (!doc || typeof doc !== 'object' || Array.isArray(doc)) throw fail('è danneggiato: il documento (document.json) non è leggibile.');
+    // images back into the model; a missing one keeps its reference (drawn as a placeholder)
+    const missing = new Set(), loaded = new Map(), refs = [];
+    eachSrc(doc, (node) => { if (node.src.startsWith('asset:')) refs.push(node); });
+    for (const node of refs) {
+      const name = node.src.slice(6);
+      if (!loaded.has(name)) {
+        const b = await entryBytes(zip.get(`assets/${name}`));
+        const ext = b && sniff(b);
+        loaded.set(name, b && ext ? toDataURL(b, ext) : null);
+      }
+      const url = loaded.get(name);
+      if (url) node.src = url; else missing.add(name);
+    }
+    if (missing.size) note(missing.size === 1 ? 'Un\'immagine manca nell\'archivio: al suo posto c\'è un segnaposto' : `${missing.size} immagini mancano nell'archivio: al loro posto ci sono dei segnaposto`);
+    cacheIn(doc, note);
+    repair(doc, note);
+    return { doc, warnings: [...new Set(warnings)], manifest, newer };
+  }
+
+  /* ---------- repairs on opening (§10) ---------- */
+  const HEX = /^#[0-9a-f]{6}$/i, HEX3 = /^#[0-9a-f]{3}$/i;
+  function repair(d, note) {
+    const count = {};
+    const tally = (k) => { count[k] = (count[k] || 0) + 1; };
+    const seen = new Set();
+    const claim = (o, p) => {
+      if (typeof o.id === 'string' && o.id && !seen.has(o.id)) { seen.add(o.id); return; }
+      if (typeof o.id === 'string' && o.id) tally('dup'); else tally('noid');
+      let id; do id = M.uid(p); while (seen.has(id)); seen.add(id); o.id = id;
+    };
+    const color = (obj, key, def) => {
+      if (!obj || obj[key] === undefined) return;
+      const v = obj[key];
+      if (typeof v === 'string' && HEX.test(v)) { obj[key] = v.toLowerCase(); return; }
+      if (typeof v === 'string' && HEX3.test(v)) { obj[key] = ('#' + [...v.slice(1)].map(c => c + c).join('')).toLowerCase(); return; }
+      if (typeof v === 'string' && window.CSS && CSS.supports('color', v)) return;
+      obj[key] = def; tally('value');
+    };
+    const num = (obj, key, def, min) => {
+      if (!obj || obj[key] === undefined) return;
+      let v = obj[key];
+      if (!isNum(v)) { obj[key] = def; tally('value'); return; }
+      if (min !== undefined && v < min) { obj[key] = min === 0 ? Math.abs(v) : def; tally('value'); }
+    };
+    if (!Array.isArray(d.canvases) || !d.canvases.length) { d.canvases = [M.newCanvas('Area 1')]; note('Il documento non aveva aree di disegno: ne è stata aggiunta una vuota'); }
+    d.canvases = d.canvases.filter(c => c && typeof c === 'object');
+    if (!d.canvases.length) d.canvases = [M.newCanvas('Area 1')];
+    for (const c of d.canvases) {
+      claim(c, 'c');
+      if (!Array.isArray(c.layers) || !c.layers.length) { c.layers = [M.newLayer('Livello 1')]; tally('layer'); }
+      c.layers = c.layers.filter(l => l && typeof l === 'object');
+      if (!c.layers.length) { c.layers = [M.newLayer('Livello 1')]; tally('layer'); }
+      color(c.fill, 'color', '#ffffff');
+      if (c.view && (typeof c.view !== 'object' || !(isNum(c.view.zoom) && c.view.zoom >= 0.1 && c.view.zoom <= 8) || !isNum(c.view.scrollX) || !isNum(c.view.scrollY))) delete c.view;
+      if (!Array.isArray(c.groups)) delete c.groups;
+      // what an area needs and the file left out takes the default (a file written by hand may be minimal)
+      const blank = M.newCanvas(c.name || 'Area');
+      for (const k in blank) if (c[k] === undefined && !['id', 'layers'].includes(k)) c[k] = blank[k];
+      if (typeof c.name !== 'string') c.name = 'Area';
+      for (const l of c.layers) {
+        claim(l, 'l');
+        for (const [k, v] of [['name', 'Livello'], ['visible', true], ['printable', true], ['locked', false]]) if (l[k] === undefined) l[k] = v;
+        if (!Array.isArray(l.objects)) l.objects = [];
+        l.objects = l.objects.filter(o => {
+          if (!o || typeof o !== 'object' || !['shape', 'line'].includes(o.type)) { tally('object'); return false; }
+          if (o.type === 'line') {
+            if (!Array.isArray(o.points)) o.points = [];
+            const before = o.points.length;
+            o.points = o.points.filter(p => p && isNum(p.x) && isNum(p.y));
+            if (o.points.length !== before) tally('value');
+            if (o.points.length < 2) { tally('object'); return false; }
+          } else {
+            for (const k of ['x', 'y']) num(o, k, 0);
+            for (const k of ['w', 'h']) { if (o[k] === undefined) { o[k] = 1; tally('value'); } num(o, k, 1, 0); }
+            num(o, 'rotation', 0);
+          }
+          return true;
+        });
+        for (const o of l.objects) {
+          claim(o, 'o');
+          // the style parts every object is drawn with: missing ones (or missing keys in them) take the defaults
+          const base = o.type === 'line' ? M.defaultLineStyle() : o.isText ? M.defaultTextStyle() : M.defaultShapeStyle();
+          for (const k of o.type === 'line' ? ['stroke'] : ['fill', 'stroke', 'font']) o[k] = { ...base[k], ...(o[k] && typeof o[k] === 'object' ? o[k] : {}) };
+          if (o.type === 'line') { for (const k of ['lineType', 'head', 'tail']) if (o[k] === undefined) o[k] = base[k]; }
+          else { if (typeof o.shape !== 'string') o.shape = 'Rectangle'; if (typeof o.text !== 'string') o.text = ''; for (const k of ['textAlign', 'vAlign']) if (o[k] === undefined) o[k] = base[k]; }
+          for (const k of ['fill', 'stroke', 'font', 'shadow', 'innerShadow']) color(o[k], 'color', k === 'fill' ? '#ffffff' : '#000000');
+          color(o.fill, 'color2', '#ffffff');
+          if (o.stroke) num(o.stroke, 'width', 1, 0);
+          if (o.font) num(o.font, 'size', 12, 1);
+        }
+      }
+      for (const g of c.groups || []) claim(g, 'g');
+    }
+    // references
+    for (const c of d.canvases) {
+      const ids = new Set(), groups = new Map((c.groups || []).filter(g => g && typeof g === 'object').map(g => [g.id, g]));
+      if (c.groups) c.groups = [...groups.values()];
+      for (const l of c.layers) for (const o of l.objects) ids.add(o.id);
+      for (const l of c.layers) for (const o of l.objects) {
+        if (o.type !== 'line') continue;
+        for (const end of ['from', 'to']) if (o[end] && !ids.has(o[end])) { o[end] = null; tally('link'); }
+      }
+      for (const l of c.layers) for (const o of l.objects) if (o.group !== undefined && !groups.has(o.group)) { delete o.group; tally('group'); }
+      for (const g of groups.values()) {
+        if (g.parent && (!groups.has(g.parent) || g.parent === g.id)) { g.parent = null; tally('group'); }
+        const chain = new Set([g.id]);
+        for (let p = g.parent; p; p = groups.get(p) && groups.get(p).parent) { if (chain.has(p)) { g.parent = null; tally('group'); break; } chain.add(p); }
+        if (g.layout && !(window.Layout && Layout.READY.includes(g.layout.type))) { delete g.layout; tally('layout'); }
+      }
+      // a group lives in one layer: members elsewhere join the layer of the first one
+      const root = (gid) => { let g = groups.get(gid), n = 0; while (g && g.parent && groups.has(g.parent) && n++ < 1000) g = groups.get(g.parent); return g && g.id; };
+      const home = new Map();
+      for (const l of c.layers) for (const o of [...l.objects]) {
+        if (!o.group) continue;
+        const r = root(o.group);
+        if (!home.has(r)) { home.set(r, l); continue; }
+        const target = home.get(r);
+        if (target !== l) { l.objects.splice(l.objects.indexOf(o), 1); target.objects.push(o); tally('layerMove'); }
+      }
+      if (c.groups) { const before = c.groups.length; M.cleanupGroups(c); if ((c.groups ? c.groups.length : 0) !== before) tally('groupGone'); }
+    }
+    if (d.view && (typeof d.view !== 'object' || !d.canvases.some(c => c.id === d.view.canvas))) delete d.view;
+    if (d.styleKit && window.StyleKit && StyleKit.sanitize) { try { d.styleKit = StyleKit.sanitize(d.styleKit); } catch (e) { delete d.styleKit; tally('style'); } }
+    const MSG = {
+      dup: (n) => `${n} identificatori doppi: i doppioni ne hanno ricevuto uno nuovo`,
+      noid: (n) => `${n} elementi senza identificatore: ne hanno ricevuto uno`,
+      layer: (n) => `${n} aree senza livelli: aggiunto un livello vuoto`,
+      object: (n) => `${n} oggetti non leggibili: tolti`,
+      value: (n) => `${n} valori non validi (misure o colori): sostituiti con quelli predefiniti`,
+      link: (n) => `${n} estremi di linea collegati a oggetti inesistenti: ora sono liberi`,
+      group: (n) => `${n} riferimenti a gruppi inesistenti o circolari: tolti`,
+      layout: (n) => `${n} oggetti complessi di tipo sconosciuto: ora sono gruppi normali`,
+      layerMove: (n) => `${n} membri di gruppi sparsi su più livelli: riuniti nel livello del primo`,
+      groupGone: () => 'Gruppi vuoti o con un solo elemento: sciolti',
+      style: () => 'Stile del documento non leggibile: si usa quello predefinito',
+    };
+    for (const k in count) note(MSG[k](count[k]));
+  }
+
+  window.OgClone = { MIME, VERSION, write, read, zipWrite, zipRead, entryBytes, crc32 };
+})();
