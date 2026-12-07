@@ -1,14 +1,37 @@
-# Dependencies and generated output
+# JavaScript dependencies and caches
 node_modules/
-web-dist/
-dist/
-test-results/
-src-tauri/target/
-src-tauri/gen/
-src-tauri/quicklook/build/
+.npm/
+.cache/
+
+# Generated web frontend and release packages
+/web-dist/
+/dist/
+
+# Rust / Tauri and native Quick Look build output
+/src-tauri/target/
+/src-tauri/gen/
+/src-tauri/quicklook/build/
+
+# Generated test reports and coverage
+/test-results/
+/playwright-report/
+/blob-report/
+/coverage/
+
+# Local environment configuration (keep shareable templates)
+.env
+.env.*
+!.env.example
+!.env.sample
 
 # Operating-system and editor files
 .DS_Store
+._*
 *.log
+*.swp
+*.swo
+*~
 .vscode/
 .idea/
+
+# Keep lockfiles, vendored libraries, test fixtures and the HTML manual tracked.
