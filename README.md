@@ -4,7 +4,9 @@
 
 Segmento combines free-form vector drawing with structured diagrams. Draw a workflow from scratch, import an existing SVG or OmniGraffle document, turn a DOT or Mermaid flowchart into editable objects, and refine the result with precise drawing and text tools.
 
-![Segmento workspace: a workflow, Layers panel and shape inspector](docs/manual/images/workspace.jpg)
+[![Segmento — Big ideas. Clear connections. Watch the introduction on YouTube.](assets/segmento-promo-thumbnail.jpg)](https://youtu.be/ha3rw-VMzz8)
+
+[Watch the introduction on YouTube](https://youtu.be/ha3rw-VMzz8) · **Big ideas. Clear connections.**
 
 [Launch the web app](https://ls-cnr.github.io/Segmento/app/1.0/) · [Read the 1.0 manual](https://ls-cnr.github.io/Segmento/1.0/) · [Download v1.0.0](https://github.com/ls-cnr/Segmento/releases/tag/v1.0.0) · [Download the English HTML manual](https://github.com/ls-cnr/Segmento/releases/download/v1.0.0/Segmento-1.0.0-manual-en.zip) · [Report an issue](https://github.com/ls-cnr/Segmento/issues)
 
