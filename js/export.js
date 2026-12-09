@@ -125,11 +125,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   }
 
   /* =================== raster =================== */
+  const tr = (k, p) => I18n.t(k, p);
   async function rasterize(svg, w, h, bg) {
     const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
     try {
       const img = new Image();
-      await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error('The drawing could not be rendered.')); img.src = url; });
+      await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error(tr('export.renderFailed'))); img.src = url; });
       const cv = document.createElement('canvas');
       cv.width = w; cv.height = h;
       const g = cv.getContext('2d');
@@ -140,7 +141,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   }
   const blobBytes = async (cv, type, q) => {
     const blob = await new Promise(r => cv.toBlob(r, type, q));
-    if (!blob) throw new Error('The image is too large to export.');
+    if (!blob) throw new Error(tr('export.imageTooLarge'));
     return new Uint8Array(await blob.arrayBuffer());
   };
 
@@ -889,16 +890,16 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
   /* =================== pipeline =================== */
   const FORMATS = [
-    { id: 'png', label: 'PNG', name: 'PNG image (.png)', ext: 'png', color: '#7b61ff', raster: true, transparent: true, mime: 'image/png' },
-    { id: 'jpg', label: 'JPG', tag: 'JPEG', name: 'JPEG image (.jpg)', ext: 'jpg', color: '#9a6b3f', raster: true, quality: true, mime: 'image/jpeg' },
-    { id: 'gif', label: 'GIF', name: 'GIF image (.gif)', ext: 'gif', color: '#2f9e44', raster: true, transparent: true, mime: 'image/gif' },
-    { id: 'bmp', label: 'BMP', name: 'BMP image (.bmp)', ext: 'bmp', color: '#3b73d9', raster: true, mime: 'image/bmp' },
-    { id: 'tiff', label: 'TIFF', name: 'TIFF image (.tiff)', ext: 'tiff', color: '#6b6f76', raster: true, transparent: true, mime: 'image/tiff' },
-    { id: 'psd', label: 'PSD', tag: 'Ps', name: 'Photoshop image (.psd)', ext: 'psd', color: '#0b1f4d', raster: true, transparent: true, mime: 'image/vnd.adobe.photoshop' },
-    { id: 'pdf', label: 'PDF', name: 'PDF vector image (.pdf)', ext: 'pdf', color: '#e03131', vector: true, notes: true, transparent: true, mime: 'application/pdf' },
-    { id: 'eps', label: 'EPS', name: 'EPS vector image (.eps)', ext: 'eps', color: '#495057', vector: true, mime: 'application/postscript' },
-    { id: 'svg', label: 'SVG', name: 'SVG vector image (.svg)', ext: 'svg', color: '#2b8a3e', vector: true, transparent: true, mime: 'image/svg+xml' },
-    { id: 'graffle', label: 'Graffle (.graffle)', tag: 'GF', name: 'Documento .graffle', ext: 'graffle', color: '#5b9a32', native: true, mime: 'application/vnd.omnigroup.omnigraffle.graffle' },
+    { id: 'png', label: 'PNG', get name() { return tr('export.fmt.png'); }, ext: 'png', color: '#7b61ff', raster: true, transparent: true, mime: 'image/png' },
+    { id: 'jpg', label: 'JPG', tag: 'JPEG', get name() { return tr('export.fmt.jpg'); }, ext: 'jpg', color: '#9a6b3f', raster: true, quality: true, mime: 'image/jpeg' },
+    { id: 'gif', label: 'GIF', get name() { return tr('export.fmt.gif'); }, ext: 'gif', color: '#2f9e44', raster: true, transparent: true, mime: 'image/gif' },
+    { id: 'bmp', label: 'BMP', get name() { return tr('export.fmt.bmp'); }, ext: 'bmp', color: '#3b73d9', raster: true, mime: 'image/bmp' },
+    { id: 'tiff', label: 'TIFF', get name() { return tr('export.fmt.tiff'); }, ext: 'tiff', color: '#6b6f76', raster: true, transparent: true, mime: 'image/tiff' },
+    { id: 'psd', label: 'PSD', tag: 'Ps', get name() { return tr('export.fmt.psd'); }, ext: 'psd', color: '#0b1f4d', raster: true, transparent: true, mime: 'image/vnd.adobe.photoshop' },
+    { id: 'pdf', label: 'PDF', get name() { return tr('export.fmt.pdf'); }, ext: 'pdf', color: '#e03131', vector: true, notes: true, transparent: true, mime: 'application/pdf' },
+    { id: 'eps', label: 'EPS', get name() { return tr('export.fmt.eps'); }, ext: 'eps', color: '#495057', vector: true, mime: 'application/postscript' },
+    { id: 'svg', label: 'SVG', get name() { return tr('export.fmt.svg'); }, ext: 'svg', color: '#2b8a3e', vector: true, transparent: true, mime: 'image/svg+xml' },
+    { id: 'graffle', label: 'Graffle (.graffle)', tag: 'GF', get name() { return tr('file.graffleDocument'); }, ext: 'graffle', color: '#5b9a32', native: true, mime: 'application/vnd.omnigroup.omnigraffle.graffle' },
   ];
   const fmtOf = (id) => FORMATS.find(f => f.id === id);
   const safe = (s) => String(s || 'Untitled').replace(/[\\/:*?"<>|]+/g, '-').trim() || 'Untitled';
@@ -982,7 +983,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         // raster
         const px = ppi / 72 * scale;
         const W = Math.max(1, Math.ceil(p.region.w * px)), H = Math.max(1, Math.ceil(p.region.h * px));
-        if (W > 16000 || H > 16000 || W * H > 120e6) throw new Error(`The image would be ${W} × ${H} px, which is too large. Lower the resolution or the size.`);
+        if (W > 16000 || H > 16000 || W * H > 120e6) throw new Error(tr('export.pixelsTooLarge', { w: W, h: H }));
         const rsvg = svgDocument(p, px, transparent);
         const opaque = !transparent;
         const bg = opaque ? (p.canvas.fill.type === 'none' ? '#ffffff' : null) : null;
@@ -1067,7 +1068,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
     const back = document.createElement('div');
     back.className = 'modal-back export-back';
-    back.innerHTML = `<div class="export-sheet" role="dialog" aria-label="Export">
+    back.innerHTML = `<div class="export-sheet" role="dialog" aria-label="${esc(tr('export.title'))}">
       <div class="ex-formats">${FORMATS.map(f => `<button class="ex-fmt" data-fmt="${f.id}" title="${esc(f.name)}">${fileIcon(f)}<span>${f.label}</span></button>`).join('')}</div>
       <div class="ex-main">
         <div class="ex-left"></div>
@@ -1075,10 +1076,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           <div class="ex-name"></div>
           <div class="ex-meta"></div>
           <div class="ex-preview"><div class="ex-preview-inner"></div></div>
-          <div class="ex-nav"><button class="ex-prev" title="Previous">${I.chevronLeft}</button><span class="ex-count"></span><button class="ex-next" title="Next">${I.chevronRight}</button></div>
+          <div class="ex-nav"><button class="ex-prev" title="${esc(tr('export.previous'))}">${I.chevronLeft}</button><span class="ex-count"></span><button class="ex-next" title="${esc(tr('export.next'))}">${I.chevronRight}</button></div>
         </div>
       </div>
-      <div class="ex-foot"><button class="ex-help" title="Help">?</button><span class="ex-error"></span><button class="push ex-cancel">Cancel</button><button class="push primary ex-go">Export</button></div>
+      <div class="ex-foot"><button class="ex-help" title="${esc(tr('export.help'))}">?</button><span class="ex-error"></span><button class="push ex-cancel">${esc(tr('common.cancel'))}</button><button class="push primary ex-go">${esc(tr('export.go'))}</button></div>
     </div>`;
     document.body.appendChild(back);
     const sheet = $('.export-sheet', back);
@@ -1096,35 +1097,35 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     function renderLeft() {
       const f = fmtOf(o.format);
       if (f.native && o.area === 'canvasFull') o.area = 'canvas';   // a sheet is always the whole area
-      const hasSel = App.selection.length > 0;
+      const hasSel = App.selection.length > 0, x = (k) => esc(tr(k));
       const areaSel = `<select class="popup ex-area">
-        <option value="document">Entire Document</option>
-        <option value="canvas">Current Canvas</option>
-        ${f.native ? '' : '<option value="canvasFull">Current Canvas (whole page)</option>'}
-        <option value="selection" ${hasSel ? '' : 'disabled'}>Selected Graphics</option></select>`;
-      let h = `<div class="ex-row"><span class="ex-label">Format:</span>${f.native
+        <option value="document">${x('export.area.document')}</option>
+        <option value="canvas">${x('export.area.canvas')}</option>
+        ${f.native ? '' : `<option value="canvasFull">${x('export.area.canvasFull')}</option>`}
+        <option value="selection" ${hasSel ? '' : 'disabled'}>${x('export.area.selection')}</option></select>`;
+      let h = `<div class="ex-row"><span class="ex-label">${x('export.format')}</span>${f.native
         ? `<div class="ex-col"><span>${esc(f.name)}</span>
-            <span class="hint">Le aree scelte diventano fogli di un documento .graffle, con livelli, gruppi, testi, collegamenti e immagini. Il documento resta aperto qui come prima.</span>
+            <span class="hint">${x('export.graffleHint')}</span>
             <ul class="ex-warnings"></ul></div>`
         : `<span>${esc(f.name)}</span>`}</div>`;
-      if (f.notes) h += `<div class="ex-row sub"><label class="check"><input type="checkbox" class="ex-notes"><span>Include notes</span></label></div>`;
-      if (f.transparent) h += `<div class="ex-row sub"><label class="check"><input type="checkbox" class="ex-transparent"><span>Transparent background</span></label></div>`;
-      h += `<div class="ex-row gap"><span class="ex-label">Export Area:</span>${areaSel}</div>`;
+      if (f.notes) h += `<div class="ex-row sub"><label class="check"><input type="checkbox" class="ex-notes"><span>${x('export.notes')}</span></label></div>`;
+      if (f.transparent) h += `<div class="ex-row sub"><label class="check"><input type="checkbox" class="ex-transparent"><span>${x('export.transparent')}</span></label></div>`;
+      h += `<div class="ex-row gap"><span class="ex-label">${x('export.areaLabel')}</span>${areaSel}</div>`;
       if (!f.native) {
-        h += `<div class="ex-row"><label class="check"><input type="checkbox" class="ex-nonprint"><span>Include non-printing layers</span></label></div>
-          <div class="ex-row"><label class="check disabled"><input type="checkbox" disabled><span>Export only from artboards</span></label></div>`;
+        h += `<div class="ex-row"><label class="check"><input type="checkbox" class="ex-nonprint"><span>${x('export.nonPrinting')}</span></label></div>
+          <div class="ex-row"><label class="check disabled"><input type="checkbox" disabled><span>${x('export.artboards')}</span></label></div>`;
       }
       if (f.raster) {
-        h += `<div class="ex-row gap"><span class="ex-label">Resolution:</span><input class="field ex-res" type="number" min="1" max="2400" step="1"><select class="popup ex-resunit"><option value="in">pixels per inch</option><option value="cm">pixels per cm</option></select></div>`;
+        h += `<div class="ex-row gap"><span class="ex-label">${x('export.resolution')}</span><input class="field ex-res" type="number" min="1" max="2400" step="1"><select class="popup ex-resunit"><option value="in">${x('export.ppi')}</option><option value="cm">${x('export.ppcm')}</option></select></div>`;
       }
       if (f.quality) {
-        h += `<div class="ex-row gap"><span class="ex-label">Quality:</span><div class="ex-col"><input type="range" class="ex-quality" min="0.1" max="1" step="0.1" list="ex-q-ticks"><datalist id="ex-q-ticks">${[.1, .2, .3, .4, .5, .6, .7, .8, .9, 1].map(v => `<option value="${v}">`).join('')}</datalist><div class="ex-q-labels"><span>Smaller file</span><span>Best quality</span></div></div></div>`;
+        h += `<div class="ex-row gap"><span class="ex-label">${x('export.quality')}</span><div class="ex-col"><input type="range" class="ex-quality" min="0.1" max="1" step="0.1" list="ex-q-ticks"><datalist id="ex-q-ticks">${[.1, .2, .3, .4, .5, .6, .7, .8, .9, 1].map(v => `<option value="${v}">`).join('')}</datalist><div class="ex-q-labels"><span>${x('export.smaller')}</span><span>${x('export.best')}</span></div></div></div>`;
       }
       if (!f.native) {
-        h += `<div class="ex-sizes-title">Export Sizes:</div><div class="ex-sizes"><div class="ex-sizes-head"><span>Size</span><span>Name Suffix</span></div>${o.sizes.map((s, i) => `
+        h += `<div class="ex-sizes-title">${x('export.sizes')}</div><div class="ex-sizes"><div class="ex-sizes-head"><span>${x('export.size')}</span><span>${x('export.suffix')}</span></div>${o.sizes.map((s, i) => `
           <div class="ex-size-row" data-i="${i}"><span class="num"><input type="number" class="ex-scale" min="1" max="2000" step="any" value="${s.scale}"><span class="unit">%</span><span class="stepper"><button data-step="10" tabindex="-1">▴</button><button data-step="-10" tabindex="-1">▾</button></span></span>
-          <input class="field ex-suffix" type="text" placeholder="None" value="${esc(s.suffix)}">
-          ${o.sizes.length > 1 ? '<button class="push ex-del" title="Remove size">−</button>' : ''}${i === o.sizes.length - 1 ? '<button class="push ex-add" title="Add size">+</button>' : ''}</div>`).join('')}</div>`;
+          <input class="field ex-suffix" type="text" placeholder="${x('export.none')}" value="${esc(s.suffix)}">
+          ${o.sizes.length > 1 ? `<button class="push ex-del" title="${x('export.removeSize')}">−</button>` : ''}${i === o.sizes.length - 1 ? `<button class="push ex-add" title="${x('export.addSize')}">+</button>` : ''}</div>`).join('')}</div>`;
       }
       left.innerHTML = h;
       const set = (sel, prop, v) => { const el = $(sel, left); if (el) { if (el.type === 'checkbox') el.checked = !!v; else el.value = v; } };
@@ -1175,14 +1176,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     $('.ex-help', back).onclick = () => {
       const tip = $('.ex-error', back);
       tip.classList.remove('err');
-      tip.textContent = 'Entire Document exports every canvas (one file each, or one page each in a PDF). Several files are saved together in a .zip.';
+      tip.textContent = tr('export.helpText');
     };
 
     let timer = 0, pending = false;   // pending: options changed, their files not yet being made
     function schedule(delay = 250) {
       saveOpts(o);
       clearTimeout(timer); pending = true;
-      $('.ex-meta', back).textContent = 'Calculating…';
+      $('.ex-meta', back).textContent = tr('export.calculating');
       timer = setTimeout(run, delay);
     }
     async function run() {
@@ -1209,11 +1210,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (!file) return;
       $('.ex-name', back).textContent = files.length > 1 && !f.native ? `${file.name}` : file.name;
       const dims = f.native ? '' : f.raster ? `${file.w} × ${file.h} px` : `${Math.round(file.w)} × ${Math.round(file.h)} pt`;
-      $('.ex-meta', back).textContent = [dims && `${dims}`, `(${kb(file.data.length)})`, file.pages > 1 ? `· ${file.pages} pages` : ''].filter(Boolean).join(' ');
+      $('.ex-meta', back).textContent = [dims && `${dims}`, `(${kb(file.data.length)})`, file.pages > 1 ? tr('export.pages', { n: file.pages }) : ''].filter(Boolean).join(' ');
       const box = $('.ex-preview-inner', back);
       if (previewURL) { URL.revokeObjectURL(previewURL); previewURL = null; }
       if (f.native) {
-        if (file.preview) { previewURL = URL.createObjectURL(new Blob([file.preview], { type: 'image/jpeg' })); box.innerHTML = `<img alt="Preview" src="${previewURL}">`; }
+        if (file.preview) { previewURL = URL.createObjectURL(new Blob([file.preview], { type: 'image/jpeg' })); box.innerHTML = `<img alt="${esc(tr('export.preview'))}" src="${previewURL}">`; }
         else box.innerHTML = `<div class="ex-docicon">${fileIcon(f, 120)}</div>`;
         const ul = $('.ex-warnings', back);
         if (ul) ul.innerHTML = (file.warnings || []).map(w => `<li>${esc(w)}</li>`).join('');
@@ -1221,9 +1222,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       else {
         const showsItself = ['png', 'jpg', 'gif', 'bmp', 'svg'].includes(f.id);
         previewURL = URL.createObjectURL(showsItself ? new Blob([file.data], { type: f.mime }) : new Blob([file.svg], { type: 'image/svg+xml' }));
-        box.innerHTML = `<img alt="Preview" src="${previewURL}" class="${(f.transparent && o.transparent) ? 'checker' : ''}">`;
+        box.innerHTML = `<img alt="${esc(tr('export.preview'))}" src="${previewURL}" class="${(f.transparent && o.transparent) ? 'checker' : ''}">`;
       }
-      $('.ex-count', back).textContent = files.length > 1 ? `${idx + 1} of ${files.length}` : '';
+      $('.ex-count', back).textContent = files.length > 1 ? tr('export.nOfM', { i: idx + 1, n: files.length }) : '';
       $('.ex-prev', back).disabled = idx <= 0;
       $('.ex-next', back).disabled = idx >= files.length - 1;
       $('.ex-nav', back).classList.toggle('single', files.length < 2);
@@ -1257,9 +1258,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           else download(`${safe(App.doc.title)} (${f.label}).zip`, zip(unique), 'application/zip');
           done = true;
         }
-        if (done) { close(); if (window.UI && UI.flash) UI.flash(unique.length === 1 ? `Exported “${unique[0].name}”.` : `Exported ${unique.length} files.`); }
+        if (done) { close(); if (window.UI && UI.flash) UI.flash(unique.length === 1 ? tr('export.done1', { name: unique[0].name }) : tr('export.doneN', { n: unique.length })); }
       } catch (err) {
-        if (err.name !== 'AbortError') { const e = $('.ex-error', back); e.classList.add('err'); e.textContent = `Export failed: ${err.message}`; }
+        if (err.name !== 'AbortError') { const e = $('.ex-error', back); e.classList.add('err'); e.textContent = tr('export.failed', { message: err.message }); }
       } finally { if (btn.isConnected) btn.disabled = false; }
     }
     renderLeft();

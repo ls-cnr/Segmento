@@ -22,6 +22,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
  * message completes the sentence "“name” …". Graffle.write(doc) gives the bytes of an .graffle 7 file. */
 (function () {
   const M = window.Model;
+  const tr = (k, p) => I18n.t(k, p);
   const fail = (msg) => { const e = new Error(msg); e.graffle = true; return e; };
   const utf8 = new TextDecoder();
 
@@ -49,7 +50,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (startsWith(bytes, 'PK\x03\x04')) {
       zip = window.OgClone.zipRead(bytes);
       const name = plistEntry(zip);
-      if (!name) throw fail('non è un documento .graffle: nell\'archivio manca data.plist.');
+      if (!name) throw fail(tr('og.err.noPlist'));
       raw = await window.OgClone.entryBytes(zip.get(name));
       if (!raw) throw fail('è danneggiato: data.plist non si legge.');
     }
@@ -355,8 +356,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         for (const n of tries) { const b = await this.file(n); if (b) { bytes = b; ext = n.split('.').pop().toLowerCase(); break; } }
       }
       const im = bytes ? await toImage(bytes, ext, (w) => this.warn(w)) : { url: null, w: 0, h: 0 };
-      if (bytes && !im.url && !(im.w * im.h > MAX_PIXELS)) this.warn(`Immagini in un formato che il browser non mostra (${ext.toUpperCase() || '?'}): al loro posto c'è un segnaposto.`);
-      if (!bytes) this.warn('Immagini mancanti nel file: al loro posto c\'è un segnaposto.');
+      if (bytes && !im.url && !(im.w * im.h > MAX_PIXELS)) this.warn(tr('og.w.imageFormat', { ext: ext.toUpperCase() || '?' }));
+      if (!bytes) this.warn(tr('og.w.imagesMissing'));
       this.images.set(id, im);
       return im;
     }
@@ -378,11 +379,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           if (first.color) font.color = first.color;
           font.underline = !!first.underline;
           const key = (x) => [x.font, x.size, x.bold, x.italic, x.underline, x.color].join('|');
-          if (runs.some(x => key(x) !== key(first))) this.warn('Testi con più stili (grassetto, colori o caratteri diversi nello stesso testo): ogni testo prende lo stile del primo carattere.');
+          if (runs.some(x => key(x) !== key(first))) this.warn(tr('og.w.richText'));
         }
         const pa = r.paragraphs.find(p => p.runs.some(x => x.text.trim()));
         if (pa && pa.align) align = pa.align;
-        if (t.RTFD) this.warn('Immagini dentro i testi: non sono state importate.');
+        if (t.RTFD) this.warn(tr('og.w.textImages'));
       }
       o.font = font;
       o.textAlign = align;
@@ -428,7 +429,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const type = num(f.FillType, 1);
       if (type === 2) return { type: 'linear', color: c, color2: c2, angle: num(f.GradientAngle, 90) };
       if (type === 3) return { type: 'radial', color: c, color2: c2, angle: num(f.GradientAngle, 90) };
-      if (type > 3) this.warn('Riempimenti speciali (motivi o effetti): resi come colore pieno.');
+      if (type > 3) this.warn(tr('og.w.specialFills'));
       return { type: 'solid', color: c, color2: '#b8c8dc', angle: 90 };
     }
     extras(g, o) {
@@ -446,10 +447,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (name === 'Bezier' || (g.ShapeData && g.ShapeData.UnitPoints)) {
         const bz = bezierPoints(g.ShapeData && g.ShapeData.UnitPoints);
         if (bz) { o.shape = 'Custom'; o.points = bz.points; o.closed = bz.closed; }
-        else { o.shape = 'Rectangle'; this.warn('Forme disegnate a mano senza punti leggibili: sono diventate rettangoli.'); }
+        else { o.shape = 'Rectangle'; this.warn(tr('og.w.freehand')); }
       } else if (POLY[name]) { o.shape = 'Custom'; o.points = POLY[name].map(([x, y]) => [x, y, 0]); o.closed = true; }
       else if (SHAPES[name]) o.shape = SHAPES[name];
-      else { o.shape = 'Rectangle'; this.warn('Forme di stencil che il file non descrive: sono diventate rettangoli delle stesse dimensioni.'); }
+      else { o.shape = 'Rectangle'; this.warn(tr('og.w.stencilShapes')); }
       if (name === 'RoundRect') o.radius = radius || 9;
       else if (name === 'FlattenedRectangle') o.radius = Math.min(o.w, o.h) / 2;
       else if (name === 'iOSAppIcon') o.radius = Math.min(o.w, o.h) * 0.22;
@@ -472,7 +473,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     line(g) {
       const st = g.Style || {}, s = st.stroke || {};
       const pts = (g.Points || []).map(point);
-      if (pts.length < 2) { this.warn('Linee senza punti: non sono state importate.'); return null; }
+      if (pts.length < 2) { this.warn(tr('og.w.linesNoPoints')); return null; }
       const o = { id: M.uid(), type: 'line', points: pts.map(p => ({ x: p.x, y: p.y })), text: '' };
       o.lineType = yes(s.Bezier) ? 'bezier' : num(s.LineType, 0) === 2 ? 'orthogonal' : num(s.LineType, 0) === 1 ? 'curved' : 'straight';
       if (o.lineType === 'bezier' && Array.isArray(g.ControlPoints)) {
@@ -486,7 +487,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       o.stroke = this.stroke(st, true);
       o.head = ARROWS[s.HeadArrow ?? '0'] ?? 'filledArrow';
       o.tail = ARROWS[s.TailArrow ?? '0'] ?? 'filledArrow';
-      if (!(String(s.HeadArrow ?? '0') in ARROWS) || !(String(s.TailArrow ?? '0') in ARROWS)) this.warn('Punte di freccia senza equivalente: sono diventate frecce piene.');
+      if (!(String(s.HeadArrow ?? '0') in ARROWS) || !(String(s.TailArrow ?? '0') in ARROWS)) this.warn(tr('og.w.heads'));
       o.headScale = num(s.HeadScale, 1); o.tailScale = num(s.TailScale, 1);
       o.radius = num(s.CornerRadius, 0);
       o.hops = 'none';
@@ -503,7 +504,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (!g || typeof g !== 'object') return;
       const cls = String(g.Class || '');
       if (cls === 'Group' || cls === 'TableGroup' || Array.isArray(g.Graphics)) {
-        if (cls === 'TableGroup') this.warn('Tabelle: sono diventate gruppi di forme.');
+        if (cls === 'TableGroup') this.warn(tr('og.w.tables'));
         const grp = { id: M.uid('g'), parent: parentGroup ? parentGroup.id : null, name: g.Name ? String(g.Name) : cls === 'TableGroup' ? 'Tabella' : 'Gruppo' };
         sink.groups.push(grp);
         const kids = (g.Graphics || []).slice().reverse();
@@ -513,7 +514,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       let o = null;
       if (cls === 'LineGraphic') o = this.line(g);
       else if (cls === 'ShapedGraphic' || g.Bounds) o = await this.shape(g, sink);
-      else { this.warn(`Oggetti di tipo sconosciuto (${cls || '?'}): non sono stati importati.`); return; }
+      else { this.warn(tr('og.w.unknownObjects', { cls: cls || '?' })); return; }
       if (!o) return;
       if (parentGroup) o.group = parentGroup.id;
       if (o._textBox) {
@@ -523,12 +524,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           fill: { type: 'none', color: '#ffffff', color2: '#b8c8dc', angle: 90 }, stroke: { ...o.stroke, type: 'none' }, shadow: { ...o.shadow, type: 'none' } };
         for (const k of ['points', 'closed', 'image', 'radius', 'notes', 'data', 'flipH', 'flipV', 'magnets', 'locked']) delete t[k];
         o.text = '';
-        const grp = { id: M.uid('g'), parent: parentGroup ? parentGroup.id : null, name: 'Forma con testo' };
+        const grp = { id: M.uid('g'), parent: parentGroup ? parentGroup.id : null, name: tr('og.shapeWithText') };
         sink.groups.push(grp);
         o.group = t.group = grp.id;
         o._ogid = num(g.ID, -1);
         sink.objects.push(o, t);
-        this.warn('Testi posti fuori dalla loro forma (per esempio sotto un\'icona): sono diventati testi a sé, raggruppati con la forma.');
+        this.warn(tr('og.w.outsideText'));
         return;
       }
       o._ogid = num(g.ID, -1);
@@ -536,9 +537,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       sink.objects.push(o);
     }
     async canvas(sheet, index, masters) {
-      const c = M.newCanvas(String(sheet.SheetTitle || `Area ${index + 1}`));
-      const layersOG = Array.isArray(sheet.Layers) && sheet.Layers.length ? sheet.Layers : [{ Name: 'Livello 1' }];
-      c.layers = layersOG.map((l, k) => ({ id: M.uid('l'), name: String(l.Name || `Livello ${k + 1}`), visible: yes(l.View, true), printable: yes(l.Print, true), locked: yes(l.Lock, false), objects: [] }));
+      const c = M.newCanvas(String(sheet.SheetTitle || tr('canvas.defaultName', { n: index + 1 })));
+      const layersOG = Array.isArray(sheet.Layers) && sheet.Layers.length ? sheet.Layers : [{ Name: tr('layer.defaultName', { n: 1 }) }];
+      c.layers = layersOG.map((l, k) => ({ id: M.uid('l'), name: String(l.Name || tr('layer.defaultName', { n: k + 1 })), visible: yes(l.View, true), printable: yes(l.Print, true), locked: yes(l.Lock, false), objects: [] }));
       c.groups = [];
       const perLayer = c.layers.map(() => ({ objects: [], groups: c.groups }));
       const list = Array.isArray(sheet.GraphicsList) ? sheet.GraphicsList : [];
@@ -552,7 +553,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (master && Array.isArray(master.GraphicsList) && master.GraphicsList.length) {
         const sink = { objects: [], groups: c.groups };
         for (const g of master.GraphicsList.slice().reverse()) await this.graphic(g, sink, null);
-        c.layers.push({ id: M.uid('l'), name: `Sfondo: ${master.SheetTitle || 'master'}`, visible: true, printable: true, locked: true, objects: [] });
+        c.layers.push({ id: M.uid('l'), name: tr('og.masterLayer', { name: master.SheetTitle || 'master' }), visible: true, printable: true, locked: true, objects: [] });
         perLayer.push(sink);
       }
       c.layers.forEach((l, k) => { l.objects = perLayer[k].objects; });
@@ -628,7 +629,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       }
       for (const l of c.layers) l.objects = l.objects.filter(o => !o._drop);
       const extra = all.filter(o => o._label && !o._drop).length;
-      if (extra) this.warn('Etichette di linea con un riquadro, o più di una sulla stessa linea: sono rimaste forme vicino alla linea.', extra);
+      if (extra) this.warn(tr('og.w.lineLabels'), extra);
     }
     // The area: .graffle's canvas rectangle, grown to hold the drawing, moved to start at 0, 0
     frame(c, sheet) {
@@ -729,7 +730,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const mime = MIMES[ext] || 'application/octet-stream';
     const head = headerSize(bytes, ext);
     const direct = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'].includes(ext);
-    if (head && head.w * head.h > MAX_PIXELS) { warn('Immagini troppo grandi per essere importate: al loro posto c\'è un segnaposto.'); return { url: null, w: head.w, h: head.h }; }
+    if (head && head.w * head.h > MAX_PIXELS) { warn(tr('og.w.imagesTooLarge')); return { url: null, w: head.w, h: head.h }; }
     if (direct && bytes.length <= MAX_BYTES && (!head || Math.max(head.w, head.h) <= MAX_SIDE)) {
       return { url: await bytesURL(bytes, mime), w: head ? head.w : 0, h: head ? head.h : 0 };
     }
@@ -749,7 +750,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const k = Math.min(1, MAX_SIDE / Math.max(w0, h0));
       const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(w0 * k)); cv.height = Math.max(1, Math.round(h0 * k));
       cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
-      if (direct) warn(`Immagini molto grandi: ridotte a ${MAX_SIDE} pixel sul lato lungo.`);
+      if (direct) warn(tr('og.w.imagesReduced', { n: MAX_SIDE }));
       const url = head && !head.alpha ? cv.toDataURL('image/jpeg', 0.92) : cv.toDataURL('image/png');
       cv.width = cv.height = 0;
       return { url, w: head ? head.w : w0, h: head ? head.h : h0 };
@@ -919,7 +920,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const f = await imageFile(src);
       let id = null;
       if (f) { id = this.images.length + 1; this.images.push({ id, name: `image${id}.${f.ext}`, bytes: f.bytes }); }
-      else this.warn('Immagini che non si possono scrivere nel file: sono state tolte.');
+      else this.warn(tr('og.w.imagesUnwritable'));
       this.imageBySrc.set(src, id);
       return id;
     }
@@ -931,7 +932,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (PATTERNS_OUT[s.pattern]) out.Pattern = PATTERNS_OUT[s.pattern];
       if (s.join === 'round') out.Join = 1; else if (s.join === 'bevel') out.Join = 2;
       if (s.cap === 'round') out.Cap = 1; else if (s.cap === 'square') out.Cap = 2;
-      if (s.type === 'double') this.warn('Contorni doppi: sono diventati contorni singoli.');
+      if (s.type === 'double') this.warn(tr('og.w.doubleStroke'));
       if (!line && o.shape === 'Terminator') out.CornerRadius = r4(o.h / 2);
       else if (!line && o.shape === 'Rectangle' && +o.radius > 0) out.CornerRadius = r4(o.radius);
       return out;
@@ -941,7 +942,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (!f || f.type === 'none') return { Draws: 'NO' };
       const out = { Color: ogColor(f.color) };
       if (f.type === 'linear' || f.type === 'radial') { out.FillType = f.type === 'linear' ? 2 : 3; out.GradientColor = ogColor(f.color2 || '#000000'); out.GradientAngle = r4(+f.angle || 0); }
-      else if (f.type !== 'solid') this.warn('Riempimenti speciali: sono diventati colori pieni.');
+      else if (f.type !== 'solid') this.warn(tr('og.w.specialFillsOut'));
       return out;
     }
     shadow(o) {
@@ -974,7 +975,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       else {
         const d = (M.SHAPES[o.shape] || M.SHAPES.Rectangle)(o.w, o.h, o.radius, o);
         const up = unitPoints(d, o.w, o.h);
-        if (up) { g.Shape = 'Bezier'; g.ShapeData = { UnitPoints: up.points }; if (!up.closed) g.Style = { fill: { Draws: 'NO' } }; if (up.more) this.warn('Forme fatte di più contorni (fori o linee interne): resta solo il contorno principale.'); }
+        if (up) { g.Shape = 'Bezier'; g.ShapeData = { UnitPoints: up.points }; if (!up.closed) g.Style = { fill: { Draws: 'NO' } }; if (up.more) this.warn(tr('og.w.compound')); }
         else g.Shape = 'Rectangle';
       }
       if (o.rotation) g.Rotation = r4(((+o.rotation % 360) + 360) % 360);
@@ -1033,7 +1034,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       let box;
       try { box = window.Render && Render.lineLabelBox ? Render.lineLabelBox(o, find) : null; } catch (e) { box = null; }
       if (!box) { const r = M.routePoints(o, find), a = alongLine(r, o.labelPosition ?? 0.5); box = { x: a.x - 30, y: a.y - 10, w: 60, h: 20 }; }
-      if (o.labelMode === 'path' || o.labelMode === 'leader') this.warn('Testi delle linee lungo il tracciato o con richiamo: sono diventati etichette semplici.');
+      if (o.labelMode === 'path' || o.labelMode === 'leader') this.warn(tr('og.w.lineTexts'));
       const g = { Class: 'ShapedGraphic', ID: id, Bounds: bounds(box.x, box.y, box.w, box.h), Line: { ID: lineID, Position: r4(Math.max(0, Math.min(1, o.labelPosition ?? 0.5))), RotationType: 0 }, Shape: 'Rectangle', Style: { shadow: { Draws: 'NO' }, stroke: { Draws: 'NO' } } };
       this.text(g, { text: o.text, font: o.font, textAlign: 'center' });
       g.FitText = 'YES'; g.Flow = 'Resize'; g.Wrap = 'NO';
@@ -1075,7 +1076,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       // whole pages (576 × 733 pt, as a letter page with .graffle's margins)
       const HP = Math.max(1, +c.pagesX || 1, Math.ceil((+c.width || 576) / 576 - 0.01)), VP = Math.max(1, +c.pagesY || 1, Math.ceil((+c.height || 733) / 733 - 0.01));
       const W = Math.max(+c.width || 0, HP * 576), H = Math.max(+c.height || 0, VP * 733);
-      if (c.background && c.background.src) this.warn('Immagini di sfondo delle aree: non sono state esportate.');
+      if (c.background && c.background.src) this.warn(tr('og.w.bgImages'));
       // a canvas of pages (.graffle's sizing modes 0 and 1), as in the files it writes: the background covers
       // the pages from 0, 0 and there is no CanvasSize. Mode 2 (the endless canvas) places the background on its own
       // origin: written from here it was not used, and .graffle showed the canvas grey.
@@ -1089,7 +1090,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         HPages: HP, VPages: VP, KeepToScale: false,
         Layers: c.layers.map(l => ({ Artboards: false, Lock: !!l.locked, Name: String(l.name || 'Livello'), Print: l.printable !== false, View: l.visible !== false })),
         LayoutInfo: { Animate: 'NO', circoMinDist: 18, circoSeparation: 0, layoutEngine: 'dot', neatoLineLength: 0.2, neatoSeparation: 0, twopiSeparation: 0 },
-        Orientation: 2, PrintOnePage: false, RowAlign: 1, RowSpacing: 36, SheetTitle: String(c.name || `Area ${index + 1}`), UniqueID: index + 1, VisibleVoidKey: 1,
+        Orientation: 2, PrintOnePage: false, RowAlign: 1, RowSpacing: 36, SheetTitle: String(M.displayName(c.name) || tr('canvas.defaultName', { n: index + 1 })), UniqueID: index + 1, VisibleVoidKey: 1,
       };
       const gv = (c.guides || []).filter(g => g.axis === 'v').map(g => r4(g.pos)), gh = (c.guides || []).filter(g => g.axis === 'h').map(g => r4(g.pos));
       if (gv.length) sh.VerticalGuides = gv;

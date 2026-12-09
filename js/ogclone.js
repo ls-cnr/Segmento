@@ -22,6 +22,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const M = window.Model;
   const MIME = 'application/vnd.omniclone+zip', FORMAT = 'segmento', VERSION = '1.0', APP_VERSION = '1.0.0';
   const enc = new TextEncoder(), dec = new TextDecoder();
+  const tr = (k, p) => I18n.t(k, p);
   const fail = (msg) => { const e = new Error(msg); e.ogclone = true; return e; };
 
   /* ---------- ZIP ---------- */
@@ -71,22 +72,22 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     let eocd = -1;
     for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) if (v.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
-    if (eocd < 0) throw fail('è danneggiato: l\'archivio ZIP è incompleto.');
+    if (eocd < 0) throw fail(tr('oc.err.zipIncomplete'));
     const count = v.getUint16(eocd + 10, true), cdOff = v.getUint32(eocd + 16, true);
     if (cdOff === 0xffffffff || count === 0xffff) throw fail('usa ZIP64, che il formato non prevede.');
     const map = new Map();
     let p = cdOff;
     for (let i = 0; i < count; i++) {
-      if (p + 46 > bytes.length || v.getUint32(p, true) !== 0x02014b50) throw fail('è danneggiato: l\'indice dell\'archivio non è leggibile.');
+      if (p + 46 > bytes.length || v.getUint32(p, true) !== 0x02014b50) throw fail(tr('oc.err.indexUnreadable'));
       const flags = v.getUint16(p + 8, true), method = v.getUint16(p + 10, true), crc = v.getUint32(p + 16, true);
       const csize = v.getUint32(p + 20, true), usize = v.getUint32(p + 24, true);
       const nl = v.getUint16(p + 28, true), xl = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true), lo = v.getUint32(p + 42, true);
       const name = dec.decode(bytes.subarray(p + 46, p + 46 + nl));
       p += 46 + nl + xl + cl;
       if (flags & 1) throw fail('è cifrato: il formato non prevede la cifratura.');
-      if (lo + 30 > bytes.length || v.getUint32(lo, true) !== 0x04034b50) throw fail('è danneggiato: una voce dell\'archivio non è leggibile.');
+      if (lo + 30 > bytes.length || v.getUint32(lo, true) !== 0x04034b50) throw fail(tr('oc.err.entryUnreadable'));
       const start = lo + 30 + v.getUint16(lo + 26, true) + v.getUint16(lo + 28, true);
-      if (start + csize > bytes.length) throw fail('è danneggiato: l\'archivio è troncato.');
+      if (start + csize > bytes.length) throw fail(tr('oc.err.truncated'));
       if (name.startsWith('/') || name.split('/').includes('..')) continue; // never a path outside the archive
       map.set(name, { name, method, crc, usize, raw: bytes.subarray(start, start + csize), first: i === 0 });
     }
@@ -180,7 +181,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       for (const g of c.groups || []) take(g, ['junctions'], (k, v) => { if (g.layout) g.layout.junctions = v; });
       for (const l of c.layers || []) for (const o of l.objects || []) take(o, CACHE_KEYS, (k, v) => { o[k] = v; });
     }
-    if (dropped) note('Dati calcolati non validi: scartati, il layout viene ricalcolato');
+    if (dropped) note(tr('oc.w.badComputed'));
   }
 
   /* ---------- writing ---------- */
@@ -229,22 +230,22 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const first = bytes.subarray(0, 64).findIndex(b => b > 32);
     if (first >= 0 && bytes[first] === 0x7b) { // "{": the JSON of the versions before the ZIP format
       let old = null; try { old = JSON.parse(dec.decode(bytes)); } catch (e) { old = null; }
-      if (old && Array.isArray(old.canvases)) throw fail('è nel formato JSON delle versioni precedenti di Segmento, che non si apre più: il documento Segmento ora è un archivio ZIP con estensione .oc.');
-      throw fail('non è un documento Segmento.');
+      if (old && Array.isArray(old.canvases)) throw fail(tr('oc.err.oldJson'));
+      throw fail(tr('oc.err.notSegmento'));
     }
-    if (!(bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 3 && bytes[3] === 4)) throw fail('non è un documento Segmento.');
+    if (!(bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 3 && bytes[3] === 4)) throw fail(tr('oc.err.notSegmento'));
     const zip = zipRead(bytes);
     const mt = await entryBytes(zip.get('mimetype'));
-    if (!mt || dec.decode(mt).trim() !== MIME) throw fail('non è un documento Segmento.');
+    if (!mt || dec.decode(mt).trim() !== MIME) throw fail(tr('oc.err.notSegmento'));
     const warnings = [], note = (w) => warnings.push(w);
     let manifest = null;
     try { manifest = JSON.parse(dec.decode(await entryBytes(zip.get('manifest.json')))); } catch (e) { manifest = null; }
-    if (!manifest || typeof manifest !== 'object') { manifest = {}; note('Descrizione del pacchetto (manifest.json) mancante o illeggibile'); }
+    if (!manifest || typeof manifest !== 'object') { manifest = {}; note(tr('oc.w.noManifest')); }
     const [maj, min] = String(manifest.formatVersion || VERSION).split('.').map(n => parseInt(n, 10) || 0);
     const [cmaj, cmin] = VERSION.split('.').map(Number);
-    if (maj > cmaj) throw fail(`richiede una versione più recente di Segmento (formato ${manifest.formatVersion}).`);
+    if (maj > cmaj) throw fail(tr('oc.err.needsNewer', { format: manifest.formatVersion }));
     const newer = maj === cmaj && min > cmin;
-    if (newer) note('Creato con una versione più recente: alcune funzioni potrebbero non essere visibili');
+    if (newer) note(tr('oc.w.newer'));
     const docEntry = zip.get(typeof manifest.document === 'string' ? manifest.document : 'document.json') || zip.get('document.json');
     if (!docEntry) throw fail('è danneggiato: manca il documento (document.json).');
     let doc = null;
@@ -264,7 +265,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const url = loaded.get(name);
       if (url) node.src = url; else missing.add(name);
     }
-    if (missing.size) note(missing.size === 1 ? 'Un\'immagine manca nell\'archivio: al suo posto c\'è un segnaposto' : `${missing.size} immagini mancano nell'archivio: al loro posto ci sono dei segnaposto`);
+    if (missing.size) note(missing.size === 1 ? tr('oc.w.imageMissing1') : tr('oc.w.imagesMissing', { n: missing.size }));
     cacheIn(doc, note);
     repair(doc, note);
     return { doc, warnings: [...new Set(warnings)], manifest, newer };
@@ -295,14 +296,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (!isNum(v)) { obj[key] = def; tally('value'); return; }
       if (min !== undefined && v < min) { obj[key] = min === 0 ? Math.abs(v) : def; tally('value'); }
     };
-    if (!Array.isArray(d.canvases) || !d.canvases.length) { d.canvases = [M.newCanvas('Area 1')]; note('Il documento non aveva aree di disegno: ne è stata aggiunta una vuota'); }
+    if (!Array.isArray(d.canvases) || !d.canvases.length) { d.canvases = [M.newCanvas(tr('canvas.defaultName', { n: 1 }))]; note(tr('oc.w.noAreas')); }
     d.canvases = d.canvases.filter(c => c && typeof c === 'object');
-    if (!d.canvases.length) d.canvases = [M.newCanvas('Area 1')];
+    if (!d.canvases.length) d.canvases = [M.newCanvas(tr('canvas.defaultName', { n: 1 }))];
     for (const c of d.canvases) {
       claim(c, 'c');
-      if (!Array.isArray(c.layers) || !c.layers.length) { c.layers = [M.newLayer('Livello 1')]; tally('layer'); }
+      if (!Array.isArray(c.layers) || !c.layers.length) { c.layers = [M.newLayer(tr('layer.defaultName', { n: 1 }))]; tally('layer'); }
       c.layers = c.layers.filter(l => l && typeof l === 'object');
-      if (!c.layers.length) { c.layers = [M.newLayer('Livello 1')]; tally('layer'); }
+      if (!c.layers.length) { c.layers = [M.newLayer(tr('layer.defaultName', { n: 1 }))]; tally('layer'); }
       color(c.fill, 'color', '#ffffff');
       if (c.view && (typeof c.view !== 'object' || !(isNum(c.view.zoom) && c.view.zoom >= 0.1 && c.view.zoom <= 8) || !isNum(c.view.scrollX) || !isNum(c.view.scrollY))) delete c.view;
       if (!Array.isArray(c.groups)) delete c.groups;
@@ -375,17 +376,17 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (d.view && (typeof d.view !== 'object' || !d.canvases.some(c => c.id === d.view.canvas))) delete d.view;
     if (d.styleKit && window.StyleKit && StyleKit.sanitize) { try { d.styleKit = StyleKit.sanitize(d.styleKit); } catch (e) { delete d.styleKit; tally('style'); } }
     const MSG = {
-      dup: (n) => `${n} identificatori doppi: i doppioni ne hanno ricevuto uno nuovo`,
-      noid: (n) => `${n} elementi senza identificatore: ne hanno ricevuto uno`,
-      layer: (n) => `${n} aree senza livelli: aggiunto un livello vuoto`,
-      object: (n) => `${n} oggetti non leggibili: tolti`,
-      value: (n) => `${n} valori non validi (misure o colori): sostituiti con quelli predefiniti`,
-      link: (n) => `${n} estremi di linea collegati a oggetti inesistenti: ora sono liberi`,
-      group: (n) => `${n} riferimenti a gruppi inesistenti o circolari: tolti`,
-      layout: (n) => `${n} oggetti complessi di tipo sconosciuto: ora sono gruppi normali`,
-      layerMove: (n) => `${n} membri di gruppi sparsi su più livelli: riuniti nel livello del primo`,
-      groupGone: () => 'Gruppi vuoti o con un solo elemento: sciolti',
-      style: () => 'Stile del documento non leggibile: si usa quello predefinito',
+      dup: (n) => tr('oc.w.dup', { n }),
+      noid: (n) => tr('oc.w.noid', { n }),
+      layer: (n) => tr('oc.w.layer', { n }),
+      object: (n) => tr('oc.w.object', { n }),
+      value: (n) => tr('oc.w.value', { n }),
+      link: (n) => tr('oc.w.link', { n }),
+      group: (n) => tr('oc.w.group', { n }),
+      layout: (n) => tr('oc.w.layout', { n }),
+      layerMove: (n) => tr('oc.w.layerMove', { n }),
+      groupGone: () => tr('oc.w.groupGone'),
+      style: () => tr('oc.w.style'),
     };
     for (const k in count) note(MSG[k](count[k]));
   }

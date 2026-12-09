@@ -230,11 +230,13 @@ test.describe('0 Interfaccia generale', () => {
   });
 
   test.describe('0.7 Pulizia dell\'interfaccia', () => {
-    test('0.7.1 niente pulsante né finestra Impostazioni (né voce Preferenze nel menu)', async ({ page }) => {
-      await expect(page.locator('#modern-settings')).toHaveCount(0);
-      await expect(page.locator('.file-actions')).not.toContainText('Impostazioni');
-      expect(await page.evaluate(() => typeof ModernUI.settings)).toBe('undefined');
+    test('0.7.1 Impostazioni: un solo pulsante nella barra e la voce Segmento ▸ Impostazioni…, niente vecchie Preferenze', async ({ page }) => {
+      await expect(page.locator('#modern-settings')).toHaveCount(1);
       expect(await page.evaluate(() => JSON.stringify(UI.parts.MENUS.map(m => m.items.map(i => i && i.label))))).not.toContain('Preferences');
+      expect(await page.evaluate(() => UI.parts.MENUS[0].items.filter(i => i && i.label === 'menu.segmento.settings').length)).toBe(1);
+      await page.locator('#modern-settings').click();
+      await expect(page.locator('.settings-sheet')).toHaveCount(1);
+      await expect(page.locator('.settings-sheet .modal-title')).toHaveText('Impostazioni');
     });
     test('0.7.2 nel browser niente semaforo disegnato: ci sono già i controlli della finestra', async ({ page }) => {
       await expect(page.locator('[data-window]')).toHaveCount(0);

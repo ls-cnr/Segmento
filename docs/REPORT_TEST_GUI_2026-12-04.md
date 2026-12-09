@@ -1513,3 +1513,70 @@ su una linea non la aggancia come etichetta.
 La colonna "Causa" di `gui-esiti.md` riporta il messaggio dell'asserzione violata. Gli errori JavaScript della pagina
 riportano anche file e riga (es. `@ onPointerMove (js/app.js:1066:20)`). Screenshot e trace di ogni caso fallito
 sono in `test-results/gui/`; si aprono con `npm run test:gui:report`.
+
+## Pulizia dopo la release 1.0 ed esecuzione completa della suite (2026-12-09)
+
+**Modifiche** (nessun cambiamento al comportamento dell'app):
+- `scripts/package-web.py`: la miniatura del video del README (`assets/segmento-promo-thumbnail.jpg`) non entra più nel pacchetto web né in GitHub Pages. Lo ZIP ricostruito ha 43 file, come alla release.
+- Rimosso il runner funzionale obsoleto: `npm run test:functional`, `scripts/test-functional.mjs`, `scripts/tests/functional.js`, `scripts/tests/redesign.js`. Resta `scripts/tests/validate-exports.py`.
+- Variabile dell'autotest nativo: `OMNICLONE_TEST` → `SEGMENTO_TEST` (anche `window.__SEGMENTO_TEST__` e il file temporaneo `segmento-selftest-*.oc`). `cargo check` superato; l'autotest nativo non è stato eseguito.
+- Non cambiati di proposito, perché toccano file e preferenze già distribuiti: il mimetype `application/vnd.omniclone+zip` dei `.oc`, le chiavi `omniclone.*` in localStorage e l'identificativo `local.omniclone.app`.
+
+**Suite completa** (la prima dopo la release; lanciata sul codice della 1.0.0, le modifiche sopra non toccano i casi falliti):
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 671 | 6 | 2 | 679 |
+| webkit | 671 | 6 | 2 | 679 |
+
+Gli stessi 6 casi falliscono in entrambi i browser:
+
+| Caso | Causa | Valutazione |
+|---|---|---|
+| 6.1 Salva scrive un archivio ZIP | anteprima di 1024 px invece di 512 | test non aggiornato: l'anteprima è passata a 1024 px il 2026-12-07 (REPORT_OC_OMBRE_QUICKLOOK) |
+| 7.5 Esporta ▸ .graffle | la finestra Esporta mostra "Documento .graffle" invece di "Graffle (.graffle)" | probabilmente test non aggiornato; da confermare |
+| 3.11.17 trascinare un nodo su un altro lo rende suo figlio | la relazione genitore-figlio non viene creata | da analizzare |
+| 3.14.4 forme nuove nel layout ortogonale | geometria del nodo aggiunto diversa dall'attesa | da analizzare |
+| 3.16.7 ortogonale dentro un oggetto complesso | le linee disegnate non entrano nell'oggetto | da analizzare |
+| 3.17.7 linea tra due classi UML diventa relazione | manca una relazione (3 invece di 4) | da analizzare |
+
+## Localizzazione: inglese e italiano, Impostazioni ▸ Generale ▸ Lingua (2026-12-09)
+
+**Modifiche**
+- Nuovo `js/i18n.js` con le tabelle `js/locales/en.js` e `js/locales/it.js`: 1387 chiavi ciascuna, con gli stessi segnaposto `{…}`. Se una chiave manca in italiano si usa l'inglese.
+- La lingua è salvata in localStorage (`segmento.lang`). Al primo avvio è l'inglese.
+- Il cambio è immediato, senza riavvio. Si aggiornano barra, rail, pannelli, inspector, barra delle aree, finestre (Esporta, Importa, Scorciatoie, Informazioni), Stili, selezione estesa, messaggi e avvisi.
+- Nell'app desktop si aggiornano anche menu e dialoghi nativi: il nuovo comando Tauri `set_strings` riceve le chiavi `native.*`.
+- La mappa di traduzione `words` di `js/modern.js` è stata tolta.
+- Torna **Impostazioni**: un pulsante nella barra, ⌘, e la voce Segmento ▸ Impostazioni…. Ha la scheda **Generale** con **Lingua** (English, Italiano).
+- Seguono la lingua anche:
+  - i nomi dati ai nuovi oggetti (Untitled / Senza titolo, Area N, Layer N / Livello N);
+  - i nomi e i testi di stencil e modelli, il diagramma di esempio e gli oggetti complessi (UML).
+- I documenti esistenti tengono i nomi che hanno. Fanno eccezione i vecchi nomi interni "Canvas N" e "Layer N", che vengono mostrati nella lingua corrente.
+- Corretto durante i test: in `js/render.js` e in `js/app.js` alcune variabili locali di nome `tr` (trasformazioni SVG) nascondevano la funzione di traduzione. In `render.js` questo bloccava le maniglie delle linee selezionate. Sono state rinominate in `xf`.
+
+**Test**
+- Nuovo `tests/gui/70-localizzazione.spec.mjs`, casi 9.1–9.8. La fixture comune fissa l'italiano, perché gli altri file descrivono l'interfaccia italiana.
+- Il caso 0.7.1 ora verifica che Impostazioni ci sia: un solo pulsante e la voce di menu, niente vecchie Preferenze.
+- 6.9 e 7.8 si aspettano "Senza titolo.oc" e "Senza titolo.graffle": in italiano anche il titolo del documento nuovo è "Senza titolo".
+- Un controllo della tabella inglese non trova parole italiane, testi degli stencil compresi.
+
+| Caso | Esito |
+|---|---|
+| 9.1 al primo avvio interfaccia e nomi dei nuovi oggetti in inglese | OK |
+| 9.2 Impostazioni dal pulsante e con ⌘,; scheda Generale; lingua corrente | OK |
+| 9.3 cambio immediato senza riavvio e ritorno all'italiano | OK |
+| 9.4 la lingua resta dopo il riavvio | OK |
+| 9.5 tabelle con le stesse chiavi, nessun testo vuoto, stessi segnaposto | OK |
+| 9.6 nessuna chiave mancante nelle due lingue | OK |
+| 9.7 nessuna parola italiana nell'interfaccia inglese | OK |
+| 9.8 nuovi livelli e aree e testi degli stencil nella lingua scelta | OK |
+
+**Suite completa** (dopo la localizzazione):
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 679 | 6 | 2 | 687 |
+| webkit | 679 | 6 | 2 | 687 |
+
+I 6 DIFETTO sono gli stessi della sezione precedente: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5. La localizzazione non ne aggiunge altri.

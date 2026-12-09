@@ -7,8 +7,7 @@
   "scripts": {
     "start": "tauri dev",
     "dist": "CI=true tauri build",
-    "test:app": "OMNICLONE_TEST=1 tauri dev",
-    "test:functional": "node scripts/test-functional.mjs",
+    "test:app": "SEGMENTO_TEST=1 tauri dev",
     "test:gui": "playwright test",
     "test:gui:report": "playwright show-report test-results/gui-html"
   },

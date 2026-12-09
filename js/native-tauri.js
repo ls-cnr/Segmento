@@ -36,6 +36,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (e.detail === 2) win.toggleMaximize(); else win.startDragging();
   });
 
+  // The texts of the native menus and dialogs (keys native.*), sent again when the language changes.
+  const sendStrings = () => { if (!window.I18n) return; const out = {}; for (const k of Object.keys(I18n.tables.en || {})) if (k.startsWith('native.')) out[k] = I18n.t(k); invoke('set_strings', { strings: out }).catch(() => {}); };
+  sendStrings();
+  window.I18n?.onChange(sendStrings);
+
   window.native = {
     isApp: true,
     platform: 'darwin',

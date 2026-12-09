@@ -15,10 +15,12 @@ target = root / 'dist/web' / name
 if target.exists():
     shutil.rmtree(target)
 target.mkdir(parents=True)
+# Repository-only media (README thumbnail) stays out of the app package.
+REPO_ONLY = ['.DS_Store', '._*', '__pycache__', 'segmento-promo-thumbnail.jpg']
 for item in ['index.html', 'css', 'js', 'assets', 'LICENSE', 'NOTICE.md']:
     source = root / item
     if source.is_dir():
-        shutil.copytree(source, target / item, ignore=shutil.ignore_patterns('.DS_Store', '._*', '__pycache__'))
+        shutil.copytree(source, target / item, ignore=shutil.ignore_patterns(*REPO_ONLY))
     else:
         shutil.copy2(source, target / item)
 for item in ['serve.py', 'README.txt']:

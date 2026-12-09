@@ -15,6 +15,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const M = window.Model, R = window.Render;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const DEFAULTS_KEY = 'omniclone.defaults.v1';
+  const tr = (k, p) => I18n.t(k, p);
   const baseName = (p) => String(p || 'Untitled').split(/[\\/]/).pop().replace(/(\.oc|\.ogclone|\.graffle)?(\.json)?$/i, '') || 'Untitled';
 
   const TOOLS = [
@@ -33,6 +34,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     { id: 'hand', name: 'Hand', key: null, icon: 'hand', extra: true, hint: 'Space' },
     { id: 'browse', name: 'Action Browse', key: 'b', icon: 'browse', extra: true },
   ];
+  // names in the current language (js/locales: tool.<id>)
+  TOOLS.forEach(t => Object.defineProperty(t, 'name', { get: () => tr('tool.' + t.id), enumerable: true }));
 
   const App = window.App = {
     TOOLS,
@@ -114,7 +117,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     },
     isPristine() { return !this.filePath && !this.fileHandle && !this.dirty; },
     syncWindow() {
-      document.title = `${this.doc.title}${this.dirty ? ' — Edited' : ''}`;
+      document.title = `${this.doc.title}${this.dirty ? tr('doc.editedSuffix') : ''}`;
       if (window.native) native.setState({ edited: this.dirty, filePath: this.filePath, title: this.doc.title, pristine: this.isPristine() });
     },
 
@@ -243,9 +246,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const nodes = new Map([...content.querySelectorAll('.obj[data-id]')].map(el => [el.dataset.id, el]));
       if (objects.some(o => !nodes.has(o.id))) { this.render(); return; } // first frame of a duplicate
       for (const o of objects) if (o.type !== 'line') {
-        let tr = `translate(${o.x} ${o.y})`;
-        if (o.rotation) tr += ` rotate(${o.rotation} ${o.w / 2} ${o.h / 2})`;
-        nodes.get(o.id).setAttribute('transform', tr);
+        let xf = `translate(${o.x} ${o.y})`;
+        if (o.rotation) xf += ` rotate(${o.rotation} ${o.w / 2} ${o.h / 2})`;
+        nodes.get(o.id).setAttribute('transform', xf);
       }
       const underLines = [], ctx = { zoom: this.zoom, canvasFill: c.fill.color, find: this.find,
         editingId: this.editingId, editingField: this.editField, underLines };
@@ -328,11 +331,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       let bar = $('#guide-bar');
       if (!this.guideMode) { if (bar) bar.hidden = true; return; }
       if (!bar) {
-        bar = document.createElement('div'); bar.id = 'guide-bar'; bar.className = 'grid-copy guide-bar'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'Linee guida');
-        bar.innerHTML = `<b>Linee guida</b><span class="guide-hint" data-guide-hint></span>
-          <label data-guide-sel title="Inclinazione della linea guida">Angolo <input type="number" step="1" data-guide-angle>°</label>
-          <button type="button" class="push" data-guide-del data-guide-sel>Elimina</button>
-          <button type="button" class="push primary" data-guide-done>Fine</button>`;
+        bar = document.createElement('div'); bar.id = 'guide-bar'; bar.className = 'grid-copy guide-bar'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('data-i18n-aria-label', 'guides.bar');
+        bar.innerHTML = `<b data-i18n="guides.bar"></b><span class="guide-hint" data-guide-hint></span>
+          <label data-guide-sel data-i18n-title="guides.angleTitle"><span data-i18n="guides.angle"></span> <input type="number" step="1" data-guide-angle>°</label>
+          <button type="button" class="push" data-guide-del data-guide-sel data-i18n="common.delete"></button>
+          <button type="button" class="push primary" data-guide-done data-i18n="common.done"></button>`;
+        I18n.apply(bar);
         (document.querySelector('.editor') || document.body).appendChild(bar);
         bar.addEventListener('change', (e) => { if (e.target.matches('[data-guide-angle]')) this.setGuideAngle(+e.target.value); });
         bar.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') e.target.blur(); });
@@ -343,8 +347,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       }
       bar.hidden = false;
       const g = this.canvas().guides[this.selGuide];
-      bar.querySelector('[data-guide-hint]').textContent = g ? 'Trascina per spostarla, il punto bianco per ruotarla · ⌫ elimina'
-        : 'Trascina sul foglio per tracciare una linea guida · ⇧ angoli di 15° · clic su una linea per selezionarla';
+      bar.querySelector('[data-guide-hint]').textContent = tr(g ? 'guides.hintSelected' : 'guides.hint');
       bar.querySelectorAll('[data-guide-sel]').forEach(el => { el.hidden = !g; });
       const inp = bar.querySelector('[data-guide-angle]');
       if (g && document.activeElement !== inp) inp.value = +this.guideAngle(g).toFixed(2);
@@ -361,8 +364,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const g = this.guideMode && c.guides[this.selGuide];
       if (g) {
         const a = this.guideAnchor(g), { u } = this.guideLine(g), r = { x: a.x + u.x * 70 / z, y: a.y + u.y * 70 / z }, col = g.color || this.GUIDE_COLOR;
-        s += `<circle class="guide-handle" data-guide-handle="move" data-guide="${this.selGuide}" cx="${a.x}" cy="${a.y}" r="${5 / z}" fill="${col}" stroke="#fff" stroke-width="${1.5 / z}"><title>Trascina per spostare</title></circle>`;
-        s += `<circle class="guide-handle" data-guide-handle="rotate" data-guide="${this.selGuide}" cx="${r.x}" cy="${r.y}" r="${5 / z}" fill="#fff" stroke="${col}" stroke-width="${2 / z}"><title>Trascina per ruotare (⇧ angoli di 15°)</title></circle>`;
+        s += `<circle class="guide-handle" data-guide-handle="move" data-guide="${this.selGuide}" cx="${a.x}" cy="${a.y}" r="${5 / z}" fill="${col}" stroke="#fff" stroke-width="${1.5 / z}"><title>${tr('guides.dragMove')}</title></circle>`;
+        s += `<circle class="guide-handle" data-guide-handle="rotate" data-guide="${this.selGuide}" cx="${r.x}" cy="${r.y}" r="${5 / z}" fill="#fff" stroke="${col}" stroke-width="${2 / z}"><title>${tr('guides.dragRotate')}</title></circle>`;
       }
       return s;
     },
@@ -659,14 +662,15 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     showGridCopyBar() {
       let bar = $('#grid-copy');
       if (!bar) {
-        bar = document.createElement('div'); bar.id = 'grid-copy'; bar.className = 'grid-copy'; bar.setAttribute('role', 'dialog'); bar.setAttribute('aria-label', 'Copia multipla');
-        bar.innerHTML = `<b>Copia multipla</b>
-          <label title="Copie in verticale">Righe <input type="number" min="1" max="50" step="1" data-grid="rows"></label>
-          <label title="Copie in orizzontale">Colonne <input type="number" min="1" max="50" step="1" data-grid="cols"></label>
-          <label title="Passo orizzontale">↔ <input type="number" step="any" data-grid="sx"><i data-grid-unit></i></label>
-          <label title="Passo verticale">↕ <input type="number" step="any" data-grid="sy"><i data-grid-unit></i></label>
+        bar = document.createElement('div'); bar.id = 'grid-copy'; bar.className = 'grid-copy'; bar.setAttribute('role', 'dialog'); bar.setAttribute('data-i18n-aria-label', 'gridCopy.title');
+        bar.innerHTML = `<b data-i18n="gridCopy.title"></b>
+          <label data-i18n-title="gridCopy.rowsTitle"><span data-i18n="gridCopy.rows"></span> <input type="number" min="1" max="50" step="1" data-grid="rows"></label>
+          <label data-i18n-title="gridCopy.colsTitle"><span data-i18n="gridCopy.cols"></span> <input type="number" min="1" max="50" step="1" data-grid="cols"></label>
+          <label data-i18n-title="gridCopy.stepX">↔ <input type="number" step="any" data-grid="sx"><i data-grid-unit></i></label>
+          <label data-i18n-title="gridCopy.stepY">↕ <input type="number" step="any" data-grid="sy"><i data-grid-unit></i></label>
           <span class="grid-count" data-grid-count></span>
-          <button type="button" class="push" data-grid-cancel>Annulla</button><button type="button" class="push primary" data-grid-ok>OK</button>`;
+          <button type="button" class="push" data-grid-cancel data-i18n="common.cancel"></button><button type="button" class="push primary" data-grid-ok data-i18n="common.ok"></button>`;
+        I18n.apply(bar);
         (document.querySelector('.editor') || document.body).appendChild(bar);
         bar.addEventListener('input', (e) => {
           const k = e.target.dataset.grid, g = this.gridCopy; if (!k || !g) return;
@@ -785,7 +789,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const segs = closed ? pts.length : pts.length - 1;
       for (let i = 0; i < segs; i++) {
         const m = this.shapeMidpoint(pts, i, closed), q = this.shapeToPage(o, m.x, m.y);
-        s += `<circle class="handle vertex-add" data-handle="vmid" ${rk} data-index="${i}" data-id="${o.id}" cx="${q.x}" cy="${q.y}" r="${3.5 / z}" fill="#fff" stroke="#2f7cf6" stroke-width="${sw}" opacity=".75"><title>Trascina o fai clic per aggiungere un punto</title></circle>`;
+        s += `<circle class="handle vertex-add" data-handle="vmid" ${rk} data-index="${i}" data-id="${o.id}" cx="${q.x}" cy="${q.y}" r="${3.5 / z}" fill="#fff" stroke="#2f7cf6" stroke-width="${sw}" opacity=".75"><title>${tr('shape.addPointHint')}</title></circle>`;
       }
       pts.forEach((p, i) => {
         const q = this.shapeToPage(o, p.x, p.y), on = i === sel, fill = on ? '#ff8a00' : '#2f7cf6', k = on ? 1.3 : 1;
@@ -1195,7 +1199,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     /* ----- canvases & layers ----- */
     addCanvas() {
       this.checkpoint();
-      const c = M.newCanvas(`Canvas ${this.doc.canvases.length + 1}`);
+      const c = M.newCanvas(tr('canvas.defaultName', { n: this.doc.canvases.length + 1 }));
       M.inheritAll(this.doc, c); // a new area takes every setting from the Document
       this.doc.canvases.push(c);
       this.ci = this.doc.canvases.length - 1;
@@ -1234,7 +1238,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     addLayer() {
       this.checkpoint();
       const c = this.canvas();
-      const l = M.newLayer(`Layer ${c.layers.length + 1}`);
+      const l = M.newLayer(tr('layer.defaultName', { n: c.layers.length + 1 }));
       const idx = Math.max(0, c.layers.indexOf(this.activeLayer()));
       c.layers.splice(idx, 0, l);
       this.activeLayerId = l.id;
@@ -1487,7 +1491,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
      * A group with a layout of its own ({ id, parent, name, layout }) is a diagram placed among the other objects of a
      * layer. The layout engine sees it through a host: an object shaped like a layer whose objects are the group's
      * members (host.diagram is the group, host.layer the layer it lives in). */
-    DIAGRAM_KINDS: { hierarchical: 'Gerarchia', radial: 'Radiale', orthogonal: 'Ortogonale', class: 'Classi UML', activity: 'Attività', sequence: 'Sequenza' },
+    DIAGRAM_KINDS: Object.defineProperties({}, Object.fromEntries(['hierarchical', 'radial', 'orthogonal', 'class', 'activity', 'sequence'].map(k => [k, { enumerable: true, get: () => tr('diagram.kind.' + k) }]))),
+    diagramLabel(k) { return I18n.has('diagram.kind.' + k) ? tr('diagram.kind.' + k) : k; },
     diagramKind(L) { return L ? (L.type === 'swimlane' ? (L.kind === 'sequence' ? 'sequence' : 'activity') : L.type === 'orthogonal' && L.kind === 'class' ? 'class' : L.type) : null; },
     isClassDiagram(h) { return !!(h && h.layout && h.layout.type === 'orthogonal' && h.layout.kind === 'class'); },
     /* ----- UML class diagrams (an orthogonal diagram whose nodes are UML classes) ----- */
@@ -1508,7 +1513,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (rel === 'generalization' || rel === 'realization') { // circular inheritance: the target already inherits (through other lines) from the source
         const h = this.classDiagramOf(line), up = (id, seen) => { if (id === a.id) return true; if (seen.has(id)) return false; seen.add(id);
           return (h ? h.objects : []).some(l => l !== line && l.type === 'line' && l.from === id && ['generalization', 'realization'].includes(l.umlRel) && up(l.to, seen)); };
-        if (up(b.id, new Set())) return 'Ereditarietà circolare: la destinazione deriva già dalla sorgente';
+        if (up(b.id, new Set())) return tr('uml.problem.circular');
       }
       return null;
     },
@@ -1612,20 +1617,20 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const node = (x, y, text) => { const o = this.makeShape(p.x + x, p.y + y, 100, 50); o.text = text; return put(o); };
       const link = (a, b) => put(this.makeLine(M.center(a), M.center(b), a.id, b.id));
       if (type === 'swimlane') {
-        for (let i = 0; i < 3; i++) { const h = this.laneHeader(`Corsia ${i + 1}`); Object.assign(h, { layoutOrder: i, x: p.x + i * 200, y: p.y, w: 200, h: 40 }); put(h); }
+        for (let i = 0; i < 3; i++) { const h = this.laneHeader(tr('diagram.lane', { n: i + 1 })); Object.assign(h, { layoutOrder: i, x: p.x + i * 200, y: p.y, w: 200, h: 40 }); put(h); }
       } else if (kind === 'class') { // an interface, a class that implements it and one associated with it
         const x = Math.round(p.x / 10) * 10, y = Math.round(p.y / 10) * 10;
-        const i = put(this.umlClass(x + 260, y, { kind: 'interface', name: 'IPagabile', ops: '+ paga(importo : Double) : Boolean' }));
-        const o = put(this.umlClass(x + 260, y + 140, { name: 'Ordine', attrs: '- numero : Integer\n- totale : Double', ops: '+ calcolaTotale(iva : Float) : Double\n+ conta() : Integer {static}' }));
-        const k = put(this.umlClass(x, y + 140, { name: 'Cliente', attrs: '- nome : String\n- codiceFiscale : String', ops: '+ ordina() : Ordine' }));
+        const i = put(this.umlClass(x + 260, y, { kind: 'interface', name: tr('diagram.uml.payable'), ops: tr('diagram.uml.payableOps') }));
+        const o = put(this.umlClass(x + 260, y + 140, { name: tr('diagram.uml.order'), attrs: tr('diagram.uml.orderAttrs'), ops: tr('diagram.uml.orderOps') }));
+        const k = put(this.umlClass(x, y + 140, { name: tr('diagram.uml.customer'), attrs: tr('diagram.uml.customerAttrs'), ops: tr('diagram.uml.customerOps') }));
         k.y = o.y + Math.round((o.h - k.h) / 20) * 10; // centred on Ordine: the association runs straight
         i.x = o.x + Math.round((o.w - i.w) / 20) * 10;  // the interface right above the class that realises it
-        link(o, i).umlRel = 'realization'; const ko = link(k, o); ko.umlRel = 'association'; ko.umlEnds = { from: { mult: '1' }, to: { mult: '0..*', role: 'ordini' } };
+        link(o, i).umlRel = 'realization'; const ko = link(k, o); ko.umlRel = 'association'; ko.umlEnds = { from: { mult: '1' }, to: { mult: '0..*', role: tr('diagram.uml.ordersRole') } };
       } else if (type === 'orthogonal') {
-        const a = node(0, 0, 'Classe A'), b = node(220, 0, 'Classe B'); link(a, b);
+        const a = node(0, 0, tr('diagram.sample.a')), b = node(220, 0, tr('diagram.sample.b')); link(a, b);
       } else {
-        const r = node(0, 0, type === 'radial' ? 'Centro' : 'Radice');
-        (type === 'radial' ? ['Uno', 'Due', 'Tre', 'Quattro'] : ['Figlio 1', 'Figlio 2']).forEach((t, i) => link(r, node(i * 120, 120, t)));
+        const r = node(0, 0, tr(type === 'radial' ? 'diagram.sample.center' : 'diagram.sample.root'));
+        (type === 'radial' ? ['one', 'two', 'three', 'four'].map(k => tr('diagram.sample.' + k)) : [1, 2].map(n => tr('diagram.sample.child', { n }))).forEach((t, i) => link(r, node(i * 120, 120, t)));
       }
       this.selection = this.host(gid).objects.map(o => o.id);
       this.changed();
@@ -1736,7 +1741,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const vert = layer.layout.orient !== 'horizontal', H = layer.layout.headerSize || 40, pad = layer.layout.pad ?? 20;
       const n = b ? Math.min(4, Math.max(2, Math.round((vert ? b.w : b.h) / 200))) : 3, band = b ? (vert ? b.w : b.h) / n : 200;
       for (let i = 0; i < n; i++) {
-        const h = this.laneHeader(`Corsia ${i + 1}`); h.layoutOrder = i; h.w = band; h.h = H;
+        const h = this.laneHeader(tr('diagram.lane', { n: i + 1 })); h.layoutOrder = i; h.w = band; h.h = H;
         const a0 = (b ? (vert ? b.x : b.y) : 80) + i * band, f0 = b ? (vert ? b.y : b.x) - H - pad : 80;
         if (vert) { h.x = a0; h.y = f0; } else { h.x = f0 + H / 2 - band / 2; h.y = a0 + band / 2 - H / 2; h.rotation = -90; h.layoutRotated = true; }
         this.addObject(h, layer);
@@ -1766,7 +1771,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const after = () => { const g = Layout.lanes(layer); return g ? { a: vert ? g.bounds.x + g.bounds.w : g.bounds.y + g.bounds.h, f: g.bodyStart - L.headerSize } : { a: 80, f: 80 }; };
       switch (op) {
         case 'lane-add': { // after the selected lane (in its pool), or at the end
-          const src = cur && cur.layoutLane === 'lane' ? cur : list.flat.at(-1)?.lane, h = this.laneHeader(`Corsia ${list.flat.length + 1}`, src);
+          const src = cur && cur.layoutLane === 'lane' ? cur : list.flat.at(-1)?.lane, h = this.laneHeader(tr('diagram.lane', { n: list.flat.length + 1 }), src);
           const p = after(); h.w = L.laneSize; h.h = L.headerSize; if (vert) { h.x = p.a; h.y = p.f; } else { h.x = p.f + L.headerSize / 2 - h.w / 2; h.y = p.a + h.w / 2 - h.h / 2; }
           let sibs = Layout.laneList(layer).top;
           if (cur && cur.layoutLane === 'lane') { sibs = Layout.laneSiblings(layer, cur); if (list.groups.some(g => g.lanes.includes(cur))) h.layoutPool = cur.layoutPool; }
@@ -1977,11 +1982,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
       const n = this.doc.canvases.length, objs = this.doc.canvases.reduce((k, c) => k + c.layers.reduce((j, l) => j + l.objects.length, 0), 0);
       const w = res.warnings || [];
-      back.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-label="Documento importato"><div class="modal-title">“${esc(title)}” è stato importato da ${esc(res.imported.format)}</div>` +
-        `<div class="modal-body"><p>${n === 1 ? '1 area' : n + ' aree'}, ${objs === 1 ? '1 oggetto' : objs + ' oggetti'}.</p>` +
-        (w.length ? `<p>Alcune cose sono state approssimate:</p><ul>${w.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p>Tutto il contenuto è stato importato.</p>') +
-        `<p>È un documento nuovo: Salva lo scrive come file .oc, il file originale non cambia.</p></div>` +
-        `<div class="modal-btns"><button class="push primary">OK</button></div></div>`;
+      back.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-label="${esc(tr('import.dialog'))}"><div class="modal-title">${esc(tr('import.title', { title, format: res.imported.format }))}</div>` +
+        `<div class="modal-body"><p>${esc(tr(n === 1 ? 'import.areas1' : 'import.areas', { n }))}, ${esc(tr(objs === 1 ? 'import.objects1' : 'import.objects', { n: objs }))}.</p>` +
+        (w.length ? `<p>${esc(tr('import.approximated'))}</p><ul>${w.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : `<p>${esc(tr('import.complete'))}</p>`) +
+        `<p>${esc(tr('import.newDocument'))}</p></div>` +
+        `<div class="modal-btns"><button class="push primary">${esc(tr('common.ok'))}</button></div></div>`;
       document.body.append(back);
       const close = () => back.remove();
       back.querySelector('button').onclick = close;
@@ -1993,9 +1998,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     openReport(title, warnings) {
       const back = document.createElement('div'); back.className = 'modal-back modern-modal open-report';
       const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-      back.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-label="Documento riparato"><div class="modal-title">“${esc(title)}” è stato aperto con alcune correzioni</div>` +
-        `<div class="modal-body"><ul>${warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul><p>Il documento risulta modificato: salvandolo, le correzioni restano.</p></div>` +
-        `<div class="modal-btns"><button class="push primary">OK</button></div></div>`;
+      back.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-label="${esc(tr('repair.dialog'))}"><div class="modal-title">${esc(tr('repair.title', { title }))}</div>` +
+        `<div class="modal-body"><ul>${warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul><p>${esc(tr('repair.modified'))}</p></div>` +
+        `<div class="modal-btns"><button class="push primary">${esc(tr('common.ok'))}</button></div></div>`;
       document.body.append(back);
       const ok = back.querySelector('button'); ok.onclick = () => back.remove(); ok.focus();
     },
@@ -2033,7 +2038,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     },
     newDocument() {
       if (window.native) { native.newWindow(); return; }
-      if (this.dirty && !confirm('Discard the changes made to this document?')) return;
+      if (this.dirty && !confirm(tr('doc.discardConfirm'))) return;
       this.blankDocument();
     },
     async openFile() {
@@ -2041,7 +2046,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const openIt = (bytes, h, name) => window.Documents?.ready ? Documents.open(bytes, null, h, name) : this.openBytes(bytes, null, h, name);
       if (window.showOpenFilePicker) {
         try {
-          const [h] = await window.showOpenFilePicker({ types: [{ description: 'Segmento Document', accept: { [window.OgClone.MIME]: ['.oc', '.ogclone'] } }, { description: 'Documento .graffle', accept: { 'application/octet-stream': ['.graffle'] } }] });
+          const [h] = await window.showOpenFilePicker({ types: [{ description: tr('file.segmentoDocument'), accept: { [window.OgClone.MIME]: ['.oc', '.ogclone'] } }, { description: tr('file.graffleDocument'), accept: { 'application/octet-stream': ['.graffle'] } }] });
           const f = await h.getFile();
           await openIt(new Uint8Array(await f.arrayBuffer()), h, f.name);
         } catch (e) { if (e.name !== 'AbortError') alert(e.message); }
@@ -2078,12 +2083,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           this.filePath = p;
         } else if (window.showSaveFilePicker) {
           let h = !asAs && this.fileHandle;
-          if (!h) h = await window.showSaveFilePicker({ suggestedName: `${this.doc.title}.oc`, types: [{ description: 'Segmento Document', accept: { [window.OgClone.MIME]: ['.oc'] } }] });
+          if (!h) h = await window.showSaveFilePicker({ suggestedName: `${this.doc.title}.oc`, types: [{ description: tr('file.segmentoDocument'), accept: { [window.OgClone.MIME]: ['.oc'] } }] });
           const w = await h.createWritable(); await w.write(data); await w.close();
           if (this.doc !== savedDoc) return false;
           this.fileHandle = h;
         } else this.download(`${this.doc.title}.oc`, data, window.OgClone.MIME);
-        if (data.length > 200 * 1024 * 1024) alert(`Il documento occupa ${Math.round(data.length / 1048576)} MB: un file così grande si apre e si salva lentamente.`);
+        if (data.length > 200 * 1024 * 1024) alert(tr('file.tooLarge', { mb: Math.round(data.length / 1048576) }));
         if (this.doc !== savedDoc) return false;
         const pendingText = this.editingId && $('#text-editor').innerText.replace(/\n$/, '') !== this._editStart;
         const unchanged = this.serialize() === content && !pendingText;
@@ -2095,7 +2100,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         // A close-after-save must not close over edits made while the write was pending.
         return unchanged;
       } catch (e) {
-        if (e.name !== 'AbortError') alert(`The document could not be saved.\n${e.message}`);
+        if (e.name !== 'AbortError') alert(tr('file.saveFailed', { message: e.message }));
         return false;
       }
     },

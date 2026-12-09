@@ -13,6 +13,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 /* SVG rendering of canvases, objects, selection overlay and rulers. */
 (function () {
   const M = window.Model;
+  const tr = (k, p) => I18n.t(k, p);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const DASH = { solid: '', dash: '6 4', dot: '1 3', dashdot: '8 3 1 3', longdash: '12 5', fine: '2 2' };
 
@@ -319,7 +320,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
   // An image whose file is missing from the archive keeps its "asset:" reference and shows a grey placeholder.
   const missingImage = (w, h) => `<g class="missing-image"><rect width="${w}" height="${h}" fill="#d9d9de"/><path d="M0 0L${w} ${h}M${w} 0L0 ${h}" stroke="#bdbdc4" stroke-width="1"/>` +
-    `<text x="${w / 2}" y="${h / 2}" text-anchor="middle" dominant-baseline="central" font-family="Helvetica, Arial, sans-serif" font-size="${Math.max(7, Math.min(12, w / 9))}" fill="#6e6e73">immagine mancante</text></g>`;
+    `<text x="${w / 2}" y="${h / 2}" text-anchor="middle" dominant-baseline="central" font-family="Helvetica, Arial, sans-serif" font-size="${Math.max(7, Math.min(12, w / 9))}" fill="#6e6e73">${esc(tr('render.missingImage'))}</text></g>`;
   const isMissing = (src) => typeof src === 'string' && src.startsWith('asset:');
   function imageSVG(o, pfx) {
     const im = o.image; if (!im || !im.src) return '';
@@ -342,8 +343,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (o.uml && o.uml.kind === 'interface' && o.stroke && o.stroke.pattern !== 'dash') o = { ...o, stroke: { ...o.stroke, pattern: 'dash' } }; // an interface: dashed outline
     const pfx = ctx.pfx || '';
     const d = (M.SHAPES[o.shape] || M.SHAPES.Rectangle)(o.w, o.h, o.radius, o);
-    let tr = `translate(${o.x} ${o.y})`;
-    if (o.rotation) tr += ` rotate(${o.rotation} ${o.w / 2} ${o.h / 2})`;
+    let xf = `translate(${o.x} ${o.y})`;
+    if (o.rotation) xf += ` rotate(${o.rotation} ${o.w / 2} ${o.h / 2})`;
     let flip = '';
     if (o.flipH || o.flipV) flip = `transform="translate(${o.flipH ? o.w : 0} ${o.flipV ? o.h : 0}) scale(${o.flipH ? -1 : 1} ${o.flipV ? -1 : 1})"`;
     const sh = o.shadow && o.shadow.type !== 'none' ? `filter="url(#${pfx}s-${o.id})"` : '';
@@ -358,7 +359,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const silhouette = `<g ${flip}><path d="${d}" fill="${solid ? '#000' : fillAttr(o,pfx)}" ${st && st.type === 'double' ? 'stroke="none"' : strokeAttrs(st)}/>${imageSVG(o,pfx)}${strokes}</g>`;
     const shadow = sh ? `<g ${sh} pointer-events="none">${silhouette}</g>` : '';
     const mainStroke = st && st.type === 'double' ? 'stroke="none"' : strokeAttrs(st);
-    return `<g class="obj" data-id="${o.id}" transform="${tr}">` +
+    return `<g class="obj" data-id="${o.id}" transform="${xf}">` +
       `<defs>${fillDefs(o, pfx)}${shadowDefs(o, pfx)}</defs>` +
       (o.shadow?.type !== 'front' ? shadow : '') + `<g${innerShadowOn(o) ? ` class="inner-shadow" filter="url(#${pfx}is-${o.id})"` : ''}><g ${flip}><path class="hit" d="${d}" fill="${fillAttr(o, pfx)}" ${mainStroke}/>` +
       `${imageSVG(o, pfx)}${strokes}</g></g>` + (o.shadow?.type === 'front' ? shadow : '') +
@@ -728,7 +729,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (!l.layout || !window.Layout || !Layout.config(l)) return '';
     return l.objects.filter(o => o.layoutCollapsed && !o.layoutHidden && o.type !== 'line' && (l.diagram || !(window.App && App.diagramOf && App.diagramOf(o)))).map(o => {
       const n = Layout.hiddenBelow(l, o.id), r = Layout.BADGE_R, p = Layout.badgeCenter(l, o);
-      return `<g class="layout-badge" data-layout-expand="${o.id}" style="cursor:pointer"><title>${n} nodi nascosti: clic per espandere</title><circle cx="${p.x}" cy="${p.y}" r="${r}" fill="#7a4dd8" stroke="#fff" stroke-width="1.5"/><text x="${p.x}" y="${p.y + 3.5}" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#fff">+${n}</text></g>`;
+      return `<g class="layout-badge" data-layout-expand="${o.id}" style="cursor:pointer"><title>${esc(tr('render.hiddenNodes', { n }))}</title><circle cx="${p.x}" cy="${p.y}" r="${r}" fill="#7a4dd8" stroke="#fff" stroke-width="1.5"/><text x="${p.x}" y="${p.y + 3.5}" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#fff">+${n}</text></g>`;
     }).join('');
   }
 
@@ -746,7 +747,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // anchor of a pinned label or of a leader: a diamond on the line, dragged along it (drawn after, so above the points)
     const anchors = () => multi ? '' : app.selectedObjects().filter(o => o.type === 'line' && o.text && ['pinned', 'leader'].includes(o.labelMode) && !app.isLocked(o)).map(o => {
       const A = labelAnchor(o, app.find), d = 5.5 / z;
-      return `<path class="handle label-anchor" data-handle="label-anchor" data-id="${o.id}" d="M${A.x} ${A.y - d} L${A.x + d} ${A.y} L${A.x} ${A.y + d} L${A.x - d} ${A.y} Z" fill="#ff8a00" stroke="#fff" stroke-width="${1.2 / z}"><title>Punto di ancoraggio dell'etichetta</title></path>`;
+      return `<path class="handle label-anchor" data-handle="label-anchor" data-id="${o.id}" d="M${A.x} ${A.y - d} L${A.x + d} ${A.y} L${A.x} ${A.y + d} L${A.x - d} ${A.y} Z" fill="#ff8a00" stroke="#fff" stroke-width="${1.2 / z}"><title>${esc(tr('render.labelAnchor'))}</title></path>`;
     }).join('');
     // a complex object selected as a whole: only the frame of its layout (drawn below), no handles of its parts
     const diagSel = app.selectedDiagram && app.selectedDiagram();
@@ -763,11 +764,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         if (app.laidOut && app.laidOut(o)) { // automatic layout: selected but not editable, the ends stay attached
           const ll = app.autoLayer(o), free = ll && Layout.config(ll).type === 'orthogonal' && !ll.locked;
           // a free orthogonal graph: the ends can be dragged onto another shape; otherwise they stay attached
-          [r[0], r[r.length - 1]].forEach((q, i) => { s += free ? `<circle class="handle" data-handle="pt" data-index="${i ? o.points.length - 1 : 0}" data-id="${o.id}" cx="${q.x}" cy="${q.y}" r="${4.5 / z}" fill="#36c25b" stroke="#2f7cf6" stroke-width="${sw}" style="cursor:move"><title>Trascina su un'altra forma per collegare la linea a quella</title></circle>` : `<circle cx="${q.x}" cy="${q.y}" r="${4.5 / z}" fill="#36c25b" stroke="#2f7cf6" stroke-width="${sw}" pointer-events="none"/>`; });
+          [r[0], r[r.length - 1]].forEach((q, i) => { s += free ? `<circle class="handle" data-handle="pt" data-index="${i ? o.points.length - 1 : 0}" data-id="${o.id}" cx="${q.x}" cy="${q.y}" r="${4.5 / z}" fill="#36c25b" stroke="#2f7cf6" stroke-width="${sw}" style="cursor:move"><title>${esc(tr('render.dragEnd'))}</title></circle>` : `<circle cx="${q.x}" cy="${q.y}" r="${4.5 / z}" fill="#36c25b" stroke="#2f7cf6" stroke-width="${sw}" pointer-events="none"/>`; });
           // orthogonal layout: the middle segments can be moved across (the end stubs stay with their ports)
           if (ll && Layout.config(ll).type === 'orthogonal' && !ll.locked) for (let k = 1; k < r.length - 2; k++) {
             const a = r[k], b = r[k + 1], hz = Math.abs(a.y - b.y) < .01, m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, L2 = 14 / z, T = 6 / z;
-            s += `<rect class="handle" data-handle="lseg" data-index="${k}" data-id="${o.id}" x="${m.x - (hz ? L2 : T) / 2}" y="${m.y - (hz ? T : L2) / 2}" width="${hz ? L2 : T}" height="${hz ? T : L2}" rx="${T / 2}" fill="#fff" stroke="#7a4dd8" stroke-width="${1.5 * sw}" style="cursor:${hz ? 'ns-resize' : 'ew-resize'}"><title>Trascina per spostare questo tratto</title></rect>`;
+            s += `<rect class="handle" data-handle="lseg" data-index="${k}" data-id="${o.id}" x="${m.x - (hz ? L2 : T) / 2}" y="${m.y - (hz ? T : L2) / 2}" width="${hz ? L2 : T}" height="${hz ? T : L2}" rx="${T / 2}" fill="#fff" stroke="#7a4dd8" stroke-width="${1.5 * sw}" style="cursor:${hz ? 'ns-resize' : 'ew-resize'}"><title>${esc(tr('render.dragSegment'))}</title></rect>`;
           }
           return;
         }
@@ -798,9 +799,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         return;
       }
       if (app.pointEdit && app.pointTarget && app.pointTarget() === o) return; // the point editor draws its own handles
-      const tr = o.rotation ? `transform="rotate(${o.rotation} ${o.x + o.w / 2} ${o.y + o.h / 2})"` : '';
+      const xf = o.rotation ? `transform="rotate(${o.rotation} ${o.x + o.w / 2} ${o.y + o.h / 2})"` : '';
       const margin=(multi?3:4)/z;
-      s += `<g ${tr}><rect x="${o.x-margin}" y="${o.y-margin}" width="${o.w+margin*2}" height="${o.h+margin*2}" fill="none" stroke="#2f7cf6" stroke-width="${sw}" pointer-events="none"/>`;
+      s += `<g ${xf}><rect x="${o.x-margin}" y="${o.y-margin}" width="${o.w+margin*2}" height="${o.h+margin*2}" fill="none" stroke="#2f7cf6" stroke-width="${sw}" pointer-events="none"/>`;
       const locked = app.layerOf(o.id)?.locked || o.locked;
       if(!multi) [['nw', 0, 0], ['n', .5, 0], ['ne', 1, 0], ['e', 1, .5], ['se', 1, 1], ['s', .5, 1], ['sw', 0, 1], ['w', 0, .5]].forEach(([h, fx, fy]) => {
         const x = o.x-margin + (o.w+margin*2) * fx - hs / 2, y = o.y-margin + (o.h+margin*2) * fy - hs / 2;
@@ -828,9 +829,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (lb) {
       const m = 16 / z, x = lb.x - m, y = lb.y - m, w = lb.w + 2 * m, h = lb.h + 2 * m, k = 12 / z;
       s += `<g class="layout-frame"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#7a4dd8" stroke-opacity=".55" stroke-width="${sw}" stroke-dasharray="${5 / z} ${4 / z}" pointer-events="none"/>` +
-        (ll.locked ? '' : `<rect class="layout-edge" data-handle="layout-move" data-layer="${ll.id}" x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="transparent" stroke-width="${8 / z}" pointer-events="stroke" style="cursor:move"><title>Trascina il bordo per spostare tutto il diagramma</title></rect>` +
-        `<g class="handle" data-handle="layout-move" data-layer="${ll.id}" style="cursor:move"><title>Sposta tutto il diagramma</title><rect data-handle="layout-move" data-layer="${ll.id}" x="${x - k / 2}" y="${y - k / 2}" width="${k}" height="${k}" rx="${2 / z}" fill="#7a4dd8"/><path d="M${x - k / 4} ${y} H${x + k / 4} M${x} ${y - k / 4} V${y + k / 4}" stroke="#fff" stroke-width="${1.2 / z}" pointer-events="none"/></g>` +
-        `<rect class="handle" data-handle="layout-resize" data-layer="${ll.id}" x="${x + w - k / 2}" y="${y + h - k / 2}" width="${k}" height="${k}" rx="${2 / z}" fill="#fff" stroke="#7a4dd8" stroke-width="${1.5 / z}" style="cursor:nwse-resize"><title>Allarga o stringi il diagramma (distanze tra livelli e tra nodi)</title></rect>`) + `</g>`;
+        (ll.locked ? '' : `<rect class="layout-edge" data-handle="layout-move" data-layer="${ll.id}" x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="transparent" stroke-width="${8 / z}" pointer-events="stroke" style="cursor:move"><title>${esc(tr('render.dragDiagramBorder'))}</title></rect>` +
+        `<g class="handle" data-handle="layout-move" data-layer="${ll.id}" style="cursor:move"><title>${esc(tr('render.moveDiagram'))}</title><rect data-handle="layout-move" data-layer="${ll.id}" x="${x - k / 2}" y="${y - k / 2}" width="${k}" height="${k}" rx="${2 / z}" fill="#7a4dd8"/><path d="M${x - k / 4} ${y} H${x + k / 4} M${x} ${y - k / 4} V${y + k / 4}" stroke="#fff" stroke-width="${1.2 / z}" pointer-events="none"/></g>` +
+        `<rect class="handle" data-handle="layout-resize" data-layer="${ll.id}" x="${x + w - k / 2}" y="${y + h - k / 2}" width="${k}" height="${k}" rx="${2 / z}" fill="#fff" stroke="#7a4dd8" stroke-width="${1.5 / z}" style="cursor:nwse-resize"><title>${esc(tr('render.resizeDiagram'))}</title></rect>`) + `</g>`;
     }
     if (app.ghost) s += app.ghost;
     if(window.ModernUI?.ready)s+=ModernUI.overlay();

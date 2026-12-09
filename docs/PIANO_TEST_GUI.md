@@ -12,13 +12,18 @@ npm run test:gui:report     # apre il report HTML di Playwright
 
 Rapporto degli esiti: `test-results/gui-esiti.md` (generato a ogni esecuzione).
 
+Questa è l'unica suite automatica del progetto. Il vecchio runner funzionale (`npm run test:functional`,
+`scripts/tests/functional.js` e `redesign.js`) usava API superate ed è stato rimosso il 2026-12-09; i report storici
+che lo citano restano come documentazione. `scripts/tests/validate-exports.py` resta come validatore indipendente.
+L'autotest dell'app nativa si avvia con `npm run test:app` (variabile `SEGMENTO_TEST=1`, prima `OMNICLONE_TEST`).
+
 ## Classificazione degli esiti
 
 | Esito | Significato |
 |---|---|
 | **OK** | La funzione risponde e il risultato è quello atteso. |
 | **DIFETTO** | La funzione risponde ma il risultato è sbagliato; il rapporto riporta l'asserzione violata, cioè la causa. Ogni errore JavaScript nella pagina rende DIFETTO il caso. |
-| **NON IMPL** | La funzione non risponde: controllo disabilitato, dummy o assente (es. Layout, Importa, Impostazioni). |
+| **NON IMPL** | La funzione non risponde: controllo disabilitato, dummy o assente. |
 
 ## Struttura gerarchica
 
@@ -34,7 +39,7 @@ una linea libera, un testo).
 - 0.4 Barra superiore: annulla/ripeti abilitati secondo la cronologia, punto "modifiche non salvate", schede documento (nuova, attiva, chiudi).
 - 0.5 Zoom: pulsanti, ⌘+ / ⌘− / ⌘0, percentuale aggiornata. Il menu della percentuale (0.5.4–0.5.5) ha Adatta alla finestra, Adatta alla selezione e Righelli (con spunta, mostra e nasconde i righelli) e resta dentro la finestra.
 - 0.6 Pannello Comandi: filtro, esecuzione di un comando, comandi disabilitati; «Seleziona connessi» prende i vicini diretti e i connettori (0.6.4) e apre la barra della selezione estesa (2.13).
-- 0.7 Pulizia dell'interfaccia: niente pulsante, finestra o voce di menu Impostazioni / Preferenze (0.7.1); nel browser niente semaforo disegnato e la prima scheda parte dal bordo (0.7.2); nell'app desktop resta solo lo spazio di 64 px per il semaforo nativo (0.7.3); il pannello Comandi ha solo comandi implementati: File (con i soli generici Importa… ed Esporta…), Modifica, Seleziona, Strumenti avanzati (solo Editor punti), Aiuto; niente categoria Documento, niente Importa SVG…, Esporta per OmniGraffle…, Diagramma, Pennello stile, Timbro, Magneti, Scala, Mano, Azioni, Guide, Outline, Stili e predefiniti, Divisore, Impostazioni né "Altri comandi" (0.7.4, 2026-12-07); Aiuto ▸ Scorciatoie da tastiera funziona (0.7.5); il pannello Livelli non ha la ricerca, Stencil e Comandi tengono la loro (0.7.6).
+- 0.7 Pulizia dell'interfaccia: Impostazioni torna (2026-12-09) con un solo pulsante nella barra e la voce Segmento ▸ Impostazioni…, niente vecchie Preferenze (0.7.1); nel browser niente semaforo disegnato e la prima scheda parte dal bordo (0.7.2); nell'app desktop resta solo lo spazio di 64 px per il semaforo nativo (0.7.3); il pannello Comandi ha solo comandi implementati: File (con i soli generici Importa… ed Esporta…), Modifica, Seleziona, Strumenti avanzati (solo Editor punti), Aiuto; niente categoria Documento, niente Importa SVG…, Esporta per OmniGraffle…, Diagramma, Pennello stile, Timbro, Magneti, Scala, Mano, Azioni, Guide, Outline, Stili e predefiniti, Divisore, Impostazioni né "Altri comandi" (0.7.4, 2026-12-07); Aiuto ▸ Scorciatoie da tastiera funziona (0.7.5); il pannello Livelli non ha la ricerca, Stencil e Comandi tengono la loro (0.7.6).
 - 0.9 Rail: Primo piano e Sfondo compaiono tra Editor punti e Linee guida solo con una selezione modificabile, cambiano l'ordine nel livello e si annullano (0.9.1–0.9.3).
 - 0.8 Esporta: si apre la finestra di export.
 - 0.10 Barra in basso a destra — `01-barra-aree.spec.mjs`: elenco delle aree, Righelli, − % +, Adatta alla larghezza, in quest'ordine.
@@ -203,6 +208,17 @@ File di prova in `tests/gui/fixtures/import/`: `disegno.svg` (scritto a mano), `
 - 8.5.1 Mermaid (flowchart) in un documento nuovo con il nome del file: forme (rettangolo, rombo, stadio, cilindro, cerchio…), etichette sugli archi, `classDef`/`style`, tipi di freccia (punteggiata, spessa, senza punta), titolo.
 - 8.5.2 Testo incollato nella casella, livello corrente; un diagramma Mermaid non di flusso (sequenceDiagram) dà l'errore.
 - 8.6.1 Un file scelto nella scheda sbagliata passa da solo alla scheda del suo formato.
+
+### 9. Localizzazione — `70-localizzazione.spec.mjs`
+Tutti i testi dell'app stanno nelle tabelle `js/locales/en.js` e `js/locales/it.js` (stesse chiavi, `js/i18n.js`). La lingua si sceglie in Impostazioni ▸ Generale ▸ Lingua; al primo avvio è l'inglese. Gli altri file di test fissano l'italiano nella fixture (`segmento.lang` in localStorage), perché descrivono l'interfaccia italiana.
+- 9.1 Primo avvio senza preferenza: interfaccia in inglese (`<html lang="en">`, "Untitled", "No Selection", "Export"); i nomi del nuovo documento sono inglesi (Untitled, Area 1, Layer 1).
+- 9.2 Impostazioni si apre dal pulsante della barra e con ⌘,: scheda Generale selezionata, la lingua mostra quella corrente, le lingue compaiono ciascuna nel proprio nome (English, Italiano); Esc chiude.
+- 9.3 Il cambio di lingua è immediato, senza riavvio: pannello Livelli, scheda del documento, intestazione dell'inspector e titoli dei pulsanti cambiano subito; i nomi già nel documento restano come sono; si torna all'italiano.
+- 9.4 La lingua scelta resta dopo il riavvio.
+- 9.5 Le due tabelle hanno le stesse chiavi, nessun testo vuoto e gli stessi segnaposto `{…}` (oltre 1000 chiavi).
+- 9.6 Nessuna chiave mancante (`window.__SEGMENTO_I18N_MISSING__`) usando pannelli, disegno di forme e linee, esportazione e impostazioni nelle due lingue.
+- 9.7 In inglese, su un documento nato in inglese, nessuna parola italiana nei testi visibili, nei titoli, nelle etichette accessibili e nei segnaposto di pannelli, inspector, esportazione e impostazioni.
+- 9.8 Nuovi livelli e aree prendono il nome nella lingua scelta (Layer 2 / Livello 2, Area 2); gli stencil mostrano il nome tradotto e inseriscono il testo tradotto (Process / Processo).
 
 ### 5. Stili — `50-stili.spec.mjs`
 - 5.1 Pulsante Stili tra Stencil e Comandi; il pannello ha Colori, Font, Sagome preferite.

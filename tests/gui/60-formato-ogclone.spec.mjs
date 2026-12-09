@@ -217,7 +217,7 @@ test.describe('6. File .oc', () => {
     await page.evaluate(() => { delete window.showOpenFilePicker; delete window.showSaveFilePicker; });
     const dl = page.waitForEvent('download');
     await page.locator('#modern-save').click();
-    expect((await dl).suggestedFilename()).toBe('Untitled.oc');
+    expect((await dl).suggestedFilename()).toBe('Senza titolo.oc');
     // selettore di file (Chrome): nome proposto e filtro .oc
     const opts = await page.evaluate(async () => {
       let seen;
@@ -225,7 +225,7 @@ test.describe('6. File .oc', () => {
       await App.saveFile(true);
       return { name: seen.suggestedName, accept: Object.values(seen.types[0].accept).flat() };
     });
-    expect(opts).toEqual({ name: 'Untitled.oc', accept: ['.oc'] });
+    expect(opts).toEqual({ name: 'Senza titolo.oc', accept: ['.oc'] });
     // un archivio con il vecchio nome .ogclone si apre e il titolo perde l'estensione
     const bytes = await omni.fileBytes();
     expect(await open(page, bytes, 'progetto.ogclone')).toEqual([]);

@@ -29,6 +29,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const M = window.Model;
   const fail = (msg) => { const e = new Error(msg); e.importer = true; return e; };
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const tr = (k, p) => I18n.t(k, p);
   const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const round = (v, d = 2) => { const k = 10 ** d; const r = Math.round((+v || 0) * k) / k; return Object.is(r, -0) ? 0 : r; };
 
@@ -39,15 +40,15 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (window[global]) return Promise.resolve(window[global]);
     return loading[file] || (loading[file] = new Promise((res, rej) => {
       const s = document.createElement('script'); s.src = base() + file;
-      s.onload = () => window[global] ? res(window[global]) : rej(fail(`la libreria ${file} non si è caricata.`));
-      s.onerror = () => { delete loading[file]; rej(fail(`la libreria ${file} non si trova.`)); };
+      s.onload = () => window[global] ? res(window[global]) : rej(fail(tr('imp.err.libNotLoaded', { file })));
+      s.onerror = () => { delete loading[file]; rej(fail(tr('imp.err.libNotFound', { file }))); };
       document.head.append(s);
     }));
   }
   let dwgModule = null;
   async function libredwg() {
     if (!dwgModule) dwgModule = import(base() + 'libredwg/libredwg-web.js').then(m => m.default({ print: () => {}, printErr: () => {} }));
-    try { return await dwgModule; } catch (e) { dwgModule = null; throw fail('la libreria DWG (LibreDWG) non si è caricata: ' + e.message); }
+    try { return await dwgModule; } catch (e) { dwgModule = null; throw fail(tr('imp.err.libredwg') + e.message); }
   }
   // DWG bytes → DXF text, with LibreDWG.
   async function dwgToDxf(bytes) {
@@ -56,7 +57,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     try {
       mod.FS.writeFile(inName, bytes);
       const err = mod.dwg_write_dxf(inName, outName);
-      if (!mod.FS.analyzePath(outName, false).exists) throw fail(`non si è potuto convertire (errore ${err} di LibreDWG).`);
+      if (!mod.FS.analyzePath(outName, false).exists) throw fail(tr('imp.err.dwgConvert', { err }));
       return decode(mod.FS.readFile(outName));
     } finally {
       for (const n of [inName, outName]) try { if (mod.FS.analyzePath(n, false).exists) mod.FS.unlink(n); } catch (e) { /* nothing to remove */ }
@@ -222,7 +223,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // Nothing in the file may run or fetch: scripts, event handlers, external references and CSS imports go.
   function sanitize(root, notes) {
     for (const el of root.querySelectorAll('script, foreignObject, iframe, object, embed, audio, video, canvas, animate, set, animateTransform, animateMotion, handler, listener')) {
-      if (el.localName === 'foreignObject') notes.warn('Contenuti HTML incorporati (foreignObject): non importati.');
+      if (el.localName === 'foreignObject') notes.warn(tr('imp.w.foreignObject'));
       el.remove();
     }
     const urls = (s) => s.replace(/@import[^;]*;?/gi, '').replace(/url\(\s*(['"]?)(?!#)[^)]*\)/gi, 'none');
@@ -232,7 +233,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         if (n.startsWith('on')) el.removeAttribute(at.name);
         else if (n === 'href' || n === 'xlink:href') {
           if (isLocalRef(at.value) || (el.localName === 'image' && isDataImage(at.value))) continue;
-          if (el.localName === 'image') notes.warn('Immagini collegate a file esterni: non importate.');
+          if (el.localName === 'image') notes.warn(tr('imp.w.externalImages'));
           el.removeAttribute(at.name);
         } else if (/url\(/i.test(at.value)) el.setAttribute(at.name, urls(at.value));
       }
@@ -252,7 +253,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         for (const at of [...u.attributes]) if (!/^(x|y|width|height|href|xlink:href)$/i.test(at.name)) g.setAttribute(at.name, at.value);
         const x = parseFloat(u.getAttribute('x')) || 0, y = parseFloat(u.getAttribute('y')) || 0;
         g.setAttribute('transform', `${u.getAttribute('transform') || ''} translate(${x} ${y})`);
-        if (target.localName === 'symbol') { for (const k of target.childNodes) g.append(k.cloneNode(true)); if (target.getAttribute('viewBox')) notes.warn('Simboli con viewBox: inseriti senza adattarli al riquadro del riferimento.'); }
+        if (target.localName === 'symbol') { for (const k of target.childNodes) g.append(k.cloneNode(true)); if (target.getAttribute('viewBox')) notes.warn(tr('imp.w.symbolViewBox')); }
         else { const k = target.cloneNode(true); k.removeAttribute('id'); g.append(k); }
         u.replaceWith(g);
       }
@@ -332,10 +333,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
               angle = Math.round(Math.atan2(v[1], v[0]) * 180 / Math.PI + 360) % 360;
             }
             out.fill = { type: g.localName === 'linearGradient' ? 'linear' : 'radial', color: colorString(a), color2: colorString(z), angle };
-            if (stops.length > 2) notes.warn('Sfumature con più di due colori: restano il primo e l\'ultimo.');
+            if (stops.length > 2) notes.warn(tr('imp.w.gradientStops'));
           } else {
             out.fill = solid('#c0c0c0');
-            notes.warn('Riempimenti a motivo (pattern) o non trovati: diventati grigi.');
+            notes.warn(tr('imp.w.patternFill'));
           }
         } else {
           const c = parseColor(f, fo);
@@ -344,7 +345,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         const sc = parseColor(cs.stroke, (parseFloat(cs.strokeOpacity) || (cs.strokeOpacity === '0' ? 0 : 1)) * opacity);
         const sw = (parseFloat(cs.strokeWidth) || 0) * meanScale(m);
         if (sc && sc.a > 0 && sw > 0) {
-          if (/url\(/.test(cs.stroke)) notes.warn('Contorni sfumati: diventati di un colore.');
+          if (/url\(/.test(cs.stroke)) notes.warn(tr('imp.w.gradientStroke'));
           out.stroke = stroke(colorString(sc), sw, dashPattern(cs.strokeDasharray, sw), { join: ['round', 'bevel'].includes(cs.strokeLinejoin) ? cs.strokeLinejoin : 'miter', cap: ['round', 'square'].includes(cs.strokeLinecap) ? cs.strokeLinecap : 'butt' });
         } else out.stroke = noStroke();
         return out;
@@ -408,15 +409,15 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
               a.h.ox = round(g.c1[0] - a.x, 3); a.h.oy = round(g.c1[1] - a.y, 3); b.h.ix = round(g.c2[0] - b.x, 3); b.h.iy = round(g.c2[1] - b.y, 3);
             });
           }
-          if (cs.markerEnd && cs.markerEnd !== 'none') { o.head = 'filledArrow'; notes.warn('Marcatori (marker) alle estremità: diventati punte di freccia piene.'); }
-          if (cs.markerStart && cs.markerStart !== 'none') { o.tail = 'filledArrow'; notes.warn('Marcatori (marker) alle estremità: diventati punte di freccia piene.'); }
+          if (cs.markerEnd && cs.markerEnd !== 'none') { o.head = 'filledArrow'; notes.warn(tr('imp.w.markers')); }
+          if (cs.markerStart && cs.markerStart !== 'none') { o.tail = 'filledArrow'; notes.warn(tr('imp.w.markers')); }
           if (st.stroke.type === 'none') o.stroke.type = 'none';
           return o;
         };
         const fillable = paths.map(s => s.closed || filled);
         if (paths.length === 1) { put(fillable[0] ? ringShape(ringOf(paths[0]), { fill: st.fill, stroke: st.stroke }) : lineOf(paths[0]), group); return; }
         if (fillable.every(Boolean)) {
-          if (cs.fillRule !== 'evenodd') notes.warn('Tracciati composti con regola di riempimento nonzero: i fori seguono la regola pari-dispari.');
+          if (cs.fillRule !== 'evenodd') notes.warn(tr('imp.w.nonzero'));
           put(ringsShape(paths.map(ringOf), { fill: st.fill, stroke: st.stroke }), group); return;
         }
         const gid = M.uid('g'); frag.groups.push({ id: gid, parent: group || null, name: el.id || 'Tracciato' });
@@ -432,7 +433,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         let bb; try { bb = el.getBBox(); } catch (e) { bb = null; }
         if (!bb) return;
         const sim = similar(m) || { sx: meanScale(m), sy: meanScale(m), rad: 0 };
-        if (!similar(m)) notes.warn('Testi deformati (inclinati o specchiati): importati diritti.');
+        if (!similar(m)) notes.warn(tr('imp.w.skewedText'));
         const size = Math.max(1, (parseFloat(cs.fontSize) || 16) * sim.sy);
         const fam = (cs.fontFamily || 'Helvetica').split(',')[0].replace(/["']/g, '').trim() || 'Helvetica';
         const fc = parseColor(cs.fill, (parseFloat(cs.fillOpacity) || 1) * opacity);
@@ -442,7 +443,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         const c = apply(m, bb.x + bb.width / 2, bb.y + bb.height / 2);
         const o = textObj(c[0] - W / 2, c[1] - H / 2, str, f, { textAlign: anchor, rotation: round(sim.rad * 180 / Math.PI, 3) });
         o.w = round(W, 3); o.h = round(H, 3);
-        if (el.querySelector('textPath')) notes.warn('Testi lungo un tracciato: importati diritti.');
+        if (el.querySelector('textPath')) notes.warn(tr('imp.w.textPath'));
         put(o, group);
       };
       const imageEl = async (el, cs, m, opacity, group) => {
@@ -452,34 +453,34 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         const sim = similar(m) || { sx: meanScale(m), sy: meanScale(m), rad: 0 };
         const c = apply(m, bb.x + bb.width / 2, bb.y + bb.height / 2), W = bb.width * sim.sx, H = bb.height * sim.sy;
         let nw = bb.width, nh = bb.height;
-        try { const im = new Image(); im.src = href; await im.decode(); nw = im.naturalWidth || nw; nh = im.naturalHeight || nh; } catch (e) { notes.warn('Immagini che il browser non legge: importate come riquadri vuoti.'); }
+        try { const im = new Image(); im.src = href; await im.decode(); nw = im.naturalWidth || nw; nh = im.naturalHeight || nh; } catch (e) { notes.warn(tr('imp.w.unreadableImages')); }
         const par = el.getAttribute('preserveAspectRatio') || '';
-        if (!/none/.test(par) && Math.abs(nw / nh - W / H) > 0.02) notes.warn('Immagini con proporzioni conservate (preserveAspectRatio): stirate sul loro riquadro.');
+        if (!/none/.test(par) && Math.abs(nw / nh - W / H) > 0.02) notes.warn(tr('imp.w.aspectRatio'));
         put(shapeObj(c[0] - W / 2, c[1] - H / 2, W, H, { fill: fillNone(), stroke: noStroke(), rotation: round(sim.rad * 180 / Math.PI, 3), image: { src: href, nw, nh, placement: 'stretch', opacity: round(opacity, 3), scale: 1 } }), group);
       };
       const walk = async (el, group, opacity, depth) => {
         for (const child of [...el.children]) {
-          if (count >= limit) { notes.warn(`Disegno molto grande: importati solo i primi ${limit} oggetti.`); return; }
+          if (count >= limit) { notes.warn(tr('imp.w.tooLarge', { limit })); return; }
           const t = child.localName;
           if (SKIP.has(t) || child.namespaceURI !== SVGNS) continue;
           const cs = win.getComputedStyle(child);
           if (cs.display === 'none' || cs.visibility === 'hidden') continue;
           const op = opacity * (parseFloat(cs.opacity) >= 0 ? parseFloat(cs.opacity) : 1);
-          if ((cs.clipPath && cs.clipPath !== 'none') || child.hasAttribute('clip-path')) notes.warn('Ritagli (clip-path): ignorati, il contenuto resta intero.');
-          if ((cs.mask && cs.mask !== 'none') || child.hasAttribute('mask')) notes.warn('Maschere: ignorate.');
-          if ((cs.filter && cs.filter !== 'none') || child.hasAttribute('filter')) notes.warn('Filtri (ombre, sfocature…): ignorati.');
+          if ((cs.clipPath && cs.clipPath !== 'none') || child.hasAttribute('clip-path')) notes.warn(tr('imp.w.clipPath'));
+          if ((cs.mask && cs.mask !== 'none') || child.hasAttribute('mask')) notes.warn(tr('imp.w.masks'));
+          if ((cs.filter && cs.filter !== 'none') || child.hasAttribute('filter')) notes.warn(tr('imp.w.filters'));
           if (t === 'g' || t === 'svg' || t === 'a' || t === 'switch') {
             const isLayer = depth === 0 && t === 'g' && child.getAttributeNS('http://www.inkscape.org/namespaces/inkscape', 'groupmode') === 'layer';
             if (isLayer && opt.layer !== 'file') { await walk(child, group, op, depth + 1); continue; } // a layer of Inkscape is no group
             if (isLayer) {
-              const name = child.getAttributeNS('http://www.inkscape.org/namespaces/inkscape', 'label') || child.id || `Livello ${frag.layers.length}`;
+              const name = child.getAttributeNS('http://www.inkscape.org/namespaces/inkscape', 'label') || child.id || tr('layer.defaultName', { n: frag.layers.length });
               if (frag.layers[0].objects.length || frag.layers.length > 1) frag.layers.push({ name, visible: true, objects: [] }); else frag.layers[0].name = name;
               layerIdx = frag.layers.length - 1;
               await walk(child, null, op, depth + 1);
               continue;
             }
             const gid = M.uid('g');
-            frag.groups.push({ id: gid, parent: group || null, name: child.getAttributeNS('http://www.inkscape.org/namespaces/inkscape', 'label') || child.id || (t === 'a' ? 'Collegamento' : 'Gruppo') });
+            frag.groups.push({ id: gid, parent: group || null, name: child.getAttributeNS('http://www.inkscape.org/namespaces/inkscape', 'label') || child.id || (t === 'a' ? tr('imp.groupLink') : tr('sb.group')) });
             await walk(child, gid, op, depth + 1);
             continue;
           }
@@ -487,7 +488,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           if (GEOMETRY.has(t)) geometry(child, cs, m, op, group);
           else if (t === 'text') textEl(child, cs, m, op, group);
           else if (t === 'image') await imageEl(child, cs, m, op, group);
-          else notes.warn(`Elementi <${t}>: non importati.`);
+          else notes.warn(tr('imp.w.elements', { t }));
         }
       };
       await walk(root, null, 1, 0);
@@ -506,7 +507,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
    * Curves (arcs, ellipses, splines, bulges) are turned into points by the library (toPolylines).
    * ===================================================================================================== */
   const UNIT_PT = { mm: 72 / 25.4, cm: 72 / 2.54, m: 7200 / 2.54, in: 72, ft: 864 };
-  const UNIT_LABEL = { mm: 'millimetri', cm: 'centimetri', m: 'metri', in: 'pollici', ft: 'piedi' };
+  const UNIT_LABEL = { mm: 'mm', cm: 'cm', m: 'm', in: 'in', ft: 'ft' }; // shown as imp.unitOne.<key>
   const INSUNITS = { 1: 'in', 2: 'ft', 4: 'mm', 5: 'cm', 6: 'm' };
   // What the dxf library leaves out: the block record of each layout and the view height of the viewports.
   function scanDXF(text) {
@@ -587,12 +588,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // One entity, with the transform of the blocks it is in; `group` the group of the INSERT it belongs to.
     const entity = (e, m, inh, group) => {
       if (!e || !e.type) return;
-      if (off(e.layer) && opt.layer !== 'file') { notes.warn('Entità su livelli spenti o congelati: non importate.'); return; }
+      if (off(e.layer) && opt.layer !== 'file') { notes.warn(tr('imp.w.offLayers')); return; }
       const st = styleOf(e, inh), base = { st, group };
       const T = e.type;
       if (T === 'INSERT') {
-        const b = blocks.get(e.block); if (!b) { notes.warn('Blocchi mancanti nel file: riferimenti ignorati.'); return; }
-        if (depth > 16) { notes.warn('Blocchi annidati troppo in profondità: ignorati.'); return; }
+        const b = blocks.get(e.block); if (!b) { notes.warn(tr('imp.w.missingBlocks')); return; }
+        if (depth > 16) { notes.warn(tr('imp.w.deepBlocks')); return; }
         const cols = Math.max(1, e.columnCount || 1), rows = Math.max(1, e.rowCount || 1);
         for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
           const ins = mul(translate((e.x || 0) + c * (e.columnSpacing || 0), (e.y || 0) + r * (e.rowSpacing || 0)), mul(rotateM((e.rotation || 0) * Math.PI / 180), mul(scaleM(e.scaleX || 1, e.scaleY || 1), translate(-(b.x || 0), -(b.y || 0)))));
@@ -606,7 +607,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (T === 'DIMENSION') {
         if (opt.dims === false) { counts.dims++; return; }
         const b = blocks.get(e.block);
-        if (!b) { notes.warn('Quote senza il loro disegno (blocco *D): non importate.'); return; }
+        if (!b) { notes.warn(tr('imp.w.dimsNoBlock')); return; }
         const gid = M.uid('g'); frag.groups.push({ id: gid, parent: group || null, name: 'Quota' });
         depth++; for (const k of b.entities || []) entity(k, m, st, gid); depth--;
         return;
@@ -645,13 +646,13 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
             else if (g.type === 'ELLIPSE' && g.major) {
               const rx = Math.hypot(g.major.x, g.major.y), ry = rx * (g.minor || 1), r0 = Math.atan2(g.major.y, g.major.x);
               arcPts(0, 0, 1, g.startAngle * Math.PI / 180, g.endAngle * Math.PI / 180, g.counterClockWise).forEach(([u, v]) => pts.push([g.center.x + rx * u * Math.cos(r0) - ry * v * Math.sin(r0), g.center.y + rx * u * Math.sin(r0) + ry * v * Math.cos(r0)]));
-            } else if (g.type === 'SPLINE') { notes.warn('Contorni di tratteggio a spline: approssimati con i punti di controllo.'); ((g.controlPoints && g.controlPoints.points) || []).forEach(q => pts.push([q.x, q.y])); }
+            } else if (g.type === 'SPLINE') { notes.warn(tr('imp.w.splineHatch')); ((g.controlPoints && g.controlPoints.points) || []).forEach(q => pts.push([q.x, q.y])); }
           }
           if (pts.length > 2) rings.push(pts.map(q => apply(m, q[0], q[1])));
         }
-        if (!rings.length) { notes.warn('Tratteggi senza contorno leggibile: non importati.'); return; }
+        if (!rings.length) { notes.warn(tr('imp.w.hatchNoBoundary')); return; }
         const pattern = e.fillType !== 'SOLID';
-        if (pattern) notes.warn('Tratteggi a motivo: resi come riempimento semitrasparente del loro colore.');
+        if (pattern) notes.warn(tr('imp.w.patternHatch'));
         add({ ...base, t: 'rings', rings, alpha: pattern ? 0.25 : 1 });
         return;
       }
@@ -670,8 +671,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         const vh = dx.raw.vp[e.handle];
         if (vh > 0 && e.centerDCS) {
           const s = h / vh, vm = mul(m, mul(translate(cx, cy), mul(scaleM(s), translate(-e.centerDCS.x, -e.centerDCS.y))));
-          const gid = M.uid('g'); frag.groups.push({ id: gid, parent: group || null, name: 'Finestra su Model Space' });
-          notes.warn('Finestre di Paper Space: il contenuto di Model Space è inserito in scala, senza ritagliarlo sul bordo della finestra.');
+          const gid = M.uid('g'); frag.groups.push({ id: gid, parent: group || null, name: tr('imp.viewportName') });
+          notes.warn(tr('imp.w.viewportScaled'));
           const x0 = e.centerDCS.x - w / 2 / s, x1 = e.centerDCS.x + w / 2 / s, y0 = e.centerDCS.y - h / 2 / s, y1 = e.centerDCS.y + h / 2 / s;
           const before = prims.length;
           depth++; for (const k of P.entities.filter(q => !q.paperSpace)) entity(k, vm, null, gid); depth--;
@@ -679,10 +680,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           const inv = (q) => [(q[0] - cx) / s + e.centerDCS.x, (q[1] - cy) / s + e.centerDCS.y];
           const kept = prims.splice(before).filter(p => { const pts = p.t === 'poly' ? p.pts : p.t === 'rings' ? p.rings.flat() : p.t === 'ellipse' ? [[p.cx, p.cy]] : [[p.x, p.y]]; return pts.some(q => { const r = inv(apply(m.length ? invert(m) : I, q[0], q[1])); return r[0] >= x0 && r[0] <= x1 && r[1] >= y0 && r[1] <= y1; }); });
           prims.push(...kept);
-        } else notes.warn('Finestre di Paper Space: disegnato solo il riquadro, il contenuto di Model Space non è descritto.');
+        } else notes.warn(tr('imp.w.viewportFrame'));
         return;
       }
-      if (T === 'POINT') { notes.warn('Punti (POINT): non importati.'); return; }
+      if (T === 'POINT') { notes.warn(tr('imp.w.points')); return; }
       if (T === 'CIRCLE' || (T === 'ELLIPSE' && Math.abs(Math.abs((e.endAngle || 0) - (e.startAngle || 0)) - Math.PI * 2) < 1e-6)) {
         const sim = similar(m);
         if (sim) {
@@ -694,7 +695,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         }
       }
       if (['LINE', 'LWPOLYLINE', 'POLYLINE', 'ARC', 'CIRCLE', 'ELLIPSE', 'SPLINE'].includes(T)) {
-        if (T === 'POLYLINE' && (e.polygonMesh || e.polyfaceMesh)) notes.warn('Maglie 3D (polygon/polyface mesh): ridotte al primo contorno.');
+        if (T === 'POLYLINE' && (e.polygonMesh || e.polyfaceMesh)) notes.warn(tr('imp.w.meshes'));
         const v = polyOf(e);
         if (v.length < 2) return;
         const closed = (T === 'LWPOLYLINE' || T === 'POLYLINE') ? !!e.closed : T === 'CIRCLE' || (T === 'ELLIPSE' && Math.abs(Math.abs((e.endAngle || 0) - (e.startAngle || 0)) - Math.PI * 2) < 1e-6);
@@ -703,7 +704,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         add({ ...base, t: 'poly', pts, closed });
         return;
       }
-      notes.warn(`Entità ${T}: non importate.`);
+      notes.warn(tr('imp.w.entities', { t: T }));
     };
     const invert = (m) => { const d = det(m); return [m[3] / d, -m[1] / d, -m[2] / d, m[0] / d, (m[2] * m[5] - m[3] * m[4]) / d, (m[1] * m[4] - m[0] * m[5]) / d]; };
     let list;
@@ -718,10 +719,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       entity(e, I, null, null);
       lastInsertGroup = e.type === 'INSERT' && frag.groups.length > before ? frag.groups[before].id : null;
     }
-    if (counts.dims) notes.warn(`Quote escluse dalle opzioni (${counts.dims}).`);
-    if (counts.hatch) notes.warn(`Tratteggi esclusi dalle opzioni (${counts.hatch}).`);
-    if (counts.texts) notes.warn(`Testi e note esclusi dalle opzioni (${counts.texts}).`);
-    if (!prims.length) throw fail(`la vista «${view.name}» non contiene niente da importare.`);
+    if (counts.dims) notes.warn(tr('imp.w.dimsExcluded', { n: counts.dims }));
+    if (counts.hatch) notes.warn(tr('imp.w.hatchExcluded', { n: counts.hatch }));
+    if (counts.texts) notes.warn(tr('imp.w.textsExcluded', { n: counts.texts }));
+    if (!prims.length) throw fail(tr('imp.err.emptyView', { name: view.name }));
     // extent in drawing units, then drawing → points: y goes down, the top-left corner at 0, 0
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     const ext = (x, y) => { if (!Number.isFinite(x) || !Number.isFinite(y)) return; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); };
@@ -893,7 +894,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const head = /^(flowchart|graph)(?:\s+(TB|TD|BT|RL|LR))?\s*(.*)$/i.exec(stmts[0]);
     if (!head) {
       const kind = (stmts[0].split(/\s/)[0] || '').replace(/[^\w-]/g, '');
-      throw fail(`è un diagramma Mermaid di tipo «${kind || '?'}»: si importano solo i diagrammi di flusso (graph / flowchart).`);
+      throw fail(tr('imp.err.mermaidKind', { kind: kind || '?' }));
     }
     const dir = (head[2] || 'TB').toUpperCase();
     const g = { directed: true, direction: dir === 'TD' ? 'TB' : dir, nodes: new Map(), edges: [], clusters: 0, title, notes: [] };
@@ -909,7 +910,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (s.startsWith('@{', j)) { // new syntax: A@{ shape: rect, label: "…" }
         const close = s.indexOf('}', j); const body = s.slice(j + 2, close < 0 ? s.length : close);
         const sh = /shape\s*:\s*"?([\w-]+)"?/.exec(body), lb = /label\s*:\s*"((?:[^"\\]|\\.)*)"/.exec(body) || /label\s*:\s*([^,]+)/.exec(body);
-        if (sh) n.shapeName = MM_NEW_SHAPES[sh[1]] || (g.notes.push('Forme Mermaid senza equivalente: diventate rettangoli.'), 'Rectangle');
+        if (sh) n.shapeName = MM_NEW_SHAPES[sh[1]] || (g.notes.push(tr('imp.w.mermaidShapes')), 'Rectangle');
         if (sh && sh[1] === 'rounded') n.extra = { radius: 10 }; if (sh && /circ/.test(sh[1])) n.round = true;
         if (lb) n.label = mmText(lb[1]);
         j = close < 0 ? s.length : close + 1;
@@ -921,7 +922,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           if (end < 0) continue;
           n.label = mmText(s.slice(j + open.length, end)); n.shapeName = shape; n.extra = { ...extra }; n.round = !!extra.round;
           delete n.extra.round; delete n.extra.sub; delete n.extra.flag;
-          if (extra.sub) n.note = 'subroutine'; if (extra.flag) g.notes.push('Forme asimmetriche (>…]): diventate fumetti.');
+          if (extra.sub) n.note = 'subroutine'; if (extra.flag) g.notes.push(tr('imp.w.asymmetric'));
           j = end + closeTok.length; break;
         }
       }
@@ -939,7 +940,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         const lab = /^\s*\|([^|]*)\|/.exec(s.slice(i)); if (lab) { label = mmText(lab[1]); i += lab[0].length; }
       }
       const end = (t) => t === '>' || t === '<' ? 'filledArrow' : t === 'o' ? 'openCircle' : t === 'x' ? 'bar' : 'none';
-      if (headTok === 'x' || tail === 'x') g.notes.push('Frecce a croce (--x): diventate barre.');
+      if (headTok === 'x' || tail === 'x') g.notes.push(tr('imp.w.crossArrows'));
       return { end: i, edge: { label, head: end(headTok), tail: end(tail), pattern: body[0] === '-' && body.includes('.') ? 'dot' : 'solid', width: body[0] === '=' ? 2.5 : 1, invisible: body[0] === '~' } };
     };
     const skip = (s, i) => { while (i < s.length && /\s/.test(s[i])) i++; return i; };
@@ -948,11 +949,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       let m;
       if ((m = /^subgraph\b\s*(.*)$/i.exec(st))) { depthSub++; g.clusters++; continue; }
       if (/^end$/i.test(st)) { depthSub = Math.max(0, depthSub - 1); continue; }
-      if (/^direction\s+\w+$/i.test(st)) { g.notes.push('Direzioni proprie dei sottografi: ignorate.'); continue; }
+      if (/^direction\s+\w+$/i.test(st)) { g.notes.push(tr('imp.w.subgraphDir')); continue; }
       if ((m = /^classDef\s+([\w,-]+)\s+(.+)$/i.exec(st))) { const s = mmStyle(m[2]); m[1].split(',').forEach(c => classes.set(c.trim(), s)); continue; }
       if ((m = /^class\s+(.+?)\s+([\w-]+)$/i.exec(st))) { m[1].split(',').forEach(id => pending.push([id.trim(), m[2]])); continue; }
       if ((m = /^style\s+(\S+)\s+(.+)$/i.exec(st))) { Object.assign(node(m[1]), { style: { ...(node(m[1]).style || {}), ...mmStyle(m[2]) } }); continue; }
-      if (/^(linkStyle|click|accTitle|accDescr|title)\b/i.test(st)) { g.notes.push('Istruzioni linkStyle, click e accessibilità: ignorate.'); continue; }
+      if (/^(linkStyle|click|accTitle|accDescr|title)\b/i.test(st)) { g.notes.push(tr('imp.w.linkStyle')); continue; }
       // a chain: A & B --> C -- text --> D
       let i = 0, groupPrev = null;
       const readGroup = () => {
@@ -965,14 +966,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         return ids;
       };
       groupPrev = readGroup();
-      if (!groupPrev.length) { g.notes.push('Righe Mermaid non riconosciute: ignorate.'); continue; }
+      if (!groupPrev.length) { g.notes.push(tr('imp.w.unknownLines')); continue; }
       for (;;) {
         const e = readEdge(st, i); if (!e) break;
         i = e.end; const next = readGroup(); if (!next.length) break;
         for (const f of groupPrev) for (const t of next) g.edges.push({ from: f, to: t, ...e.edge });
         groupPrev = next;
       }
-      if (skip(st, i) < st.length) g.notes.push('Righe Mermaid lette solo in parte.');
+      if (skip(st, i) < st.length) g.notes.push(tr('imp.w.partialLines'));
     }
     for (const [id, cls] of pending) { const s = classes.get(cls) || (cls === 'default' ? null : null); if (s && g.nodes.has(id)) node(id).style = { ...s, ...(node(id).style || {}) }; }
     if (classes.has('default')) for (const n of g.nodes.values()) n.style = { ...classes.get('default'), ...(n.style || {}) };
@@ -988,8 +989,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   function fromGraph(g, opt, title, notesIn) {
     const frag = newFragment(title), notes = frag.notes;
     (notesIn || []).forEach(n => notes.warn(n));
-    if (g.clusters) notes.warn('Sottografi (cluster / subgraph): i nodi sono importati, i riquadri dei sottografi no.');
-    if (g.extra > 0) notes.warn('Il file contiene più grafi: importato solo il primo.');
+    if (g.clusters) notes.warn(tr('imp.w.subgraphs'));
+    if (g.extra > 0) notes.warn(tr('imp.w.manyGraphs'));
     const objs = frag.layers[0].objects, ids = new Map();
     for (const n of g.nodes.values()) {
       const f = font({ size: n.fontSize || 12, color: n.fontColor || '#000000', bold: !!n.bold });
@@ -1015,7 +1016,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (e.invisible) o.stroke.type = 'none';
       objs.push(o);
     }
-    if (g.edges.some(e => e.from === e.to)) notes.warn('Archi da un nodo a sé stesso: disegnati come anelli, fuori dal layout.');
+    if (g.edges.some(e => e.from === e.to)) notes.warn(tr('imp.w.selfLoops'));
     // the layout, as a complex object would apply it
     const type = opt.engine === 'radial' ? 'radial' : 'hierarchical';
     const gid = M.uid('g');
@@ -1100,14 +1101,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   function report(st, prep, where) {
     const back = document.createElement('div'); back.className = 'modal-back modern-modal open-report import-report';
     const w = prep.notes || [];
-    const area = where.canvas.name.replace(/^Canvas /, 'Area ');
-    const dest = st.dest === 'document' ? 'in un documento nuovo' : st.dest === 'area' ? `nella nuova area «${area}»` : `nell'area «${area}»`;
-    const lay = where.layers.length > 1 ? `${where.layers.length} livelli` : `livello «${where.layers[0].name}»`;
-    back.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-label="Importazione completata"><div class="modal-title">“${esc(st.title)}” è stato importato da ${esc(st.formatName)}</div>` +
-      `<div class="modal-body"><p>${prep.count === 1 ? '1 oggetto' : prep.count + ' oggetti'} ${esc(dest)}, ${esc(lay)}.</p>` +
-      (w.length ? `<p>Alcune cose sono state approssimate:</p><ul>${w.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p>Tutto il contenuto è stato importato.</p>') +
-      `<p>Annulla (⌘Z) toglie l'importazione${st.dest === 'document' ? ' (o chiudi il documento)' : ''}. Il file originale non cambia.</p></div>` +
-      `<div class="modal-btns"><button class="push primary">OK</button></div></div>`;
+    const area = M.displayName(where.canvas.name);
+    const dest = st.dest === 'document' ? tr('imp.report.inNewDocument') : tr(st.dest === 'area' ? 'imp.report.inNewArea' : 'imp.report.inArea', { area });
+    const lay = where.layers.length > 1 ? tr('imp.report.layers', { n: where.layers.length }) : tr('imp.report.layer', { name: M.displayName(where.layers[0].name) });
+    back.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-label="${esc(tr('imp.report.dialog'))}"><div class="modal-title">${esc(tr('import.title', { title: st.title, format: st.formatName }))}</div>` +
+      `<div class="modal-body"><p>${esc(tr(prep.count === 1 ? 'import.objects1' : 'import.objects', { n: prep.count }))} ${esc(dest)}, ${esc(lay)}.</p>` +
+      (w.length ? `<p>${esc(tr('import.approximated'))}</p><ul>${w.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : `<p>${esc(tr('import.complete'))}</p>`) +
+      `<p>${esc(tr(st.dest === 'document' ? 'imp.report.undoDocument' : 'imp.report.undo'))}</p></div>` +
+      `<div class="modal-btns"><button class="push primary">${esc(tr('common.ok'))}</button></div></div>`;
     document.body.append(back);
     const close = () => back.remove();
     back.querySelector('button').onclick = close;
@@ -1159,8 +1160,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     let prep = null, gen = 0, timer = 0, previewURL = null, building = null;
     const back = document.createElement('div');
     back.className = 'modal-back import-back';
-    back.innerHTML = `<div class="export-sheet import-sheet" role="dialog" aria-modal="true" aria-label="Importa" tabindex="-1">
-      <div class="ex-formats">${FORMATS.map(f => `<button class="ex-fmt im-fmt" data-fmt="${f.id}" title="Importa ${esc(f.name)}">${FILE_ICON}<span>${esc(f.label)}</span></button>`).join('')}</div>
+    back.innerHTML = `<div class="export-sheet import-sheet" role="dialog" aria-modal="true" aria-label="${esc(tr('imp.title'))}" tabindex="-1">
+      <div class="ex-formats">${FORMATS.map(f => `<button class="ex-fmt im-fmt" data-fmt="${f.id}" title="${esc(tr('imp.importFormat', { name: f.name }))}">${FILE_ICON}<span>${esc(f.label)}</span></button>`).join('')}</div>
       <div class="ex-main">
         <div class="ex-left im-left"></div>
         <div class="ex-right">
@@ -1170,7 +1171,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           <ul class="ex-warnings im-warnings"></ul>
         </div>
       </div>
-      <div class="ex-foot"><span class="ex-error im-error"></span><button class="push im-cancel">Annulla</button><button class="push primary im-go" disabled>Importa</button></div>
+      <div class="ex-foot"><span class="ex-error im-error"></span><button class="push im-cancel">${esc(tr('common.cancel'))}</button><button class="push primary im-go" disabled>${esc(tr('imp.go'))}</button></div>
       <input type="file" class="im-file" hidden>
     </div>`;
     document.body.append(back);
@@ -1190,32 +1191,32 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const f = fmtOf(st.fmt);
       $$('.im-fmt', back).forEach(b => b.classList.toggle('on', b.dataset.fmt === st.fmt));
       const fileName = f.text ? st.names[st.fmt] : (st.fmt === detectSafe() ? st.name : '');
-      let h = `<div class="ex-row"><span class="ex-label">File:</span><div class="ex-col"><div class="im-filerow"><button class="push im-choose">Scegli file…</button><span class="im-filename">${esc(fileName || 'Nessun file')}</span></div>` +
-        `<span class="hint">${st.fmt === 'svg' ? 'Un disegno SVG (Inkscape, Illustrator, browser…).' : st.fmt === 'dxf' ? 'Un disegno CAD: DXF di testo, oppure DWG (convertito con LibreDWG).' : st.fmt === 'dot' ? 'Un grafo Graphviz (.dot, .gv), oppure incolla il testo qui sotto.' : 'Un diagramma di flusso Mermaid (graph / flowchart), oppure incolla il testo qui sotto.'}</span></div></div>`;
-      if (f.text) h += `<div class="ex-row"><span class="ex-label">Testo:</span><div class="ex-col"><textarea class="im-text" spellcheck="false" rows="7" placeholder="${esc(SAMPLES[st.fmt])}">${esc(st.texts[st.fmt])}</textarea></div></div>`;
-      h += `<div class="ex-row gap"><span class="ex-label">Destinazione:</span>${sel('dest', st.dest, [['current', 'Area corrente'], ['area', 'Nuova area'], ['document', 'Nuovo documento']])}</div>`;
+      let h = `<div class="ex-row"><span class="ex-label">${esc(tr('imp.label.file'))}</span><div class="ex-col"><div class="im-filerow"><button class="push im-choose">${esc(tr('imp.chooseButton'))}</button><span class="im-filename">${esc(fileName || tr('imp.noFile'))}</span></div>` +
+        `<span class="hint">${st.fmt === 'svg' ? tr('imp.hint.svg') : st.fmt === 'dxf' ? tr('imp.hint.dxf') : st.fmt === 'dot' ? tr('imp.hint.dot') : tr('imp.hint.mermaid')}</span></div></div>`;
+      if (f.text) h += `<div class="ex-row"><span class="ex-label">${esc(tr('imp.label.text'))}</span><div class="ex-col"><textarea class="im-text" spellcheck="false" rows="7" placeholder="${esc(SAMPLES[st.fmt])}">${esc(st.texts[st.fmt])}</textarea></div></div>`;
+      h += `<div class="ex-row gap"><span class="ex-label">${esc(tr('imp.label.dest'))}</span>${sel('dest', st.dest, [['current', tr('imp.dest.current')], ['area', tr('imp.dest.area')], ['document', tr('imp.dest.document')]])}</div>`;
       const fileLayers = st.fmt === 'dxf' || st.fmt === 'svg';
       if (!fileLayers && st.layer === 'file') st.layer = 'new';
-      h += `<div class="ex-row"><span class="ex-label">Livello:</span>${sel('layer', st.layer, [['current', 'Livello corrente'], ['new', 'Nuovo livello'], ...(fileLayers ? [['file', st.fmt === 'dxf' ? 'Livelli del file (layer DXF)' : 'Livelli del file (Inkscape)']] : [])])}</div>`;
+      h += `<div class="ex-row"><span class="ex-label">${esc(tr('imp.label.layer'))}</span>${sel('layer', st.layer, [['current', tr('imp.layer.current')], ['new', tr('imp.layer.new')], ...(fileLayers ? [['file', st.fmt === 'dxf' ? tr('imp.layer.fileDxf') : tr('imp.layer.fileSvg')]] : [])])}</div>`;
       if (st.fmt === 'svg') {
-        h += `<div class="ex-row gap"><span class="ex-label">Scala:</span>${sel('svg.scale', st.svg.scale, [['px', '1 px = 1 pt (come sullo schermo)'], ['real', 'Dimensioni reali (96 px = 1 pollice)'], ['fit', 'Adatta al foglio']])}</div>`;
-        h += `<div class="ex-row sub">${chk('svg.flatten', st.svg.flatten, 'Separa gruppi nidificati')}</div>`;
-        h += `<div class="ex-row sub"><span class="hint">I gruppi vuoti o con un solo oggetto si sciolgono sempre; con l'opzione resta un solo livello di gruppi.</span></div>`;
+        h += `<div class="ex-row gap"><span class="ex-label">${esc(tr('imp.label.scale'))}</span>${sel('svg.scale', st.svg.scale, [['px', tr('imp.scale.px')], ['real', tr('imp.scale.real')], ['fit', tr('imp.scale.fit')]])}</div>`;
+        h += `<div class="ex-row sub">${chk('svg.flatten', st.svg.flatten, tr('imp.flatten'))}</div>`;
+        h += `<div class="ex-row sub"><span class="hint">${esc(tr('imp.flattenHint'))}</span></div>`;
       } else if (st.fmt === 'dxf') {
         const views = st.dxf ? st.dxf.views : [{ id: 'model', name: 'Model Space' }];
-        h += `<div class="ex-row gap"><span class="ex-label">Vista:</span>${sel('dxf.view', st.dxfOpt.view, views.map(v => [v.id, v.id === 'model' ? 'Model Space' : `Paper Space: ${v.name}`]))}</div>`;
+        h += `<div class="ex-row gap"><span class="ex-label">${esc(tr('imp.label.view'))}</span>${sel('dxf.view', st.dxfOpt.view, views.map(v => [v.id, v.id === 'model' ? 'Model Space' : `Paper Space: ${v.name}`]))}</div>`;
         const unit = st.dxfOpt.unit || (st.dxf && st.dxf.unit) || 'mm';
-        h += `<div class="ex-row"><span class="ex-label">1 unità =</span>${sel('dxf.unit', unit, [['mm', 'mm'], ['cm', 'cm'], ['m', 'm'], ['in', 'pollici'], ['ft', 'piedi']])}${st.dxf ? `<span class="hint">nel file: ${esc(st.dxf.unit)}</span>` : ''}</div>`;
-        h += `<div class="ex-row sub">${chk('dxf.fit', st.dxfOpt.fit, 'Scala automaticamente per adattare al foglio')}</div>`;
-        h += `<div class="ex-row gap"><span class="ex-label">Importa:</span><div class="ex-col">${chk('dxf.dims', st.dxfOpt.dims, 'Quote (come gruppi «Quota»)')}${chk('dxf.texts', st.dxfOpt.texts, 'Testi e note')}${chk('dxf.hatch', st.dxfOpt.hatch, 'Tratteggi e campiture')}${chk('dxf.blocks', st.dxfOpt.blocks, 'Blocchi come gruppi')}</div></div>`;
-        h += `<div class="ex-row sub"><span class="hint">Assi e linee nascoste mantengono il tipo di linea (tratto-punto, tratteggio).</span></div>`;
+        h += `<div class="ex-row"><span class="ex-label">${esc(tr('imp.label.unit'))}</span>${sel('dxf.unit', unit, [['mm', 'mm'], ['cm', 'cm'], ['m', 'm'], ['in', tr('imp.unit.in')], ['ft', tr('imp.unit.ft')]])}${st.dxf ? `<span class="hint">${esc(tr('imp.inFile', { unit: st.dxf.unit }))}</span>` : ''}</div>`;
+        h += `<div class="ex-row sub">${chk('dxf.fit', st.dxfOpt.fit, tr('imp.dxfFit'))}</div>`;
+        h += `<div class="ex-row gap"><span class="ex-label">${esc(tr('imp.label.import'))}</span><div class="ex-col">${chk('dxf.dims', st.dxfOpt.dims, tr('imp.dxf.dims'))}${chk('dxf.texts', st.dxfOpt.texts, tr('imp.dxf.texts'))}${chk('dxf.hatch', st.dxfOpt.hatch, tr('imp.dxf.hatch'))}${chk('dxf.blocks', st.dxfOpt.blocks, tr('imp.dxf.blocks'))}</div></div>`;
+        h += `<div class="ex-row sub"><span class="hint">${esc(tr('imp.dxfLinetypes'))}</span></div>`;
       } else {
-        h += `<div class="ex-row gap"><span class="ex-label">Risultato:</span>${sel('graph.result', st.graph.result, [['complex', 'Oggetto complesso con layout'], ['shapes', 'Forme indipendenti']])}</div>`;
-        h += `<div class="ex-row"><span class="ex-label">Layout:</span>${sel('graph.engine', st.graph.engine, [['hierarchical', 'Gerarchico'], ['radial', 'Radiale']])}</div>`;
-        if (st.graph.engine === 'hierarchical') h += `<div class="ex-row"><span class="ex-label">Direzione:</span>${sel('graph.direction', st.graph.direction, [['file', 'Come nel file'], ['TB', 'Dall\'alto in basso'], ['BT', 'Dal basso in alto'], ['LR', 'Da sinistra a destra'], ['RL', 'Da destra a sinistra']])}</div>`;
+        h += `<div class="ex-row gap"><span class="ex-label">${esc(tr('imp.label.result'))}</span>${sel('graph.result', st.graph.result, [['complex', tr('imp.result.complex')], ['shapes', tr('imp.result.shapes')]])}</div>`;
+        h += `<div class="ex-row"><span class="ex-label">${esc(tr('imp.label.layout'))}</span>${sel('graph.engine', st.graph.engine, [['hierarchical', tr('imp.engine.hierarchical')], ['radial', tr('imp.engine.radial')]])}</div>`;
+        if (st.graph.engine === 'hierarchical') h += `<div class="ex-row"><span class="ex-label">${esc(tr('imp.label.direction'))}</span>${sel('graph.direction', st.graph.direction, [['file', tr('imp.dir.file')], ['TB', tr('imp.dir.TB')], ['BT', tr('imp.dir.BT')], ['LR', tr('imp.dir.LR')], ['RL', tr('imp.dir.RL')]])}</div>`;
         const complex = st.graph.result === 'complex';
-        h += `<div class="ex-row"><span class="ex-label">Frecce:</span>${sel('graph.edges', complex ? 'connectors' : st.graph.edges, [['connectors', 'Connettori agganciati alle forme'], ['lines', 'Linee semplici', complex]], complex ? 'disabled' : '')}</div>`;
-        if (complex) h += `<div class="ex-row sub"><span class="hint">In un oggetto complesso le frecce sono connettori: il layout le ridisegna.</span></div>`;
+        h += `<div class="ex-row"><span class="ex-label">${esc(tr('imp.label.arrows'))}</span>${sel('graph.edges', complex ? 'connectors' : st.graph.edges, [['connectors', tr('imp.edges.connectors')], ['lines', tr('imp.edges.lines'), complex]], complex ? 'disabled' : '')}</div>`;
+        if (complex) h += `<div class="ex-row sub"><span class="hint">${esc(tr('imp.edgesHint'))}</span></div>`;
       }
       left.innerHTML = h;
     }
@@ -1257,8 +1258,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       err.textContent = ''; err.classList.remove('err'); warn.innerHTML = '';
       $('.im-name', back).textContent = '';
       const has = f.text ? !!st.texts[st.fmt].trim() : !!(st.bytes && detect(st.name, st.bytes) === st.fmt);
-      if (!has) { meta.textContent = ''; box.innerHTML = `<div class="im-empty">${f.text ? 'Scegli un file o incolla il testo.' : 'Scegli un file.'}</div>`; return; }
-      meta.textContent = 'Lettura…';
+      if (!has) { meta.textContent = ''; box.innerHTML = `<div class="im-empty">${f.text ? tr('imp.chooseOrPaste') : tr('imp.chooseFile')}</div>`; return; }
+      meta.textContent = tr('imp.reading');
       const page = targetPage(st.dest), title = titleOf();
       const run = (async () => {
         let frag;
@@ -1266,12 +1267,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         else if (st.fmt === 'dxf') {
           if (st.dxfFor !== st.bytes) {
             let text;
-            if (isDWG(st.bytes)) { meta.textContent = 'Conversione del DWG…'; text = await dwgToDxf(st.bytes); st.fromDWG = true; } else { text = decode(st.bytes); st.fromDWG = false; }
+            if (isDWG(st.bytes)) { meta.textContent = tr('imp.convertingDwg'); text = await dwgToDxf(st.bytes); st.fromDWG = true; } else { text = decode(st.bytes); st.fromDWG = false; }
             st.dxf = await readDXF(text); st.dxfFor = st.bytes;
             if (my === gen) renderLeft();
           }
           frag = fromDXF(st.dxf, { ...st.dxfOpt, unit: st.dxfOpt.unit || st.dxf.unit, layer: st.layer }, title, page);
-          if (st.fromDWG) frag.notes.warn('File DWG: convertito in DXF con LibreDWG prima della lettura.');
+          if (st.fromDWG) frag.notes.warn(tr('imp.w.dwgConverted'));
         } else {
           const g = st.fmt === 'dot' ? await parseDOT(st.texts.dot) : parseMermaid(st.texts.mermaid);
           frag = fromGraph(g, st.graph, title, g.notes);
@@ -1283,20 +1284,20 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       try { p = await run; } catch (e) {
         if (my !== gen) return;
         meta.textContent = ''; box.innerHTML = '';
-        err.classList.add('err'); err.textContent = `“${title}” ${e.importer ? e.message : 'non si può importare: ' + e.message}`;
+        err.classList.add('err'); err.textContent = e.importer ? `“${title}” ${e.message}` : tr('imp.err.cannotImport', { title, message: e.message });
         return;
       } finally { if (building === run) building = null; }
       if (my !== gen) return;
       prep = p;
       $('.im-name', back).textContent = title;
       const b = p.box || { w: 0, h: 0 };
-      meta.textContent = `${p.count === 1 ? '1 oggetto' : p.count + ' oggetti'} · ${Math.round(b.w)} × ${Math.round(b.h)} pt` + (p.layers.length > 1 ? ` · ${p.layers.length} livelli` : '') + (p.units && p.units.scale ? ` · scala 1 ${p.units.label.replace(/i$/, 'o')} = ${round(p.units.k, 3)} pt` : '');
+      meta.textContent = `${tr(p.count === 1 ? 'import.objects1' : 'import.objects', { n: p.count })} · ${Math.round(b.w)} × ${Math.round(b.h)} pt` + (p.layers.length > 1 ? ` · ${tr('imp.report.layers', { n: p.layers.length })}` : '') + (p.units && p.units.scale ? ` · ${tr('imp.scaleNote', { unit: tr('imp.unitOne.' + p.units.label), k: round(p.units.k, 3) })}` : '');
       warn.innerHTML = p.notes.map(x => `<li>${esc(x)}</li>`).join('');
       $('.im-go', back).disabled = !p.count;
-      try { await preview(p, my); } catch (e) { if (my === gen) box.innerHTML = '<div class="im-empty">Anteprima non disponibile.</div>'; }
+      try { await preview(p, my); } catch (e) { if (my === gen) box.innerHTML = `<div class="im-empty">${esc(tr('imp.noPreview'))}</div>`; }
     }
     async function preview(p, my) {
-      const c = M.newCanvas('Anteprima');
+      const c = M.newCanvas(tr('imp.preview'));
       const copy = M.clone({ layers: p.layers, groups: p.groups, box: p.box });
       const pad = 12, b = copy.box || { x: 0, y: 0, w: 100, h: 100 };
       moveAll(copy, pad - b.x, pad - b.y);
@@ -1320,7 +1321,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       close();
       const where = insert(p, info);
       report(info, p, where);
-      window.UI && UI.flash && UI.flash(`Importato “${info.title}”.`);
+      window.UI && UI.flash && UI.flash(tr('imp.done', { title: info.title }));
     }
     renderLeft(); schedule(0);
     sheet.focus();

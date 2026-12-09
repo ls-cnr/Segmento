@@ -171,7 +171,8 @@ export const test = base.extend({
     page.on('console', m => { if (m.type() === 'error' && !/favicon/.test(m.text())) errors.push('console: ' + m.text()); });
     page.on('dialog', d => d.dismiss().catch(() => {}));
     await page.goto('/index.html');
-    await page.evaluate(() => { try { localStorage.clear(); } catch (e) {} });
+    // I casi esistenti descrivono l'interfaccia italiana: la lingua si fissa qui (quella predefinita è l'inglese).
+    await page.evaluate(() => { try { localStorage.clear(); localStorage.setItem('segmento.lang', 'it'); } catch (e) {} });
     await page.reload();
     await page.waitForFunction(() => window.ModernUI?.ready && window.App?.doc);
     const omni = new Omni(page, errors);

@@ -95,6 +95,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
   // User defaults ("Set Current as Default Settings"), applied to every new canvas and document.
   let DEFAULTS = null;
+  const tr = (k, p) => window.I18n ? I18n.t(k, p) : k;
   function setDefaults(d) { DEFAULTS = d || null; }
 
   function newCanvas(name) {
@@ -107,7 +108,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       grid: { major: 72, minor: 8, snap: false, show: false, showMajor: true, front: false, print: false },
       guides: [],
       notes: '',
-      layers: [newLayer('Layer 1')],
+      layers: [newLayer(tr('layer.defaultName', { n: 1 }))],
     };
     if (DEFAULTS && DEFAULTS.canvas) Object.assign(c, clone(DEFAULTS.canvas));
     return c;
@@ -243,10 +244,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   }
   function newDocument() {
     const d = {
-      title: 'Untitled',
+      title: tr('doc.untitled'),
       margins: { usePrinter: true, top: 18, right: 18, bottom: 18, left: 18 },
       info: { subject: '', copyright: '', version: '', description: '', authors: '' },
-      canvases: [newCanvas('Canvas 1')],
+      canvases: [newCanvas(tr('canvas.defaultName', { n: 1 }))],
     };
     if (DEFAULTS && DEFAULTS.document) Object.assign(d, clone(DEFAULTS.document));
     d.master = masterFrom(d.canvases[0]);
@@ -376,7 +377,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   }
   const SHAPE_NAMES = Object.keys(SHAPES).filter(n => !['Custom', 'Terminator', 'Compound'].includes(n));
   // The names shown to the user (the keys stay in the file).
-  const SHAPE_LABELS = { Rectangle: 'Rettangolo', Circle: 'Ellisse', Diamond: 'Rombo', Triangle: 'Triangolo', RightTriangle: 'Triangolo rettangolo', Pentagon: 'Pentagono', Hexagon: 'Esagono', Octagon: 'Ottagono', Parallelogram: 'Parallelogramma', Trapezoid: 'Trapezio', Cross: 'Croce', Star: 'Stella', Arrow: 'Freccia', DoubleArrow: 'Freccia doppia', Cylinder: 'Cilindro', Document: 'Documento', Cloud: 'Nuvola', Note: 'Nota', Callout: 'Fumetto', Terminator: 'Terminatore', Compound: 'Forma combinata', Custom: 'Forma' };
+  // (js/locales, keys shape.<name>, in the current language)
+  const SHAPE_LABELS = new Proxy({}, { get: (t, n) => typeof n === 'string' && window.I18n?.has('shape.' + n) ? tr('shape.' + n) : undefined });
+  const shapeLabel = (n) => SHAPE_LABELS[n] || n;
+  // Stencils keep English ids (drag data, preferences); their names and the text they place come from js/locales.
+  const localized = (prefix) => (s) => window.I18n?.has(prefix + s) ? tr(prefix + s) : s;
+  const stencilName = localized('stencil.item.'), stencilSection = localized('stencil.sec.'), stencilText = localized('stencil.text.');
+  // A name as shown: the default names of areas and layers of older documents ("Canvas 2", "Layer 1") in the current language.
+  const displayName = (name) => { const m = /^(Canvas|Layer) (\d+)$/.exec(name || ''); return m ? tr(m[1] === 'Canvas' ? 'canvas.defaultName' : 'layer.defaultName', { n: m[2] }) : name; };
   // Shapes whose corners the corner radius rounds (a Custom outline needs at least one corner point).
   const CORNER_SHAPES = ['Rectangle', 'Diamond', 'Triangle', 'RightTriangle', 'Pentagon', 'Hexagon', 'Octagon', 'Parallelogram', 'Trapezoid', 'Cross', 'Star', 'Arrow', 'DoubleArrow', 'Callout'];
   const hasCorners = (o) => !!o && o.type !== 'line' && (o.shape === 'Custom' ? (o.points || []).some(p => !p[2]) : CORNER_SHAPES.includes(o.shape || 'Rectangle'));
@@ -791,16 +799,18 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
    * member per line ("- nome : String", "+ paga(importo : Double) : Boolean"); "{static}" underlines a member,
    * "{abstract}" sets it in italics. A relation is a line with o.umlRel; its look (head, dashes) follows from the kind
    * and the symbol always sits at the target end: A → B reads "A is part of / specialises / realises / depends on B". */
-  const UML_KINDS = { class: 'Classe', abstract: 'Classe astratta', interface: 'Interfaccia', enum: 'Enumerazione' };
+  const UML_KINDS = Object.defineProperties({}, Object.fromEntries(['class', 'abstract', 'interface', 'enum'].map(k => [k, { enumerable: true, get: () => tr('uml.kinds.' + k) }])));
   const UML_STEREOTYPES = { class: '', abstract: '«abstract»', interface: '«interface»', enum: '«enumeration»' };
   const UML_RELS = {
-    association: { label: 'Associazione', head: 'none', pattern: 'solid', scale: 1, ends: true, hint: 'Un legame tra le due classi' },
-    aggregation: { label: 'Aggregazione', head: 'openDiamond', pattern: 'solid', scale: 1.5, ends: true, hint: 'La sorgente è una parte della destinazione (rombo vuoto sull\'intero); la parte può esistere da sola' },
-    composition: { label: 'Composizione', head: 'filledDiamond', pattern: 'solid', scale: 1.5, ends: true, hint: 'La sorgente è una parte che vive e muore con la destinazione (rombo pieno sull\'intero)' },
-    generalization: { label: 'Generalizzazione', head: 'hollowArrow', pattern: 'solid', scale: 1.8, hint: 'La sorgente specializza la destinazione (ereditarietà)' },
-    realization: { label: 'Realizzazione', head: 'hollowArrow', pattern: 'dash', scale: 1.8, hint: 'La sorgente implementa l\'interfaccia di destinazione' },
-    dependency: { label: 'Dipendenza', head: 'openArrow', pattern: 'dash', scale: 1.5, hint: 'La sorgente usa la destinazione' },
+    association: { head: 'none', pattern: 'solid', scale: 1, ends: true },
+    aggregation: { head: 'openDiamond', pattern: 'solid', scale: 1.5, ends: true },
+    composition: { head: 'filledDiamond', pattern: 'solid', scale: 1.5, ends: true },
+    generalization: { head: 'hollowArrow', pattern: 'solid', scale: 1.8 },
+    realization: { head: 'hollowArrow', pattern: 'dash', scale: 1.8 },
+    dependency: { head: 'openArrow', pattern: 'dash', scale: 1.5 },
   };
+  // label and hint in the current language (js/locales: uml.rels.<kind>, uml.relHints.<kind>)
+  for (const [k, r] of Object.entries(UML_RELS)) Object.defineProperties(r, { label: { get: () => tr('uml.rels.' + k) }, hint: { get: () => tr('uml.relHints.' + k) } });
   // Optional ends of an association (also aggregation, composition): line.umlEnds = { from: { mult, role }, to: { mult, role } },
   // written next to the class at that end. Common multiplicities, offered as suggestions:
   const UML_MULTS = ['1', '0..1', '*', '0..*', '1..*'];
@@ -809,16 +819,16 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (!a || !b || !UML_RELS[rel]) return null;
     const family = (k) => k === 'interface' ? 'interface' : k === 'enum' ? 'enum' : 'class';
     if (rel === 'generalization') {
-      if (self) return 'Una classe non può specializzare se stessa';
-      if (a.kind === 'enum' || b.kind === 'enum') return 'Un\'enumerazione non specializza e non è specializzata';
-      if (family(a.kind) !== family(b.kind)) return 'Un\'interfaccia specializza solo interfacce, una classe solo classi (una classe implementa un\'interfaccia con la Realizzazione)';
+      if (self) return tr('uml.problem.selfSpecialize');
+      if (a.kind === 'enum' || b.kind === 'enum') return tr('uml.problem.enumSpecialize');
+      if (family(a.kind) !== family(b.kind)) return tr('uml.problem.familySpecialize');
     }
     if (rel === 'realization') {
-      if (self) return 'Una classe non può realizzare se stessa';
-      if (b.kind !== 'interface') return 'Si realizza solo un\'interfaccia';
-      if (a.kind === 'interface') return 'Un\'interfaccia non realizza un\'altra interfaccia: la specializza (Generalizzazione)';
+      if (self) return tr('uml.problem.selfRealize');
+      if (b.kind !== 'interface') return tr('uml.problem.realizeInterface');
+      if (a.kind === 'interface') return tr('uml.problem.interfaceRealize');
     }
-    if ((rel === 'aggregation' || rel === 'composition') && family(b.kind) !== 'class') return 'L\'intero (la destinazione, dove sta il rombo) deve essere una classe';
+    if ((rel === 'aggregation' || rel === 'composition') && family(b.kind) !== 'class') return tr('uml.problem.wholeClass');
     return null;
   }
   // The relation a new line between two nodes starts as.
@@ -831,7 +841,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   };
 
   window.Model = {
-    uid, clone, PAGE_W, PAGE_H, UNITS, measure, setUnits, SHAPES, SHAPE_NAMES, SHAPE_LABELS,
+    uid, clone, PAGE_W, PAGE_H, UNITS, measure, setUnits, SHAPES, SHAPE_NAMES, SHAPE_LABELS, shapeLabel, displayName, stencilName, stencilSection, stencilText,
     defaultShapeStyle, defaultLineStyle, defaultTextStyle,
     newDocument, newCanvas, newLayer, setDefaults,
     center, boundaryPoint, bbox, endpoints, routePoints, lineGeometry, cubicAt, autoHandles,

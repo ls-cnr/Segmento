@@ -10,10 +10,10 @@ Segmento is distributed WITHOUT ANY WARRANTY; without even the implied warranty
 of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 */
 
-// App self-test: runs only when the app is started with OMNICLONE_TEST=1 (see README),
+// App self-test: runs only when the app is started with SEGMENTO_TEST=1 (npm run test:app),
 // prints a report on stdout and quits.
 (function () {
-  if (!window.__OMNICLONE_TEST__ || !window.native) return;
+  if (!window.__SEGMENTO_TEST__ || !window.native) return;
   const { invoke } = window.__TAURI__.core;
   const out = (k, v) => invoke('selftest_log', { line: `${k}: ${typeof v === 'string' ? v : JSON.stringify(v)}` });
   const wait = (ms) => new Promise(r => setTimeout(r, ms));

@@ -23,6 +23,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 (function () {
   'use strict';
   const $ = (s, r = document) => r.querySelector(s);
+  const tr = (k, p) => I18n.t(k, p);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const A = () => window.App, M = () => window.Model;
 
@@ -30,17 +31,17 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const isLine = (o) => o.type === 'line';
   const none = (p) => !p || p.type === 'none';
   const CRITERIA = [
-    { id: 'kind', label: 'Tipo', title: 'Forma, linea, testo o immagine', get: (o) => isLine(o) ? 'line' : o.image ? 'image' : o.isText ? 'text' : 'shape' },
-    { id: 'shape', label: 'Sagoma', title: 'Rettangolo, ellisse, rombo…', get: (o) => isLine(o) ? undefined : o.shape },
-    { id: 'fill', label: 'Riempimento', title: 'Tipo e colori del riempimento', get: (o) => isLine(o) ? undefined : none(o.fill) ? 'none' : [o.fill.type, o.fill.color, ...(o.fill.type === 'solid' ? [] : [o.fill.color2, o.fill.angle])].join('|') },
-    { id: 'strokeColor', label: 'Colore bordo', get: (o) => none(o.stroke) ? 'none' : o.stroke.color },
-    { id: 'strokeWidth', label: 'Spessore bordo', get: (o) => none(o.stroke) ? 'none' : +o.stroke.width },
-    { id: 'strokeType', label: 'Tipo di bordo', title: 'Bordo singolo o doppio, continuo, tratteggiato…', get: (o) => none(o.stroke) ? 'none' : `${o.stroke.type}|${o.stroke.pattern || 'solid'}` },
-    { id: 'shadow', label: 'Ombra', get: (o) => isLine(o) ? undefined : JSON.stringify([none(o.shadow) ? 'none' : o.shadow, none(o.innerShadow) ? 'none' : o.innerShadow]) },
-    { id: 'font', label: 'Stile del testo', title: 'Carattere, dimensione, grassetto, corsivo, colore', get: (o) => o.font ? [o.font.family, o.font.size, !!o.font.bold, !!o.font.italic, !!o.font.underline, o.font.color].join('|') : undefined },
-    { id: 'lineType', label: 'Tipo di linea', title: 'Dritta, curva, ortogonale, Bézier', get: (o) => isLine(o) ? o.lineType : undefined },
-    { id: 'ends', label: 'Punte', get: (o) => isLine(o) ? `${o.tail || 'none'}|${o.head || 'none'}` : undefined },
-    { id: 'size', label: 'Dimensioni', title: 'Larghezza e altezza', off: true, get: (o) => isLine(o) ? undefined : `${Math.round(o.w)}|${Math.round(o.h)}` },
+    { id: 'kind', label: 'sm.kind', title: 'sm.kindT', get: (o) => isLine(o) ? 'line' : o.image ? 'image' : o.isText ? 'text' : 'shape' },
+    { id: 'shape', label: 'sm.shape', title: 'sm.shapeT', get: (o) => isLine(o) ? undefined : o.shape },
+    { id: 'fill', label: 'sm.fill', title: 'sm.fillT', get: (o) => isLine(o) ? undefined : none(o.fill) ? 'none' : [o.fill.type, o.fill.color, ...(o.fill.type === 'solid' ? [] : [o.fill.color2, o.fill.angle])].join('|') },
+    { id: 'strokeColor', label: 'sm.strokeColor', get: (o) => none(o.stroke) ? 'none' : o.stroke.color },
+    { id: 'strokeWidth', label: 'sm.strokeWidth', get: (o) => none(o.stroke) ? 'none' : +o.stroke.width },
+    { id: 'strokeType', label: 'sm.strokeType', title: 'sm.strokeTypeT', get: (o) => none(o.stroke) ? 'none' : `${o.stroke.type}|${o.stroke.pattern || 'solid'}` },
+    { id: 'shadow', label: 'sm.shadow', get: (o) => isLine(o) ? undefined : JSON.stringify([none(o.shadow) ? 'none' : o.shadow, none(o.innerShadow) ? 'none' : o.innerShadow]) },
+    { id: 'font', label: 'sm.font', title: 'sm.fontT', get: (o) => o.font ? [o.font.family, o.font.size, !!o.font.bold, !!o.font.italic, !!o.font.underline, o.font.color].join('|') : undefined },
+    { id: 'lineType', label: 'sm.lineType', title: 'sm.lineTypeT', get: (o) => isLine(o) ? o.lineType : undefined },
+    { id: 'ends', label: 'sm.ends', get: (o) => isLine(o) ? `${o.tail || 'none'}|${o.head || 'none'}` : undefined },
+    { id: 'size', label: 'sm.size', title: 'sm.sizeT', off: true, get: (o) => isLine(o) ? undefined : `${Math.round(o.w)}|${Math.round(o.h)}` },
   ];
 
   const S = {
@@ -156,23 +157,23 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const el = bar();
     if (S.mode === 'similar') {
       const app = A(), refs = S.seeds.map(id => app.find(id)).filter(Boolean);
-      el.setAttribute('aria-label', 'Oggetti simili');
-      el.innerHTML = `<b>Oggetti simili</b>
+      el.setAttribute('aria-label', tr('sm.similar'));
+      el.innerHTML = `<b>${esc(tr('sm.similar'))}</b>
         <span class="sel-crit">${CRITERIA.map(k => {
           const usable = refs.some(r => k.get(r) !== undefined);
-          return `<label title="${esc(k.title || k.label)}"${usable ? '' : ' class="off"'}><input type="checkbox" data-crit="${k.id}" ${S.similar.on[k.id] ? 'checked' : ''} ${usable ? '' : 'disabled'}>${esc(k.label)}</label>`;
+          return `<label title="${esc(tr(k.title || k.label))}"${usable ? '' : ' class="off"'}><input type="checkbox" data-crit="${k.id}" ${S.similar.on[k.id] ? 'checked' : ''} ${usable ? '' : 'disabled'}>${esc(tr(k.label))}</label>`;
         }).join('')}</span>
-        <label>Cerca in <select class="popup" data-scope><option value="layer" ${S.similar.scope === 'layer' ? 'selected' : ''}>Livello</option><option value="area" ${S.similar.scope === 'area' ? 'selected' : ''}>Tutta l'area</option></select></label>
+        <label>${esc(tr('sm.searchIn'))} <select class="popup" data-scope><option value="layer" ${S.similar.scope === 'layer' ? 'selected' : ''}>${esc(tr('sm.scopeLayer'))}</option><option value="area" ${S.similar.scope === 'area' ? 'selected' : ''}>${esc(tr('sm.scopeArea'))}</option></select></label>
         <span class="grid-count" data-sel-count></span>
-        <button type="button" class="push primary" data-sel-done>Fine</button>`;
+        <button type="button" class="push primary" data-sel-done>${esc(tr('common.done'))}</button>`;
     } else {
       const c = S.connected;
-      el.setAttribute('aria-label', 'Oggetti connessi');
-      el.innerHTML = `<b>Oggetti connessi</b>
-        <span class="seg sel-dir" role="group" aria-label="Direzione">${[['all', 'Tutti', 'Tutti i collegamenti, in ogni direzione'], ['up', 'Antenati', 'A monte: risale le frecce verso la radice'], ['down', 'Discendenti', 'A valle: segue le frecce verso i rami']].map(([v, l, t]) => `<button type="button" data-dir="${v}" title="${t}" aria-pressed="${c.dir === v}" class="${c.dir === v ? 'on' : ''}">${l}</button>`).join('')}</span>
-        <label title="Quanti passi seguire lungo le connessioni">Estensione <input type="range" min="1" max="${c.max}" step="1" value="${Math.min(c.depth, c.max)}" data-depth ${c.max <= 1 ? 'disabled' : ''}><output data-depth-out></output></label>
+      el.setAttribute('aria-label', tr('sm.connected'));
+      el.innerHTML = `<b>${esc(tr('sm.connected'))}</b>
+        <span class="seg sel-dir" role="group" aria-label="${esc(tr('sm.direction'))}">${['all', 'up', 'down'].map(v => [v, tr('sm.dir.' + v), tr('sm.dir.' + v + 'T')]).map(([v, l, t]) => `<button type="button" data-dir="${v}" title="${t}" aria-pressed="${c.dir === v}" class="${c.dir === v ? 'on' : ''}">${l}</button>`).join('')}</span>
+        <label title="${esc(tr('sm.depthT'))}">${esc(tr('sm.depth'))} <input type="range" min="1" max="${c.max}" step="1" value="${Math.min(c.depth, c.max)}" data-depth ${c.max <= 1 ? 'disabled' : ''}><output data-depth-out></output></label>
         <span class="grid-count" data-sel-count></span>
-        <button type="button" class="push primary" data-sel-done>Fine</button>`;
+        <button type="button" class="push primary" data-sel-done>${esc(tr('common.done'))}</button>`;
     }
     el.hidden = false;
     update();
@@ -183,9 +184,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const lb = $('#layout-bar'), lbOn = lb && !lb.hidden && lb.offsetHeight > 0 && lb.parentElement === el.parentElement;
     el.style.top = lbOn ? `${lb.offsetTop + lb.offsetHeight + 8}px` : '';
     const n = A().selection.length;
-    const cnt = $('[data-sel-count]', el); if (cnt) cnt.textContent = n === 1 ? '1 oggetto' : `${n} oggetti`;
+    const cnt = $('[data-sel-count]', el); if (cnt) cnt.textContent = tr(n === 1 ? 'import.objects1' : 'import.objects', { n });
     const out = $('[data-depth-out]', el);
-    if (out) { const c = S.connected; out.textContent = c.depth >= c.max ? (c.max === 1 ? '1 · tutta' : `${c.max} · tutta`) : String(c.depth); }
+    if (out) { const c = S.connected; out.textContent = c.depth >= c.max ? tr('sm.depthAll', { n: c.max }) : String(c.depth); }
   }
   function close() {
     const el = $('#select-bar'); if (el) el.hidden = true;
@@ -227,6 +228,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     ancestors: () => start('connected', { dir: 'up' }),
     descendants: () => start('connected', { dir: 'down' }),
     close, CRITERIA,
+    refresh: () => { if (S.mode) render(); }, // after a language change
     get state() { return S; },
   };
 })();

@@ -146,7 +146,7 @@ test.describe('7. .graffle', () => {
     await expect(page.locator('.ex-warnings')).toHaveText('Immagini di sfondo delle aree: non sono state esportate.');   // ciò che non passa è detto
     await page.locator('.ex-cancel').click();
     const { name, bytes } = await exportGraffle(page);
-    expect(name).toBe('Untitled.graffle');
+    expect(name).toBe('Senza titolo.graffle');
     expect(bytes.subarray(0, 4).toString('latin1')).toBe('PK\x03\x04');
     const p = await plistOf(page, bytes);
     expect(p.names).toEqual(['data.plist', 'image1.png', 'preview.jpeg']);
@@ -166,7 +166,7 @@ test.describe('7. .graffle', () => {
     expect(s1.Text.Text).toContain('Citt\\u224  \\u8220 uno\\u8221 \\\nriga \\{due\\}');    // RTF: Unicode, a capo, parentesi
     expect(s1.Style.fill.Color).toMatchObject({ r: 1, g: 0.851, b: 0.4 });
     // il documento resta quello di prima
-    expect(await page.evaluate(() => [App.filePath, App.doc.title])).toEqual([null, 'Untitled']);
+    expect(await page.evaluate(() => [App.filePath, App.doc.title])).toEqual([null, 'Senza titolo']);
   });
 
   test('7.6 andata e ritorno: esportato e riaperto, il disegno resta lo stesso', async ({ omni, page }) => {
@@ -344,6 +344,6 @@ test.describe('7. .graffle', () => {
     await expect(page.locator('.export-sheet')).toBeVisible();
     await page.locator('.ex-fmt[data-fmt="graffle"]').click();
     await expect(page.locator('.ex-fmt[data-fmt="graffle"]')).toHaveClass(/on/);
-    await expect(page.locator('.ex-name')).toHaveText('Untitled.graffle');
+    await expect(page.locator('.ex-name')).toHaveText('Senza titolo.graffle');
   });
 });

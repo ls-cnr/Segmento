@@ -48,6 +48,12 @@ struct AppState {
   last_export_dir: Mutex<Option<PathBuf>>,
   export_dir: Mutex<Option<PathBuf>>, // folder chosen for the multi-file export in progress
   recent: Mutex<Vec<PathBuf>>,
+  strings: Mutex<HashMap<String, String>>, // the page's native.* texts in the chosen language (set_strings)
+}
+
+// A text of the native menus and dialogs in the page's language; English until the page sends its table.
+fn tx(app: &AppHandle, key: &str, en: &str) -> String {
+  app.state::<AppState>().strings.lock().unwrap().get(key).cloned().unwrap_or_else(|| en.to_string())
 }
 
 // An .oc file is a ZIP archive: its bytes travel to the page in base64.
@@ -71,7 +77,7 @@ fn base64(b: &[u8]) -> String {
 }
 
 fn test_mode() -> bool {
-  std::env::var("OMNICLONE_TEST").map(|v| v == "1").unwrap_or(false)
+  std::env::var("SEGMENTO_TEST").map(|v| v == "1").unwrap_or(false)
 }
 
 /* ---------------- windows ---------------- */
@@ -105,7 +111,7 @@ fn create_window(app: &AppHandle, open: Option<PathBuf>) -> tauri::Result<Webvie
     b = b.title_bar_style(tauri::TitleBarStyle::Overlay).hidden_title(true).traffic_light_position(LogicalPosition::new(16.0, 20.0));
   }
   if test_mode() {
-    b = b.initialization_script("window.__OMNICLONE_TEST__ = true;");
+    b = b.initialization_script("window.__SEGMENTO_TEST__ = true;");
   }
   let win = b.build()?;
   // show the window even if the page never reports ready
@@ -165,7 +171,7 @@ fn read_doc(app: &AppHandle, path: &Path) -> Option<OpenPayload> {
     }
     Err(err) => {
       let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-      app.dialog().message(err.to_string()).title(format!("The document “{name}” could not be opened.")).kind(MessageDialogKind::Warning).show(|_| {});
+      app.dialog().message(err.to_string()).title(tx(app, "native.openFailed", "The document “{name}” could not be opened.").replace("{name}", &name)).kind(MessageDialogKind::Warning).show(|_| {});
       None
     }
   }
@@ -239,19 +245,21 @@ fn on_close_requested(win: &tauri::Window, api: &tauri::CloseRequestApi) {
   api.prevent_close();
   let Some(ww) = app.get_webview_window(&label) else { return };
   let app2 = app.clone();
+  let (save, dont) = (tx(&app, "native.save", "Save"), tx(&app, "native.dontSave", "Don’t Save"));
+  let (save2, dont2) = (save.clone(), dont.clone());
   app
     .dialog()
-    .message("Your changes will be lost if you don’t save them.")
-    .title(format!("Do you want to save the changes made to the document “{title}”?"))
+    .message(tx(&app, "native.closeMessage", "Your changes will be lost if you don’t save them."))
+    .title(tx(&app, "native.closeTitle", "Do you want to save the changes made to the document “{title}”?").replace("{title}", &title))
     .kind(MessageDialogKind::Warning)
-    .buttons(MessageDialogButtons::YesNoCancelCustom("Save".into(), "Don’t Save".into(), "Cancel".into()))
+    .buttons(MessageDialogButtons::YesNoCancelCustom(save, dont, tx(&app, "native.cancel", "Cancel")))
     .parent(&ww)
     .show_with_result(move |r| {
       let choice = match r {
         MessageDialogResult::Yes => "save",
         MessageDialogResult::No => "discard",
-        MessageDialogResult::Custom(s) if s == "Save" => "save",
-        MessageDialogResult::Custom(s) if s == "Don’t Save" => "discard",
+        MessageDialogResult::Custom(s) if s == save2 => "save",
+        MessageDialogResult::Custom(s) if s == dont2 => "discard",
         _ => "cancel",
       };
       match choice {
@@ -342,7 +350,7 @@ fn recent_menu(app: &AppHandle, label: &str) -> tauri::Result<Submenu<Wry>> {
   if !list.is_empty() {
     sub.append(&PredefinedMenuItem::separator(app)?)?;
   }
-  sub.append(&MenuItem::with_id(app, "recent:clear", "Clear Menu", !list.is_empty(), None::<&str>)?)?;
+  sub.append(&MenuItem::with_id(app, "recent:clear", tx(app, "native.clearMenu", "Clear Menu"), !list.is_empty(), None::<&str>)?)?;
   Ok(sub)
 }
 
@@ -407,23 +415,23 @@ fn submenu_from(app: &AppHandle, label: &str, items: Vec<Item>) -> tauri::Result
 fn app_menu_tail(app: &AppHandle) -> tauri::Result<Vec<Item>> {
   Ok(vec![
     Box::new(PredefinedMenuItem::separator(app)?),
-    Box::new(PredefinedMenuItem::services(app, None)?),
+    Box::new(PredefinedMenuItem::services(app, Some(tx(app, "native.services", "Services").as_str()))?),
     Box::new(PredefinedMenuItem::separator(app)?),
-    Box::new(PredefinedMenuItem::hide(app, Some("Hide Segmento"))?),
-    Box::new(PredefinedMenuItem::hide_others(app, None)?),
-    Box::new(PredefinedMenuItem::show_all(app, None)?),
+    Box::new(PredefinedMenuItem::hide(app, Some(tx(app, "native.hide", "Hide Segmento").as_str()))?),
+    Box::new(PredefinedMenuItem::hide_others(app, Some(tx(app, "native.hideOthers", "Hide Others").as_str()))?),
+    Box::new(PredefinedMenuItem::show_all(app, Some(tx(app, "native.showAll", "Show All").as_str()))?),
     Box::new(PredefinedMenuItem::separator(app)?),
-    Box::new(MenuItem::with_id(app, "app:quit", "Quit Segmento", true, Some("CmdOrCtrl+Q"))?),
+    Box::new(MenuItem::with_id(app, "app:quit", tx(app, "native.quit", "Quit Segmento"), true, Some("CmdOrCtrl+Q"))?),
   ])
 }
 
 fn window_menu(app: &AppHandle) -> tauri::Result<Submenu<Wry>> {
-  let sub = Submenu::new(app, "Window", true)?;
-  sub.append(&PredefinedMenuItem::minimize(app, None)?)?;
-  sub.append(&PredefinedMenuItem::maximize(app, Some("Zoom"))?)?;
-  sub.append(&PredefinedMenuItem::fullscreen(app, None)?)?;
+  let sub = Submenu::new(app, tx(app, "native.window", "Window"), true)?;
+  sub.append(&PredefinedMenuItem::minimize(app, Some(tx(app, "native.minimize", "Minimize").as_str()))?)?;
+  sub.append(&PredefinedMenuItem::maximize(app, Some(tx(app, "native.zoom", "Zoom").as_str()))?)?;
+  sub.append(&PredefinedMenuItem::fullscreen(app, Some(tx(app, "native.fullScreen", "Enter Full Screen").as_str()))?)?;
   sub.append(&PredefinedMenuItem::separator(app)?)?;
-  sub.append(&PredefinedMenuItem::bring_all_to_front(app, None)?)?;
+  sub.append(&PredefinedMenuItem::bring_all_to_front(app, Some(tx(app, "native.bringAllToFront", "Bring All to Front").as_str()))?)?;
   #[cfg(target_os = "macos")]
   sub.set_as_windows_menu_for_nsapp()?;
   Ok(sub)
@@ -433,17 +441,18 @@ fn build_menu(app: &AppHandle, win: &str, tpl: &Value, text_focus: bool) -> taur
   let menu = Menu::new(app)?;
   for (i, m) in tpl.as_array().map(Vec::as_slice).unwrap_or(&[]).iter().enumerate() {
     let label = m.get("label").and_then(Value::as_str).unwrap_or("");
+    let key = m.get("key").and_then(Value::as_str).unwrap_or(label); // the menu's key: its label is in the page's language
     let items = m.get("submenu").and_then(Value::as_array).map(Vec::as_slice).unwrap_or(&[]);
     if i == 0 {
       let mut all = to_items(app, win, items, text_focus)?;
       all.extend(app_menu_tail(app)?);
       menu.append(&submenu_from(app, "Segmento", all)?)?;
-    } else if label == "Window" {
+    } else if key == "menu.window" || key == "Window" {
       menu.append(&window_menu(app)?)?;
     } else {
       let sub = submenu_from(app, label, to_items(app, win, items, text_focus)?)?;
       #[cfg(target_os = "macos")]
-      if label == "Help" {
+      if key == "menu.help" || key == "Help" {
         sub.set_as_help_menu_for_nsapp()?;
       }
       menu.append(&sub)?;
@@ -456,14 +465,14 @@ fn build_menu(app: &AppHandle, win: &str, tpl: &Value, text_focus: bool) -> taur
 fn fallback_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
   let menu = Menu::new(app)?;
   menu.append(&submenu_from(app, "Segmento", app_menu_tail(app)?.into_iter().skip(1).collect())?)?;
-  let file = Submenu::new(app, "File", true)?;
-  file.append(&MenuItem::with_id(app, "app:new", "New", true, Some("CmdOrCtrl+N"))?)?;
-  file.append(&MenuItem::with_id(app, "app:open", "Open…", true, Some("CmdOrCtrl+O"))?)?;
-  file.append(&recent_menu(app, "Open Recent")?)?;
+  let file = Submenu::new(app, tx(app, "native.file", "File"), true)?;
+  file.append(&MenuItem::with_id(app, "app:new", tx(app, "native.new", "New"), true, Some("CmdOrCtrl+N"))?)?;
+  file.append(&MenuItem::with_id(app, "app:open", tx(app, "native.open", "Open…"), true, Some("CmdOrCtrl+O"))?)?;
+  file.append(&recent_menu(app, &tx(app, "native.openRecent", "Open Recent"))?)?;
   menu.append(&file)?;
-  let edit = Submenu::new(app, "Edit", true)?;
-  for e in ["undo", "redo", "cut", "copy", "paste", "selectAll"] {
-    edit.append(&edit_item(app, e, &e[..1].to_uppercase().chars().chain(e[1..].chars()).collect::<String>()).unwrap()?)?;
+  let edit = Submenu::new(app, tx(app, "native.edit", "Edit"), true)?;
+  for (e, en) in [("undo", "Undo"), ("redo", "Redo"), ("cut", "Cut"), ("copy", "Copy"), ("paste", "Paste"), ("selectAll", "Select All")] {
+    edit.append(&edit_item(app, e, &tx(app, &format!("native.{e}"), en)).unwrap()?)?;
   }
   menu.append(&edit)?;
   menu.append(&window_menu(app)?)?;
@@ -536,7 +545,7 @@ fn on_menu_event(app: &AppHandle, id: &str) {
 /* ---------------- dialogs & files ---------------- */
 
 fn open_dialog_impl(app: &AppHandle, win: Option<&WebviewWindow>) {
-  let mut d = app.dialog().file().set_title("Open").add_filter("Segmento Documents", DOC_EXTS);
+  let mut d = app.dialog().file().set_title(tx(app, "native.openTitle", "Open")).add_filter(tx(app, "native.documents", "Segmento Documents"), DOC_EXTS);
   if let Some(w) = win {
     d = d.set_parent(w);
   }
@@ -601,7 +610,7 @@ async fn save_document(app: AppHandle, window: WebviewWindow, request: Request<'
   // a file opened as .ogclone is offered again as .oc
   let file = file.map(|f| match f.strip_suffix(".ogclone") { Some(stem) => format!("{stem}.oc"), None => f });
   let file = file.unwrap_or_else(|| format!("{}.oc", base_name(suggested_name.as_deref().unwrap_or("Untitled"))));
-  let mut d = app.dialog().file().set_title("Save").set_parent(&window).set_file_name(file).set_can_create_directories(true).add_filter("Segmento Document", &["oc"]);
+  let mut d = app.dialog().file().set_title(tx(&app, "native.saveTitle", "Save")).set_parent(&window).set_file_name(file).set_can_create_directories(true).add_filter(tx(&app, "native.document", "Segmento Document"), &["oc"]);
   if let Some(dir) = dir {
     d = d.set_directory(dir);
   }
@@ -629,7 +638,7 @@ async fn export_file(app: AppHandle, window: WebviewWindow, request: Request<'_>
   let (name, filter, ext) = (base_name(&header(&request, "x-name")), header(&request, "x-filter"), header(&request, "x-ext"));
   let state = app.state::<AppState>();
   let dir = state.last_export_dir.lock().unwrap().clone().or_else(|| app.path().desktop_dir().ok());
-  let mut d = app.dialog().file().set_title("Export").set_parent(&window).set_file_name(&name).set_can_create_directories(true);
+  let mut d = app.dialog().file().set_title(tx(&app, "native.exportTitle", "Export")).set_parent(&window).set_file_name(&name).set_can_create_directories(true);
   if !ext.is_empty() {
     d = d.add_filter(&filter, &[ext.as_str()]);
   }
@@ -647,7 +656,7 @@ async fn export_file(app: AppHandle, window: WebviewWindow, request: Request<'_>
 async fn export_files_begin(app: AppHandle, window: WebviewWindow, names: Vec<String>) -> Result<Option<String>, String> {
   let state = app.state::<AppState>();
   let start = state.last_export_dir.lock().unwrap().clone().or_else(|| app.path().desktop_dir().ok());
-  let mut d = app.dialog().file().set_title(format!("Choose a folder for the {} exported files", names.len())).set_parent(&window).set_can_create_directories(true);
+  let mut d = app.dialog().file().set_title(tx(&app, "native.chooseFolder", "Choose a folder for the {n} exported files").replace("{n}", &names.len().to_string())).set_parent(&window).set_can_create_directories(true);
   if let Some(dir) = start {
     d = d.set_directory(dir);
   }
@@ -655,9 +664,9 @@ async fn export_files_begin(app: AppHandle, window: WebviewWindow, names: Vec<St
   let existing: Vec<String> = names.iter().map(|n| base_name(n)).filter(|n| dir.join(n).exists()).collect();
   if !existing.is_empty() {
     let n = existing.len();
-    let msg = if n > 1 { format!("{n} files already exist in this folder. Replace them?") } else { "A file with this name already exists in this folder. Replace it?".into() };
+    let msg = if n > 1 { tx(&app, "native.replaceMany", "{n} files already exist in this folder. Replace them?").replace("{n}", &n.to_string()) } else { tx(&app, "native.replaceOne", "A file with this name already exists in this folder. Replace it?") };
     let detail = existing.iter().take(8).cloned().collect::<Vec<_>>().join("\n");
-    let ok = app.dialog().message(detail).title(msg).kind(MessageDialogKind::Warning).buttons(MessageDialogButtons::OkCancelCustom("Replace".into(), "Cancel".into())).parent(&window).blocking_show();
+    let ok = app.dialog().message(detail).title(msg).kind(MessageDialogKind::Warning).buttons(MessageDialogButtons::OkCancelCustom(tx(&app, "native.replace", "Replace"), tx(&app, "native.cancel", "Cancel"))).parent(&window).blocking_show();
     if !ok {
       return Ok(None);
     }
@@ -705,6 +714,13 @@ fn set_menu(app: AppHandle, window: WebviewWindow, menus: Value, text_focus: boo
   }
 }
 
+// The texts of the native menus and dialogs, in the language chosen in Settings (sent again when it changes).
+#[tauri::command]
+fn set_strings(app: AppHandle, strings: HashMap<String, String>) {
+  *app.state::<AppState>().strings.lock().unwrap() = strings;
+  refresh_menu(&app);
+}
+
 #[tauri::command]
 fn set_state(app: AppHandle, window: WebviewWindow, edited: bool, file_path: Option<String>, title: String, pristine: bool) {
   if let Some(i) = app.state::<AppState>().wins.lock().unwrap().get_mut(window.label()) {
@@ -742,7 +758,7 @@ fn reveal(path: String) {
   let _ = std::process::Command::new("open").arg("-R").arg(path).spawn();
 }
 
-/* ---------------- self-test (OMNICLONE_TEST=1) ---------------- */
+/* ---------------- self-test (SEGMENTO_TEST=1) ---------------- */
 
 #[tauri::command]
 fn selftest_log(line: String) {
@@ -780,7 +796,7 @@ fn selftest_info(app: AppHandle, window: WebviewWindow) -> Value {
     ns = serde_json::json!({ "documentEdited": edited, "representedFilename": rep });
   }
   let wins = app.state::<AppState>().wins.lock().unwrap().keys().cloned().collect::<Vec<_>>();
-  serde_json::json!({ "menu": menu, "title": window.title().ok(), "window": ns, "windows": wins, "tmp": std::env::temp_dir().join(format!("omniclone-selftest-{}.oc", std::process::id())) })
+  serde_json::json!({ "menu": menu, "title": window.title().ok(), "window": ns, "windows": wins, "tmp": std::env::temp_dir().join(format!("segmento-selftest-{}.oc", std::process::id())) })
 }
 
 #[tauri::command]
@@ -806,7 +822,7 @@ fn main() {
     .manage(AppState::default())
     .invoke_handler(tauri::generate_handler![
       open_dialog, save_document, write_document, export_file, export_files_begin, write_bytes,
-      window_ready, set_menu, set_state, close_ok, cancel_close, close_window, new_window, reveal,
+      window_ready, set_menu, set_strings, set_state, close_ok, cancel_close, close_window, new_window, reveal,
       selftest_log, selftest_info, selftest_open, selftest_raw, selftest_exit
     ])
     .on_menu_event(|app, ev| on_menu_event(app, ev.id().as_ref()))
