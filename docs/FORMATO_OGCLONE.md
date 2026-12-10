@@ -553,6 +553,7 @@ Avvisi: contorni doppi, riempimenti speciali, forme con più contorni (resta il 
 | 2026-12-10 | 1.1 (decisa, non implementata) | §16: Computed shape, scritta come forma di genere `Computed` (scelta A3) perché la 1.0 la apra come rettangolo e la conservi. Nuova voce `computed` in §7. |
 | 2026-12-10 | 1.1 (base implementata) | Lettura e scrittura in `js/ogclone.js`: `formatVersion` 1.1 solo con Computed shape; impronta cyrb53 con la lingua tra gli ingressi; `w`, `h` nella cache; riparazioni di §16.4. In memoria il risultato sta in `o.computedCache`. |
 | 2026-12-10 | 1.1 | §5.4: opacità del riempimento, `fill.opacity` (0–1, facoltativa, assente = opaco); un file che ne usa una sotto 1 è 1.1. |
+| 2026-12-10 | 1.1 | §17: oggetti complessi Script (`layout.kind` = `"script"`, `layout.profile`); un file che ne contiene uno è 1.1. |
 
 ---
 
@@ -650,3 +651,31 @@ Gli altri campi della forma valgono come sempre: posizione, rotazione, ombre, `a
 
 - **D4** Testo di segnaposto per la 1.0: scrivere in `text` una frase come «Computed shape: serve Segmento 1.1», che la 1.0 mostrerebbe nel rettangolo e la 1.1 ignora. Da decidere.
 - ~~D5~~ Limiti per ogni esecuzione, confermati dal prototipo (2026-12-10, `ANALISI_COMPUTED_SHAPE.md` §4.5): 200 ms, 20 000 primitive, 32 MB di memoria; script fino a 256 KB, dati fino a 10 000 righe.
+
+---
+
+## 17. Versione 1.1: oggetti complessi Script (fase 0 del profilo di dominio, 2026-12-10)
+
+Uno Script è un oggetto complesso programmato da un **profilo di dominio** (`docs/PROFILO_LINGUAGGIO.md`, `docs/ANALISI_PROFILO_DOMINIO.md`). Nel file è un gruppo con `layout` come gli altri oggetti complessi (§4), con due campi in più:
+
+```json
+{ "id": "g1", "name": "Script",
+  "layout": { "type": "hierarchical", "kind": "script", "direction": "TB", "rankSep": 70, "nodeSep": 40, …,
+              "origin": { "x": 84, "y": 180 },
+              "profile": { "id": "services", "version": 1, "source": "id: services\nversion: 1\n…" } } }
+```
+
+- **`type`** è il layout che il profilo estende (`extends`): `hierarchical`, `radial`, `orthogonal`, oppure `swimlane` per `activity`. Gli altri campi sono i parametri di quel layout, con i valori del blocco `layout` del profilo.
+- **`kind`** vale `"script"`. È lo stesso campo che distingue `class`, `activity` e `sequence` (§4), quindi la 1.0 vede un oggetto complesso del layout esteso.
+- **`profile.source`** è il testo YAML del profilo, così com'è stato scritto: il file si apre ovunque anche senza la libreria dei profili dell'utente. **`profile.id`** e **`profile.version`** sono quelli dell'ultimo profilo valido, e servono a riconoscerlo senza leggerlo.
+- Il risultato della lettura (tipi, regole, errori) **non si salva**: si ricalcola in apertura.
+- Un profilo con errori si conserva com'è scritto; `type` e i parametri restano quelli dell'ultimo profilo valido.
+
+**Versione.** Un documento che contiene almeno uno Script è 1.1 (§9).
+
+**Validazione in apertura** (in aggiunta a §10): uno Script senza `profile` o con `profile.source` che non è un testo perde `kind` e `profile` e resta un oggetto complesso del layout esteso (`activity` se era `swimlane`); il resoconto lo dice. Un `profile.id` che non è un testo si scarta; una `profile.version` che non è un intero da 1 diventa 1.
+
+**Compatibilità con la 1.0.0**, verificata il 2026-12-10 con la build del tag `v1.0.0`: apre il file con l'avviso di versione più recente, mostra lo Script come oggetto complesso gerarchico con le sue parti, e salvando conserva `kind` e `profile` intatti; riaperto nella 1.1, lo Script ha lo stesso profilo.
+
+**Esportazione.** Le parti di uno Script sono forme e linee normali: ogni formato le esporta come quelle degli altri oggetti complessi.
+

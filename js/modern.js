@@ -82,7 +82,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         `<div class="irow"><span class="ilabel" data-uml-end-label="to"${tx('uml.target')}</span><span class="ictl uml-end-pair"><input class="field" type="text" list="uml-mults" data-uml-end="to" data-uml-end-k="mult"${ta('placeholder','uml.multShort')}${ta('aria-label','uml.targetMult')}><input class="field" type="text" data-uml-end="to" data-uml-end-k="role"${ta('placeholder','uml.roleShort')}${ta('aria-label','uml.targetRole')}></span></div>`+
         `<p class="hint"${tx('uml.endsHint')}</p></div>`+
         `<div class="group-actions"><button class="push" data-modern-action="uml-reverse"${ta('title','uml.reverseTitle')}${tx('uml.reverse')}</button></div>`);
-      addPane('diagram','pane.diagram',`<div class="group-actions"><button class="push" data-modern-action="diagram-edit"${ta('title','diagram.editPartsTitle')}${tx('diagram.editParts')}</button><button class="push" data-modern-action="diagram-convert"${ta('title','diagram.convertTitle')}${tx('diagram.convert')}</button></div><p class="hint"${tx('diagram.hint')}</p>`);
+      addPane('diagram','pane.diagram',`<div class="script-profile" data-script-profile hidden><div class="sp-head"><span class="sp-label"${tx('script.profile')}</span> <strong data-sp="name"></strong> <span class="sp-id" data-sp="id"></span></div><div class="sp-state" data-sp="state"></div><ul class="sp-errors" data-sp="errors"></ul></div><div class="group-actions"><button class="push" data-modern-action="diagram-edit"${ta('title','diagram.editPartsTitle')}${tx('diagram.editParts')}</button><button class="push" data-modern-action="diagram-convert"${ta('title','diagram.convertTitle')}${tx('diagram.convert')}</button></div><p class="hint"${tx('diagram.hint')}</p>`);
       addPane('group','pane.group',`<div class="group-actions"><button class="push" data-modern-action="group"${ta('title','group.groupTitle')}${tx('group.group')}</button><button class="push" data-modern-action="ungroup"${ta('title','group.ungroupTitle')}${tx('group.ungroup')}</button><button class="push" disabled${ta('title','common.notYetAvailable')}${tx('group.layout')}</button></div><p class="hint" data-group-hint></p><div class="shape-ops" data-shape-ops><span class="sub-title"${tx('group.shapeOps')}</span><div class="shape-op-buttons"><button class="push shape-op" data-modern-action="op-union"${ta('title','group.unionTitle')}>${opIcon('union')}<span${tx('group.union')}</span></button><button class="push shape-op" data-modern-action="op-intersection"${ta('title','group.intersectionTitle')}>${opIcon('intersection')}<span${tx('group.intersection')}</span></button><button class="push shape-op" data-modern-action="op-difference"${ta('title','group.differenceTitle')}>${opIcon('difference')}<span${tx('group.difference')}</span></button></div><p class="hint" data-shape-ops-hint></p></div>`);
       addPane('compound','pane.compound',`<p class="compound-info" data-compound-info></p><button class="push" data-modern-action="restore-shapes"${tx('compound.restore')}</button>`);
       addPane('hops','pane.hops',`<div class="irow"><span class="ilabel"${tx('hops.crossings')}</span><span class="ictl"><select class="popup" data-k="hops"><option value="none"${tx('hops.none')}</option><option value="arc"${tx('hops.arc')}</option><option value="gap"${tx('hops.gap')}</option></select></span></div><p class="hint"${tx('hops.hint')}</p>`);
@@ -284,6 +284,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         orthogonal:g('<rect x="2.5" y="3" width="8" height="6" rx="1"/><rect x="13.5" y="15" width="8" height="6" rx="1"/><path d="M10.5 6H16v9"/><rect x="2.5" y="15" width="6" height="6" rx="1"/><path d="M5.5 9v6"/>'),
         activity:g('<rect x="2.5" y="3" width="19" height="18" rx="1"/><path d="M9 3v18M15 3v18M2.5 7h19"/><rect x="3.8" y="10" width="3.8" height="3" rx="1"/><rect x="10.2" y="14.5" width="3.8" height="3" rx="1"/>'),
         class:g('<rect x="3" y="2.5" width="9" height="11" rx=".5"/><path d="M3 6h9M3 10h9"/><rect x="14" y="13" width="7" height="8.5" rx=".5"/><path d="M14 16h7M14 19h7M17.5 13V9.5L12 8"/><path d="M15.8 9.9l1.7-2.2 1.7 2.2z"/>'),
+        script:g('<path d="M5 2.8h9l4.5 4.5v13.9H5z"/><path d="M14 2.8v4.5h4.5"/><path d="M9.2 10.8 7.2 13l2 2.2M13.8 10.8l2 2.2-2 2.2"/><path d="M12.4 10.2l-1.4 5.6"/>'),
         sequence:g('<rect x="2.5" y="3" width="6" height="4" rx="1"/><rect x="15.5" y="3" width="6" height="4" rx="1"/><path d="M5.5 7v14M18.5 7v14" stroke-dasharray="2 2"/><path d="M5.5 11h11m-2-2 2 2-2 2M18.5 16h-11m2-2-2 2 2 2"/>')};
       const f=document.createElement('div');f.id='object-flyout';f.className='object-flyout';f.setAttribute('role','menu');
       f.style.left=(r.right+6)+'px';f.style.top=r.top+'px';
@@ -323,6 +324,21 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     }return false;},
     paneShown:(id,base)=>paneGroups[id]?paneGroups[id].panes.every(p=>base.includes(p)):base.includes(id),
     hasOutline:o=>!!o.isText&&((o.fill?.type&&o.fill.type!=='none')||(o.stroke?.type&&o.stroke.type!=='none')||(!!o.shape&&o.shape!=='Rectangle')),
+    // The profile of a Script complex object in its inspector: name, id and version, and whether it is valid, with the
+    // first mistakes at their line and column. A profile not read yet is read in the background, then shown.
+    scriptProfilePane(dp,h){
+      const box=$('[data-script-profile]',dp);if(!box)return;
+      const A=window.App,on=A.isScript(h);box.hidden=!on;if(!on)return;
+      const src=h.layout.profile.source,res=A.scriptProfile(h),sp=(k)=>$(`[data-sp="${k}"]`,box);
+      if(!res){sp('state').textContent=tr('script.reading');sp('errors').innerHTML='';if(box._reading!==src){box._reading=src;Profile.check(src).then(()=>{if(box._reading===src)this.refresh();},()=>{});}return;}
+      const P=res.profile,L=h.layout.profile;
+      sp('name').textContent=P?Profile.text(P.name):(L.id||tr('script.unnamed'));
+      sp('id').textContent=L.id?`${L.id} · v${L.version||1}`:'';
+      const st=sp('state');st.className='sp-state '+(res.ok?(res.warnings.length?'warn':'ok'):'bad');
+      st.textContent=res.ok?(res.warnings.length?tr('script.validWarnings',{n:res.warnings.length}):tr('script.valid')):tr(res.errors.length===1?'script.error1':'script.errors',{n:res.errors.length});
+      const list=[...res.errors,...res.warnings].slice(0,6);
+      sp('errors').innerHTML=list.map(e=>`<li class="${res.errors.includes(e)?'bad':'warn'}"><span class="sp-at">${esc(tr('script.at',{line:e.line,col:e.col}))}</span> ${esc(e.message)}</li>`).join('')+(res.errors.length+res.warnings.length>list.length?`<li class="more">${esc(tr('script.more',{n:res.errors.length+res.warnings.length-list.length}))}</li>`:'');
+    },
     inspector(){
       if(!this.ready)return;
       const ins=$('#inspector'),scroll=$('.ins-scroll',ins),pool=$('#property-store'),heading=$('#ins-heading'),sel=A.selectedObjects(),types=[...new Set(sel.map(o=>this.kind(o)))];
@@ -382,7 +398,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         else if(initialKind!==nextKind){for(const id of base)paneMap.get(id)?.classList.toggle('collapsed',!(id==='fill'&&types[0]==='shape'||id==='font'&&types[0]==='text'||id==='stroke'&&types[0]==='line'||id==='align'||creating&&['shape','fill'].includes(id)||this.entity&&id==='csize'));initialKind=nextKind;}
         inspectorKey=key;
       }
-      {const dp=paneMap.get('diagram'),h=A.selectedDiagram();if(dp&&h)$('[data-modern-action="diagram-convert"]',dp).disabled=h.locked;}
+      {const dp=paneMap.get('diagram'),h=A.selectedDiagram();if(dp&&h){$('[data-modern-action="diagram-convert"]',dp).disabled=h.locked;this.scriptProfilePane(dp,h);}}
       {const o=sel.length===1&&sel[0].shape==='Computed'&&sel[0].computed&&window.Computed?sel[0]:null,cp=paneMap.get('computed');if(o&&cp){const st=Computed.status(o);
         $('[data-computed="preset"]',cp).textContent=Computed.presetName(o);$('[data-computed="state"]',cp).textContent=tr('computed.status.'+st.state);
         const er=$('[data-computed="error"]',cp);er.hidden=!st.error;er.textContent=st.error||'';
@@ -535,7 +551,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         const title=(name)=>`<strong class="lb-title" title="${esc(tr(L.type==='orthogonal'?'lb.title.orthogonal.t':L.type==='swimlane'?'lb.title.swimlane.t':'lb.title.tree.t'))}">${icon('schema')}${esc(tr(name))} <small>${esc(this.layerName(layer))}</small></strong>`;
         bar.innerHTML=L.type==='swimlane'
           ? `<div class="lb-row">${title('lb.title.swimlane')}`+
-            `<label class="lb-item">${esc(tr('lb.label.diagram'))} ${seg('kind',[['activity',tr('lb.kind.activity'),tr('lb.kind.activity.t')],['sequence',tr('lb.kind.sequence'),tr('lb.kind.sequence.t')]])}</label>`+
+            (L.kind==='script'?'':`<label class="lb-item">${esc(tr('lb.label.diagram'))} ${seg('kind',[['activity',tr('lb.kind.activity'),tr('lb.kind.activity.t')],['sequence',tr('lb.kind.sequence'),tr('lb.kind.sequence.t')]])}</label>`)+
             `<label class="lb-item">${esc(tr('lb.label.lanes'))} ${seg('orient',[['vertical',tr('lb.orient.vertical'),tr('lb.orient.vertical.t')],['horizontal',tr('lb.orient.horizontal'),tr('lb.orient.horizontal.t')]])}</label>`+
             `<label class="lb-item">${esc(tr('lb.label.width'))} ${seg('sizing',[['fixed',tr('lb.sizing.fixed'),tr('lb.sizing.fixed.t')],['constant',tr('lb.sizing.constant'),tr('lb.sizing.constant.t')],['adaptive',tr('lb.sizing.adaptive'),tr('lb.sizing.adaptive.t')]])}</label>`+
             slider('laneSize')+`</div>`+

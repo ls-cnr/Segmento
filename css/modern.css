@@ -239,6 +239,20 @@ body.modern [hidden]{display:none!important}
 .computed-data-bar .hint { flex-basis: 100%; margin: 0; }
 .computed-actions { display: flex; justify-content: flex-end; margin-top: 10px; }
 
+/* The profile of a Script complex object, in its inspector */
+.script-profile { margin-bottom: 10px; font-size: 12px; }
+.script-profile .sp-label { color: #6e6e73; }
+.script-profile .sp-id { color: #8e8e93; font-size: 11px; }
+.script-profile .sp-state { margin-top: 4px; font-weight: 600; }
+.script-profile .sp-state.ok { color: #248a3d; }
+.script-profile .sp-state.warn { color: #b25000; }
+.script-profile .sp-state.bad { color: #d70015; }
+.script-profile .sp-errors { list-style: none; margin: 4px 0 0; padding: 0; }
+.script-profile .sp-errors li { margin: 3px 0; line-height: 1.35; }
+.script-profile .sp-errors li.bad .sp-at { color: #d70015; }
+.script-profile .sp-errors li.warn .sp-at { color: #b25000; }
+.script-profile .sp-errors li.more { color: #8e8e93; }
+
 /* The script editor: a window over the whole app, code on the left, preview, properties and data on the right */
 .script-editor-back { position: fixed; inset: 0; z-index: 1300; background: #0004; display: flex; }
 .script-editor { position: absolute; inset: 14px; display: flex; flex-direction: column; background: #f7f7f9; border-radius: 12px; box-shadow: 0 20px 60px #0005; overflow: hidden; }

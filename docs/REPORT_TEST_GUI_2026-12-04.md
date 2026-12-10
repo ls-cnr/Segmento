@@ -1872,3 +1872,39 @@ I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5
 | webkit | 719 | 6 | 2 | 727 |
 
 I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5.
+
+## Profilo di dominio, fase 0: linguaggio e oggetto Script (2026-12-10)
+
+**Modifiche**
+- **Linguaggio:** specifica completa in `docs/PROFILO_LINGUAGGIO.md` (nodi, relazioni, attributi, regole, layout, temi, messaggi).
+- **Lettura e validazione** in `js/profile.js`, con la libreria `yaml` 2.9.1 (`js/vendor/yaml`, licenza ISC), caricata alla prima lettura, anche aprendo `index.html` come file.
+  - Ogni errore ha riga e colonna e, quando c'è, il nome più simile («Forse «Service»?»).
+  - YAML 1.2: `no` resta testo; chiavi doppie sono errori; ancore ammesse; `check` (Lua) accettato con un avviso.
+  - Ereditarietà dei tipi di nodo, estremi astratti espansi nei tipi concreti, vincoli controllati sul soggetto giusto, parametri di layout del layout esteso.
+- **Oggetto complesso Script** nel menu Oggetto, dopo Sequenza. Nasce con il profilo dell'architettura a servizi e il layout che il profilo estende.
+  - L'inspector mostra nome, id e versione del profilo, lo stato e i primi errori con riga e colonna.
+  - `App.setScriptProfile` cambia profilo in un passo di annullamento; un profilo con errori si conserva ma lo Script tiene il layout dell'ultimo valido.
+  - Uno Script che estende le corsie non ha il cambio Attività/Sequenza nella barra.
+- **`.oc`:** §17 della specifica; con uno Script il file è 1.1; uno Script con il profilo illeggibile torna oggetto complesso normale. Verificato a mano con la build del tag `v1.0.0`: apre il file come gerarchia e salvando conserva il profilo, che la 1.1 rilegge uguale.
+- 3.16.1 aggiornato: il menu Oggetto ha anche Script.
+
+| Caso | Esito |
+|---|---|
+| 11.1 profilo di partenza valido, con ereditarietà, ruoli, porte, regole, layout e temi | OK |
+| 11.2 errori di significato con riga, colonna e suggerimento | OK |
+| 11.3 sintassi YAML, chiavi doppie, `no`, ancore, avviso per `check` | OK |
+| 11.4 regole su liste, `where`, messaggi, `same_attribute`, `when` nei temi | OK |
+| 11.5 Script dal menu Oggetto, inspector, ⌘Z | OK |
+| 11.6 profilo con errori, cambio di layout (ortogonale, corsie), annullamento | OK |
+| 11.7 `.oc` 1.1, rilettura, riparazione con resoconto | OK |
+| 11.8 interfaccia inglese | OK |
+| 11.9 apertura da `file://` | OK |
+
+**Suite completa:**
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 728 | 6 | 2 | 736 |
+| webkit | 728 | 6 | 2 | 736 |
+
+Nella prima esecuzione cadeva anche 3.16.1, che si aspettava sei tipi nel menu Oggetto; aggiornato e rieseguito con la sezione 11 nei due browser. I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5.

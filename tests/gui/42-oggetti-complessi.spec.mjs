@@ -29,7 +29,7 @@ test.describe('3.16 Oggetti complessi', () => {
     expect(items.indexOf('Editor punti')).toBe(items.indexOf('Computed') + 1);
     await page.locator('[data-rail-object]').click();
     const kinds = flyout(page).locator('[data-object-kind]');
-    await expect(kinds).toHaveText(['Gerarchia', 'Radiale', 'Ortogonale', 'Classi UML', 'Attività', 'Sequenza']);
+    await expect(kinds).toHaveText(['Gerarchia', 'Radiale', 'Ortogonale', 'Classi UML', 'Attività', 'Sequenza', 'Script']);   // Script: 11.5
     // in riga, a destra del pulsante
     const bb = await kinds.evaluateAll(bs => bs.map(b => b.getBoundingClientRect().toJSON())), rb = await page.locator('[data-rail-object]').boundingBox();
     expect(new Set(bb.map(b => Math.round(b.top))).size).toBe(1);

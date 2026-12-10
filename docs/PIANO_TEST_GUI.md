@@ -265,6 +265,17 @@ Fasi 2 e 4: proprietà, dati e script personali. Lo script dichiara `shape.props
 - 10.35 Converti in disegno: la curva del grafico di funzione diventa una linea dritta con molti punti (non una forma), assi e griglia linee di due punti; le linee smussate diventano linee Bézier con le maniglie, un punto per dato; senza frecce, non agganciate; in .graffle sono linee (Bézier dove serve).
 - 10.36 Converti in disegno: le aree semitrasparenti del grafico a linee diventano forme con il colore della serie e opacità 25 %, quindi l'area dietro resta visibile.
 
+### 11. Profili di dominio (fase 0) — `90-profili.spec.mjs`
+- 11.1 Il profilo di partenza (architettura a servizi) è valido: tipi concreti Service, Database, Queue; attributi ereditati da Component; estremi astratti espansi; ruoli, porte, regole, layout e temi letti.
+- 11.2 Errori di significato con riga, colonna e il nome più simile: chiave sconosciuta, tipo inesistente, ereditarietà circolare, valore fuori dall'elenco, modello di testo rotto, conteggio negativo, vincolo di un altro soggetto, parametro di un altro layout, colore e sagoma sbagliati.
+- 11.3 Sintassi YAML con la riga; chiavi doppie; «no» resta testo (YAML 1.2); ancore; `check` accettato con un avviso.
+- 11.4 Regole su liste, filtri `where`, messaggi con `{from.x}`, `same_attribute` senza `per`, valori di `when` nei temi.
+- 11.5 Menu Oggetto ▸ Script: crea lo Script con il profilo di partenza e il layout Gerarchico; l'inspector mostra nome, id e versione, «Valido»; ⌘Z lo toglie.
+- 11.6 Un profilo con errori resta scritto ma il layout resta quello dell'ultimo valido, con gli errori nell'inspector; un profilo valido che estende l'ortogonale o le corsie cambia layout (corsie senza il cambio Attività/Sequenza); ogni cambio è un passo di annullamento.
+- 11.7 `.oc`: con uno Script il documento è 1.1 e lo Script si rilegge uguale; uno Script con il profilo illeggibile torna oggetto complesso normale, con il resoconto.
+- 11.8 In inglese: messaggi, nome del profilo, stato e profilo di partenza in inglese.
+- 11.9 Con `index.html` aperto come file la libreria dei profili si carica.
+
 ### 5. Stili — `50-stili.spec.mjs`
 - 5.1 Pulsante Stili tra Stencil e Comandi; il pannello ha Colori, Font, Sagome preferite.
 - 5.2–5.3 Colori: un solo set per riempimento, tratto e testo, oppure tre set separati; togliere/aggiungere un colore cambia i campioni dell'inspector.

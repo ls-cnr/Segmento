@@ -30,3 +30,10 @@ File: codemirror/codemirror.js, built from the npm packages codemirror 6.0.2, @c
 commands, lint and legacy-modes (Lua mode) by scripts/vendor/codemirror (npm install && npm run build), versions in
 its package-lock.json. Defines window.CM. Licence: codemirror/LICENSE (the same MIT text for every package).
 Used by the script editor of the Computed shapes (js/script-editor.js), loaded only when the editor opens.
+
+
+yaml 2.9.1 (ISC, Eemeli Aro) — https://eemeli.org/yaml/
+File: yaml/yaml.js, built from the npm package by scripts/vendor/yaml (npm install && npm run build). Defines
+window.YAML (parseDocument, LineCounter and the node tests). Licence: yaml/LICENSE. Reads the domain profiles of
+the Script complex objects (js/profile.js), with the line and column of every value; loaded only when a profile has
+to be read.

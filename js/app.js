@@ -1509,9 +1509,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
      * A group with a layout of its own ({ id, parent, name, layout }) is a diagram placed among the other objects of a
      * layer. The layout engine sees it through a host: an object shaped like a layer whose objects are the group's
      * members (host.diagram is the group, host.layer the layer it lives in). */
-    DIAGRAM_KINDS: Object.defineProperties({}, Object.fromEntries(['hierarchical', 'radial', 'orthogonal', 'class', 'activity', 'sequence'].map(k => [k, { enumerable: true, get: () => tr('diagram.kind.' + k) }]))),
+    DIAGRAM_KINDS: Object.defineProperties({}, Object.fromEntries(['hierarchical', 'radial', 'orthogonal', 'class', 'activity', 'sequence', 'script'].map(k => [k, { enumerable: true, get: () => tr('diagram.kind.' + k) }]))),
     diagramLabel(k) { return I18n.has('diagram.kind.' + k) ? tr('diagram.kind.' + k) : k; },
-    diagramKind(L) { return L ? (L.type === 'swimlane' ? (L.kind === 'sequence' ? 'sequence' : 'activity') : L.type === 'orthogonal' && L.kind === 'class' ? 'class' : L.type) : null; },
+    diagramKind(L) { return L ? L.kind === 'script' ? 'script' : (L.type === 'swimlane' ? (L.kind === 'sequence' ? 'sequence' : 'activity') : L.type === 'orthogonal' && L.kind === 'class' ? 'class' : L.type) : null; },
     isClassDiagram(h) { return !!(h && h.layout && h.layout.type === 'orthogonal' && h.layout.kind === 'class'); },
     /* ----- UML class diagrams (an orthogonal diagram whose nodes are UML classes) ----- */
     // A UML class node at (x, y), sized to its compartments.
@@ -1623,13 +1623,51 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       this.changed();
       return this.host(gid);
     },
+    /* ----- Script complex objects: programmed by a domain profile (js/profile.js, docs/PROFILO_LINGUAGGIO.md) ----- */
+    // The layout of a Script is the layout its profile extends (type), with kind 'script' and the profile itself:
+    // { type, kind: 'script', profile: { id, version, source }, …the parameters of that layout }.
+    isScript(h) { return !!(h && h.layout && h.layout.kind === 'script'); },
+    // The result of reading the profile of a Script ({ ok, profile, errors, warnings }), or null while it is read.
+    scriptProfile(h) { return this.isScript(h) && window.Profile ? Profile.cached(h.layout.profile.source) : null; },
+    // A layout for a valid profile: the layout it extends, with the profile's parameters; the place is kept.
+    scriptLayout(prev, res, source) {
+      const P = res.profile, L = { ...Layout.defaultsFor(P.base), ...P.layout, type: P.base, kind: 'script', profile: { id: P.id, version: P.version, source } };
+      for (const k of ['order_by', 'rank_by', 'lane_by', 'place', 'timescale']) delete L[k]; // the profile's own rules stay in the profile
+      if (prev && prev.origin && P.base !== 'swimlane') L.origin = prev.origin;
+      return L;
+    },
+    // Gives a Script a new profile text (one undo step). A profile with errors is kept as written - the user's text -
+    // but the Script keeps the layout of its last valid profile. Returns the result of reading it.
+    async setScriptProfile(h, source) {
+      if (!this.isScript(h) || h.locked) return null;
+      source = String(source ?? '');
+      const res = await Profile.check(source);
+      this.checkpoint();
+      const prev = h.layout;
+      if (res.ok) {
+        h.layout = this.scriptLayout(prev, res, source);
+        if (h.layout.type === 'swimlane' && !h.objects.some(o => Layout.isHeader(o))) this.makeLanes(h);
+        if (prev.type !== h.layout.type && prev.type !== 'orthogonal') Layout.clear(h);
+      } else h.layout = { ...prev, profile: { ...prev.profile, source } };
+      this.changed();
+      return res;
+    },
     // A new complex object at p, with a few shapes to start from; it is selected.
     createDiagram(kind, p) {
       const layer = this.writableLayer(); if (!layer || !this.DIAGRAM_KINDS[kind] || !window.Layout) return null;
+      // a Script starts from the profile of a service architecture: the library that reads it first
+      if (kind === 'script' && !window.YAML) { Profile.load().then(() => this.createDiagram(kind, p), (e) => this.toast ? this.toast(e.message) : alert(e.message)); return null; }
       this.checkpoint();
-      const c = this.canvas(), gid = M.uid(), type = kind === 'activity' || kind === 'sequence' ? 'swimlane' : kind === 'class' ? 'orthogonal' : kind;
-      const L = { ...Layout.defaultsFor(type), type, origin: { x: Math.round(p.x), y: Math.round(p.y) } };
-      if (type === 'swimlane' || kind === 'class') L.kind = kind;
+      const c = this.canvas(), gid = M.uid();
+      let type = kind === 'activity' || kind === 'sequence' ? 'swimlane' : kind === 'class' ? 'orthogonal' : kind;
+      let L;
+      if (kind === 'script') {
+        const source = Profile.template(), res = Profile.parse(source);
+        L = { ...this.scriptLayout(null, res, source), origin: { x: Math.round(p.x), y: Math.round(p.y) } };
+        type = L.type;
+      } else L = { ...Layout.defaultsFor(type), type, origin: { x: Math.round(p.x), y: Math.round(p.y) } };
+      if (type === 'swimlane' && kind !== 'script') L.kind = kind;
+      if (kind === 'class') L.kind = kind;
       (c.groups = c.groups || []).push({ id: gid, parent: null, name: this.DIAGRAM_KINDS[kind], layout: L });
       const put = (o) => { o.group = gid; layer.objects.push(o); return o; };
       const node = (x, y, text) => { const o = this.makeShape(p.x + x, p.y + y, 100, 50); o.text = text; return put(o); };

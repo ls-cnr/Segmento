@@ -404,7 +404,7 @@ L'editor del profilo usa CodeMirror con il modo YAML, che sta nello stesso pacch
 
 | Fase | Contenuto | Prova |
 |---|---|---|
-| 0. Linguaggio | Specifica del linguaggio; libreria `yaml`; validazione con riga e colonna; oggetto complesso Script nel `.oc` (§17 del formato); verifica con la 1.0.0 | profili d'esempio validi e sbagliati |
+| 0. Linguaggio ✅ (2026-12-10) | Specifica del linguaggio; libreria `yaml`; validazione con riga e colonna; oggetto complesso Script nel `.oc` (§17 del formato); verifica con la 1.0.0 | profili d'esempio validi e sbagliati |
 | 1. Schema | `ptype`, `pattrs`; Stencil e inspector dello Script; palette dei tipi; attributi (anche liste e calcolati); testo ed etichette dagli attributi | architettura a servizi |
 | 2. Regole | Catalogo §3.3 e §4.6; scelta automatica del tipo; blocco mentre si disegna; segni e riquadro Problemi | casi per ogni regola, sui cinque profili |
 | 3. Temi | Stili per tipo, ereditarietà, `when`, più temi, scomparti, Computed shape come sagoma, punte della zampa di gallina | cambio di tema senza cambiare le regole; ER |
@@ -412,6 +412,8 @@ L'editor del profilo usa CodeMirror con il modo YAML, che sta nello stesso pacch
 | 5. Contenimento e tempo | `container`/`pparent` e regole `per: container`; `place` e righello del tempo nelle corsie | statechart; Gantt |
 | 6. Libreria | Editor del profilo; `.ocprofile`; i cinque profili inclusi; aggiornamento del profilo di uno Script | i cinque profili dalla libreria |
 | 7. Lua | `check:` per le regole fuori catalogo | regola personalizzata |
+
+**Fase 0 fatta (2026-12-10).** Linguaggio in `docs/PROFILO_LINGUAGGIO.md`; lettura e validazione in `js/profile.js` (libreria `yaml` 2.9.1 in `js/vendor/yaml`, caricata alla prima lettura, anche da `file://`), con riga, colonna e il nome più simile; oggetto complesso Script nel menu Oggetto, creato con il profilo dell'architettura a servizi; nell'inspector nome, versione, stato ed errori del profilo; `App.setScriptProfile` cambia profilo in un passo di annullamento; formato `.oc` §17, verificato con la 1.0.0. Per ora il profilo si cambia solo da codice: l'editor arriva nella fase 6, tipi e regole nelle fasi 1 e 2. Test: sezione 11 del PIANO.
 
 Ogni fase ha i suoi test GUI, come per la Computed shape. L'ordine dei profili di prova segue la decisione P5: architettura a servizi, poi statechart.
 

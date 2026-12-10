@@ -1,0 +1,225 @@
+# Linguaggio dei profili di dominio, versione 1
+
+Stato: specifica della fase 0 (2026-12-10). La lettura e la validazione sono in `js/profile.js`; il resto dell'app usa i profili dalle fasi successive (`ANALISI_PROFILO_DOMINIO.md` §8). Ciò che questa specifica descrive e una fase successiva non usa ancora è indicato con la fase.
+
+Un profilo è un documento **YAML 1.2** (schema core: `yes`, `no`, `on`, `off` sono testo, non valori booleani; i booleani sono solo `true` e `false`). Lo legge la libreria `yaml` (`js/vendor/yaml`), che dà la riga e la colonna di ogni valore: ogni errore è segnalato nel punto esatto in cui si trova.
+
+---
+
+## 1. Regole generali
+
+- **Chiavi sconosciute:** sono un errore, ovunque. Così un nome scritto male (`atributes`) non passa in silenzio.
+- **Nomi** di tipi di nodo, tipi di relazione, attributi, porte e temi: lettere, cifre, `_` e `-`, cominciando con una lettera o `_` (es. `Service`, `cross_link`, `print-bw`). Le maiuscole contano.
+- **Testi tradotti:** dove è ammesso un testo tradotto, si può scrivere un testo semplice oppure una mappa per lingua: `{ en: Name, it: Nome }`. Le lingue sono `en` e `it`; se manca quella dell'interfaccia si usa l'altra.
+- **Errori e avvisi:** un errore rende il profilo non valido (lo Script continua a disegnarsi con l'ultimo profilo valido, o con il layout ereditato se non ne ha mai avuto uno); un avviso no.
+- **Riferimenti e ancore YAML** (`&nome`, `*nome`) sono ammessi: servono a non ripetere parti uguali.
+
+---
+
+## 2. Radice
+
+| Chiave | Valore | |
+|---|---|---|
+| `id` | identificatore: lettere, cifre, `-`, `_`, `.` | obbligatorio |
+| `version` | intero ≥ 1 | facoltativo, 1 |
+| `name` | testo tradotto | facoltativo, l'`id` |
+| `description` | testo tradotto | facoltativo |
+| `extends` | `hierarchical`, `radial`, `orthogonal`, `activity` | facoltativo, `hierarchical` |
+| `nodes` | tipi di nodo (§3) | obbligatorio, almeno un tipo non astratto |
+| `edges` | tipi di relazione (§5) | facoltativo |
+| `rules` | regole (§6) | facoltativo |
+| `layout` | parametri del layout (§7) | facoltativo |
+| `themes` | temi (§8) | facoltativo |
+| `check` | funzione Lua per le regole fuori catalogo | riservato alla fase 7: accettato con un avviso |
+
+`extends` sceglie l'algoritmo del layout ereditato: Gerarchia, Radiale, Ortogonale, Attività (corsie).
+
+---
+
+## 3. Tipi di nodo (`nodes`)
+
+Una mappa da nome del tipo alla sua definizione. Una definizione vuota (`Service:` o `Service: {}`) è ammessa.
+
+| Chiave | Valore |
+|---|---|
+| `abstract` | `true`: il tipo non compare nella palette e serve solo da base per altri tipi e da gruppo nelle regole |
+| `extends` | nome di un altro tipo di nodo; si ereditano attributi, porte, `text` e `container`. Niente cicli. |
+| `label` | testo tradotto, il nome mostrato nell'interfaccia (predefinito: il nome del tipo) |
+| `attributes` | attributi (§4) |
+| `ports` | lista di nomi di porta, senza ripetizioni; si aggiungono a quelle ereditate |
+| `text` | modello del testo della forma (§4.3) |
+| `container` | `true`: il nodo può contenere altri nodi (fase 5) |
+
+Un attributo o una porta con lo stesso nome di uno ereditato è un errore.
+
+---
+
+## 4. Attributi
+
+### 4.1 Forma
+
+Una mappa da nome dell'attributo alla sua definizione. La definizione è un tipo (forma breve) oppure una mappa:
+
+```yaml
+attributes:
+  name: text                                   # forma breve
+  criticality: { type: enum, values: [low, medium, high], default: medium, label: { it: Criticità } }
+```
+
+| Chiave | Valore |
+|---|---|
+| `type` | `text`, `number`, `integer`, `boolean`, `enum`, `color`, `date`, `list` (obbligatorio) |
+| `label` | testo tradotto |
+| `required` | `true`: va compilato |
+| `default` | valore iniziale, del tipo giusto |
+| `min`, `max` | solo `number` e `integer`; `min` ≤ `max`; anche il `default` deve stare nell'intervallo |
+| `values` | solo `enum`: lista non vuota di valori senza ripetizioni (testi o numeri) |
+| `of` | solo `list`: i campi di ogni riga, con la stessa forma degli attributi; un campo non può essere a sua volta una `list` |
+| `compute` | attributo calcolato dagli altri, es. `end = start + duration` (fase 1): un testo, la cui sintassi si verifica nella fase 1 |
+
+### 4.2 Valori
+
+| Tipo | Valore |
+|---|---|
+| `text` | testo |
+| `number`, `integer` | numero; `integer` senza decimali |
+| `boolean` | `true` o `false` |
+| `enum` | uno dei `values` |
+| `color` | `#rgb` o `#rrggbb` |
+| `date` | `AAAA-MM-GG`, una data che esiste |
+| `list` | lista di mappe con i campi di `of` |
+
+### 4.3 Modelli di testo
+
+`text` dei nodi, `label` delle relazioni e `message` delle regole sono **modelli**:
+
+- `{nome}` inserisce il valore dell'attributo `nome` (vuoto se manca);
+- `{?nome: …}` inserisce ciò che segue i due punti solo se `nome` ha un valore; dentro può contenere altri segnaposti;
+- `{{` e `}}` scrivono le graffe.
+
+Esempio (transizione di uno statechart): `"{event}{?guard: [{guard}]}{?action: / {action}}"` dà `click [pronto] / avvia`, oppure solo `click`.
+
+Ogni nome usato deve essere un attributo del tipo (compresi quelli ereditati). Nei messaggi delle regole sulle relazioni si possono usare anche `{from.nome}` e `{to.nome}`, gli attributi dei nodi agli estremi. Una graffa non chiusa è un errore.
+
+---
+
+## 5. Tipi di relazione (`edges`)
+
+Una mappa da nome del tipo alla sua definizione. Un tipo di relazione non può avere lo stesso nome di un tipo di nodo.
+
+| Chiave | Valore |
+|---|---|
+| `from`, `to` | un tipo di nodo o una lista di tipi (obbligatori). Un tipo astratto vale per tutti i suoi discendenti. |
+| `role` | `tree` (predefinito: conta per livelli e albero), `cross-link` (instradata dopo, non sposta i nodi), `ignore` (fuori dal layout). Usato dalla fase 4. |
+| `directed` | `true` (predefinito) o `false` |
+| `label` | modello dell'etichetta (§4.3), sugli attributi della relazione |
+| `attributes` | attributi della relazione (§4) |
+| `ports` | `{ from: porta, to: porta }`: i magneti preferiti agli estremi. Ogni porta deve esistere in **tutti** i tipi concreti ammessi a quell'estremo. |
+| `ends` | `{ from: estremità, to: estremità }`, con `mult: true` (molteplicità come testo libero), `role: true` (nome del ruolo), `cardinality: [valori]` (una scelta tra valori; per la notazione ER: `one`, `zero-or-one`, `many`, `one-or-many`, `zero-or-many`) |
+
+---
+
+## 6. Regole (`rules`)
+
+Una lista. Ogni regola ha **un soggetto**, almeno **un vincolo** e, se servono, ambito, gravità e messaggio.
+
+### 6.1 Soggetto
+
+| Chiave | Valore |
+|---|---|
+| `node` | un tipo di nodo (anche astratto) |
+| `edge` | un tipo di relazione |
+| `edges` | una lista di tipi di relazione (solo con `acyclic`, `no_self`, `unique`) |
+
+### 6.2 Vincoli sulle relazioni (`edge`, `edges`)
+
+| Vincolo | Valore | Significato |
+|---|---|---|
+| `max_per_source`, `min_per_source` | intero ≥ 0 | relazioni di quel tipo che escono da un nodo |
+| `max_per_target`, `min_per_target` | intero ≥ 0 | relazioni di quel tipo che entrano in un nodo |
+| `acyclic` | `true` | niente cicli fatti di relazioni di quei tipi |
+| `no_self` | `true` | niente relazioni da un nodo a sé stesso |
+| `unique` | `true` | al più una relazione di quei tipi tra gli stessi due nodi, nello stesso verso |
+| `same_family` | `true` | gli estremi discendono dallo stesso tipo diretto sotto la radice della loro gerarchia |
+| `same_attribute` | nome di un attributo della relazione | le relazioni raggruppate da `per` (`source` o `target`) hanno tutte lo stesso valore |
+| `compare` | `{ from: attributo, to: attributo, op: "<" \| "<=" \| "=" \| "!=" \| ">=" \| ">" }` | confronta un attributo del nodo di partenza con uno del nodo di arrivo |
+
+Filtri facoltativi, per limitare la regola a una parte delle relazioni: `from` e `to` (un tipo di nodo o una lista), e `where` (`{ attributo: valore }` o `{ attributo: [valori] }`, sugli attributi della relazione).
+
+### 6.3 Vincoli sui nodi (`node`)
+
+| Vincolo | Valore | Significato |
+|---|---|---|
+| `max_count`, `min_count` | intero ≥ 0 | nodi di quel tipo nell'ambito |
+| `unique` | nome di un attributo | nessun valore ripetuto tra i nodi di quel tipo nell'ambito |
+| `list` | nome di un attributo `list`, con `min` e/o `max` (interi) e `where` facoltativo sui campi | righe della lista (che soddisfano `where`) |
+| `min_incoming`, `max_incoming`, `min_outgoing`, `max_outgoing` | `{ edge: tipo, count: intero }` | relazioni di un tipo che entrano o escono dal nodo |
+
+Filtri facoltativi: `where` (sugli attributi del nodo) e `when` (`leaf`: senza relazioni `tree` in arrivo dai figli; `root`: senza relazioni `tree` verso un padre).
+
+### 6.4 Ambito, gravità, messaggio
+
+| Chiave | Valore |
+|---|---|
+| `per` | `diagram` (predefinito), `container` (dentro lo stesso contenitore, fase 5), `source`, `target` (solo con `same_attribute`) |
+| `severity` | `error` (predefinito) o `warning` |
+| `message` | modello tradotto (§4.3); senza, l'app scrive un messaggio dal vincolo |
+
+Un vincolo che non vale per il soggetto (es. `max_count` su una relazione) è un errore.
+
+---
+
+## 7. Layout (`layout`)
+
+Una mappa con:
+
+- i **parametri del layout ereditato**, con i nomi e i tipi di valore di `Layout.defaultsFor` (es. `direction`, `rankSep`, `nodeSep` per `hierarchical`; `grid`, `ports` per `orthogonal`; `orient`, `laneSize` per `activity`). Diventano i valori iniziali dello Script; l'utente li cambia ancora dalla barra del layout. Un parametro di un altro layout è un errore;
+- `order_by` (un attributo): l'ordine tra fratelli (fase 4);
+- `rank_by` (un attributo, solo `hierarchical`): nodi con lo stesso valore sullo stesso livello (fase 4);
+- `lane_by` (un attributo, solo `activity`): la corsia dal valore dell'attributo (fase 4);
+- `place` (solo `activity`): `{ along: attributo, length: attributo, unit: day | week | month, scale: numero }`, la posizione e la lunghezza lungo il flusso dai dati (fase 5);
+- `timescale` (solo `activity`): `{ unit: day | week | month, header: true | false }`, il righello del tempo (fase 5).
+
+Ogni attributo citato deve esistere in almeno un tipo di nodo.
+
+---
+
+## 8. Temi (`themes`)
+
+Una mappa da nome del tema alla sua definizione. Il tema `default` è quello iniziale; senza temi, i nodi hanno lo stile normale delle forme nuove.
+
+| Chiave | Valore |
+|---|---|
+| `extends` | un altro tema, di cui si eredita tutto (niente cicli) |
+| `nodes` | `{ tipo di nodo: stile }`; lo stile di un tipo vale anche per i suoi discendenti, che aggiungono il loro |
+| `edges` | `{ tipo di relazione: stile }` |
+| `ports` | `{ tipo di nodo: { porta: top \| bottom \| left \| right } }` |
+
+**Stile di un nodo:** `shape` (una sagoma di Segmento, `compartments` o `computed`), `radius`, `fill`, `stroke`, `width`, `pattern` (`solid`, `dash`, `dot`, `dashdot`, `longdash`, `fine`), `font` (`family`, `size`, `bold`, `italic`, `color`), `size` (`{ w, h }`), `compartments` (fase 3), `computed` (`{ preset | source, props }`, fase 3), `when`.
+
+**Stile di una relazione:** `stroke`, `width`, `pattern`, `head`, `tail` (le punte di Segmento: `none`, `filledArrow`, `sharpArrow`, `openArrow`, `hollowArrow`, `filledDiamond`, `openDiamond`, `filledCircle`, `openCircle`, `bar`, `crowFoot`), `headScale`, `tailScale`, `lineType` (`straight`, `curved`, `orthogonal`, `bezier`), `font`, `when`.
+
+**Colori:** `#rgb`, `#rrggbb`, oppure un ruolo dello stile del documento: `fill`, `stroke`, `text`, `series.N` (N ≥ 1).
+
+**`when`:** una lista di `{ if: { attributo: valore | [valori] }, …stile }`, applicati nell'ordine sopra lo stile del tipo; gli attributi devono esistere nel tipo.
+
+I temi si usano dalla fase 3; nella fase 0 si validano.
+
+---
+
+## 9. Messaggi della validazione
+
+Ogni messaggio ha la riga e la colonna del valore sbagliato (o della chiave, se il valore manca) ed è tradotto nella lingua dell'interfaccia. Gli errori più comuni:
+
+- sintassi YAML (dalla libreria);
+- chiave sconosciuta, valore del tipo sbagliato, chiave obbligatoria mancante;
+- tipo di nodo, relazione, attributo, porta o tema inesistente, con il suggerimento del nome più simile («`Servise`: tipo di nodo inesistente. Forse `Service`?»);
+- cicli di `extends`, nomi ripetuti, attributi che ridefiniscono quelli ereditati;
+- vincolo che non vale per il soggetto della regola;
+- modello di testo con una graffa non chiusa o un attributo inesistente.
+
+---
+
+## 10. Esempio completo
+
+L'architettura a servizi, primo profilo di prova (`ANALISI_PROFILO_DOMINIO.md` §4.1), è il profilo di partenza di un nuovo Script (`Profile.template()` in `js/profile.js`).

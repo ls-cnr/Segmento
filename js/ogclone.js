@@ -24,7 +24,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // The version a document needs: 1.1 only with Computed shapes (§16) or see-through fills (fill.opacity below 1,
   // §5.3), so that files without them still open in 1.0 without the "newer version" notice. 1.0 opens see-through
   // fills too, and draws them opaque.
-  const needsVersion = (d) => (d.canvases || []).some(c => (c.layers || []).some(l => (l.objects || []).some(o => o && ((o.shape === 'Computed' && o.computed) || (o.fill && typeof o.fill.opacity === 'number' && o.fill.opacity < 1))))) ? '1.1' : '1.0';
+  // or Script complex objects (layout.kind "script", §17).
+  const needsVersion = (d) => (d.canvases || []).some(c => (c.groups || []).some(g => g && g.layout && g.layout.kind === 'script') ||
+    (c.layers || []).some(l => (l.objects || []).some(o => o && ((o.shape === 'Computed' && o.computed) || (o.fill && typeof o.fill.opacity === 'number' && o.fill.opacity < 1))))) ? '1.1' : '1.0';
   const enc = new TextEncoder(), dec = new TextDecoder();
   const tr = (k, p) => I18n.t(k, p);
   const fail = (msg) => { const e = new Error(msg); e.ogclone = true; return e; };
@@ -390,6 +392,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         const chain = new Set([g.id]);
         for (let p = g.parent; p; p = groups.get(p) && groups.get(p).parent) { if (chain.has(p)) { g.parent = null; tally('group'); break; } chain.add(p); }
         if (g.layout && !(window.Layout && Layout.READY.includes(g.layout.type))) { delete g.layout; tally('layout'); }
+        // a Script without a profile text it can read is the complex object of the layout it extended (§17)
+        if (g.layout && g.layout.kind === 'script') {
+          const P = g.layout.profile;
+          if (!P || typeof P !== 'object' || typeof P.source !== 'string') { delete g.layout.kind; delete g.layout.profile; if (g.layout.type === 'swimlane') g.layout.kind = 'activity'; tally('script'); }
+          else { if (P.id !== undefined && typeof P.id !== 'string') { delete P.id; tally('value'); } if (P.version !== undefined && !(Number.isInteger(P.version) && P.version >= 1)) { P.version = 1; tally('value'); } }
+        }
       }
       // a group lives in one layer: members elsewhere join the layer of the first one
       const root = (gid) => { let g = groups.get(gid), n = 0; while (g && g.parent && groups.has(g.parent) && n++ < 1000) g = groups.get(g.parent); return g && g.id; };
@@ -418,6 +426,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       groupGone: () => tr('oc.w.groupGone'),
       style: () => tr('oc.w.style'),
       computed: (n) => tr('oc.w.computed', { n }),
+      script: (n) => tr('oc.w.script', { n }),
     };
     for (const k in count) note(MSG[k](count[k]));
   }
