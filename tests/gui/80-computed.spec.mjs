@@ -764,4 +764,36 @@ end`;
     });
     expect(back).toEqual({ group: true, n: 8, texts: ['Altro 12,0%', 'Didattica 27,0%', 'Progetti 19,0%', 'Ricerca 42,0%'] });
   });
+  test('10.35 Converti in disegno: le curve aperte diventano linee senza frecce (dritte o Bézier), non forme; in .graffle sono linee', async ({ omni, page }) => {
+    await presetDoc(omni, page, [['function', {}], ['lines', { smooth: true, points: false, axes: false, legend: false }]]);
+    // la curva della funzione: una linea dritta con molti punti; assi e griglia: linee di due punti; nessuna forma libera
+    const fn = await page.evaluate(() => Computed.toDrawing(App.find('q0')));
+    expect(fn.some(x => x.shape === 'Custom' || x.shape === 'Compound')).toBe(false);
+    const curve = fn.filter(x => x.type === 'line').sort((a, b) => b.points.length - a.points.length)[0];
+    expect(curve).toMatchObject({ lineType: 'straight', head: 'none', tail: 'none', from: null, to: null });
+    expect(curve.points.length).toBeGreaterThan(30);
+    expect(curve.points.length).toBeLessThan(401);                                   // i punti allineati si tolgono
+    // le linee smussate: linee Bézier con le maniglie del tracciato, un punto per dato
+    const sm = await page.evaluate(() => Computed.toDrawing(App.find('q1')).filter(x => x.type === 'line' && x.lineType === 'bezier'));
+    expect(sm).toHaveLength(2);
+    expect(sm.map(l => l.points.length)).toEqual([6, 6]);
+    expect(sm[0].points.every(q => q.h && 'ox' in q.h && 'ix' in q.h)).toBe(true);
+    // convertita, la linea tiene lo spessore della serie
+    await page.evaluate(() => App.convertComputed(App.find('q1')));
+    const line = (await omni.objects()).find(x => x.type === 'line' && x.lineType === 'bezier');
+    expect(line.stroke.width).toBe(2);
+    // in .graffle: la curva della funzione è una linea, non una forma
+    await page.evaluate(() => { delete window.showSaveFilePicker; Exporter.open({ format: 'graffle' }); });
+    await expect(page.locator('.ex-meta')).toContainText('kB');
+    const dl = page.waitForEvent('download');
+    await page.locator('.ex-go').click();
+    const bytes = await readFile(await (await dl).path());
+    const gl = await page.evaluate(async (b) => {
+      const u = await Graffle.unpack(Uint8Array.from(b));
+      const flat = (l) => l.flatMap(g => g.Graphics ? flat(g.Graphics) : [g]);
+      return flat(u.root.Sheets[0].GraphicsList).map(g => ({ cls: g.Class, n: (g.Points || []).length, bezier: g.Style?.stroke?.Bezier || null }));
+    }, [...bytes]);
+    expect(gl.some(g => g.cls === 'LineGraphic' && g.n > 30)).toBe(true);
+    expect(gl.filter(g => g.cls === 'LineGraphic' && g.bezier === 'YES')).toHaveLength(2);
+  });
 });

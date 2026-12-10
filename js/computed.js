@@ -1316,9 +1316,10 @@ end
 
   /* ---------- Convert to Drawing: the result as ordinary objects ---------- */
   // Every primitive of the cached result becomes a Segmento object in page coordinates, with the colours resolved:
-  // rect → Rectangle, ellipse → Circle, a path or polyline → a free shape (Custom; Compound when it has more than one
-  // outline), a single open segment → a line, a text → a text object. Curves are flattened into short straight
-  // segments. Opacity is mixed with white (Segmento's fills have none). The shape's own transform (size of the
+  // rect → Rectangle, ellipse → Circle, a closed or filled path or polyline → a free shape (Custom; Compound when it
+  // has more than one outline), an open path or polyline without fill → a line without arrows (straight between its
+  // points, or Bézier with the path's own handles when it has curves), a text → a text object. The curves of free
+  // shapes are flattened into short straight segments. Opacity is mixed with white (Segmento's fills have none). The shape's own transform (size of the
   // result vs. shape, flips, rotation) is applied.
   function flattenPath(d) {
     const segs = window.Exporter ? Exporter.parsePath(d) : [];
@@ -1363,6 +1364,29 @@ end
     if (DASHES[v.join(' ')]) return DASHES[v.join(' ')];
     if (v.length >= 4) return 'dashdot';
     return v[0] <= 1.5 ? 'dot' : v[0] >= 10 ? 'longdash' : v[0] <= 2.5 ? 'fine' : 'dash';
+  }
+  // The open subpaths of a path as lines in page coordinates: [{ points, bezier }]. Curves keep their control points
+  // (the mapping to the page is affine); straight runs are simplified.
+  function pathLines(d, page) {
+    const segs = window.Exporter ? Exporter.parsePath(d) : [];
+    const out = []; let cur = null;
+    const P = (x, y) => { const r = page(x, y); return { x: r.x, y: r.y }; };
+    for (const s of segs) {
+      if (s.op === 'M') { cur = { points: [P(s.p[0], s.p[1])], bezier: false }; out.push(cur); }
+      else if (!cur) continue;
+      else if (s.op === 'L') cur.points.push(P(s.p[0], s.p[1]));
+      else if (s.op === 'C') {
+        const prev = cur.points.at(-1), c1 = P(s.p[0], s.p[1]), c2 = P(s.p[2], s.p[3]), end = P(s.p[4], s.p[5]);
+        prev.h = { ix: prev.h?.ix || 0, iy: prev.h?.iy || 0, ox: c1.x - prev.x, oy: c1.y - prev.y };
+        end.h = { ix: c2.x - end.x, iy: c2.y - end.y, ox: 0, oy: 0 };
+        cur.points.push(end); cur.bezier = true;
+      } else if (s.op === 'Z') { cur.points.push({ x: cur.points[0].x, y: cur.points[0].y }); cur = null; }
+    }
+    for (const l of out) {
+      if (l.bezier) l.points.forEach(q => { if (!q.h) q.h = { ix: 0, iy: 0, ox: 0, oy: 0 }; });
+      else l.points = simplify(l.points.map(q => [q.x, q.y])).map(([x, y]) => ({ x, y }));
+    }
+    return out.filter(l => l.points.length > 1);
   }
   function toDrawing(o) {
     const M = window.Model, c = o.computedCache;
@@ -1416,17 +1440,18 @@ end
         if (!subs.length) continue;
         const filled = color(R, p.fill, p.k === 'polyline' ? 'none' : 'none') !== 'none';
         const closed = filled || subs.every(sp => sp.closed);
+        if (!closed) {
+          // open and not filled (axes, ticks, grid, curves of functions, spirals, the lines of a line chart): lines
+          const stroke = strokeOf(p, 'none');
+          if (stroke.type === 'none') continue;
+          const lines = p.k === 'path' ? pathLines(p.d, page)
+            : subs.map(sp => ({ points: simplify(sp.pts.map(q => { const r = page(q[0], q[1]); return [r.x, r.y]; })).map(([x, y]) => ({ x, y })), bezier: false }));
+          for (const ln of lines) out.push({ ...M.defaultLineStyle(), id: M.uid(), type: 'line', points: ln.points, from: null, to: null,
+            lineType: ln.bezier ? 'bezier' : 'straight', head: 'none', tail: 'none', stroke: { ...stroke } });
+          continue;
+        }
         const pageSubs = subs.map(sp => simplify(sp.pts.map(q => { const r = page(q[0], q[1]); return [r.x, r.y]; })));
-        if (!closed && pageSubs.every(sp => sp.length === 2)) {
-          // plain segments (axes, ticks, grid lines): lines
-          for (const sp of pageSubs) {
-            const l = { ...M.defaultLineStyle(), id: M.uid(), type: 'line', points: [{ x: sp[0][0], y: sp[0][1] }, { x: sp[1][0], y: sp[1][1] }], from: null, to: null };
-            l.stroke = strokeOf(p, 'none');
-            if (l.stroke.type === 'none') continue;
-            out.push(l);
-          }
-        } else if (closed) out.push(free(pageSubs.map(sp => sp.length > 1 && sp[0][0] === sp.at(-1)[0] && sp[0][1] === sp.at(-1)[1] ? sp.slice(0, -1) : sp), p, true));
-        else for (const sp of pageSubs) out.push(free([sp], p, false)); // open curves: one free shape each
+        out.push(free(pageSubs.map(sp => sp.length > 1 && sp[0][0] === sp.at(-1)[0] && sp[0][1] === sp.at(-1)[1] ? sp.slice(0, -1) : sp), p, true));
       } else if (p.k === 'text') {
         const text = String(p.text ?? ''); if (!text) continue;
         const size = f.size * (Number.isFinite(+p.size) && +p.size > 0 ? +p.size : 1) * k;

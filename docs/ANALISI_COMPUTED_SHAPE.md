@@ -265,10 +265,10 @@ Ogni modifica è **un solo passo** di annullamento; il risultato ricalcolato non
 Il pulsante «Converti in disegno» del riquadro Computed shape, come per gli oggetti complessi, sostituisce la forma con il suo disegno attuale (`Computed.toDrawing`, `App.convertComputed`):
 - `rect` → Rettangolo con il raggio degli angoli; `ellipse` → Cerchio;
 - `path` e `polyline` chiusi o riempiti → forma libera (`Custom`), oppure `Compound` se hanno più contorni (l'anello della ciambella);
-- un segmento aperto di due punti (assi, tacche, griglia) → linea senza frecce; una curva aperta (spirale, curva di funzione) → forma libera aperta;
+- un tracciato o una polilinea **aperti e senza riempimento** → linea senza frecce: assi, tacche e griglia sono linee di due punti; le curve (spirale, curva di funzione) linee dritte con molti punti; i tracciati con curve vere (linee smussate) linee Bézier con le loro maniglie, quindi identiche e con pochi punti (scelta dell'utente, 2026-12-10: prima diventavano forme libere aperte);
 - `text` → oggetto testo con font, dimensione, grassetto, corsivo, colore, allineamento e rotazione.
 
-Le curve si spezzano in segmenti brevi, poi si tolgono i punti allineati (tolleranza 0,15 pt). I colori-ruolo diventano colori veri. L'opacità si mescola col bianco, perché i riempimenti di Segmento non ne hanno: dove due aree semitrasparenti si sovrappongono, quella davanti copre l'altra. Rotazione, ribaltamenti e la differenza tra misura della forma e misura del risultato si applicano.
+Nelle forme libere le curve si spezzano in segmenti brevi; nelle forme e nelle linee dritte si tolgono i punti allineati (tolleranza 0,15 pt). I colori-ruolo diventano colori veri. L'opacità si mescola col bianco, perché i riempimenti di Segmento non ne hanno: dove due aree semitrasparenti si sovrappongono, quella davanti copre l'altra. Rotazione, ribaltamenti e la differenza tra misura della forma e misura del risultato si applicano.
 
 Più di un oggetto diventa un gruppo con il nome della forma, nello stesso gruppo che conteneva la forma. Note, dati dell'oggetto e azione passano al primo oggetto. Le linee collegate restano dove sono ma si staccano. È un passo di annullamento; senza altre Computed shape il file torna al formato 1.0.
 

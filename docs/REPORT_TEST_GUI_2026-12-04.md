@@ -1818,3 +1818,27 @@ I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5
 | webkit | 713 | 6 | 2 | 721 |
 
 I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5.
+
+## Converti in disegno: le curve aperte diventano linee (2026-12-10)
+
+**Modifiche**
+- Un tracciato o una polilinea **aperti e senza riempimento** diventano una linea senza frecce e non agganciata; prima, sopra i due punti, diventavano forme libere aperte. Scelta dell'utente.
+  - **Curva della funzione, spirale:** linea dritta con molti punti, senza quelli allineati.
+  - **Linee smussate:** linea Bézier con le maniglie del tracciato, un punto per dato, quindi identica all'originale.
+  - **Assi, tacche, griglia:** linee di due punti, come prima.
+  - I contorni chiusi o riempiti (spicchi, aree, poligoni) restano forme.
+- La stessa regola vale per l'esportazione `.graffle`, dove le curve sono linee e, dove serve, linee Bézier.
+- Verifica a occhio, prima e dopo la conversione: funzione, linee smussate (anche ruotate), aree, barre, spirale. Il disegno è identico, salvo le aree semitrasparenti, che diventano colori pieni come già prima.
+
+| Caso | Esito |
+|---|---|
+| 10.35 curva della funzione → linea dritta (più di 30 punti, nessuna forma libera); linee smussate → 2 linee Bézier di 6 punti con maniglie; spessore conservato; in .graffle linee, 2 Bézier | OK |
+
+**Suite completa:**
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 714 | 6 | 2 | 722 |
+| webkit | 714 | 6 | 2 | 722 |
+
+I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5.
