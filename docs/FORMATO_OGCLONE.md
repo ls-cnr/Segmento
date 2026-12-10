@@ -643,7 +643,7 @@ Gli altri campi della forma valgono come sempre: posizione, rotazione, ombre, `a
 ### 16.5 Esportazione
 
 - PNG, JPG, PDF, SVG, EPS: come il disegno sullo schermo, dalla cache.
-- .graffle: un gruppo di forme e testi. Lo script e i dati non passano; il resoconto dell'esportazione lo dice.
+- .graffle (fatto il 2026-12-10): un gruppo, con il nome della forma, di forme, linee e testi, ottenuto con la stessa conversione di «Converti in disegno» (`ANALISI_COMPUTED_SHAPE.md` §6.5) e applicato solo al file esportato. Le linee collegate alla forma tengono il percorso ma non sono agganciate. Una forma senza disegno resta un rettangolo vuoto. Il resoconto dell'esportazione dice entrambe le cose: script, proprietà e dati non passano.
 
 ### 16.6 Domande aperte
 

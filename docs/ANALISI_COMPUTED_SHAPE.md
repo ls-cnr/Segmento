@@ -1,6 +1,6 @@
 # Computed shape — analisi
 
-Stato: fasi 0 (prototipo), 1 (base, `js/computed.js`), 2 (inspector), 3 (preset) e 4 (script personali, `js/computed-ui.js`) fatte; resta la 5 (esportazione). Data: 2026-12-10.
+Stato: tutte le fasi fatte: 0 (prototipo), 1 (base, `js/computed.js`), 2 (inspector), 3 (preset), 4 (script personali, `js/computed-ui.js`) e 5 (esportazione .graffle); in più lo strumento Computed, «Converti in disegno» e gli esempi di `docs/scripts`. Data: 2026-12-10.
 La rappresentazione nel file `.oc` è decisa ed è in `docs/FORMATO_OGCLONE.md` §16 (formato 1.1).
 
 ---
@@ -274,7 +274,7 @@ Più di un oggetto diventa un gruppo con il nome della forma, nello stesso grupp
 
 ### 6.6 Esportazione
 - **PNG, JPG, PDF, SVG, EPS:** usano il disegno, quindi la cache.
-- **.graffle (fase 5, da fare):** oggi una Computed shape esce come un rettangolo vuoto con il suo riempimento, perché OmniGraffle non conosce questo tipo e l'esportatore non lo tratta a parte. La fase 5 la esporterà come gruppo di forme, linee e testi, cioè con la stessa conversione di «Converti in disegno» fatta solo nel file esportato. Il resoconto avviserà che script, proprietà e dati non passano.
+- **.graffle (fase 5, fatta il 2026-12-10):** ogni Computed shape esce come gruppo di forme, linee e testi con il nome della forma (`Computed.asDrawing`, la stessa conversione di «Converti in disegno»), solo nel file esportato. Le linee collegate tengono il percorso ma non sono agganciate. Una forma senza disegno resta un rettangolo vuoto. Il resoconto dell'esportazione avvisa che script, proprietà e dati non passano. Riaperto in Segmento, il file dà un gruppo normale.
 - **Importazione .graffle:** nessun cambiamento; un grafico di OmniGraffle resta un gruppo.
 
 ---
@@ -314,7 +314,7 @@ Non serve quindi un avviso all'apertura. Basta che uno script personale sia rico
 | 2. Inspector ✅ | proprietà dallo schema, tabella dati, incolla CSV, annulla | ogni campo cambia il disegno; ⌘Z; valori fuori intervallo |
 | 3. Preset ✅ | i sei preset, localizzati | spicchi che sommano 360°, barre proporzionali, tacche, formato dei numeri nelle due lingue |
 | 4. Script personali ✅ | editor, errori con la riga, limiti | errore → ultimo risultato e segnale; ciclo infinito interrotto; `io` e `os` assenti |
-| 5. Esportazione | PDF, SVG, PNG, .graffle | il disegno esportato coincide; il resoconto .graffle avvisa |
+| 5. Esportazione ✅ | PDF, SVG, PNG, .graffle | il disegno esportato coincide; il resoconto .graffle avvisa |
 
 ---
 

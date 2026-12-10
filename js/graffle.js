@@ -1040,9 +1040,32 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       g.FitText = 'YES'; g.Flow = 'Resize'; g.Wrap = 'NO';
       return g;
     }
+    // OmniGraffle has no Computed shapes: each one is written as its drawing (Convert to Drawing, js/computed.js),
+    // a group named like it, in a copy of the canvas; the document itself is not touched. Lines connected to it keep
+    // their route but are not attached. A shape whose script never produced a drawing stays a plain rectangle.
+    async expandComputed(c) {
+      if (!window.Computed || !c.layers.some(l => l.objects.some(o => o.shape === 'Computed'))) return c;
+      await Computed.refresh({ canvases: [c] });
+      const groups = [...(c.groups || [])];
+      let n = 0, empty = 0;
+      const layers = c.layers.map(l => ({ ...l, objects: l.objects.flatMap(o => {
+        if (o.shape !== 'Computed') return [o];
+        const { parts, group } = Computed.asDrawing(o);
+        if (!parts.length) { empty++; return [o]; }
+        n++;
+        if (group) groups.push(group);
+        return parts;
+      }) }));
+      if (n) this.warn(tr('og.w.computed'), n);
+      if (empty) this.warn(tr('og.w.computedEmpty'), empty);
+      return { ...c, layers, groups };
+    }
     async sheet(c, index) {
+      const original = c.layers.flatMap(l => l.objects);
+      c = await this.expandComputed(c);
       const all = c.layers.flatMap(l => l.objects);
-      const byId = new Map(all.map(o => [o.id, o])), find = (id) => byId.get(id);
+      // the Computed shapes stay findable, so that the lines connected to them keep their route
+      const byId = new Map([...original, ...all].map(o => [o.id, o])), find = (id) => byId.get(id);
       const ids = new Map(); let next = 1;
       for (const o of all) ids.set(o.id, next++);
       const groups = new Map((c.groups || []).map(g => [g.id, g]));

@@ -722,4 +722,46 @@ end`;
     await expect(ins(page, '[data-modern-action="computed-convert"]')).toBeDisabled();
     expect(await page.evaluate(() => App.convertComputed(App.find('cs0')))).toBe(false);
   });
+  // ---------- esportazione .graffle (fase 5) ----------
+  test('10.34 Esporta ▸ .graffle: una Computed shape diventa un gruppo di forme e testi con il suo nome; il resoconto lo dice; il documento non cambia; riaperto in Segmento è un gruppo', async ({ omni, page }) => {
+    const o = await insertPie(omni, page);
+    const other = await omni.drawShape(40, 40, 60, 40);
+    await page.evaluate(([a, b]) => { App.checkpoint(); App.addObject(App.makeLine({ x: 0, y: 0 }, { x: 1, y: 1 }, a, b)); App.changed(); }, [other.id, o.id]);
+    // una seconda Computed shape che non disegna nulla resta un rettangolo, con il suo avviso
+    await page.evaluate(() => { App.checkpoint(); App.addObject({ ...Model.defaultShapeStyle(), id: 'vuota', type: 'shape', shape: 'Computed', text: '', x: 400, y: 400, w: 120, h: 80, rotation: 0,
+      computed: { api: 1, preset: null, source: 'shape = { api = 1 }\nfunction render(ctx) return {} end', props: {}, data: { columns: [], rows: [] } } }); App.changed(); });
+    await expect(omni.svg('vuota')).toHaveAttribute('data-computed-state', 'ok', { timeout: 10000 });
+    await page.evaluate(() => { delete window.showSaveFilePicker; Exporter.open({ format: 'graffle' }); });
+    await expect(page.locator('.ex-meta')).toContainText('kB');
+    await expect(page.locator('.ex-warnings li')).toHaveText([
+      'Computed shape: sono diventate gruppi di forme, linee e testi; script, proprietà e dati non sono nel file .graffle.',
+      'Computed shape senza disegno (lo script non è riuscito o non disegna nulla): sono diventate rettangoli vuoti.',
+    ]);
+    const dl = page.waitForEvent('download');
+    await page.locator('.ex-go').click();
+    const bytes = await readFile(await (await dl).path());
+    const gl = await page.evaluate(async (b) => {
+      const u = await Graffle.unpack(Uint8Array.from(b));
+      return JSON.parse(JSON.stringify(u.root.Sheets[0].GraphicsList, (k, v) => v instanceof Uint8Array ? null : v));
+    }, [...bytes]);
+    const group = gl.find(g => g.Class === 'Group' && g.Name === 'Grafico a torta');
+    expect(group).toBeTruthy();
+    expect(group.Graphics).toHaveLength(8);                                       // 4 spicchi e 4 etichette
+    expect(group.Graphics.filter(g => g.Shape === 'Bezier')).toHaveLength(4);
+    expect(group.Graphics.filter(g => g.Shape === 'Rectangle' && /Ricerca|Didattica|Progetti|Altro/.test(g.Text?.Text || ''))).toHaveLength(4);
+    // la linea c'è, con il suo percorso, ma non è agganciata a niente della torta
+    const line = gl.find(g => g.Class === 'LineGraphic');
+    expect(line.Head).toBeUndefined(); expect(line.Tail).toBeTruthy();
+    // il documento non è cambiato: la torta è ancora una Computed shape agganciata alla linea
+    expect((await omni.obj(o.id)).shape).toBe('Computed');
+    expect((await omni.objects()).find(x => x.type === 'line').to).toBe(o.id);
+    // riaperto in Segmento: un gruppo con lo stesso nome, quattro forme e quattro testi
+    await page.evaluate(async (b) => { await App.openBytes(Uint8Array.from(b), null, null, 'torta.graffle'); }, [...bytes]);
+    const back = await page.evaluate(() => {
+      const c = App.canvas(), g = (c.groups || []).find(x => x.name === 'Grafico a torta');
+      const parts = c.layers.flatMap(l => l.objects).filter(x => g && x.group === g.id);
+      return { group: !!g, n: parts.length, texts: parts.filter(x => x.text).map(x => x.text).sort() };
+    });
+    expect(back).toEqual({ group: true, n: 8, texts: ['Altro 12,0%', 'Didattica 27,0%', 'Progetti 19,0%', 'Ricerca 42,0%'] });
+  });
 });

@@ -1795,3 +1795,26 @@ I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5
 | webkit | 712 | 6 | 2 | 720 |
 
 I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5.
+
+## Computed shape, fase 5: esportazione .graffle (2026-12-10)
+
+**Modifiche**
+- **Esporta ▸ .graffle:** ogni Computed shape esce come gruppo, con il nome della forma, di forme, linee e testi. Prima usciva come un rettangolo vuoto, senza avviso.
+  - La trasformazione è la stessa di «Converti in disegno», condivisa in `Computed.asDrawing`, ed è applicata a una copia dell'area: il documento non cambia.
+  - Le linee collegate alla forma tengono il loro percorso ma nel file non sono agganciate.
+  - Una Computed shape senza disegno resta un rettangolo vuoto.
+- **Resoconto dell'esportazione:** due avvisi nuovi, uno per le forme convertite (script, proprietà e dati non passano) e uno per quelle senza disegno.
+- **Specifica e analisi:** `FORMATO_OGCLONE.md` §16.5 e `ANALISI_COMPUTED_SHAPE.md` §6.6 aggiornati; con questa fase sono fatte tutte le fasi della Computed shape.
+
+| Caso | Esito |
+|---|---|
+| 10.34 torta → gruppo «Grafico a torta» di 4 forme e 4 testi, linea non agganciata, forma vuota → rettangolo, i due avvisi, documento invariato, il file riaperto dà lo stesso gruppo | OK |
+
+**Suite completa:**
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 713 | 6 | 2 | 721 |
+| webkit | 713 | 6 | 2 | 721 |
+
+I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5.

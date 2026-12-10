@@ -1448,6 +1448,22 @@ end
     return out;
   }
 
+  // The drawing ready to take the shape's place: more than one part form a new group named like the shape (inside the
+  // shape's own group); notes, object data and action go to the first part; a locked shape gives locked parts.
+  // { parts, group } (group: the record to add to canvas.groups, or null); no parts without a drawing.
+  function asDrawing(o) {
+    const parts = toDrawing(o), M = window.Model;
+    if (!parts.length) return { parts, group: null };
+    let group = null;
+    if (parts.length > 1) {
+      group = { id: M.uid(), parent: o.group || null, name: presetName(o) };
+      parts.forEach(p => { p.group = group.id; });
+    } else if (o.group) parts[0].group = o.group;
+    for (const k of ['notes', 'data', 'action']) if (o[k] !== undefined) parts[0][k] = M.clone(o[k]);
+    if (o.locked) parts.forEach(p => { p.locked = true; });
+    return { parts, group };
+  }
+
   /* ---------- creating ---------- */
   function create(preset, overrides) {
     if (preset === 'template') return { // the Computed tool: an empty script to fill in
@@ -1477,7 +1493,7 @@ end
   };
 
   window.Computed = { API, ENGINE, LIMITS, PRESETS, starter, isComputed, hashOf, view, svg, magnets, refresh, settle, create, status, presetName, decode,
-    template, toDrawing, sourceOf, schema, schemaFor, validValue, propValue, propLabel, valueLabel, columnLabel, execute, body, engine,
+    template, toDrawing, asDrawing, sourceOf, schema, schemaFor, validValue, propValue, propLabel, valueLabel, columnLabel, execute, body, engine,
     // for the tests
     _memo: memo, _errors: errors, run: async (o) => execute(o), engineLoaded: () => !!window.wasmoon };
 })();

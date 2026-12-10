@@ -1529,5 +1529,7 @@ SegmentoLocales.en = {
   "rail.computed": "Computed",
   "rail.computedTitle": "Computed shape: a shape drawn by a Lua script you write (click or drag on the canvas)",
   "computed.empty": "The script draws nothing yet",
-  "computed.convertTitle": "The shape becomes an ordinary drawing (a group of shapes, lines and texts): every part can be edited freely, but the script, its properties and data are gone"
+  "computed.convertTitle": "The shape becomes an ordinary drawing (a group of shapes, lines and texts): every part can be edited freely, but the script, its properties and data are gone",
+  "og.w.computed": "Computed shapes: written as groups of shapes, lines and texts; their script, properties and data are not in the .graffle file.",
+  "og.w.computedEmpty": "Computed shapes without a drawing (their script failed or draws nothing): written as empty rectangles."
 };

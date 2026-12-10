@@ -995,19 +995,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // The script, its properties and data are gone; lines connected to it keep their ends where they are.
     convertComputed(o) {
       if (!o || o.shape !== 'Computed' || this.isLocked(o) || !window.Computed) return false;
-      const parts = Computed.toDrawing(o);
+      const { parts, group } = Computed.asDrawing(o);
       if (!parts.length) return false;
       const c = this.canvas(), layer = c.layers.find(l => l.objects.includes(o));
       if (!layer) return false;
       this.checkpoint();
-      if (parts.length > 1) {
-        const gid = M.uid();
-        (c.groups = c.groups || []).push({ id: gid, parent: o.group || null, name: Computed.presetName(o) });
-        parts.forEach(p => { p.group = gid; });
-      } else if (o.group) parts[0].group = o.group;
-      // what belongs to the object, not to its drawing, goes to the first part: notes, object data, action
-      for (const k of ['notes', 'data', 'action']) if (o[k] !== undefined) parts[0][k] = M.clone(o[k]);
-      if (o.locked) parts.forEach(p => { p.locked = true; });
+      if (group) (c.groups = c.groups || []).push(group);
       this.detachConnections(new Set([o.id]));
       layer.objects.splice(layer.objects.indexOf(o), 1, ...parts);
       this.selection = parts.map(p => p.id);
