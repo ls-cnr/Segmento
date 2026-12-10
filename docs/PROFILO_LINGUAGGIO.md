@@ -235,6 +235,16 @@ Il nodo diventa una Computed shape con lo script interno `compartments`: la misu
 - **`role`** di una relazione (§5): `tree` fa i livelli e l'albero del gerarchico e del radiale (anche per «+ Figlio», «Comprimi», il trascinamento); `cross-link` no: va diritta da nodo a nodo dopo che i nodi sono a posto (nell'ortogonale e nelle corsie si instrada come le altre); `ignore` resta fuori dal layout, dove l'utente la mette.
 - **Porte:** una relazione con `ports: { from, to }` attacca i suoi estremi al lato che il tema dà a quella porta (`themes.*.ports`). Nel gerarchico e nel radiale diventano i magneti dei lati (alto, destra, basso, sinistra), e un magnete cambiato a mano resta dell'utente come uno stile (§8.1); nell'ortogonale fissano il lato da cui la linea esce o entra.
 
+### 8.3 Contenimento, disposizione dai dati e tempo (fase 5)
+
+- **`container: true`** su un tipo di nodo (solo con `extends: orthogonal`): un nodo il cui centro cade dentro un nodo di quel tipo ne diventa figlio, il più piccolo se sono annidati. Il contenitore cresce attorno ai figli (20 pt ai lati, una riga per il nome in alto), sta dietro di loro e li porta con sé quando lo si sposta; un figlio portato fuori col centro torna al livello più alto. Le linee entrano ed escono dal suo bordo.
+- **`per: container`** nelle regole `max_count`, `min_count` e `unique`: si contano a parte i nodi del livello più alto e quelli di ogni contenitore che ha figli.
+- **`order_by`**: i nodi in ordine crescente dell'attributo (numeri come numeri, testi in ordine alfabetico, i nodi senza valore in fondo) diventano l'ordine dei fratelli.
+- **`rank_by`** (gerarchico): i nodi con lo stesso valore stanno sul livello più basso tra i loro; ciò che sta sotto di loro scende di conseguenza.
+- **`lane_by`** (corsie): la corsia è quella col nome uguale al valore, creata se manca. Un nodo trascinato in un'altra corsia prende come valore il nome della corsia.
+- **`place`** (corsie): la posizione lungo il flusso è `along` (una data `aaaa-mm-gg`) e la lunghezza `length` (in `unit`), con `scale` punti per `unit`. Un nodo spostato a mano cambia `along`, uno allungato cambia `length`, arrotondati al giorno.
+- **`timescale`** (corsie orizzontali): `header: true` disegna sopra le corsie un righello con una data a ogni `unit` (le settimane dal lunedì, i mesi dal primo), più rado se le date si toccherebbero.
+
 ---
 
 ## 9. Messaggi della validazione

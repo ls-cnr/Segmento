@@ -2053,3 +2053,34 @@ Il DIFETTO in più era 3.3.arrows-1, che contava 11 punte invece di 15. Dopo ave
 | webkit | 752 | 6 | 2 | 760 |
 
 I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5.
+
+## Profilo di dominio, fase 5: contenimento e tempo (2026-12-10)
+
+**Modifiche**
+- **Contenimento** (ortogonale): un nodo di tipo `container` contiene i nodi il cui centro sta dentro la sua sagoma (`pparent`, salvato nel `.oc`). Il contenitore cresce attorno ai figli, sta dietro di loro, ha il nome in alto e li porta con sé quando lo si sposta; le linee entrano ed escono dal suo bordo.
+- **Regole `per: container`:** `max_count`, `min_count` e `unique` contano a parte il livello più alto e ogni contenitore.
+- **Disposizione dai dati:** `order_by` (ordine dei fratelli), `rank_by` (stesso livello del gerarchico), `lane_by` (corsia dal valore, creata se manca), `place` (posizione e lunghezza dalle date). Le mosse a mano tornano negli attributi: data, durata, fase.
+- **Righello del tempo** sopra le corsie orizzontali (`timescale`), con `layout.timeOrigin` salvato e il righello rifatto a ogni layout.
+- **Trascinamento nel gerarchico:** in uno Script si rifiuta un padre senza una relazione del profilo che formi l'albero, o che romperebbe una regola `error`; il riquadro diventa rosso col motivo. Se il tipo della linea non vale per la nuova coppia, prende quello ammesso.
+- **Localizzazione:** «diventa figlio» e «diventa fratello» del trascinamento erano in italiano fisso; ora si traducono.
+- **Profili di prova:** `docs/profili/statechart.yaml`, `docs/profili/gantt.yaml`.
+
+| Caso | Esito |
+|---|---|
+| 11.34 statechart: contenimento con trascinamento, crescita, ordine, spostamento | OK |
+| 11.35 regole `per: container` | OK |
+| 11.36 Gantt: corsie, posizione e lunghezza dalle date, righello | OK |
+| 11.37 Gantt: data, durata e fase dalle mosse a mano | OK |
+| 11.38 `rank_by` e `order_by` | OK |
+| 11.39 gerarchico: trascinamento rifiutato col motivo, poi ammesso | OK |
+| 11.40 `.oc`: `pparent` salvato, dati derivati no | OK |
+| 11.41 `.oc` del Gantt: origine del tempo salvata, righello rifatto | OK |
+
+**Suite completa:**
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 760 | 6 | 2 | 768 |
+| webkit | 760 | 6 | 2 | 768 |
+
+I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5.

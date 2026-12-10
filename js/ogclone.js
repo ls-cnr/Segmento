@@ -165,11 +165,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   };
   function cacheOut(d) {
     for (const c of d.canvases || []) {
+      for (const g of c.groups || []) if (g.layout) delete g.layout.time; // the Gantt ruler: derived after every layout
       for (const g of c.groups || []) if (g.layout && g.layout.junctions) { g.cache = { ...(g.cache || {}), junctions: g.layout.junctions }; delete g.layout.junctions; }
       for (const l of c.layers || []) for (const o of l.objects || []) {
         const cache = {};
         for (const k of CACHE_KEYS) if (o[k] !== undefined) { cache[k] = o[k]; delete o[k]; }
-        delete o._ptext; delete o._pmark; delete o._plook; delete o.layoutRole; delete o.layoutSides; delete o.layoutJoin; // derived from the profile // what a Script keeps of its template and rules (js/app.js scriptEnforce): memory only
+        delete o._ptext; delete o._pmark; delete o._plook; delete o.layoutRole; delete o.layoutSides; delete o.layoutJoin; delete o.layoutRankKey; delete o.layoutBox; delete o._ppos; delete o._pbox; delete o._plane; delete o._pplace; // derived from the profile // what a Script keeps of its template and rules (js/app.js scriptEnforce): memory only
         // the result of a Computed shape's script (§16.3): o.computedCache in memory
         if (o.computedCache !== undefined) { if (o.shape === 'Computed' && o.computed) cache.computed = o.computedCache; delete o.computedCache; }
         if (Object.keys(cache).length) o.cache = { ...(o.cache || {}), ...cache };
@@ -372,6 +373,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           // the type and attributes of a node or a relation of a Script (§17): a name, and a map of values
           if (o.ptype !== undefined && (typeof o.ptype !== 'string' || !o.ptype)) { delete o.ptype; delete o.pattrs; tally('value'); }
           if (o.pattrs !== undefined && (!o.pattrs || typeof o.pattrs !== 'object' || Array.isArray(o.pattrs) || !o.ptype)) { delete o.pattrs; tally('value'); }
+          if (o.pparent !== undefined && (typeof o.pparent !== 'string' || o.pparent === o.id || !o.group)) { delete o.pparent; tally('value'); } // the container node it is in (a Script's part)
           if (o.pown !== undefined && (!Array.isArray(o.pown) || !o.ptype || o.pown.some(k => typeof k !== 'string'))) { delete o.pown; tally('value'); } // style keys the user changed by hand
           for (const k of ['fill', 'stroke', 'font', 'shadow', 'innerShadow']) color(o[k], 'color', k === 'fill' ? '#ffffff' : '#000000');
           color(o.fill, 'color2', '#ffffff');
@@ -402,6 +404,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           const P = g.layout.profile;
           if (!P || typeof P !== 'object' || typeof P.source !== 'string') { delete g.layout.kind; delete g.layout.profile; if (g.layout.type === 'swimlane') g.layout.kind = 'activity'; tally('script'); }
           else { if (P.id !== undefined && typeof P.id !== 'string') { delete P.id; tally('value'); } if (P.version !== undefined && !(Number.isInteger(P.version) && P.version >= 1)) { P.version = 1; tally('value'); }
+            if (g.layout.timeOrigin !== undefined && !Number.isInteger(g.layout.timeOrigin)) { delete g.layout.timeOrigin; tally('value'); } // the day the Gantt time starts
             if (g.layout.theme !== undefined && (typeof g.layout.theme !== 'string' || !g.layout.theme)) { delete g.layout.theme; tally('value'); } } // a theme the profile no longer has falls back to default
         }
       }

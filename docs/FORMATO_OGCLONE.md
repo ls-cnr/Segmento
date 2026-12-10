@@ -556,6 +556,7 @@ Avvisi: contorni doppi, riempimenti speciali, forme con più contorni (resta il 
 | 2026-12-10 | 1.1 | §17: oggetti complessi Script (`layout.kind` = `"script"`, `layout.profile`); un file che ne contiene uno è 1.1. |
 | 2026-12-10 | 1.1 | §17: `ptype` e `pattrs` sulle parti di uno Script. |
 | 2026-12-10 | 1.1 | §17: `pown` sulle parti e `layout.theme`; punte `one`, `zeroOrOne`, `oneOrMany`, `zeroOrMany`. |
+| 2026-12-10 | 1.1 | §17: `pparent` sulle parti e `layout.timeOrigin` (fase 5 del profilo di dominio). |
 
 ---
 
@@ -690,6 +691,9 @@ Uno Script è un oggetto complesso programmato da un **profilo di dominio** (`do
 ```
 
 - **`pown`** (fase 3): le chiavi di stile del tema che l'utente ha cambiato a mano su quella parte (es. `["fill"]`), che il tema non tocca più; le altre seguono il tema. In apertura una `pown` che non è una lista di testi si scarta.
+
+- **`pparent`** (fase 5): l'`id` del nodo contenitore (un tipo `container` del profilo) in cui la parte è disegnata. In apertura un valore che non è un testo, che punta a sé stesso o su un oggetto fuori da un oggetto complesso si toglie.
+- **`layout.timeOrigin`** (fase 5, Script con `place`): il giorno da cui parte il tempo, in giorni dal 1970-01-01 (intero); un valore non intero si toglie in apertura. Il righello (`layout.time`) si rifà dopo ogni layout e non si salva.
 
 Ruoli, lati delle porte e giunzioni di una linea vengono dal profilo a ogni apertura e non si salvano; i punti di giunzione di uno Script gerarchico stanno, come quelli dell'ortogonale, in `cache.junctions` (§7).
 

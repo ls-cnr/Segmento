@@ -1670,5 +1670,8 @@ SegmentoLocales.en = {
   "arrow.heads.one": "One and only one",
   "arrow.heads.zeroOrOne": "Zero or one",
   "arrow.heads.oneOrMany": "One or many",
-  "arrow.heads.zeroOrMany": "Zero or many"
+  "arrow.heads.zeroOrMany": "Zero or many",
+  "layout.dropChild": "becomes child",
+  "layout.dropSibling": "becomes sibling",
+  "rule.noTreeRelation": "The profile has no relation from {from} to {to} that builds the tree"
 };

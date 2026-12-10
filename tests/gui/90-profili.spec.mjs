@@ -1,4 +1,4 @@
-// 11. Profili di dominio, fasi 0–4 (docs/PROFILO_LINGUAGGIO.md, docs/ANALISI_PROFILO_DOMINIO.md): il profilo YAML di un
+// 11. Profili di dominio, fasi 0–5 (docs/PROFILO_LINGUAGGIO.md, docs/ANALISI_PROFILO_DOMINIO.md): il profilo YAML di un
 // oggetto complesso Script si legge e si valida con riga e colonna di ogni errore; lo Script si crea dal menu Oggetto
 // con il profilo di partenza (architettura a servizi), eredita il layout che il profilo estende, mostra nell'inspector
 // lo stato del profilo; il file .oc diventa 1.1 e uno Script illeggibile si ripara.
@@ -7,6 +7,8 @@ import fs from 'node:fs';
 
 const ER = fs.readFileSync(new URL('../../docs/profili/er.yaml', import.meta.url), 'utf8');
 const GOALS = fs.readFileSync(new URL('../../docs/profili/goal-model.yaml', import.meta.url), 'utf8');
+const STATES = fs.readFileSync(new URL('../../docs/profili/statechart.yaml', import.meta.url), 'utf8');
+const GANTT = fs.readFileSync(new URL('../../docs/profili/gantt.yaml', import.meta.url), 'utf8');
 
 const check = (page, src) => page.evaluate(async (src) => {
   const r = await Profile.check(src);
@@ -22,7 +24,7 @@ async function createScript(omni, page) {
   return scriptGroup(page);
 }
 
-test.describe('11. Profili di dominio (fasi 0–4)', () => {
+test.describe('11. Profili di dominio (fasi 0–5)', () => {
   test('11.1 il profilo di partenza è valido: tipi concreti, attributi ereditati, estremi astratti espansi, layout e temi letti', async ({ page }) => {
     const r = await page.evaluate(async () => {
       const res = await Profile.check(Profile.template()), P = res.profile;
@@ -760,4 +762,198 @@ test.describe('11. Profili di dominio (fasi 0–4)', () => {
     expect(await page.evaluate(() => location.protocol)).toBe('file:');
     expect(await page.evaluate(async () => (await Profile.check(Profile.template())).ok)).toBe(true);
   });
+
+  /* ----- fase 5: contenimento, disposizione dai dati, tempo del Gantt ----- */
+  // Uno Script col profilo dato, in «Modifica parti», con i nodi { chiave: [tipo, attributi, {x, y, w, h}] } e le linee.
+  async function build5(omni, page, src, nodes, lines = []) {
+    const g = await createScript(omni, page);
+    await page.locator('#inspector [data-modern-action="diagram-edit"]').click();
+    return page.evaluate(async ({ gid, src, nodes, lines }) => {
+      const h = App.host(gid); const res = await App.setScriptProfile(h, src); if (!res.ok) return res.errors;
+      const keep = h.objects.find(o => o.type !== 'line' && !o.layoutLane), ids = {};
+      App.select(h.objects.filter(o => o !== keep && !o.layoutLane).map(o => o.id)); App.deleteSelection();
+      let first = true;
+      for (const [k, [type, attrs, box]] of Object.entries(nodes)) {
+        let o;
+        if (first) { App.setPType(App.find(keep.id), type); o = App.find(keep.id); first = false; } else o = App.scriptAddNode(App.host(gid), type, { x: 400, y: 400 });
+        App.checkpoint(); o.pattrs = { ...o.pattrs, ...attrs }; if (box) Object.assign(o, box); App.changed(); ids[k] = o.id;
+      }
+      App.checkpoint();
+      for (const [a, b] of lines) { const x = App.find(ids[a]), y = App.find(ids[b]); App.addObject(App.makeLine(Model.center(x), Model.center(y), x.id, y.id), App.host(gid)); }
+      App.changed(); await Computed.settle();
+      return { gid, ids };
+    }, { gid: g.id, src, nodes, lines });
+  }
+  const part = (page, id) => page.evaluate((id) => JSON.parse(JSON.stringify(App.find(id))), id);
+
+  test('11.34 statechart: uno stato trascinato dentro uno stato composto diventa suo figlio; il contenitore cresce, sta dietro e porta con sé i figli', async ({ omni, page }) => {
+    const { gid, ids } = await build5(omni, page, STATES, {
+      S: ['State', { name: 'Attivo' }, { x: 300, y: 300, w: 300, h: 200 }],
+      A: ['State', { name: 'Pronto' }, { x: 700, y: 300 }],
+      I: ['Initial', {}, { x: 120, y: 120 }],
+    }, [['I', 'A']]);
+    expect((await part(page, ids.A)).pparent).toBeUndefined();
+    // trascinato dentro: diventa figlio, ed è disegnato davanti al contenitore
+    const s = await part(page, ids.S);
+    await omni.dragObj(ids.A, s.x + 100 - 700, s.y + 90 - 300);
+    const a = await part(page, ids.A);
+    expect(a.pparent).toBe(ids.S);
+    const z = await page.evaluate(({ gid, ids }) => { const h = App.host(gid); return [h.objects.findIndex(o => o.id === ids.S), h.objects.findIndex(o => o.id === ids.A)]; }, { gid, ids });
+    expect(z[0]).toBeLessThan(z[1]);
+    // il nome del contenitore sta in alto; la linea dall'iniziale entra nel contenitore e arriva allo stato
+    expect((await part(page, ids.S)).vAlign).toBe('top');
+    const line = await page.evaluate((id) => { const l = App.canvas().layers.flatMap(x => x.objects).find(o => o.type === 'line' && o.to === id); return { pts: l.points.length, ok: !!l.layoutOrig || l.points.length >= 2 }; }, ids.A);
+    expect(line.ok).toBe(true);
+    // il contenitore cresce attorno a un figlio portato oltre il bordo
+    await page.evaluate(({ id, s }) => { const o = App.find(id), S = App.find(s); App.checkpoint(); o.x = S.x + S.w - o.w + 30; App.changed(); }, { id: ids.A, s: ids.S }); // oltre il bordo, col centro ancora dentro
+    const grown = await part(page, ids.S), a2 = await part(page, ids.A);
+    expect(a2.pparent).toBe(ids.S);
+    expect(grown.x + grown.w).toBeGreaterThanOrEqual(a2.x + a2.w + 20);
+    // spostando il contenitore il figlio lo segue
+    const before = await part(page, ids.A);
+    await omni.dragObj(ids.S, 0, 120);
+    const after = await part(page, ids.A);
+    expect(after.y - before.y).toBeCloseTo(120, -1);
+    expect(after.pparent).toBe(ids.S);
+    // e trascinato fuori torna al livello più alto
+    await page.evaluate((id) => { const o = App.find(id); App.checkpoint(); o.x += 700; App.changed(); }, ids.A);
+    expect((await part(page, ids.A)).pparent).toBeUndefined();
+  });
+
+  test('11.35 regole per contenitore (per: container): uno stato iniziale per regione, contato separatamente in ogni stato composto', async ({ omni, page }) => {
+    const { gid, ids } = await build5(omni, page, STATES, {
+      S: ['State', { name: 'Attivo' }, { x: 300, y: 300, w: 300, h: 200 }],
+      A: ['State', { name: 'Pronto' }, { x: 360, y: 380 }],
+      I1: ['Initial', {}, { x: 100, y: 100 }],
+      I2: ['Initial', {}, { x: 100, y: 200 }],
+    });
+    const probs = () => page.evaluate((gid) => App.scriptProblems(App.host(gid)).map(p => ({ m: p.message, sev: p.severity, ids: p.ids })), gid);
+    let p = await probs();
+    // due iniziali al livello più alto: errore; lo stato composto non ha il suo: avviso
+    expect(p.find(x => x.m === 'Un solo stato iniziale per regione')).toMatchObject({ sev: 'error' });
+    expect(p.find(x => x.m === 'Una regione senza stato iniziale')).toMatchObject({ sev: 'warning', ids: [ids.S] });
+    // uno dei due entra nello stato composto: tutto a posto
+    await page.evaluate(({ id, s }) => { const o = App.find(id), S = App.find(s); App.checkpoint(); o.x = S.x + 40; o.y = S.y + S.h - 40; App.changed(); }, { id: ids.I2, s: ids.S });
+    expect((await part(page, ids.I2)).pparent).toBe(ids.S);
+    p = await probs();
+    expect(p.filter(x => /stato iniziale/.test(x.m))).toEqual([]);
+  });
+
+  test('11.36 Gantt: la corsia viene dalla fase, posizione e lunghezza della barra dalle date; sopra le corsie il righello del tempo', async ({ omni, page }) => {
+    const { gid, ids } = await build5(omni, page, GANTT, {
+      a: ['Task', { name: 'Analisi', phase: 'Studio', start: '2026-01-05', duration: 5 }],
+      b: ['Task', { name: 'Progetto', phase: 'Studio', start: '2026-01-12', duration: 3 }],
+      c: ['Task', { name: 'Codice', phase: 'Sviluppo', start: '2026-01-15', duration: 10 }],
+      m: ['Milestone', { name: 'Rilascio', phase: 'Sviluppo', start: '2026-01-26' }],
+    }, [['a', 'b'], ['b', 'c']]);
+    const r = await page.evaluate(({ gid, ids }) => {
+      const h = App.host(gid), f = (k) => { const o = App.find(ids[k]); return { x: o.x, w: o.w, lane: App.find(o.layoutLaneId)?.text }; };
+      return { type: h.layout.type, orient: h.layout.orient, a: f('a'), b: f('b'), c: f('c'), m: f('m'), lanes: h.objects.filter(o => o.layoutLane === 'lane').map(o => o.text), time: h.layout.time,
+        ruler: [...document.querySelectorAll('.time-ruler-band text')].map(t => t.textContent) };
+    }, { gid, ids });
+    expect([r.type, r.orient]).toEqual(['swimlane', 'horizontal']);
+    expect(r.lanes).toEqual(expect.arrayContaining(['Studio', 'Sviluppo']));
+    expect([r.a.lane, r.b.lane, r.c.lane, r.m.lane]).toEqual(['Studio', 'Studio', 'Sviluppo', 'Sviluppo']);
+    // 24 pt al giorno (a meno della griglia da 10 pt)
+    expect(r.a.w).toBe(120); expect(r.b.w).toBe(72); expect(r.c.w).toBe(240);
+    expect(Math.abs((r.b.x - r.a.x) - 7 * 24)).toBeLessThanOrEqual(10);
+    expect(Math.abs((r.c.x - r.a.x) - 10 * 24)).toBeLessThanOrEqual(10);
+    expect(r.time).toMatchObject({ per: 24, unit: 'week', header: true });
+    // righello per settimane: comincia dal lunedì 5 gennaio
+    expect(r.ruler[0]).toBe('05/01');
+    expect(r.ruler).toContain('12/01');
+    // le dipendenze: Progetto non comincia prima di Analisi → nessun avviso
+    expect(await page.evaluate((gid) => App.scriptProblems(App.host(gid)).filter(p => /comincia prima/.test(p.message)).length, gid)).toBe(0);
+  });
+
+  test('11.37 Gantt: spostare una barra cambia la data, allungarla la durata, portarla in un’altra corsia la fase', async ({ omni, page }) => {
+    const { gid, ids } = await build5(omni, page, GANTT, {
+      a: ['Task', { name: 'Analisi', phase: 'Studio', start: '2026-01-05', duration: 5 }],
+      c: ['Task', { name: 'Codice', phase: 'Sviluppo', start: '2026-01-15', duration: 10 }],
+    }, [['a', 'c']]);
+    const attrs = (k) => page.evaluate((id) => App.find(id).pattrs, ids[k]);
+    // trascinata a destra di 3 giorni
+    await omni.dragObj(ids.a, 72, 0);
+    expect((await attrs('a')).start).toBe('2026-01-08');
+    // allungata di 2 giorni (come con la maniglia di ridimensionamento)
+    await page.evaluate((id) => { const o = App.find(id); App.checkpoint(); o.w += 48; App.changed(); }, ids.a);
+    expect((await attrs('a')).duration).toBe(7);
+    expect((await part(page, ids.a)).w).toBe(168);
+    // portata nella corsia di Codice: cambia fase
+    const c = await part(page, ids.c), a = await part(page, ids.a);
+    await omni.dragObj(ids.a, 0, c.y - a.y);
+    expect((await attrs('a')).phase).toBe('Sviluppo');
+    // ora Codice comincia prima che Analisi finisca? no: la regola confronta gli inizi; spostiamo Codice prima di Analisi
+    await page.evaluate((id) => { const o = App.find(id); App.checkpoint(); o.pattrs = { ...o.pattrs, start: '2026-01-02' }; App.changed(); }, ids.c);
+    expect((await part(page, ids.c)).x).toBeLessThan((await part(page, ids.a)).x);
+    expect(await page.evaluate((gid) => App.scriptProblems(App.host(gid)).map(p => p.message), gid)).toContain('Codice comincia prima di Analisi');
+  });
+
+  test('11.38 rank_by e order_by: stesso valore, stesso livello; i fratelli in ordine di un attributo', async ({ omni, page }) => {
+    const src = ['id: livelli', 'extends: hierarchical', 'layout: { direction: TB, rank_by: tier, order_by: name }',
+      'nodes:', '  N: { text: "{name}", attributes: { name: text, tier: integer } }',
+      'edges:', '  e: { from: [N], to: [N] }'].join('\n');
+    const { gid, ids } = await build5(omni, page, src, {
+      r: ['N', { name: 'radice', tier: 0 }], c: ['N', { name: 'c', tier: 1 }], a: ['N', { name: 'a', tier: 1 }],
+      d: ['N', { name: 'd', tier: 2 }], x: ['N', { name: 'x', tier: 2 }],
+    }, [['r', 'c'], ['r', 'a'], ['a', 'd'], ['r', 'x']]);
+    const p = await page.evaluate((ids) => Object.fromEntries(Object.entries(ids).map(([k, id]) => { const o = App.find(id); return [k, { x: o.x, y: o.y }]; })), ids);
+    // x è figlio della radice ma ha tier 2: sta al livello di d
+    expect(p.x.y).toBe(p.d.y);
+    expect(p.x.y).toBeGreaterThan(p.a.y);
+    expect(p.a.y).toBe(p.c.y);
+    // i figli della radice in ordine di nome: a prima di c
+    expect(p.a.x).toBeLessThan(p.c.x);
+  });
+
+  test('11.39 nel gerarchico uno Script rifiuta di trascinare un nodo sotto un padre che il profilo non ammette, e dice perché', async ({ omni, page }) => {
+    await createScript(omni, page);
+    const gid = (await scriptGroup(page)).id;
+    await page.locator('#inspector [data-modern-action="diagram-edit"]').click();
+    const ids = await page.evaluate((gid) => {
+      const h = App.host(gid), [s1, s2] = h.objects.filter(o => o.ptype === 'Service'), q = h.objects.find(o => o.ptype === 'Queue');
+      const db = App.scriptAddNode(h, 'Database', { x: 900, y: 300 }), s3 = App.scriptAddNode(h, 'Service', { x: 900, y: 500 });
+      return { s1: s1.id, s2: s2.id, s3: s3.id, q: q.id, db: db.id };
+    }, gid);
+    // sopra il Database: riquadro rosso con il motivo, e al rilascio non cambia nulla
+    const a = await omni.center(ids.s2), b = await omni.center(ids.db);
+    await page.mouse.move(a.x, a.y); await page.mouse.down();
+    await page.mouse.move(b.x, b.y, { steps: 8 });
+    await expect(page.locator('#overlay text', { hasText: 'che formino l’albero' })).toHaveCount(1);
+    await page.mouse.up();
+    const parentOf = (id) => page.evaluate((id) => { const l = App.canvas().layers.flatMap(x => x.objects).find(o => o.type === 'line' && o.to === id); return l && [l.from, l.ptype]; }, id);
+    expect(await parentOf(ids.s2)).toEqual([ids.s1, 'calls']);
+    // sopra la Coda neppure: da Coda a Servizio c'è solo «consumes», che è cross-link e non fa l'albero
+    await omni.dragScreen(await omni.center(ids.s2), await omni.center(ids.q));
+    expect(await parentOf(ids.s2)).toEqual([ids.s1, 'calls']);
+    // sopra un altro Servizio: ammesso
+    await omni.dragScreen(await omni.center(ids.s2), await omni.center(ids.s3));
+    expect(await parentOf(ids.s2)).toEqual([ids.s3, 'calls']);
+  });
+
+  test('11.40 .oc: il contenitore di ogni stato e l’origine del tempo si salvano; righello e dati derivati no', async ({ omni, page }) => {
+    const { gid, ids } = await build5(omni, page, STATES, {
+      S: ['State', { name: 'Attivo' }, { x: 300, y: 300, w: 300, h: 200 }],
+      A: ['State', { name: 'Pronto' }, { x: 360, y: 380 }],
+    });
+    expect((await part(page, ids.A)).pparent).toBe(ids.S);
+    const doc = await page.evaluate(async () => { const bytes = await OgClone.write(App.doc), zip = OgClone.zipRead(bytes); return JSON.parse(new TextDecoder().decode(await OgClone.entryBytes(zip.get('document.json')))); });
+    const all = [], walk = (v) => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') { if (v.id) all.push(v); Object.values(v).forEach(walk); } }; walk(doc);
+    const A = all.find(o => o.id === ids.A), S = all.find(o => o.id === ids.S);
+    expect(A.pparent).toBe(ids.S);
+    for (const k of ['layoutBox', '_ppos', '_pbox', 'layoutRankKey']) { expect(A[k]).toBeUndefined(); expect(S[k]).toBeUndefined(); }
+    await omni.reopen();
+    expect((await part(page, ids.A)).pparent).toBe(ids.S);
+  });
+
+  test('11.41 .oc del Gantt: l’origine del tempo si salva, il righello si rifà all’apertura', async ({ omni, page }) => {
+    const { gid } = await build5(omni, page, GANTT, { a: ['Task', { name: 'Analisi', phase: 'Studio', start: '2026-01-05', duration: 5 }] });
+    const doc = await page.evaluate(async () => { const bytes = await OgClone.write(App.doc), zip = OgClone.zipRead(bytes); return JSON.parse(new TextDecoder().decode(await OgClone.entryBytes(zip.get('document.json')))); });
+    const g = doc.canvases.flatMap(c => c.groups || []).find(x => x.id === gid);
+    expect(g.layout.timeOrigin).toBe(20458);   // 2026-01-05 in giorni dal 1970
+    expect(g.layout.time).toBeUndefined();
+    await omni.reopen();
+    await expect.poll(() => page.evaluate(() => document.querySelectorAll('.time-ruler-band text').length)).toBeGreaterThan(0);
+  });
+
 });

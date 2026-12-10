@@ -227,6 +227,15 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     }
     const min = Math.min(0, ...Object.values(r).filter(Number.isFinite));
     ids.forEach(id => { r[id] = (Number.isFinite(r[id]) ? r[id] : 0) - min; });
+    // rank_by of a domain profile: nodes with the same key share the deepest of their levels, and what follows them
+    // moves down to stay below
+    const keyed = nodes.filter(n => n.layoutRankKey != null);
+    if (keyed.length) for (let it = 0, moved = true; moved && it < 50; it++) {
+      moved = false;
+      const deep = new Map(); keyed.forEach(n => deep.set(n.layoutRankKey, Math.max(deep.get(n.layoutRankKey) ?? 0, r[n.id])));
+      keyed.forEach(n => { const v = deep.get(n.layoutRankKey); if (r[n.id] !== v) { r[n.id] = v; moved = true; } });
+      topo.forEach(id => { const lo = pred[id].length ? 1 + Math.max(...pred[id].map(q => r[q])) : 0; if (r[id] < lo) { r[id] = lo; moved = true; } });
+    }
     return r;
   }
 
@@ -634,7 +643,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const xs = [...XS].sort((a, b) => a - b), ys = [...YS].sort((a, b) => a - b), nx = xs.length, ny = ys.length;
     const xi = new Map(xs.map((v, i) => [v, i])), yi = new Map(ys.map((v, i) => [v, i]));
     // blocked points: inside a shape grown by the minimum distance
-    const inside = (x, y) => nodes.some(n => x > n.x - D + .01 && x < n.x + n.w + D - .01 && y > n.y - D + .01 && y < n.y + n.h + D - .01);
+    // a container of a domain profile (layoutBox) holds other nodes: lines go in and out of it freely
+    const inside = (x, y) => nodes.some(n => !n.layoutBox && x > n.x - D + .01 && x < n.x + n.w + D - .01 && y > n.y - D + .01 && y < n.y + n.h + D - .01);
     const blocked = new Uint8Array(nx * ny);
     for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) blocked[i * ny + j] = inside(xs[i], ys[j]) ? 1 : 0;
     // segments already routed, by row / column: on it (crossing), near it (parallel closer than the minimum distance)
@@ -1005,7 +1015,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const g = graph(layer);
     const lane = (n) => L.type === 'swimlane' ? [n.layoutLane, n.layoutPool, n.layoutLaneSize, n.layoutLaneInset, n.layoutLaneId, isHeader(n) ? [n.text, n.font && n.font.size] : 0] : 0;
     const msg = (e) => L.type === 'swimlane' ? [e.fromMagnet, e.toMagnet, e.layoutMsgAt] : 0;
-    return JSON.stringify([L, g.nodes.map(n => [n.id, n.x, n.y, n.w, n.h, n.rotation, n.layoutOrder, n.layoutCollapsed, lane(n)]), g.edges.map(e => [e.id, e.from, e.to, e.layoutSegs, msg(e), e.layoutSides, e.layoutJoin]), g.cross.map(e => [e.id, e.from, e.to])]);
+    return JSON.stringify([L, g.nodes.map(n => [n.id, n.x, n.y, n.w, n.h, n.rotation, n.layoutOrder, n.layoutCollapsed, lane(n), n.layoutRankKey, n.layoutBox, n.layoutLaneId, n.layoutPos]), g.edges.map(e => [e.id, e.from, e.to, e.layoutSegs, msg(e), e.layoutSides, e.layoutJoin]), g.cross.map(e => [e.id, e.from, e.to])]);
   }
 
   window.Layout = { inDiagram: null, DEFAULTS, RADIAL, ORTHO, SWIM, isHeader, laneList, laneSiblings, lanes, laneAt, compact, stats, clear, TYPES, READY, BADGE_R, defaultsFor, config, graph, children, parents, siblings, hiddenBelow, badgeCenter, badgeAt, apply, signature, bounds, fit, rootOf, angleOf, unrotate };

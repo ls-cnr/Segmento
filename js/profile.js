@@ -1057,9 +1057,14 @@ themes:
         const ns = G.nodes.filter(n => kinds.includes(n.ptype) && (r.list || matches(attrsOf(n), r.where))
           && (r.when !== 'leaf' || !treeIn.get(n.id)) && (r.when !== 'root' || !treeOut.get(n.id))); // §6.3: a leaf has no tree relation coming in (from its children), a root none going out (to a parent)
         const name = label(t), self = (n) => ({ self: attrsOf(n) });
-        if (r.max_count !== undefined && ns.length > r.max_count) add(ns.map(n => n.id), sev, 'max_count', { type: name, n: r.max_count, count: ns.length }, r, self(ns[0]));
-        if (r.min_count !== undefined && ns.length < r.min_count) add([], sev, 'min_count', { type: name, n: r.min_count, count: ns.length }, r, { self: {} });
-        if (r.unique) { const by = new Map(); for (const n of ns) { const v = attrsOf(n)[r.unique]; if (!hasValue(v)) continue; const k = JSON.stringify(v); if (!by.has(k)) by.set(k, []); by.get(k).push(n); }
+        // the scope: the whole diagram, or each container (per: container) - the top level and every node that holds others
+        const scopes = r.per === 'container' ? [...new Set([null, ...G.nodes.map(n => n.parent || null)])].map(c => ({ c, ns: ns.filter(n => (n.parent || null) === c) })) : [{ c: null, ns }];
+        for (const { c, ns: list } of scopes) {
+          const where = c ? [c] : [];
+          if (r.max_count !== undefined && list.length > r.max_count) add(list.map(n => n.id), sev, 'max_count', { type: name, n: r.max_count, count: list.length }, r, self(list[0]));
+          if (r.min_count !== undefined && list.length < r.min_count) add(where, sev, 'min_count', { type: name, n: r.min_count, count: list.length }, r, { self: {} });
+        }
+        if (r.unique) for (const { ns } of scopes) { const by = new Map(); for (const n of ns) { const v = attrsOf(n)[r.unique]; if (!hasValue(v)) continue; const k = JSON.stringify(v); if (!by.has(k)) by.set(k, []); by.get(k).push(n); }
           for (const list of by.values()) if (list.length > 1) add(list.map(n => n.id), sev, 'unique_attr', { type: name, attr: text(t.attributes[r.unique]?.label) || r.unique, value: attrsOf(list[0])[r.unique] }, r, self(list[0])); }
         if (r.list) for (const n of ns) {
           const count = (Array.isArray(attrsOf(n)[r.list]) ? attrsOf(n)[r.list] : []).filter(x => matches(x || {}, r.where)).length; // `where` is on the rows here

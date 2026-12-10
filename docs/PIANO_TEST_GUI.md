@@ -299,6 +299,14 @@ Fasi 2 e 4: proprietà, dati e script personali. Lo script dichiara `shape.props
 - 11.31 Porte nell'ortogonale: l'estremo esce da destra ed entra dall'alto anche con i nodi uno sotto l'altro.
 - 11.32 Goal model (`docs/profili/goal-model.yaml`): BT, giunzione AND con un pallino, OR senza, regola AND/OR, goal foglia senza responsabile.
 - 11.33 `.oc`: ruoli, lati e giunzioni non si salvano sulle linee; i punti di giunzione nella cache.
+- 11.34 statechart: uno stato trascinato dentro uno stato composto ne diventa figlio; il contenitore sta dietro, ha il nome in alto, cresce attorno ai figli e li porta con sé; fuori col centro, il figlio torna al livello più alto.
+- 11.35 regole `per: container`: uno stato iniziale per regione, contato a parte nel livello più alto e in ogni stato composto.
+- 11.36 Gantt: corsia dalla fase, posizione e lunghezza dalle date (24 pt al giorno), righello per settimane dal lunedì.
+- 11.37 Gantt: spostare una barra cambia la data, allungarla la durata, portarla in un'altra corsia la fase; la regola sulle date segnala l'inversione.
+- 11.38 `rank_by` e `order_by` nel gerarchico.
+- 11.39 gerarchico: il trascinamento sotto un padre senza relazione che formi l'albero si rifiuta, col motivo in rosso; sotto un padre ammesso riesce.
+- 11.40 `.oc`: `pparent` si salva e si rilegge, i dati derivati no.
+- 11.41 `.oc` del Gantt: `layout.timeOrigin` si salva, il righello no e si rifà all'apertura.
 
 ### 5. Stili — `50-stili.spec.mjs`
 - 5.1 Pulsante Stili tra Stencil e Comandi; il pannello ha Colori, Font, Sagome preferite.

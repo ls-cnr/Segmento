@@ -1,0 +1,42 @@
+# Profilo di prova: Gantt (estende le corsie di Attività, in orizzontale). La corsia viene dalla fase, la posizione e
+# la lunghezza della barra dalle date; trascinare o allungare una barra cambia le date, spostarla in un'altra corsia
+# cambia la fase.
+# Si applica a uno Script con «Modifica profilo…»: incolla questo testo e premi Applica.
+id: gantt
+name: { en: Gantt chart, it: Diagramma di Gantt }
+extends: activity
+layout:
+  orient: horizontal
+  lane_by: phase
+  place: { along: start, length: duration, unit: day, scale: 24 }
+  timescale: { unit: week, header: true }
+nodes:
+  Task:
+    label: { en: Task, it: Attività }
+    text: "{name}"
+    attributes:
+      name: { type: text, required: true, label: { en: Name, it: Nome } }
+      phase: { type: text, label: { en: Phase, it: Fase } }
+      start: { type: date, required: true, label: { en: Start, it: Inizio } }
+      duration: { type: number, min: 0, default: 3, label: { en: Duration (days), it: Durata (giorni) } }
+  Milestone:
+    label: { en: Milestone, it: Traguardo }
+    text: "{name}"
+    attributes:
+      name: { type: text, label: { en: Name, it: Nome } }
+      phase: { type: text, label: { en: Phase, it: Fase } }
+      start: { type: date, required: true, label: { en: Date, it: Data } }
+edges:
+  depends:
+    from: [Task, Milestone]
+    to: [Task, Milestone]
+rules:
+  - { edge: depends, acyclic: true }
+  - { edge: depends, compare: { from: start, to: start, op: "<=" }, severity: warning, message: { en: "{to.name} starts before {from.name}", it: "{to.name} comincia prima di {from.name}" } }
+themes:
+  default:
+    nodes:
+      Task: { shape: Rectangle, radius: 4, fill: "#d6e6ff", stroke: "#3a5a8c", size: { w: 72, h: 28 } }
+      Milestone: { shape: Diamond, fill: "#1d1d1f", stroke: "#1d1d1f", size: { w: 18, h: 18 } }
+    edges:
+      depends: { head: filledArrow }

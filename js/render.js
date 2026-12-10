@@ -738,7 +738,24 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (g.vert) { c.y = k; } else { c.x = k + g.H / 2 - h.w / 2; c.y = hb.y + hb.h / 2 - g.H / 2; }
       s += `<g class="lane-repeat">${objectSVG(c, ctx)}</g>`;
     }));
+    s += timeRuler(l, g);
     return `<g class="layout-lanes" pointer-events="none">${s}</g>`;
+  }
+  // The time ruler of a Gantt (a domain profile with place and timescale, js/app.js scriptReadBack): a band above the
+  // lanes with a tick and a date at every unit (spaced so the dates do not touch).
+  function timeRuler(l, g) {
+    const T = l.layout.time; if (!T || !T.header || g.vert || !(T.per > 0)) return '';
+    const b = g.bounds, H = 22, y0 = b.y - H, x1 = g.end, unit = T.unit === 'week' ? 7 : T.unit === 'month' ? 30 : 1;
+    const day = (d) => new Date(d * 864e5), lab = (d) => { const t = day(d); return T.unit === 'month' ? t.toISOString().slice(0, 7) : `${String(t.getUTCDate()).padStart(2, '0')}/${String(t.getUTCMonth() + 1).padStart(2, '0')}`; };
+    let step = unit; while (step * T.per < 44) step += unit;
+    let out = `<rect class="time-ruler" x="${g.bodyStart}" y="${y0}" width="${Math.max(0, x1 - g.bodyStart)}" height="${H}" fill="#f4f6fa" stroke="#9aa3b2"/>`;
+    // weeks start on Monday, months on the 1st
+    let d = T.t0; if (T.unit === 'week') d -= (day(d).getUTCDay() + 6) % 7; if (T.unit === 'month') d -= day(d).getUTCDate() - 1;
+    for (let k = 0; k < 400; k++, d += step) {
+      const x = T.x0 + (d - T.t0) * T.per; if (x > x1) break; if (x < g.bodyStart - .5) continue;
+      out += `<line x1="${x}" y1="${y0 + H - 6}" x2="${x}" y2="${y0 + H}" stroke="#9aa3b2"/><text x="${x + 3}" y="${y0 + 14}" font-family="Helvetica" font-size="10" fill="#4a5568">${esc(lab(d))}</text>`;
+    }
+    return `<g class="time-ruler-band">${out}</g>`;
   }
   function layoutBadges(l) {
     if (!l.layout || !window.Layout || !Layout.config(l)) return '';

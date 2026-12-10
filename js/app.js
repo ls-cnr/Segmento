@@ -1498,6 +1498,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         const sig = Layout.signature(l);
         if (this._layoutSigs[l.id] === sig) continue;
         Layout.apply(l);
+        if (this.isScript(l)) this.scriptReadBack(l);
         this._layoutSigs[l.id] = Layout.signature(l);
       }
       if (this.selection.some(id => this.find(id)?.layoutHidden)) this.selection = this.selection.filter(id => !this.find(id)?.layoutHidden);
@@ -1698,6 +1699,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       }
       // the theme (phase 3): the style of every typed part, except what the user changed by hand
       for (const o of h.objects) if (o.ptype && (o.type === 'line' ? P.edges[o.ptype] : P.nodes[o.ptype])) this.scriptStyle(h, P, o);
+      // containment and placement from the data (phase 5)
+      this.scriptContain(h, P);
+      this.scriptPlace(h, P);
       // the layout (phase 4): what the relation types and the theme tell the inherited layout
       const theme = this.scriptTheme(h, P);
       for (const l of h.objects) {
@@ -1716,6 +1720,124 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const mark = new Map();
       for (const pr of list) for (const id of pr.ids) if (mark.get(id) !== 'error') mark.set(id, pr.severity);
       for (const o of h.objects) { const m = mark.get(o.id); if (m) o._pmark = m; else delete o._pmark; }
+    },
+    /* ----- phase 5: containment and placement from the data ----- */
+    // Nodes whose type is a `container` hold the nodes drawn inside them (pparent, saved): a node dropped inside one
+    // becomes its child, a container moved takes its children along, grows around them and stays behind them. Only in
+    // the orthogonal style, where the user places the nodes; the router lets lines cross a container's outline.
+    scriptContain(h, P) {
+      const nodes = h.objects.filter(o => o.type !== 'line' && !o.layoutLane && !(window.Layout && Layout.isHeader(o)));
+      const isBox = (o) => !!(o.ptype && P.nodes[o.ptype] && P.nodes[o.ptype].container);
+      const boxes = h.layout.type === 'orthogonal' ? nodes.filter(isBox) : [];
+      if (!boxes.length) { for (const o of nodes) { delete o.pparent; delete o.layoutBox; delete o._ppos; delete o._pbox; } return; }
+      const byId = new Map(nodes.map(o => [o.id, o]));
+      const kids = (b) => nodes.filter(o => o.pparent === b.id);
+      const below = (b, out = []) => { for (const k of kids(b)) { out.push(k); if (isBox(k)) below(k, out); } return out; };
+      // 1. a container moved (not resized): its children that did not move go with it
+      for (const b of boxes) {
+        const last = b._pbox; if (!last || (last.x === b.x && last.y === b.y) || last.w !== b.w || last.h !== b.h) continue;
+        const dx = b.x - last.x, dy = b.y - last.y;
+        for (const d of below(b)) if (d._ppos && d._ppos.x === d.x && d._ppos.y === d.y) { d.x += dx; d.y += dy; d._ppos = { x: d.x, y: d.y }; }
+      }
+      // 2. the parent: the current one while the centre is inside it, else the smallest container around the centre
+      const inBox = (o, b) => { const c = M.center(o); return c.x > b.x && c.x < b.x + b.w && c.y > b.y && c.y < b.y + b.h; };
+      for (const o of nodes) {
+        let p = o.pparent && byId.get(o.pparent);
+        if (p && isBox(p) && inBox(o, p) && p.w * p.h > o.w * o.h) continue;
+        const banned = new Set([o.id, ...(isBox(o) ? below(o).map(d => d.id) : [])]);
+        p = boxes.filter(b => !banned.has(b.id) && inBox(o, b) && b.w * b.h > o.w * o.h).sort((a, b) => a.w * a.h - b.w * b.h)[0];
+        if (p) o.pparent = p.id; else delete o.pparent;
+      }
+      // 3. containers grow around their children, the innermost first (a title row on top)
+      const depth = (o) => { let d = 0, p = o; while (p && p.pparent && d < 50) { p = byId.get(p.pparent); d++; } return d; };
+      for (const b of boxes.slice().sort((a, c) => depth(c) - depth(a))) {
+        const ks = kids(b); if (!ks.length) continue;
+        const pad = 20, top = Math.max(28, (+b.font?.size || 12) * 1.2 + 14), bb = M.bbox(ks, () => null);
+        const x0 = Math.min(b.x, bb.x - pad), y0 = Math.min(b.y, bb.y - top), x1 = Math.max(b.x + b.w, bb.x + bb.w + pad), y1 = Math.max(b.y + b.h, bb.y + bb.h + pad);
+        b.x = x0; b.y = y0; b.w = x1 - x0; b.h = y1 - y0;
+      }
+      // 4. a container's name on top, the container behind what it holds, and memory for the next time
+      for (const b of boxes) { b.layoutBox = true; if (kids(b).length) b.vAlign = 'top'; }
+      for (const o of nodes) if (!isBox(o)) delete o.layoutBox;
+      const layer = this.layerOf(boxes[0].id);
+      if (layer) for (const b of boxes.slice().sort((a, c) => depth(c) - depth(a))) {
+        const list = layer.objects, i = list.indexOf(b), first = Math.min(...below(b).map(d => list.indexOf(d)).filter(k => k >= 0));
+        if (i > first) { list.splice(i, 1); list.splice(first, 0, b); }
+      }
+      for (const o of nodes) { o._ppos = { x: o.x, y: o.y }; if (isBox(o)) o._pbox = { x: o.x, y: o.y, w: o.w, h: o.h }; }
+    },
+    // Days since 1970-01-01 of a date "yyyy-mm-dd" (NaN if not one), and back.
+    dayOf(s) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '')); return m ? Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5) : NaN; },
+    dateOf(d) { return new Date(d * 864e5).toISOString().slice(0, 10); },
+    unitDays: (u) => u === 'week' ? 7 : u === 'month' ? 30 : 1,
+    // The profile's own placement rules, before the layout: order_by (order among siblings), rank_by (same value, same
+    // level), lane_by (the lane is the attribute: its value is the lane's name) and place (along the time: start and
+    // length from dates and durations, with `scale` pt per `unit`).
+    scriptPlace(h, P) {
+      const L = P.layout || {}, nodes = h.objects.filter(o => o.type !== 'line' && o.ptype && P.nodes[o.ptype]);
+      const val = (o, k) => (o.pattrs || {})[k];
+      if (L.order_by) {
+        const cmp = (a, b) => { const x = val(a, L.order_by), y = val(b, L.order_by); return x === y ? 0 : x === undefined ? 1 : y === undefined ? -1 : (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y))); };
+        nodes.slice().sort((a, b) => cmp(a, b) || (a.layoutOrder ?? 0) - (b.layoutOrder ?? 0)).forEach((o, i) => { o.layoutOrder = i; });
+      }
+      for (const o of nodes) { const v = L.rank_by && val(o, L.rank_by); if (v !== undefined && v !== null && v !== '' && L.rank_by) o.layoutRankKey = String(v); else delete o.layoutRankKey; }
+      if (h.layout.type !== 'swimlane') return;
+      // a node the user just dragged: the layout finds its new lane and place, then they go back into the attributes
+      const moved = (o) => !!o.layoutAt && (Math.abs(o.x - o.layoutAt.x) > .01 || Math.abs(o.y - o.layoutAt.y) > .01);
+      if (L.lane_by) {
+        const lanes = () => h.objects.filter(o => o.layoutLane === 'lane');
+        for (const o of nodes) {
+          const v = val(o, L.lane_by); if (v === undefined || v === null || v === '' || moved(o)) continue;
+          let lane = lanes().find(l => String(l.text || '').trim() === String(v));
+          if (!lane) { lane = this.laneHeader(String(v), lanes()[0]); lane.layoutOrder = Math.max(-1, ...lanes().map(l => l.layoutOrder ?? 0)) + 1; this.addObject(lane, h); }
+          if (o.layoutLaneId !== lane.id) { o.layoutLaneId = lane.id; if (o.layoutPos) o.layoutAt = { x: o.x, y: o.y }; }
+          o._plane = lane.id;
+        }
+      }
+      const pl = L.place; if (!pl) return;
+      const unit = this.unitDays(pl.unit), scale = +pl.scale || 24, per = scale / unit; // pt per day
+      const starts = nodes.map(o => this.dayOf(val(o, pl.along))).filter(Number.isFinite);
+      if (!starts.length) return;
+      const t0 = Math.min(h.layout.timeOrigin ?? Infinity, ...starts); h.layout.timeOrigin = t0;
+      const pad = Math.max(0, +h.layout.pad || 0), vert = h.layout.orient !== 'horizontal';
+      for (const o of nodes) {
+        const d = this.dayOf(val(o, pl.along)); if (!Number.isFinite(d) || moved(o)) continue;
+        // a bar stretched by hand: its new length is the duration
+        if (pl.length && o._pplace && Math.abs((vert ? o.h : o.w) - o._pplace.len) > .5 && P.nodes[o.ptype].attributes[pl.length]) {
+          const x = Profile.fit(P.nodes[o.ptype].attributes[pl.length], Math.max(0, Math.round((vert ? o.h : o.w) / per / unit * 100) / 100));
+          if (x !== undefined) o.pattrs = { ...(o.pattrs || {}), [pl.length]: x };
+        }
+        const len = pl.length ? +val(o, pl.length) : NaN;
+        if (Number.isFinite(len) && len > 0) { const L2 = Math.max(4, Math.round(len * unit * per)); if (vert) o.h = L2; else o.w = L2; }
+        o.layoutPos = { u: o.layoutPos?.u ?? pad, v: Math.round(pad + (d - t0) * per) };
+        o.layoutAt = { x: o.x, y: o.y }; // not moved by hand: the layout keeps layoutPos
+        o._pplace = { v: o.layoutPos.v, len: vert ? o.h : o.w };
+      }
+    },
+    // After the layout: what the user did by hand goes back into the attributes (a node dragged to another lane, a bar
+    // moved or stretched along the time), and the time ruler of the Gantt.
+    scriptReadBack(h) {
+      const P = this.scriptP(h); if (!P) return;
+      const L = P.layout || {}, nodes = h.objects.filter(o => o.type !== 'line' && o.ptype && P.nodes[o.ptype]);
+      let changed = false;
+      const set = (o, k, v) => { const T = P.nodes[o.ptype], a = T.attributes[k]; if (!a) return; const x = Profile.fit(a, v); if (x === undefined || JSON.stringify(x) === JSON.stringify((o.pattrs || {})[k])) return; o.pattrs = { ...(o.pattrs || {}), [k]: x }; changed = true; };
+      if (h.layout.type === 'swimlane' && L.lane_by) for (const o of nodes) {
+        if (!o._plane || o.layoutLaneId === o._plane) continue;
+        const lane = this.find(o.layoutLaneId); if (lane) set(o, L.lane_by, String(lane.text || '').trim()); o._plane = o.layoutLaneId;
+      }
+      const pl = h.layout.type === 'swimlane' && L.place; delete h.layout.time;
+      if (!pl || !Number.isFinite(h.layout.timeOrigin)) { if (changed) this.scriptEnforce(h); return; }
+      const unit = this.unitDays(pl.unit), per = (+pl.scale || 24) / unit, pad = Math.max(0, +h.layout.pad || 0), vert = h.layout.orient !== 'horizontal';
+      for (const o of nodes) {
+        const was = o._pplace; if (!was || !o.layoutPos) continue;
+        if (o.layoutPos.v !== was.v) set(o, pl.along, this.dateOf(h.layout.timeOrigin + Math.round((o.layoutPos.v - pad) / per)));
+        const len = vert ? o.h : o.w;
+        if (pl.length && Math.abs(len - was.len) > .5) set(o, pl.length, Math.max(0, Math.round(len / per / unit * 100) / 100));
+      }
+      // the ruler: where the time origin is on the page, from any placed node
+      const ref = nodes.find(o => Number.isFinite(this.dayOf((o.pattrs || {})[pl.along])) && o.layoutPos);
+      if (ref && !vert) h.layout.time = { t0: h.layout.timeOrigin, x0: ref.x - (this.dayOf(ref.pattrs[pl.along]) - h.layout.timeOrigin) * per, per, unit: (L.timescale && L.timescale.unit) || pl.unit || 'day', header: !(L.timescale && L.timescale.header === false) && !!L.timescale };
+      if (changed) { this.scriptEnforce(h); this.scriptPlace(h, P); Layout.apply(h); }
     },
     // The theme of a Script: the one chosen for it, else `default`, else the first one ('' without themes).
     scriptTheme(h, P = this.scriptP(h)) {
@@ -1830,7 +1952,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const nodes = [], edges = [];
       for (const o of h.objects) {
         if (o.type === 'line') edges.push({ id: o.id, ptype: o.ptype || null, pattrs: o.pattrs || {}, from: o.from || null, to: o.to || null });
-        else if (!o.isText && !o.layoutLane && !(window.Layout && Layout.isHeader(o))) nodes.push({ id: o.id, ptype: o.ptype || null, pattrs: o.pattrs || {} });
+        else if (!o.isText && !o.layoutLane && !(window.Layout && Layout.isHeader(o))) nodes.push({ id: o.id, ptype: o.ptype || null, pattrs: o.pattrs || {}, parent: o.pparent || null });
       }
       return { nodes, edges };
     },
@@ -2250,9 +2372,21 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const below = this.layoutDescendants(layer, o.id);
       return Layout.graph(layer).nodes.find(n => n !== o && !n.layoutHidden && !below.has(n.id) && p.x >= n.x && p.x <= n.x + n.w && p.y >= n.y && p.y <= n.y + n.h) || null;
     },
+    // In a Script, why the node may not go under that parent: no relation of the profile from the parent's type to its
+    // own that builds the tree, or a rule the new relation would break ('' if it may).
+    layoutDropBlock(o, target, asSibling = false) {
+      const layer = target && this.autoLayer(o), h = layer && this.scriptOf(o); if (!h || !o.ptype) return '';
+      const P = this.scriptP(h), parent = asSibling ? Layout.parents(layer, target.id)[0] || null : target;
+      if (!P || !parent || !parent.ptype || parent === o) return '';
+      const tree = Profile.edgesFor(P, parent.ptype, o.ptype).filter(k => !['cross-link', 'ignore'].includes(P.edges[k].role));
+      if (!tree.length) return tr('rule.noTreeRelation', { from: Profile.typeLabel(P.nodes[parent.ptype] || { name: parent.ptype }), to: Profile.typeLabel(P.nodes[o.ptype] || { name: o.ptype }) });
+      const g = Layout.graph(layer); if (g.inc[o.id].includes(parent.id)) return '';
+      return this.scriptBlocks(parent.id, o.id);
+    },
     // asSibling (⌥ held while dragging): the node joins the target's parent, right after the target; with a root target it becomes a root
     layoutReparent(o, target, asSibling = false) {
       const layer = this.autoLayer(o); if (!layer || !target || layer.locked) return false;
+      if (this.layoutDropBlock(o, target, asSibling)) return false;
       const g = Layout.graph(layer), below = this.layoutDescendants(layer, o.id);
       const parent = asSibling ? Layout.parents(layer, target.id)[0] || null : target;
       if (parent && (parent === o || below.has(parent.id))) return false;
@@ -2260,7 +2394,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (!asSibling && g.inc[o.id].includes(target.id) && only) return false; // already its only parent
       this.checkpoint();
       if (parent && !(g.inc[o.id].includes(parent.id) && only)) {
-        if (line) { line.from = parent.id; line.points = [M.center(parent), M.center(o)]; delete line.fromMagnet; }
+        if (line) {
+          line.from = parent.id; line.points = [M.center(parent), M.center(o)]; delete line.fromMagnet;
+          const h = this.scriptOf(o), P = h && this.scriptP(h);
+          if (P && line.ptype && parent.ptype && o.ptype && !Profile.edgesFor(P, parent.ptype, o.ptype).includes(line.ptype)) {
+            const k = Profile.edgesFor(P, parent.ptype, o.ptype).find(x => !['cross-link', 'ignore'].includes(P.edges[x].role));
+            if (k) { line.ptype = k; line.pattrs = Object.fromEntries(Object.entries(line.pattrs || {}).filter(([a]) => P.edges[k].attributes[a])); }
+          }
+        }
         else this.addObject(this.makeLine(M.center(parent), M.center(o), parent.id, o.id), layer);
       } else if (!parent && line) { const rl = layer.diagram ? layer.layer : layer; rl.objects.splice(rl.objects.indexOf(line), 1); }
       if (asSibling) {
@@ -3058,9 +3199,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         if (!drag.moved && Math.hypot(dx, dy) * App.zoom < 4) break;
         drag.moved = true;
         const t = App.layoutDropTarget(o, p), z = App.zoom; drag.target = t; drag.last = { clientX: e.clientX, clientY: e.clientY };
-        const word = e.altKey ? 'diventa fratello' : 'diventa figlio';
+        const no = t ? App.layoutDropBlock(o, t, e.altKey) : ''; drag.blocked = no;
+        const word = String(no || tr(e.altKey ? 'layout.dropSibling' : 'layout.dropChild')).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), mark = no ? '#e5484d' : '#7a4dd8';
         App.ghost = `<rect x="${o.x + dx}" y="${o.y + dy}" width="${o.w}" height="${o.h}" fill="rgba(122,77,216,.08)" stroke="#7a4dd8" stroke-width="${1 / z}" stroke-dasharray="${4 / z} ${3 / z}" pointer-events="none"/>` +
-          (t ? `<rect x="${t.x - 4 / z}" y="${t.y - 4 / z}" width="${t.w + 8 / z}" height="${t.h + 8 / z}" rx="${4 / z}" fill="none" stroke="#7a4dd8" stroke-width="${2.5 / z}" pointer-events="none"/><text x="${t.x + t.w / 2}" y="${t.y - 9 / z}" text-anchor="middle" font-size="${11 / z}" font-family="Helvetica, Arial, sans-serif" fill="#7a4dd8">${word}</text>` : '');
+          (t ? `<rect x="${t.x - 4 / z}" y="${t.y - 4 / z}" width="${t.w + 8 / z}" height="${t.h + 8 / z}" rx="${4 / z}" fill="none" stroke="${mark}" stroke-width="${2.5 / z}" pointer-events="none"/><text x="${t.x + t.w / 2}" y="${t.y - 9 / z}" text-anchor="middle" font-size="${11 / z}" font-family="Helvetica, Arial, sans-serif" fill="${mark}">${word}</text>` : '');
         App.renderOverlay();
         break;
       }
@@ -3199,7 +3341,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         break;
       }
       case 'layout-reparent':
-        if (!d.moved || !d.target || !App.layoutReparent(d.o, d.target, e.altKey)) App.renderOverlay();
+        if (!d.moved || !d.target || !App.layoutReparent(d.o, d.target, e.altKey)) { App.ghost = ''; App.renderOverlay(); }
         break;
       case 'guide':
       case 'guide-rotate':

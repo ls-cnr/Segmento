@@ -1,0 +1,40 @@
+# Profilo di prova: statechart (estende l'ortogonale). Uno stato composto contiene i suoi sottostati: trascina uno
+# stato dentro un altro e diventa suo figlio; spostando il contenitore i figli lo seguono.
+# Si applica a uno Script con «Modifica profilo…»: incolla questo testo e premi Applica.
+id: statechart
+name: { en: Statechart, it: Statechart }
+extends: orthogonal
+layout: { ports: sides }
+nodes:
+  Vertex: { abstract: true }
+  State:
+    extends: Vertex
+    label: { en: State, it: Stato }
+    container: true
+    text: "{name}"
+    attributes:
+      name: { type: text, required: true, label: { en: Name, it: Nome } }
+      entry: { type: text, label: { en: Entry, it: Entrata } }
+      exit: { type: text, label: { en: Exit, it: Uscita } }
+  Initial: { extends: Vertex, label: { en: Initial, it: Iniziale } }
+  Final: { extends: Vertex, label: { en: Final, it: Finale } }
+edges:
+  transition:
+    from: [Vertex]
+    to: [Vertex]
+    label: "{event}{?guard: [{guard}]}{?action: / {action}}"
+    attributes: { event: text, guard: text, action: text }
+rules:
+  - { node: Initial, max_count: 1, per: container, message: { en: "One initial state per region", it: "Un solo stato iniziale per regione" } }
+  - { node: Initial, min_count: 1, per: container, severity: warning, message: { en: "A region without an initial state", it: "Una regione senza stato iniziale" } }
+  - { edge: transition, from: Initial, max_per_source: 1 }
+  - { edge: transition, to: Initial, max_per_target: 0, message: { en: "No transition enters the initial state", it: "Nessuna transizione entra nello stato iniziale" } }
+  - { edge: transition, from: Final, max_per_source: 0, message: { en: "No transition leaves a final state", it: "Nessuna transizione esce da uno stato finale" } }
+themes:
+  default:
+    nodes:
+      State: { shape: Rectangle, radius: 12, fill: "#f3f6fb", stroke: "#3a5a8c", size: { w: 120, h: 50 } }
+      Initial: { shape: Circle, fill: "#1d1d1f", stroke: "#1d1d1f", size: { w: 20, h: 20 } }
+      Final: { shape: Circle, fill: "#ffffff", stroke: "#1d1d1f", width: 3, size: { w: 24, h: 24 } }
+    edges:
+      transition: { head: openArrow }

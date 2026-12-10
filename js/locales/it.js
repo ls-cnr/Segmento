@@ -1670,5 +1670,8 @@ SegmentoLocales.it = {
   "arrow.heads.one": "Uno e uno solo",
   "arrow.heads.zeroOrOne": "Zero o uno",
   "arrow.heads.oneOrMany": "Uno o molti",
-  "arrow.heads.zeroOrMany": "Zero o molti"
+  "arrow.heads.zeroOrMany": "Zero o molti",
+  "layout.dropChild": "diventa figlio",
+  "layout.dropSibling": "diventa fratello",
+  "rule.noTreeRelation": "Il profilo non ha relazioni da {from} a {to} che formino l’albero"
 };
