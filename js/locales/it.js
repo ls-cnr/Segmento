@@ -1673,5 +1673,18 @@ SegmentoLocales.it = {
   "arrow.heads.zeroOrMany": "Zero o molti",
   "layout.dropChild": "diventa figlio",
   "layout.dropSibling": "diventa fratello",
-  "rule.noTreeRelation": "Il profilo non ha relazioni da {from} a {to} che formino l’albero"
+  "rule.noTreeRelation": "Il profilo non ha relazioni da {from} a {to} che formino l’albero",
+  "pane.multipart": "Connessione multipart",
+  "multipart.label": "Etichetta",
+  "multipart.labelNone": "nessuna",
+  "multipart.head": "Punta dei rami",
+  "multipart.source": "Origine",
+  "multipart.noSource": "nessuna",
+  "multipart.branches": "{n} rami",
+  "multipart.add": "Aggiungi derivazione",
+  "multipart.addTitle": "Un nuovo ramo dal nodo centrale, con l’estremo libero da trascinare su una forma. Anche ⌥+trascinamento dal nodo centrale.",
+  "multipart.join": "Collega (multipart)",
+  "multipart.joinTitle": "Collega le forme selezionate con una connessione multipart; la prima selezionata è l’origine",
+  "multipart.free": "estremo libero",
+  "ins.multipartSubtitle": "Nodo centrale di {n} rami"
 };

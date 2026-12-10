@@ -24,7 +24,7 @@ Un profilo è un documento **YAML 1.2** (schema core: `yes`, `no`, `on`, `off` s
 | `version` | intero ≥ 1 | facoltativo, 1 |
 | `name` | testo tradotto | facoltativo, l'`id` |
 | `description` | testo tradotto | facoltativo |
-| `extends` | `hierarchical`, `radial`, `orthogonal`, `activity` | facoltativo, `hierarchical` |
+| `extends` | `hierarchical`, `radial`, `orthogonal`, `graph`, `activity` | facoltativo, `hierarchical` |
 | `nodes` | tipi di nodo (§3) | obbligatorio, almeno un tipo non astratto |
 | `edges` | tipi di relazione (§5) | facoltativo |
 | `rules` | regole (§6) | facoltativo |
@@ -32,7 +32,7 @@ Un profilo è un documento **YAML 1.2** (schema core: `yes`, `no`, `on`, `off` s
 | `themes` | temi (§8) | facoltativo |
 | `check` | funzione Lua per le regole fuori catalogo | riservato alla fase 7: accettato con un avviso |
 
-`extends` sceglie l'algoritmo del layout ereditato: Gerarchia, Radiale, Ortogonale, Attività (corsie).
+`extends` sceglie l'algoritmo del layout ereditato: Gerarchia, Radiale, Ortogonale, Attività (corsie). `graph` è un grafo semplice: i nodi stanno dove li mette l'utente e le linee sono dritte (l'Ortogonale con `routing: straight`, senza griglia né instradamento).
 
 ---
 
@@ -116,6 +116,7 @@ Una mappa da nome del tipo alla sua definizione. Un tipo di relazione non può a
 | `attributes` | attributi della relazione (§4) |
 | `ports` | `{ from: porta, to: porta }`: i magneti preferiti agli estremi. Ogni porta deve esistere in **tutti** i tipi concreti ammessi a quell'estremo. |
 | `ends` | `{ from: estremità, to: estremità }`, con `mult: true` (molteplicità come testo libero), `role: true` (nome del ruolo), `cardinality: [valori]` (una scelta tra valori; per la notazione ER: `one`, `zero-or-one`, `many`, `one-or-many`, `zero-or-many`) |
+| `multipart` | `true`: le relazioni di questo tipo da uno stesso nodo sono **una** connessione multipart (§8.4). Il nodo centrale ha il tipo e gli attributi, e come etichetta `label`. |
 
 ---
 
@@ -244,6 +245,14 @@ Il nodo diventa una Computed shape con lo script interno `compartments`: la misu
 - **`lane_by`** (corsie): la corsia è quella col nome uguale al valore, creata se manca. Un nodo trascinato in un'altra corsia prende come valore il nome della corsia.
 - **`place`** (corsie): la posizione lungo il flusso è `along` (una data `aaaa-mm-gg`) e la lunghezza `length` (in `unit`), con `scale` punti per `unit`. Un nodo spostato a mano cambia `along`, uno allungato cambia `length`, arrotondati al giorno.
 - **`timescale`** (corsie orizzontali): `header: true` disegna sopra le corsie un righello con una data a ogni `unit` (le settimane dal lunedì, i mesi dal primo), più rado se le date si toccherebbero.
+
+### 8.4 Relazioni multipart (2026-12-11)
+
+- Una relazione con `multipart: true` si disegna come una **connessione multipart**: un nodo centrale da cui partono i rami. Il ramo d'origine va al nodo `from` (senza punta), gli altri ai nodi `to`.
+- Una linea tracciata tra due nodi, che prende da sola un tipo multipart, entra nella connessione di quel tipo che parte dallo stesso nodo; se non c'è, la connessione nasce a metà strada. Due connessioni dello stesso tipo dallo stesso nodo si uniscono. Così una decomposizione è sempre tutta AND o tutta OR.
+- Il nodo centrale porta `ptype` e `pattrs` e mostra `label` (es. `"{kind}"` → `AND`). I rami prendono l'aspetto del tema di quel tipo; quello d'origine senza punte.
+- Per le regole, ogni ramo che non è l'origine è una relazione dall'origine al suo nodo, con il tipo e gli attributi del nodo centrale.
+- Un nodo centrale il cui tipo il profilo non ha più (o che non è multipart, o non vale tra i suoi nodi) perde il tipo e l'etichetta e resta una connessione multipart semplice.
 
 ---
 

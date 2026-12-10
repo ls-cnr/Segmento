@@ -258,4 +258,33 @@ test.describe('4.13 Trascinamento con modificatori', () => {
       expect(o.points[1].x).toBeCloseTo(300, 1); expect(o.points[1].y).toBeCloseTo(300, 1);
     });
   });
+
+  test.describe('⇧ con linee spezzate', () => {
+    test('4.13.22 ⇧ trascinando una forma collegata da una linea spezzata: il segmento verso il primo vertice diventa orizzontale o verticale', async ({ omni, page }) => {
+      const a = await omni.drawShape(100, 100, 80, 60), b = await omni.drawShape(400, 300, 80, 60);
+      const l = await page.evaluate(({ a, b }) => {
+        const A = App.find(a), B = App.find(b), ln = App.makeLine(Model.center(A), Model.center(B), a, b);
+        ln.points = [Model.center(A), { x: 440, y: 130 }, Model.center(B)]; // un vertice sopra B, all'altezza di A
+        App.checkpoint(); App.addObject(ln); App.changed(); return ln.id;
+      }, { a: a.id, b: b.id });
+      const c = (id) => page.evaluate((id) => Model.center(App.find(id)), id);
+      // B si trascina un po' a destra e in basso, con ⇧: il centro torna sotto il vertice (segmento verticale)
+      const b0 = await c(b.id);
+      await omni.dragObj(b.id, 23, 41, { lateMods: ['Shift'] });
+      let cb = await c(b.id);
+      expect(cb.x).toBeCloseTo(440, 5);
+      expect(Math.abs(cb.y - (b0.y + 41))).toBeLessThanOrEqual(1); // in verticale segue il puntatore
+      const route = await page.evaluate((id) => Model.routePoints(App.find(id), App.find), l);
+      expect(route.at(-1).x).toBeCloseTo(route.at(-2).x, 5);
+      // portata quasi all'altezza del vertice: diventa orizzontale
+      await omni.dragObj(b.id, 150, 130 - cb.y + 9, { lateMods: ['Shift'] });
+      cb = await c(b.id);
+      expect(cb.y).toBeCloseTo(130, 5);
+      // A non è toccata e, senza linee spezzate, ⇧ blocca l'asse come prima
+      const d = await omni.drawShape(100, 400, 60, 40), d0 = await c(d.id);
+      await omni.dragObj(d.id, 70, 12, { lateMods: ['Shift'] });
+      const d1 = await c(d.id);
+      expect(d1.y).toBeCloseTo(d0.y, 5);
+    });
+  });
 });

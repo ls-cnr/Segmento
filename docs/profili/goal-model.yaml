@@ -1,45 +1,52 @@
-# Profilo di prova: goal model (estende il gerarchico). I raffinamenti AND verso lo stesso goal si uniscono in un
-# punto; contributi e responsabilità non contano nei livelli.
+# Profilo di prova: goal model (un grafo semplice: i nodi stanno dove li metti, le linee sono dritte).
+# Per convenzione il goal radice sta in alto e le decomposizioni scendono verso il basso.
+# - La decomposizione di un goal è una connessione multipart: dal goal al nodo centrale (con l'etichetta AND o OR) e
+#   da lì una freccia verso ogni sottogoal. Una linea tracciata da un goal a un altro entra da sola nella
+#   decomposizione di quel goal (o la crea); così AND e OR non si mescolano tra i figli dello stesso goal.
+# - I task realizzano un goal; i softgoal hanno un impatto (++, +, -, --) su goal, softgoal e task; goal e task usano
+#   le risorse.
 # Si applica a uno Script con «Modifica profilo…»: incolla questo testo e premi Applica.
 id: goal-model
 name: { en: Goal model, it: Goal model }
-extends: hierarchical
-layout: { direction: BT, rankSep: 60 }
+version: 2
+extends: graph
 nodes:
   Intentional: { abstract: true, text: "{name}", attributes: { name: { type: text, required: true, label: { en: Name, it: Nome } } } }
   Goal: { extends: Intentional, label: { en: Goal, it: Goal } }
   Softgoal: { extends: Intentional, label: { en: Softgoal, it: Softgoal } }
-  Task: { extends: Intentional, label: { en: Task, it: Compito } }
-  Agent: { label: { en: Agent, it: Attore }, text: "{name}", attributes: { name: text } }
+  Task: { extends: Intentional, label: { en: Task, it: Task } }
+  Resource: { label: { en: Resource, it: Risorsa }, text: "{name}", attributes: { name: { type: text, required: true, label: { en: Name, it: Nome } } } }
 edges:
-  refines:
-    from: [Goal, Task]
+  decomposes:
+    from: [Goal]
     to: [Goal]
-    attributes: { mode: { type: enum, values: [and, or], default: and } }
-  contributes:
-    from: [Intentional]
-    to: [Softgoal]
-    role: cross-link
-    label: "{weight}"
-    attributes: { weight: { type: enum, values: ["++", "+", "-", "--"], default: "+" } }
-  responsible:
-    from: [Agent]
-    to: [Goal, Task]
-    role: cross-link
+    multipart: true
+    label: "{kind}"
+    attributes: { kind: { type: enum, values: [AND, OR], default: AND, label: { en: Decomposition, it: Decomposizione } } }
+  realizes:
+    from: [Task]
+    to: [Goal]
+  impact:
+    from: [Softgoal]
+    to: [Goal, Softgoal, Task]
+    label: "{impact}"
+    attributes: { impact: { type: enum, values: ["++", "+", "-", "--"], default: "+", label: { en: Impact, it: Impatto } } }
+  uses:
+    from: [Goal, Task]
+    to: [Resource]
 rules:
-  - { edge: refines, same_attribute: mode, per: target, message: { en: "Refinements of a goal are all AND or all OR", it: "I raffinamenti di un goal sono tutti AND o tutti OR" } }
-  - { node: Goal, when: leaf, min_incoming: { edge: responsible, count: 1 }, severity: warning, message: { en: "Leaf goal without an agent", it: "Goal foglia senza responsabile" } }
+  - { node: Task, min_outgoing: { edge: realizes, count: 1 }, severity: warning, message: { en: "A task that realizes no goal", it: "Un task che non realizza nessun goal" } }
+  - { edge: decomposes, no_self: true, message: { en: "A goal does not decompose into itself", it: "Un goal non si decompone in sé stesso" } }
+  - { edge: decomposes, acyclic: true, message: { en: "Decompositions go round in a circle", it: "Le decomposizioni girano in tondo" } }
 themes:
   default:
     nodes:
-      Goal: { shape: Rectangle, radius: 14, fill: "#e8f0fe", stroke: "#3a5a8c" }
-      Softgoal: { shape: Cloud, fill: "#fff6d6", stroke: "#8a6d00" }
-      Task: { shape: Hexagon, fill: "#e3f5e6", stroke: "#2d6a3a" }
-      Agent: { shape: Circle, fill: "#f2e8fb", stroke: "#6a3a8c", size: { w: 70, h: 70 } }
+      Goal: { shape: Rectangle, radius: 14, fill: "#e8f0fe", stroke: "#3a5a8c", size: { w: 120, h: 50 } }
+      Softgoal: { shape: Cloud, fill: "#fff6d6", stroke: "#8a6d00", size: { w: 130, h: 60 } }
+      Task: { shape: Hexagon, fill: "#e3f5e6", stroke: "#2d6a3a", size: { w: 120, h: 50 } }
+      Resource: { shape: Rectangle, fill: "#f2e8fb", stroke: "#6a3a8c", size: { w: 110, h: 44 } }
     edges:
-      refines:
-        head: filledArrow
-        when:
-          - { if: { mode: and }, join: true }
-      contributes: { head: openArrow, pattern: dash }
-      responsible: { head: none, pattern: dot }
+      decomposes: { head: filledArrow }
+      realizes: { head: filledArrow }
+      impact: { head: openArrow, pattern: dash }
+      uses: { head: openArrow, pattern: dot }

@@ -191,11 +191,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     box.dataset.key = key; box.dataset.id = o.id;
     box.textContent = '';
     if (!P) { box.append(h_(`<p class="hint">${esc(tr(res ? 'ptype.profileErrors' : 'script.reading'))}</p>`)); return; }
-    const line = o.type === 'line', table = line ? P.edges : P.nodes;
+    const line = App.isRel(o), hub = App.isHub(o), table = line ? P.edges : P.nodes;
     let names;
     if (line) {
-      const a = App.find(o.from), b = App.find(o.to);
+      const [a, b] = App.relEnds(o);
       names = a && b && P.nodes[a.ptype] && P.nodes[b.ptype] ? Profile.edgesFor(P, a.ptype, b.ptype) : Object.keys(P.edges);
+      names = names.filter(n => !!P.edges[n].multipart === hub); // a multipart centre takes a multipart relation, a line the others
     } else names = P.concrete.slice();
     if (o.ptype && !names.includes(o.ptype)) names.push(o.ptype);
     const label = (n) => table[n] ? (line ? n : Profile.typeLabel(table[n])) : n;

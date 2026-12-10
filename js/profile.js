@@ -37,10 +37,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   }
 
   /* ---------- the language ---------- */
-  const BASES = { hierarchical: 'hierarchical', radial: 'radial', orthogonal: 'orthogonal', activity: 'swimlane' };
+  const BASES = { hierarchical: 'hierarchical', radial: 'radial', orthogonal: 'orthogonal', graph: 'orthogonal', activity: 'swimlane' };
   const ROOT_KEYS = ['id', 'version', 'name', 'description', 'extends', 'nodes', 'edges', 'rules', 'layout', 'themes', 'check'];
   const NODE_KEYS = ['abstract', 'extends', 'label', 'attributes', 'ports', 'text', 'container'];
-  const EDGE_KEYS = ['from', 'to', 'role', 'directed', 'label', 'attributes', 'ports', 'ends'];
+  const EDGE_KEYS = ['from', 'to', 'role', 'directed', 'label', 'attributes', 'ports', 'ends', 'multipart'];
   const ATTR_KEYS = ['type', 'label', 'required', 'default', 'min', 'max', 'values', 'of', 'compute'];
   const ATTR_TYPES = ['text', 'number', 'integer', 'boolean', 'enum', 'color', 'date', 'list'];
   const ROLES = ['tree', 'cross-link', 'ignore'];
@@ -340,7 +340,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const V = e.v;
       if (!isMap(V)) { err(V.at, 'badType', { key: n, expected: word('map') }); continue; }
       keys(V, EDGE_KEYS, n);
-      const edge = { name: n, role: 'tree', directed: true, label: null, attributes: {}, ports: {}, ends: {} };
+      const edge = { name: n, role: 'tree', directed: true, label: null, attributes: {}, ports: {}, ends: {}, multipart: false };
       for (const end of ['from', 'to']) {
         const X = get(V, end);
         if (!X) { err(V.at, 'missing', { key: end }); edge[end] = []; continue; }
@@ -349,6 +349,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       }
       const R = get(V, 'role'); if (R) { enumOf(R, ROLES, 'role'); if (str(R) && ROLES.includes(R.v)) edge.role = R.v; }
       const D = get(V, 'directed'); if (expect(D, bool, 'directed', 'boolean')) edge.directed = D.v;
+      const MP = get(V, 'multipart'); if (expect(MP, bool, 'multipart', 'boolean')) edge.multipart = MP.v; // drawn as one multipart connection per source
       edge.attributes = attributes(get(V, 'attributes'), n);
       const L = get(V, 'label');
       if (L) { tpl(L, 'label', (k) => !!edge.attributes[k], Object.keys(edge.attributes)); edge.label = plain(L); }
@@ -540,7 +541,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           } else attr(V, k);
           out.layout[k] = plain(V);
         } else {
-          const others = window.Layout ? Object.keys(BASES).filter(b => b !== out.extends && k !== 'type' && k !== 'kind' && k in Layout.defaultsFor(BASES[b])) : [];
+          const others = window.Layout ? Object.keys(BASES).filter((b, i, all) => all.findIndex(x => BASES[x] === BASES[b]) === i && BASES[b] !== BASES[out.extends] && k !== 'type' && k !== 'kind' && k in Layout.defaultsFor(BASES[b])) : [];
           if (others.length) err(e.at, 'layoutNotFor', { key: k, base: others.join(', ') });
           else err(e.at, 'unknownKey', { key: k, where: 'layout', hint: hint(k, [...params, ...Object.keys(LAYOUT_EXTRA)]) });
         }

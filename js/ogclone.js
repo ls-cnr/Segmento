@@ -26,7 +26,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // fills too, and draws them opaque.
   // or Script complex objects (layout.kind "script", §17; their parts may have ptype and pattrs).
   const needsVersion = (d) => (d.canvases || []).some(c => (c.groups || []).some(g => g && g.layout && g.layout.kind === 'script') ||
-    (c.layers || []).some(l => (l.objects || []).some(o => o && ((o.shape === 'Computed' && o.computed) || (o.fill && typeof o.fill.opacity === 'number' && o.fill.opacity < 1))))) ? '1.1' : '1.0';
+    (c.layers || []).some(l => (l.objects || []).some(o => o && ((o.shape === 'Computed' && o.computed) || o.multipart || (o.fill && typeof o.fill.opacity === 'number' && o.fill.opacity < 1))))) ? '1.1' : '1.0';
   const enc = new TextEncoder(), dec = new TextDecoder();
   const tr = (k, p) => I18n.t(k, p);
   const fail = (msg) => { const e = new Error(msg); e.ogclone = true; return e; };
@@ -373,6 +373,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           // the type and attributes of a node or a relation of a Script (§17): a name, and a map of values
           if (o.ptype !== undefined && (typeof o.ptype !== 'string' || !o.ptype)) { delete o.ptype; delete o.pattrs; tally('value'); }
           if (o.pattrs !== undefined && (!o.pattrs || typeof o.pattrs !== 'object' || Array.isArray(o.pattrs) || !o.ptype)) { delete o.pattrs; tally('value'); }
+          // the centre of a multipart connection (§18): an object with the head of its branches; a source branch
+          if (o.multipart !== undefined) {
+            if (o.type === 'line' || !o.multipart || typeof o.multipart !== 'object' || Array.isArray(o.multipart)) { delete o.multipart; tally('value'); }
+            else if (o.multipart.head !== undefined && typeof o.multipart.head !== 'string') { delete o.multipart.head; tally('value'); }
+          }
+          if (o.branch !== undefined && (o.type !== 'line' || o.branch !== 'source')) { delete o.branch; tally('value'); }
           if (o.pparent !== undefined && (typeof o.pparent !== 'string' || o.pparent === o.id || !o.group)) { delete o.pparent; tally('value'); } // the container node it is in (a Script's part)
           if (o.pown !== undefined && (!Array.isArray(o.pown) || !o.ptype || o.pown.some(k => typeof k !== 'string'))) { delete o.pown; tally('value'); } // style keys the user changed by hand
           for (const k of ['fill', 'stroke', 'font', 'shadow', 'innerShadow']) color(o[k], 'color', k === 'fill' ? '#ffffff' : '#000000');

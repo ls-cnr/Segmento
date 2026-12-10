@@ -401,4 +401,21 @@ test.describe('3.15 Layout a corsie', () => {
     expect(a2.y - a.y).toBeGreaterThan(10);
     expect(Math.abs((await ys(l2.id))[0] - a2.y - 140)).toBeLessThanOrEqual(6);
   });
+
+  test('3.15.17 sequenza: un messaggio disegnato tra due attivazioni nasce con la freccia; tolta a mano, resta tolta', async ({ omni, page }) => {
+    const ids = await page.evaluate(() => {
+      const L = App.diagramFrom(null, 'swimlane'); App.focusGroup = L.id; L.layout.kind = 'sequence'; App.changed();
+      const hs = Layout.laneList(L).flat.map(f => f.lane), ids = {};
+      const mk = (k, lane) => { App.select([lane.id]); App.layoutOp('add-node'); const o = App.selectedObjects()[0]; o.h = 200; o.layoutPos.v = 20; ids[k] = o.id; App.changed(); return o; };
+      mk('A', hs[0]); mk('B', hs[1]);
+      App.select([]); App.render(); return ids;
+    });
+    const a = await box(page, ids.A), b = await box(page, ids.B);
+    const l = await omni.drawLine({ x: a.x + a.w, y: a.y + 60 }, { x: b.x, y: b.y + 60 });
+    expect(l.head).toBe('filledArrow');
+    const withHead = await omni.svgHTML(l.id);
+    await page.evaluate((id) => { App.checkpoint(); App.find(id).head = 'none'; App.changed(); }, l.id);
+    expect((await omni.obj(l.id)).head).toBe('none');
+    expect((await omni.svgHTML(l.id)).length).toBeLessThan(withHead.length); // la punta era disegnata
+  });
 });

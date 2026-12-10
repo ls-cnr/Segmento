@@ -6,7 +6,8 @@ import { test, expect, MOD } from './support/omni.mjs';
 import fs from 'node:fs';
 
 const ER = fs.readFileSync(new URL('../../docs/profili/er.yaml', import.meta.url), 'utf8');
-const GOALS = fs.readFileSync(new URL('../../docs/profili/goal-model.yaml', import.meta.url), 'utf8');
+const GOALS = fs.readFileSync(new URL('./fixtures/goal-tree.yaml', import.meta.url), 'utf8'); // il goal model gerarchico (giunzioni)
+const GOAL_GRAPH = fs.readFileSync(new URL('../../docs/profili/goal-model.yaml', import.meta.url), 'utf8');
 const STATES = fs.readFileSync(new URL('../../docs/profili/statechart.yaml', import.meta.url), 'utf8');
 const GANTT = fs.readFileSync(new URL('../../docs/profili/gantt.yaml', import.meta.url), 'utf8');
 
@@ -754,6 +755,146 @@ test.describe('11. Profili di dominio (fasi 0–5)', () => {
       return { derived: lines.some(l => 'layoutRole' in l || 'layoutSides' in l || 'layoutJoin' in l), cached: !!(g.cache && g.cache.junctions), inLayout: 'junctions' in g.layout };
     }, r.gid);
     expect(f).toEqual({ derived: false, cached: true, inLayout: false });
+  });
+
+  test('11.42 tabella di un attributo lista: dopo «Aggiungi riga» si scrive una cella e Tab porta alla successiva, anche se la cella è cambiata', async ({ omni, page }) => {
+    const ids = await erScript(omni, page);
+    await omni.clickObj(ids.b);
+    const table = page.locator('#inspector .computed-data').first();
+    await table.locator('[data-add-row]').click();
+    const row = await page.evaluate((id) => App.find(id).pattrs.columns.length - 1, ids.b);
+    await expect(table.locator(`[data-cell="${row}:0"]`)).toBeFocused();
+    await page.keyboard.type('totale'); await page.keyboard.press('Tab');
+    await expect(table.locator(`[data-cell="${row}:1"]`)).toBeFocused();
+    await page.keyboard.type('decimal'); await page.keyboard.press('Tab');
+    await expect(page.locator(`#inspector .computed-data [data-cell="${row}:2"]`)).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.locator(`#inspector .computed-data [data-cell="${row}:1"]`)).toBeFocused();
+    const last = await page.evaluate((id) => App.find(id).pattrs.columns.at(-1), ids.b);
+    expect(last).toMatchObject({ name: 'totale', type: 'decimal' });
+  });
+
+  test('11.43 un profilo nuovo, o parti incollate da un altro Script: i tipi che il profilo non ammette si azzerano, quelli validi restano', async ({ omni, page }) => {
+    await createScript(omni, page);
+    const gid = (await scriptGroup(page)).id;
+    // un profilo con i soli servizi: niente Coda, e «calls» solo tra servizi
+    const r = await page.evaluate(async ({ gid }) => {
+      const h = App.host(gid);
+      const cut = ['id: services-lite', 'extends: hierarchical', 'nodes:', '  Service: { text: "{name}", attributes: { name: { type: text, required: true } } }',
+        'edges:', '  calls: { from: [Service], to: [Service] }'].join('\n');
+      const res = await App.setScriptProfile(h, cut);
+      const parts = App.host(gid).objects.map(o => ({ id: o.id, type: o.type, ptype: o.ptype || null, attrs: !!o.pattrs, from: o.from, to: o.to }));
+      return { ok: res.ok, errors: res.errors.map(e => e.message), parts };
+    }, { gid });
+    expect(r.errors).toEqual([]);
+    const shapes = r.parts.filter(p => p.type !== 'line'), lines = r.parts.filter(p => p.type === 'line');
+    expect(shapes.map(p => p.ptype).sort()).toEqual(['Service', 'Service', null]); // la Coda non ha più tipo né attributi
+    expect(shapes.find(p => !p.ptype).attrs).toBe(false);
+    const queue = shapes.find(p => !p.ptype).id;
+    expect(lines.find(l => l.to === queue).ptype).toBeNull();          // la chiamata verso la Coda non è più ammessa
+    expect(lines.find(l => l.to !== queue).ptype).toBe('calls');        // quella tra due servizi sì
+    // parti copiate da uno Script ER e incollate in questo: i tipi ER si azzerano
+    const er = await page.evaluate(async ({ gid, ER }) => {
+      const before = new Set((App.canvas().groups || []).map(g => g.id));
+      App.createDiagram('script', { x: 900, y: 120 });
+      const other = App.canvas().groups.find(g => !before.has(g.id) && g.layout);
+      const h2 = App.host(other.id); await App.setScriptProfile(h2, ER);
+      const ent = h2.objects.find(o => o.type !== 'line'); App.setPType(ent, 'Entity');
+      App.focusGroup = other.id; App.select([ent.id]); App.copy();
+      App.focusGroup = gid; App.select([]); App.paste(20);
+      const pasted = App.selectedObjects()[0];
+      return { group: pasted.group, ptype: pasted.ptype || null, attrs: pasted.pattrs || null };
+    }, { gid, ER });
+    expect(er).toEqual({ group: gid, ptype: null, attrs: null });
+  });
+
+  /* ----- goal model come grafo, con le decomposizioni multipart ----- */
+  test('11.44 goal model: grafo semplice (extends: graph), i nodi stanno dove li metti e le linee sono dritte', async ({ omni, page }) => {
+    const { gid, ids } = await build5(omni, page, GOAL_GRAPH, {
+      g: ['Goal', { name: 'Ordine evaso' }, { x: 300, y: 120 }],
+      t: ['Task', { name: 'Prepara il pacco' }, { x: 303, y: 333 }],
+      r: ['Resource', { name: 'Magazzino' }, { x: 557, y: 341 }],
+    });
+    const L = await page.evaluate((gid) => App.host(gid).layout, gid);
+    expect([L.type, L.routing]).toEqual(['orthogonal', 'straight']);
+    expect((await part(page, ids.t)).x).toBe(303); // niente griglia
+    await omni.drawLine(await page.evaluate((id) => Model.center(App.find(id)), ids.t), await page.evaluate((id) => Model.center(App.find(id)), ids.g));
+    await omni.drawLine(await page.evaluate((id) => Model.center(App.find(id)), ids.t), await page.evaluate((id) => Model.center(App.find(id)), ids.r));
+    const lines = await page.evaluate((gid) => App.host(gid).objects.filter(o => o.type === 'line').map(l => ({ ptype: l.ptype, n: l.points.length, head: l.head, pattern: l.stroke.pattern })), gid);
+    expect(lines).toEqual([{ ptype: 'realizes', n: 2, head: 'filledArrow', pattern: 'solid' }, { ptype: 'uses', n: 2, head: 'openArrow', pattern: 'dot' }]);
+    expect(await page.evaluate((gid) => App.scriptProblems(App.host(gid)).map(p => p.message), gid)).toEqual([]);
+  });
+
+  test('11.45 goal model: una linea da un goal a un sottogoal crea la decomposizione multipart (AND); la seconda entra nella stessa; OR vale per tutti i figli', async ({ omni, page }) => {
+    const { gid, ids } = await build5(omni, page, GOAL_GRAPH, {
+      g: ['Goal', { name: 'Cliente servito' }, { x: 320, y: 100 }],
+      a: ['Goal', { name: 'Ordine gestito' }, { x: 160, y: 330 }],
+      b: ['Goal', { name: 'Pagamento ricevuto' }, { x: 480, y: 330 }],
+    });
+    const c = (id) => page.evaluate((id) => Model.center(App.find(id)), id);
+    await omni.drawLine(await c(ids.g), await c(ids.a));
+    const hubs = () => page.evaluate((gid) => App.host(gid).objects.filter(o => o.multipart).map(o => ({ id: o.id, ptype: o.ptype, kind: o.pattrs?.kind, text: o.text,
+      branches: App.hubBranches(o).map(l => ({ to: l.to, source: l.branch === 'source', head: l.head, typed: !!l.ptype })) })), gid);
+    let H = await hubs();
+    expect(H).toHaveLength(1);
+    expect(H[0]).toMatchObject({ ptype: 'decomposes', kind: 'AND', text: 'AND' });
+    expect(H[0].branches).toEqual(expect.arrayContaining([{ to: ids.g, source: true, head: 'none', typed: false }, { to: ids.a, source: false, head: 'filledArrow', typed: false }]));
+    // il nodo centrale sta fra il goal e il sottogoal
+    const hc = await c(H[0].id), gc = await c(ids.g), ac = await c(ids.a);
+    expect(hc.y).toBeGreaterThan(gc.y); expect(hc.y).toBeLessThan(ac.y);
+    // la seconda linea dallo stesso goal diventa un ramo della stessa decomposizione
+    await omni.drawLine(await c(ids.g), await c(ids.b));
+    H = await hubs();
+    expect(H).toHaveLength(1);
+    expect(H[0].branches.filter(b => !b.source).map(b => b.to).sort()).toEqual([ids.a, ids.b].sort());
+    // per le regole sono due relazioni «decomposes» dal goal ai sottogoal
+    const edges = await page.evaluate((gid) => App.scriptGraph(App.host(gid)).edges.map(e => [e.ptype, e.from, e.to]), gid);
+    expect(edges.sort()).toEqual([['decomposes', ids.g, ids.a], ['decomposes', ids.g, ids.b]].sort());
+    // OR dall'inspector del nodo centrale: l'etichetta cambia e vale per tutti i figli
+    await omni.clickObj(H[0].id);
+    await expect(page.locator('#inspector .pane[data-pane="ptype"]')).toHaveCount(1);
+    await expect(page.locator('#inspector .pane[data-pane="multipart"]')).toHaveCount(1);
+    const opts = await page.locator('#inspector [data-ptype-select] option').allTextContents();
+    expect(opts.slice(1)).toEqual(['decomposes']); // solo le relazioni multipart
+    await page.locator('#inspector .pane[data-pane="ptype"] select').nth(1).selectOption('OR');
+    H = await hubs();
+    expect(H[0]).toMatchObject({ kind: 'OR', text: 'OR' });
+    // la pillola è grande quanto l'etichetta
+    expect((await part(page, H[0].id)).shape).toBe('Rectangle');
+  });
+
+  test('11.46 goal model: impatti dei softgoal con l’etichetta, task senza goal segnalato; un profilo che non ha la decomposizione toglie il tipo al nodo centrale', async ({ omni, page }) => {
+    const { gid, ids } = await build5(omni, page, GOAL_GRAPH, {
+      g: ['Goal', { name: 'Consegna' }, { x: 300, y: 100 }],
+      s: ['Softgoal', { name: 'Rapidità' }, { x: 560, y: 100 }],
+      t: ['Task', { name: 'Usa il corriere' }, { x: 300, y: 330 }],
+      a: ['Goal', { name: 'Ritiro' }, { x: 100, y: 330 }],
+    });
+    const c = (id) => page.evaluate((id) => Model.center(App.find(id)), id);
+    await omni.drawLine(await c(ids.s), await c(ids.t));
+    const imp = await page.evaluate((gid) => { const l = App.host(gid).objects.find(o => o.type === 'line'); return { ptype: l.ptype, text: l.text, head: l.head }; }, gid);
+    expect(imp).toEqual({ ptype: 'impact', text: '+', head: 'openArrow' });
+    expect(await page.evaluate((gid) => App.scriptProblems(App.host(gid)).map(p => p.message), gid)).toContain('Un task che non realizza nessun goal');
+    await omni.drawLine(await c(ids.g), await c(ids.a));
+    // il profilo senza «decomposes»: il nodo centrale resta un nodo centrale, ma senza tipo né etichetta
+    const r = await page.evaluate(async ({ gid, src }) => {
+      const res = await App.setScriptProfile(App.host(gid), src.replace(/\n  decomposes:[\s\S]*?(?=\n  realizes:)/, '').replace(/\n  - \{ edge: decomposes[^\n]*/g, '').replace(/\n      decomposes:[^\n]*/, ''));
+      const hub = App.host(gid).objects.find(o => o.multipart);
+      return { ok: res.ok, errors: res.errors.map(e => e.message), hub: hub && { ptype: hub.ptype || null, text: hub.text, shape: hub.shape } };
+    }, { gid, src: GOAL_GRAPH });
+    expect(r.errors).toEqual([]);
+    expect(r.hub).toEqual({ ptype: null, text: '', shape: 'Circle' });
+  });
+
+  test('11.47 .oc: il nodo centrale tipizzato di una decomposizione si salva e si rilegge con tipo, attributi e rami', async ({ omni, page }) => {
+    const { gid, ids } = await build5(omni, page, GOAL_GRAPH, {
+      g: ['Goal', { name: 'G' }, { x: 300, y: 100 }], a: ['Goal', { name: 'A' }, { x: 160, y: 330 }], b: ['Goal', { name: 'B' }, { x: 460, y: 330 }],
+    }, [['g', 'a'], ['g', 'b']]);
+    const snap = () => page.evaluate((gid) => App.host(gid).objects.filter(o => o.multipart).map(o => ({ ptype: o.ptype, pattrs: o.pattrs, text: o.text, n: App.hubBranches(o).length })), gid);
+    const before = await snap();
+    expect(before).toEqual([{ ptype: 'decomposes', pattrs: { kind: 'AND' }, text: 'AND', n: 3 }]);
+    await omni.reopen();
+    expect(await snap()).toEqual(before);
   });
 
   test('11.9 con index.html aperto come file (file://) la libreria dei profili si carica lo stesso', async ({ page }) => {

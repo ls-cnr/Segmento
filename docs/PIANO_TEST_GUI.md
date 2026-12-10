@@ -115,6 +115,8 @@ Ogni campo viene modificato dall'inspector e verificato sul modello **e** sul di
   - *Converti in disegno* dall'inspector, con ⌘Z: un gruppo normale; attività e sequenza tengono i corpi delle corsie (rettangoli dietro le intestazioni), i pool e le linee di vita (linee tratteggiate) come forme. Lo stile non si cambia dall'inspector.
   - Inspector dell'oggetto: Geometria dell'oggetto intero (X e Y lo spostano, W e H lo allargano; niente rotazione né capovolgimento), Tratto per tutte le parti, Riempimento e Ombra per le forme, Testo; niente Immagine né Magneti.
   - Copia e incolla.
+  - 3.16.10 In *Modifica parti*, un clic su uno spazio vuoto dentro la cornice, o sulla maniglia in alto a sinistra senza trascinare, torna all'oggetto intero e alle proprietà del layout; un trascinamento dentro la cornice resta una selezione delle parti.
+  - 3.15.17 Sequenza: un messaggio disegnato tra due attivazioni nasce con la freccia piena; tolta a mano, resta tolta.
   - 3.16.9 Cancellare una forma dentro l'oggetto toglie anche le linee collegate a essa, con un solo ⌘Z; fuori da un oggetto complesso la linea resta, libera a quell'estremo.
   - Ortogonale: forme e linee disegnate dentro l'oggetto ne fanno parte, sulla griglia e con le linee instradate.
 - 3.18 **Ombre delle forme** — `44-ombre.spec.mjs`: ombra esterna e interna, anche insieme. 3.18.7–3.18.8: l'ombra esterna la proietta la sagoma intera anche senza riempimento e non si vede dentro la forma (niente angoli più scuri), neppure davanti agli oggetti; un tracciato aperto fa l'ombra del solo tratto. 3.18.9: il colore dell'ombra esterna, interna e del testo ha la palette come Riempimento e Tratto; nell'ombra del testo Colore e Opacità sono su due righe.
@@ -149,6 +151,13 @@ Ogni campo viene modificato dall'inspector e verificato sul modello **e** sul di
   - Una forma disegnata dentro diventa una classe.
   - ＋ Classe e Converti in disegno.
 
+- 3.19 **Connessione multipart** — `45-multipart.spec.mjs`: un nodo centrale (pallino scuro, o pillola con l'etichetta) e rami che sono linee normali.
+  - 3.19.1 *Collega (multipart)* sulle forme selezionate: un ramo per forma, la prima è l'origine; un solo ⌘Z.
+  - 3.19.2 Etichetta (pillola grande quanto il testo, stesso centro), punta dei rami (l'origine senza), cambio d'origine.
+  - 3.19.3 *Aggiungi derivazione* con l'estremo libero da agganciare; ⌥+trascinamento dal nodo centrale fino a una forma.
+  - 3.19.4 Spostando il nodo centrale i rami lo seguono; eliminandolo se ne vanno anche i rami; ⌘Z.
+  - 3.19.5 `.oc` 1.1: `multipart` e `branch` si salvano e si rileggono; i valori sbagliati si riparano.
+
 ### 4. Lavoro da utente — `40-interazioni.spec.mjs`
 - 4.1 Spostare: trascinamento, ⇧ vincola l'asse, frecce (1) e ⇧+frecce (10), selezione multipla mantiene le distanze.
 - 4.2 Ridimensionare da ognuna delle 8 maniglie, ⇧ mantiene le proporzioni, dimensione minima.
@@ -163,6 +172,7 @@ Ogni campo viene modificato dall'inspector e verificato sul modello **e** sul di
 - 4.11 Menu contestuali di forma, linea e canvas vuoto.
 - 4.12 Sessione libera: un diagramma completo costruito, modificato, annullato fino all'inizio e ripetuto fino alla fine.
 - 4.13 **Trascinamento con modificatori** — `41-trascinamento.spec.mjs`: punto di linea con ⇧ (orizzontale, 45°, verticale; nessun aggancio) e con ⌥ (sul bordo di una forma o su un'altra linea, senza aggancio; la linea non segue la forma); senza modificatori aggancio al magnete; creazione di una linea con ⇧ (orizzontale, 45°, verticale, anche premuto dall'inizio; nessun aggancio sopra una forma), con ⌥ (sul bordo senza aggancio) e con ⇧⌥ (retta fino al bordo di una forma o a un'altra linea, senza aggancio; anche trascinando un punto); ⌥-trascinamento copia e ⇧-trascinamento sull'asse per forma, testo, linea, gruppo; ⇧⌥ copia multipla: barra in alto al centro (come quella degli oggetti complessi), passi nell'unità dell'area, righe/colonne con anteprima, OK crea la griglia, passo modificabile, Annulla/Esc lasciano la sola copia, 1×1 la toglie, ⌘Z, forme collegate.
+  - 4.13.22 ⇧ trascinando una forma collegata da una linea spezzata: il segmento verso il primo vertice diventa orizzontale o verticale (la posizione più vicina al puntatore); senza linee spezzate ⇧ blocca l'asse come prima.
 
 ### 6. File .oc — `60-formato-ogclone.spec.mjs`
 - 6.1 Salva scrive un archivio ZIP: `mimetype` per primo e non compresso, `manifest.json` e `document.json` compressi, immagini in `assets/<sha256>.png` (una copia per contenuto, riferite come `asset:`), `preview.png` con lato lungo 512; niente `data:` URL nel documento; dopo il salvataggio il documento non è modificato.
@@ -307,6 +317,12 @@ Fasi 2 e 4: proprietà, dati e script personali. Lo script dichiara `shape.props
 - 11.39 gerarchico: il trascinamento sotto un padre senza relazione che formi l'albero si rifiuta, col motivo in rosso; sotto un padre ammesso riesce.
 - 11.40 `.oc`: `pparent` si salva e si rilegge, i dati derivati no.
 - 11.41 `.oc` del Gantt: `layout.timeOrigin` si salva, il righello no e si rifà all'apertura.
+- 11.42 Tabella di un attributo lista: dopo «Aggiungi riga», Tab passa alla cella successiva anche se la cella è cambiata (vale anche per i dati delle Computed shape).
+- 11.43 Un profilo nuovo, o parti incollate da un altro Script: i tipi che il profilo non ammette si azzerano, quelli validi restano.
+- 11.44 Goal model come grafo (`extends: graph`): nodi dove li si mette, linee dritte; `realizes` e `uses` dal tema.
+- 11.45 Goal model: una linea da goal a sottogoal crea la decomposizione multipart AND, la seconda entra nella stessa; OR dall'inspector vale per tutti i figli.
+- 11.46 Goal model: impatto dei softgoal con l'etichetta; task senza goal segnalato; un profilo senza decomposizione toglie il tipo al nodo centrale.
+- 11.47 `.oc`: il nodo centrale tipizzato si salva e si rilegge con tipo, attributi e rami.
 
 ### 5. Stili — `50-stili.spec.mjs`
 - 5.1 Pulsante Stili tra Stencil e Comandi; il pannello ha Colori, Font, Sagome preferite.

@@ -2084,3 +2084,41 @@ I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5
 | webkit | 760 | 6 | 2 | 768 |
 
 I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5.
+
+## Correzioni varie, connessione multipart, goal model come grafo (2026-12-11)
+
+**Modifiche**
+- **Oggetti complessi:** in *Modifica parti*, un clic su uno spazio vuoto dentro la cornice, o sulla maniglia in alto a sinistra senza trascinare, torna all'oggetto intero e alle proprietà del layout.
+- **Script:** con un profilo nuovo, o incollando parti da un altro Script, i tipi che il profilo non ammette si azzerano (nodi con un tipo che non c'è; linee con un tipo che non c'è o con estremi non ammessi).
+- **Sequenza:** un messaggio disegnato tra due attivazioni nasce con la freccia piena.
+- **Tabelle dell'inspector** (attributi lista, dati delle Computed shape): Tab passa alla cella successiva anche quando la cella appena scritta ridisegna la tabella.
+- **Disegno libero:** ⇧ trascinando una forma collegata da una linea spezzata porta il segmento verso il primo vertice in orizzontale o in verticale (la posizione più vicina al puntatore).
+- **Connessione multipart** (nuova): nodo centrale (pallino scuro, o pillola con l'etichetta) e rami che sono linee normali. *Collega (multipart)* sulle forme selezionate, *Aggiungi derivazione* nell'inspector, ⌥+trascinamento dal nodo centrale. Formato `.oc` 1.1, §18.
+- **Profili:** base `graph` (nodi liberi, linee dritte) e relazioni `multipart: true` (§8.4 del linguaggio). Il goal model ora è un grafo: decomposizioni AND/OR multipart con l'etichetta, `realizes`, `impact` (++, +, -, --), `uses`. Il goal model gerarchico della fase 4 resta come file dei test 11.32–11.33.
+- **Messaggio di validazione:** un parametro di layout dice il nome del layout una volta sola (`graph` è l'ortogonale).
+
+| Caso | Esito |
+|---|---|
+| 3.15.17 sequenza: freccia sui messaggi tra attivazioni | OK |
+| 3.16.10 ritorno all'oggetto con un clic vuoto o sulla maniglia | OK |
+| 3.19.1 *Collega (multipart)*, un ⌘Z | OK |
+| 3.19.2 etichetta, punta, origine | OK |
+| 3.19.3 *Aggiungi derivazione* e ⌥+trascinamento | OK |
+| 3.19.4 spostamento ed eliminazione del nodo centrale | OK |
+| 3.19.5 `.oc`: salvataggio e riparazioni | OK |
+| 4.13.22 ⇧: segmento ortogonale | OK |
+| 11.42 Tab nelle tabelle dopo una modifica | OK |
+| 11.43 tipi azzerati con un profilo nuovo o incollando | OK |
+| 11.44 goal model come grafo | OK |
+| 11.45 decomposizione multipart AND/OR | OK |
+| 11.46 impatti, task senza goal, tipo tolto al nodo centrale | OK |
+| 11.47 `.oc` del nodo centrale tipizzato | OK |
+
+**Suite completa:**
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 774 | 6 | 2 | 782 |
+| webkit | 774 | 6 | 2 | 782 |
+
+La suite aveva trovato 11.2 (il messaggio diceva «orthogonal, graph»); dopo la correzione la sezione 11 dà 47 OK su 47 per browser. I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5.

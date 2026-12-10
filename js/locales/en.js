@@ -1673,5 +1673,18 @@ SegmentoLocales.en = {
   "arrow.heads.zeroOrMany": "Zero or many",
   "layout.dropChild": "becomes child",
   "layout.dropSibling": "becomes sibling",
-  "rule.noTreeRelation": "The profile has no relation from {from} to {to} that builds the tree"
+  "rule.noTreeRelation": "The profile has no relation from {from} to {to} that builds the tree",
+  "pane.multipart": "Multipart connection",
+  "multipart.label": "Label",
+  "multipart.labelNone": "none",
+  "multipart.head": "Branch head",
+  "multipart.source": "Source",
+  "multipart.noSource": "none",
+  "multipart.branches": "{n} branches",
+  "multipart.add": "Add branch",
+  "multipart.addTitle": "A new branch from the centre, its end free: drag it onto a shape. Also ⌥-drag from the centre.",
+  "multipart.join": "Join (multipart)",
+  "multipart.joinTitle": "Join the selected shapes with one multipart connection; the first one selected is its source",
+  "multipart.free": "free end",
+  "ins.multipartSubtitle": "Centre of {n} branches"
 };

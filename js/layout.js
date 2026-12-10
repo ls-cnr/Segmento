@@ -58,7 +58,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const DEFAULTS = { type: 'hierarchical', direction: 'TB', rankSep: 60, nodeSep: 40, ranking: 'simplex', align: 'center', cycles: 'greedy' };
   const RADIAL = { type: 'radial', root: null, radius: 140, span: 360, gap: 6, rotation: 0, text: 'horizontal' };
   // direction: only for the 'flow' ports (inputs on the left, outputs on the right)
-  const ORTHO = { type: 'orthogonal', direction: 'LR', grid: 10, minDist: 10, bendPenalty: 3, jumps: 'arc', ports: 'sides' };
+  // routing 'straight': a plain graph (a Script extending `graph`): the shapes stay where they are put, the lines are straight
+  const ORTHO = { type: 'orthogonal', direction: 'LR', grid: 10, minDist: 10, bendPenalty: 3, jumps: 'arc', ports: 'sides', routing: 'orthogonal' };
   const SWIM = { type: 'swimlane', kind: 'activity', orient: 'vertical', sizing: 'fixed', laneSize: 200, headerSize: 40, header: 'start', routing: 'orthogonal', length: 300, pad: 20 };
   const defaultsFor = (type) => type === 'radial' ? RADIAL : type === 'orthogonal' ? ORTHO : type === 'swimlane' ? SWIM : DEFAULTS;
   const TYPES = [['hierarchical', 'Gerarchico'], ['radial', 'Radiale'], ['orthogonal', 'Ortogonale'], ['swimlane', 'Corsie'], ['stack', 'Pila (Flexbox)'], ['grid', 'Griglia']];
@@ -613,6 +614,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   }
   let lastStats = null;
   function applyOrtho(layer, L) {
+    if (L.routing === 'straight') { unroute(own(layer).filter(o => o.type === 'line' && 'layoutOrig' in o)); delete layer.layout.junctions; lastStats = null; return true; }
     const g = graph(layer), hidden = L.free ? new Set() : hiddenSet(g);
     const nodes = g.nodes.filter(n => !hidden.has(n.id)), edges = g.edges.filter(e => !hidden.has(e.from) && !hidden.has(e.to) && e.from !== e.to);
     const G = Math.max(1, +L.grid || 10), D = Math.max(0, +L.minDist || 0), bendCost = Math.max(0, +L.bendPenalty || 0) * G;

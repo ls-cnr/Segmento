@@ -557,6 +557,7 @@ Avvisi: contorni doppi, riempimenti speciali, forme con più contorni (resta il 
 | 2026-12-10 | 1.1 | §17: `ptype` e `pattrs` sulle parti di uno Script. |
 | 2026-12-10 | 1.1 | §17: `pown` sulle parti e `layout.theme`; punte `one`, `zeroOrOne`, `oneOrMany`, `zeroOrMany`. |
 | 2026-12-10 | 1.1 | §17: `pparent` sulle parti e `layout.timeOrigin` (fase 5 del profilo di dominio). |
+| 2026-12-11 | 1.1 | §18: connessione multipart (`multipart` sulle forme, `branch` sulle linee). |
 
 ---
 
@@ -703,3 +704,14 @@ Il testo della forma o della linea è quello prodotto dal modello del tipo (`tex
 
 **Esportazione.** Le parti di uno Script sono forme e linee normali: ogni formato le esporta come quelle degli altri oggetti complessi.
 
+---
+
+## 18. Versione 1.1: connessione multipart (2026-12-11)
+
+Una connessione multipart unisce due o più forme da un **nodo centrale**: è fatta di oggetti normali, così ogni formato la esporta e la 1.0 la apre (come una piccola forma e delle linee).
+
+- **Nodo centrale:** una forma con **`multipart`**, un oggetto `{ head? }`, dove `head` è la punta dei rami (§5.5; senza, `none`). Senza testo è un cerchio scuro di 12 × 12 pt; con un testo (l'etichetta, es. `AND`) è una pillola grande quanto il testo, con lo stesso centro.
+- **Rami:** linee con `from` uguale all'`id` del nodo centrale. Un ramo può avere **`branch: "source"`**: è l'origine della connessione e non ha punte.
+- **Script:** il nodo centrale può avere `ptype` e `pattrs` di una relazione `multipart` del profilo (§17); i rami non ne hanno.
+- **Riparazioni in apertura:** un `multipart` che non è un oggetto, o su una linea, si toglie; un `head` che non è un testo si toglie; un `branch` diverso da `"source"`, o su una forma, si toglie.
+- Un documento con almeno un nodo centrale è in formato 1.1.

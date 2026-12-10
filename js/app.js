@@ -977,6 +977,76 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       this.ensureSelfLoop(line);return line;
     },
 
+    /* ----- multipart connections ----- */
+    // A multipart connection is a centre node (a small shape with `multipart`, drawn as a dark dot, or as a pill with
+    // its label) and branches: ordinary lines from it to the shapes it joins. One branch may be the source
+    // (`branch: 'source'`, no head); the others take the head of the connection (multipart.head).
+    isHub(o) { return !!(o && o.type !== 'line' && o.multipart); },
+    // In a Script, a relation is a line or the centre of a multipart connection (its type is a `multipart` relation).
+    isRel(o) { return !!o && (o.type === 'line' || this.isHub(o)); },
+    // The two nodes a relation joins: a line's ends; for a multipart centre, its source and its first target.
+    relEnds(o) {
+      if (o.type === 'line') return [this.find(o.from), this.find(o.to)];
+      const bs = this.hubBranches(o), s = bs.find(l => l.branch === 'source'), t = bs.find(l => l.branch !== 'source' && l.to);
+      return [s && this.find(s.to), t && this.find(t.to)];
+    },
+    hubBranches(hub) { return hub ? this.allObjects().filter(l => l.type === 'line' && l.from === hub.id) : []; },
+    makeHub(x, y, label = '') {
+      const o = this.makeShape(x - 6, y - 6, 12, 12, 'shape', { shape: 'Circle', multipart: {}, text: '' });
+      o.fill = { ...o.fill, type: 'solid', color: '#1d1d1f' }; o.stroke = { ...o.stroke, color: '#1d1d1f', width: 1, pattern: 'solid' };
+      o.font = { ...o.font, size: 10, bold: true, color: '#1d1d1f' }; o.shadow = null; o.magnets = null;
+      if (label) { o.text = label; this.fitHub(o); }
+      return o;
+    },
+    // The look follows the label: a dark dot without one, a white pill around it otherwise (same centre).
+    fitHub(o) {
+      const c = M.center(o), t = String(o.text || '').trim();
+      if (t) { const w = Math.max(24, Math.ceil(R.measureText(t, { ...o.font, size: o.font?.size || 10 }).width + 14)), h = Math.max(16, Math.round((o.font?.size || 10) * 1.2 + 6)); Object.assign(o, { shape: 'Rectangle', radius: h / 2, w, h }); if (o.fill.color === '#1d1d1f') o.fill = { ...o.fill, color: '#ffffff' }; }
+      else { Object.assign(o, { shape: 'Circle', radius: 0, w: 12, h: 12 }); if (o.fill.color === '#ffffff') o.fill = { ...o.fill, color: '#1d1d1f' }; }
+      o.x = c.x - o.w / 2; o.y = c.y - o.h / 2;
+    },
+    makeBranch(hub, to, end, source = false) {
+      const l = this.makeLine(M.center(hub), end || M.center(to), hub.id, to ? to.id : null);
+      l.head = source ? 'none' : (hub.multipart.head || 'none'); l.tail = 'none';
+      if (source) l.branch = 'source';
+      if (hub.group) l.group = hub.group;
+      return l;
+    },
+    // Joins the selected shapes with a multipart connection; the first one selected is its source.
+    multipartJoin(ids = this.selection) {
+      const shapes = ids.map(id => this.find(id)).filter(o => o && o.type !== 'line' && !o.multipart && !this.isLocked(o));
+      if (shapes.length < 2) return null;
+      const layer = this.layerOf(shapes[0].id); if (!layer || layer.locked) return null;
+      this.checkpoint();
+      const [src, ...tos] = shapes, a = M.center(src), cs = tos.map(o => M.center(o)), m = { x: cs.reduce((t, p) => t + p.x, 0) / cs.length, y: cs.reduce((t, p) => t + p.y, 0) / cs.length };
+      const hub = this.makeHub((a.x + m.x) / 2, (a.y + m.y) / 2);
+      if (src.group && shapes.every(o => o.group === src.group)) hub.group = src.group;
+      this.addObject(hub, layer);
+      this.addObject(this.makeBranch(hub, src, null, true), layer);
+      for (const o of tos) this.addObject(this.makeBranch(hub, o), layer);
+      this.selection = [hub.id];
+      this.changed();
+      return hub;
+    },
+    // A new branch from the centre node, its end free below it (to be dragged onto a shape), selected.
+    multipartAdd(hub) {
+      if (!this.isHub(hub) || this.isLocked(hub)) return null;
+      this.checkpoint();
+      const n = this.hubBranches(hub).length, c = M.center(hub), l = this.makeBranch(hub, null, { x: c.x + (n % 2 ? 1 : -1) * 20 * Math.ceil(n / 2), y: c.y + 70 });
+      this.addObject(l, this.layerOf(hub.id));
+      this.selection = [l.id];
+      this.changed();
+      return l;
+    },
+    setHub(hub, k, v) {
+      if (!this.isHub(hub) || this.isLocked(hub)) return;
+      if (k === 'label') { v = String(v ?? '').trim(); if ((hub.text || '') === v) return; this.checkpoint(); hub.text = v; this.fitHub(hub); }
+      else if (k === 'head') { if ((hub.multipart.head || 'none') === v) return; this.checkpoint(); hub.multipart = { ...hub.multipart, head: v }; for (const l of this.hubBranches(hub)) if (l.branch !== 'source') l.head = v; }
+      else if (k === 'source') { const l = this.find(v); if (!l || l.from !== hub.id) return; this.checkpoint(); for (const b of this.hubBranches(hub)) { if (b === l) { b.branch = 'source'; b.head = 'none'; } else if (b.branch === 'source') { delete b.branch; b.head = hub.multipart.head || 'none'; } } }
+      else return;
+      this.changed();
+    },
+
     /* ----- edit commands ----- */
     deleteSelection() {
       const sel = this.selectedObjects().filter(o => !this.isLocked(o));
@@ -985,6 +1055,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const ids = new Set(sel.map(o => o.id));
       // inside a complex object a connection has no meaning without its shape: it goes with it
       for (const o of this.allObjects()) if (o.type === 'line' && !ids.has(o.id) && !this.isLocked(o) && this.diagramOf(o) && ((o.from && ids.has(o.from)) || (o.to && ids.has(o.to)))) ids.add(o.id);
+      for (const o of sel) if (this.isHub(o)) for (const l of this.hubBranches(o)) if (!this.isLocked(l)) ids.add(l.id); // a multipart connection goes whole
       this.detachConnections(ids);
       this.canvas().layers.forEach(l => { l.objects = l.objects.filter(o => !ids.has(o.id)); });
       this.selection = [];
@@ -1028,6 +1099,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       this.checkpoint();
       const copies = this.cloneObjects(this.clipboard, offset, this.clipboardGroups);
       copies.forEach(o => this.addObject(o));
+      // parts pasted into a Script from another one: the types its profile does not have are cleared
+      for (const h of new Set(copies.map(o => this.scriptOf(o)).filter(Boolean))) { const P = this.scriptP(h); if (P) this.scriptRetype(h, P, new Set(copies.map(o => o.id))); }
       const snap = this.snapshotGroups(copies);
       this.clipboard = snap.objs; this.clipboardGroups = snap.groups;
       this.selection = copies.map(o => o.id);
@@ -1049,6 +1122,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         if (c.group && gmap[c.group]) c.group = gmap[c.group]; else if (home) c.group = home; else delete c.group;
         return c;
       });
+      out.forEach(o => { if (o.pparent) { if (map[o.pparent]) o.pparent = map[o.pparent]; else delete o.pparent; } }); // the container copied too, or none
       out.forEach(o => {
         if (o.type === 'line') {
           const ln = objs.find(x => map[x.id] === o.id);
@@ -1633,7 +1707,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     scriptProfile(h) { return this.isScript(h) && window.Profile ? Profile.cached(h.layout.profile.source) : null; },
     // A layout for a valid profile: the layout it extends, with the profile's parameters; the place is kept.
     scriptLayout(prev, res, source) {
-      const P = res.profile, L = { ...Layout.defaultsFor(P.base), ...P.layout, type: P.base, kind: 'script', profile: { id: P.id, version: P.version, source } };
+      const P = res.profile, L = { ...Layout.defaultsFor(P.base), ...(P.extends === 'graph' ? { routing: 'straight' } : {}), ...P.layout, type: P.base, kind: 'script', profile: { id: P.id, version: P.version, source } };
       for (const k of ['order_by', 'rank_by', 'lane_by', 'place', 'timescale']) delete L[k]; // the profile's own rules stay in the profile
       if (prev && prev.origin && P.base !== 'swimlane') L.origin = prev.origin;
       if (prev && prev.theme && P.themes[prev.theme]) L.theme = prev.theme; // the theme chosen for this Script, while the profile has it
@@ -1651,9 +1725,88 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         h.layout = this.scriptLayout(prev, res, source);
         if (h.layout.type === 'swimlane' && !h.objects.some(o => Layout.isHeader(o))) this.makeLanes(h);
         if (prev.type !== h.layout.type && prev.type !== 'orthogonal') Layout.clear(h);
+        this.scriptRetype(h, res.profile);
       } else h.layout = { ...prev, profile: { ...prev.profile, source } };
       this.changed();
       return res;
+    },
+    // Multipart relations of a Script (phase 5 bis): a line typed with one becomes a branch of the multipart connection
+    // of its source and type (made, half way, if there is none); two such connections from the same source merge.
+    // The centre shows the label of the type.
+    scriptMultipart(h, P) {
+      const hubs = () => h.objects.filter(o => this.isHub(o));
+      const drop = (id) => { const ly = h.layer; if (ly) ly.objects = ly.objects.filter(o => o.id !== id); };
+      const sourceOf = (hub) => { const s = this.hubBranches(hub).find(l => l.branch === 'source'); return s && s.to; };
+      // two connections of one type from one source: the second one's branches go to the first
+      for (const hub of hubs()) {
+        if (!hub.ptype || !h.objects.includes(hub)) continue;
+        const twin = hubs().find(x => x !== hub && x.ptype === hub.ptype && sourceOf(x) && sourceOf(x) === sourceOf(hub) && h.objects.indexOf(x) < h.objects.indexOf(hub));
+        if (!twin) continue;
+        for (const l of this.hubBranches(hub)) { if (l.branch === 'source') { drop(l.id); continue; } l.from = twin.id; l.points[0] = M.center(twin); }
+        drop(hub.id);
+      }
+      for (const l of h.objects.slice()) {
+        if (l.type !== 'line' || !l.ptype || !P.edges[l.ptype] || !P.edges[l.ptype].multipart || this.isHub(this.find(l.from))) continue;
+        const a = this.find(l.from), b = this.find(l.to); if (!a || !b) continue;
+        let hub = hubs().find(x => x.ptype === l.ptype && sourceOf(x) === a.id);
+        if (!hub) {
+          const ca = M.center(a), cb = M.center(b);
+          hub = this.makeHub((ca.x + cb.x) / 2, (ca.y + cb.y) / 2); hub.group = h.id; hub.ptype = l.ptype; hub.pattrs = { ...(l.pattrs || Profile.defaults(P.edges[l.ptype])) };
+          this.addObject(hub, h);
+          this.addObject(this.makeBranch(hub, a, null, true), h);
+        }
+        l.from = hub.id; delete l.fromMagnet; l.points = [M.center(hub), ...l.points.slice(1)]; delete l.ptype; delete l.pattrs; delete l._ptext; l.text = '';
+      }
+      for (const hub of hubs()) {
+        const E = hub.ptype && P.edges[hub.ptype]; if (!E) continue;
+        const want = E.label ? Profile.render(E.label, hub.pattrs || {}) : '';
+        if ((hub.text || '') !== want) { hub.text = want; this.fitHub(hub); }
+      }
+    },
+    // Shift while moving shapes by hand: the lines with a vertex (not routed by a layout) that join a moved shape to one
+    // that stays have their end segment made horizontal or vertical. The offset {x, y} nearest to the drag, or null.
+    squareEnds(drag, dx, dy) {
+      if (drag.squares === undefined) {
+        const moved = new Set(drag.objs.map(o => o.id)), out = [];
+        if (!drag.objs.some(o => this.autoLayer(o))) for (const l of this.canvas().layers.flatMap(x => x.objects)) {
+          if (l.type !== 'line' || (l.lineType && l.lineType !== 'straight') || !l.points || l.points.length < 3 || moved.has(l.id)) continue;
+          for (const [end, k, v] of [['from', 'fromMagnet', 1], ['to', 'toMagnet', l.points.length - 2]]) {
+            const id = l[end], other = l[end === 'from' ? 'to' : 'from'], o = id && this.find(id);
+            if (!o || !moved.has(id) || (other && moved.has(other))) continue;
+            const pts = l[k] != null ? M.magnetPoints(o, this.find) : null, a = pts && pts[l[k]] ? pts[l[k]] : M.center(o);
+            out.push({ ax: a.x - (drag.applied?.x || 0), ay: a.y - (drag.applied?.y || 0), vx: l.points[v].x, vy: l.points[v].y });
+          }
+        }
+        drag.squares = out;
+      }
+      const S = drag.squares; if (!S.length) return null;
+      const xs = S.map(q => q.vx - q.ax), ys = S.map(q => q.vy - q.ay); // the offsets that make a segment vertical, horizontal
+      let best = null;
+      const take = (x, y) => { const d = Math.hypot(x - dx, y - dy); if (!best || d < best.d - 1e-9) best = { x, y, d }; };
+      for (const x of xs) take(x, dy);
+      for (const y of ys) take(dx, y);
+      for (const x of xs) for (const y of ys) take(x, y);
+      // both axes only when that is nearly as close as one: one segment squared is the usual wish
+      const one = [...xs.map(x => Math.hypot(x - dx, 0)), ...ys.map(y => Math.hypot(0, y - dy))].reduce((m, v) => Math.min(m, v), Infinity);
+      if (best && best.x !== dx && best.y !== dy && best.d > one + 12 / this.zoom) { best = null; for (const x of xs) take(x, dy); for (const y of ys) take(dx, y); }
+      return best && { x: best.x, y: best.y };
+    },
+    // Parts whose type the profile does not have (or, for a relation, does not allow between its two ends) lose it
+    // with its attributes: after a new profile, or parts pasted from another Script. A relation left without a type
+    // then gets the one the profile allows between its ends (scriptEnforce). only: the parts to look at (all if absent).
+    scriptRetype(h, P, only = null) {
+      const parts = h.objects.filter(o => !o.layoutLane && !(window.Layout && Layout.isHeader(o)) && (!only || only.has(o.id)));
+      const drop = (o) => { delete o.ptype; delete o.pattrs; delete o.pown; delete o._plook; delete o._ptext; delete o._pmark; };
+      let n = 0;
+      for (const o of parts) if (o.type !== 'line' && !this.isHub(o) && o.ptype && !(P.nodes[o.ptype] && !P.nodes[o.ptype].abstract)) { drop(o); n++; }
+      for (const o of parts) if (this.isHub(o) && o.ptype) { const E = P.edges[o.ptype], [a, b] = this.relEnds(o); if (!E || !E.multipart || (a && !E.from.includes(a.ptype)) || (b && !E.to.includes(b.ptype))) { drop(o); o.text = ''; this.fitHub(o); n++; } }
+      for (const l of parts) {
+        if (l.type !== 'line' || !l.ptype) continue;
+        const E = P.edges[l.ptype], a = l.from && this.find(l.from), b = l.to && this.find(l.to);
+        const ok = E && (!a || E.from.includes(a.ptype)) && (!b || E.to.includes(b.ptype)); // an end without a type (or a type gone) does not fit either
+        if (!ok) { drop(l); n++; }
+      }
+      return n;
     },
     // The valid profile of a Script, or null (none read yet, or its text has errors: types are then left alone).
     scriptP(h) { const r = this.scriptProfile(h); return r && r.ok ? r.profile : null; },
@@ -1688,7 +1841,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         sync(o, T, T.text);
       }
       for (const l of h.objects) {
-        if (l.type !== 'line') continue;
+        if (l.type !== 'line' || this.isHub(this.find(l.from))) continue;
         const a = this.find(l.from), b = this.find(l.to);
         if (!l.ptype && a && b && a.ptype && b.ptype && P.nodes[a.ptype] && P.nodes[b.ptype]) {
           const t = Profile.edgesFor(P, a.ptype, b.ptype)[0];
@@ -1697,8 +1850,19 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         const E = l.ptype && P.edges[l.ptype];
         if (E) sync(l, E, E.label);
       }
+      this.scriptMultipart(h, P);
       // the theme (phase 3): the style of every typed part, except what the user changed by hand
-      for (const o of h.objects) if (o.ptype && (o.type === 'line' ? P.edges[o.ptype] : P.nodes[o.ptype])) this.scriptStyle(h, P, o);
+      for (const o of h.objects) if (o.ptype && !this.isHub(o) && (o.type === 'line' ? P.edges[o.ptype] : P.nodes[o.ptype])) this.scriptStyle(h, P, o);
+      // the branches of a typed multipart centre: the look of its relation type (the source branch without heads)
+      for (const hub of h.objects) {
+        if (!this.isHub(hub) || !hub.ptype || !P.edges[hub.ptype]) continue;
+        for (const l of this.hubBranches(hub)) {
+          l.ptype = hub.ptype; l.pattrs = hub.pattrs || {};
+          try { this.scriptStyle(h, P, l); } finally { delete l.ptype; delete l.pattrs; }
+          if (l.branch === 'source') { l.head = 'none'; l.tail = 'none'; }
+          l.text = ''; // the label is on the centre
+        }
+      }
       // containment and placement from the data (phase 5)
       this.scriptContain(h, P);
       this.scriptPlace(h, P);
@@ -1949,8 +2113,15 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     },
     // The nodes and relations of a Script as the rules see them (lane headers and free texts are not part of it).
     scriptGraph(h) {
-      const nodes = [], edges = [];
+      const nodes = [], edges = [], hubs = new Set(h.objects.filter(o => this.isHub(o)).map(o => o.id));
       for (const o of h.objects) {
+        if (hubs.has(o.id)) { // its branches: from the source to each target, with the type and attributes of the centre
+          if (!o.ptype) continue;
+          const bs = this.hubBranches(o), s = bs.find(l => l.branch === 'source');
+          for (const l of bs) if (l.branch !== 'source') edges.push({ id: l.id, ptype: o.ptype, pattrs: o.pattrs || {}, from: s ? s.to || null : null, to: l.to || null });
+          continue;
+        }
+        if (o.type === 'line' && hubs.has(o.from)) continue;
         if (o.type === 'line') edges.push({ id: o.id, ptype: o.ptype || null, pattrs: o.pattrs || {}, from: o.from || null, to: o.to || null });
         else if (!o.isText && !o.layoutLane && !(window.Layout && Layout.isHeader(o))) nodes.push({ id: o.id, ptype: o.ptype || null, pattrs: o.pattrs || {}, parent: o.pparent || null });
       }
@@ -2014,20 +2185,21 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // The type of a node or a relation of a Script ('' makes it untyped): attributes it keeps, defaults for the rest.
     setPType(o, type) {
       const h = this.scriptOf(o), P = h && this.scriptP(h); if (!P || this.isLocked(o) || (o.ptype || '') === (type || '')) return;
-      const T = type ? (o.type === 'line' ? P.edges[type] : P.nodes[type]) : null;
-      if (type && !T) return;
+      const rel = this.isRel(o), T = type ? (rel ? P.edges[type] : P.nodes[type]) : null;
+      if (type && (!T || (this.isHub(o) && !T.multipart))) return;
       this.checkpoint();
       if (!T) { delete o.ptype; delete o.pattrs; this.changed(); return; }
-      const old = o.pattrs || {}, at = o.type === 'line' ? Profile.defaults(T) : this.scriptStartAttrs(h, P, type);
+      const old = o.pattrs || {}, at = rel ? Profile.defaults(T) : this.scriptStartAttrs(h, P, type);
       for (const [k, a] of Object.entries(T.attributes)) { const v = Profile.fit(a, old[k]); if (v !== undefined) at[k] = v; }
       o.ptype = type; o.pattrs = at;
-      const tpl = o.type === 'line' ? T.label : T.text; if (tpl) { o.text = Profile.render(tpl, at); o._ptext = o.text; }
+      const tpl = rel ? T.label : T.text; if (tpl) { o.text = Profile.render(tpl, at); o._ptext = o.text; }
+      if (this.isHub(o)) this.fitHub(o);
       this.changed();
     },
     // One attribute of a node or a relation of a Script (undefined removes it); live: a slider still moving.
     setPAttr(o, name, value, live) {
       const h = this.scriptOf(o), P = h && this.scriptP(h); if (!P || this.isLocked(o) || !o.ptype) return;
-      const T = o.type === 'line' ? P.edges[o.ptype] : P.nodes[o.ptype], a = T && T.attributes[name]; if (!a) return;
+      const T = this.isRel(o) ? P.edges[o.ptype] : P.nodes[o.ptype], a = T && T.attributes[name]; if (!a) return;
       const v = Profile.fit(a, value);
       if (v === undefined && value !== undefined && value !== null && value !== '') { this.render(); return; } // a value that does not fit: the old one stays
       if (JSON.stringify(v) === JSON.stringify((o.pattrs || {})[name])) return;
@@ -2748,6 +2920,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (!layer || layer.locked || !Layout.config(layer)) return;
       App.checkpoint();
       drag = App.layoutDragState(target.dataset.handle, layer, p);
+      if (target.dataset.handle === 'layout-move' && App.focusGroup === layer.id) drag.home = layer.id; // a click on it: back to the whole object
       return;
     }
     if (target.dataset.handle === 'lseg') { // orthogonal layout: a middle segment of a line moves across, the others stay orthogonal
@@ -2818,6 +2991,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         const box=R.lineLabelBox(o,App.find);drag={kind:'label',o,mode:box.mode,p0:p,grab:{x:box.cx-p.x,y:box.cy-p.y},moved:false};return;
       }
       const cv = App.canvas();
+      if (App.isHub(o) && e.altKey && !e.shiftKey && !App.isLocked(o)) { // ⌥ dragging the centre of a multipart connection: a new branch
+        App.select(o.id);
+        drag = { kind: 'newline', from: o.id, fromMagnet: null, start: M.center(o), end: p, moved: false, hub: o.id };
+        return;
+      }
       if (App.focusGroup && M.unitOf(cv, o, App.focusGroup) === null) App.exitFocus(false); // a click outside the group ends the focus
       const unit = M.unitOf(cv, o, App.focusGroup), unitIds = M.unitObjects(cv, unit).map(x => x.id);
       const groupWasSelected = M.isGroupId(cv, unit) && App.selection.length === unitIds.length && unitIds.every(id => App.selection.includes(id));
@@ -2852,10 +3030,13 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       }
       return;
     }
-    // blank canvas → marquee
+    // blank canvas → marquee; inside the frame of the complex object being edited, the parts stay editable (a marquee
+    // selects them) and a plain click goes back to the whole object and its layout
     drag = { kind: 'marquee', add: e.shiftKey, base: e.shiftKey ? [...App.selection] : [] };
     App.marquee = { x1: p.x, y1: p.y, x2: p.x, y2: p.y };
-    if (!e.shiftKey) { if (App.focusGroup) { App.focusGroup = null; App.render(); } App.select([]); }
+    const fg = App.focusGroup && M.groupById(App.canvas(), App.focusGroup), fh = fg && fg.layout && App.host(fg.id), fb = fh && Layout.bounds(fh), fm = 16 / App.zoom;
+    if (fb && p.x >= fb.x - fm && p.x <= fb.x + fb.w + fm && p.y >= fb.y - fm && p.y <= fb.y + fb.h + fm) { drag.home = fg.id; if (!e.shiftKey) App.select([]); }
+    else if (!e.shiftKey) { if (App.focusGroup) { App.focusGroup = null; App.render(); } App.select([]); }
   }
 
   function onPointerMove(e) {
@@ -2901,7 +3082,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       case 'newline': {
         if (!App.writableLayer()) break;
         drag.moved = true;
-        if (e.shiftKey || e.altKey) {
+        if (e.shiftKey || (e.altKey && !drag.hub)) { // a branch dragged out of a multipart centre with ⌥ attaches as usual
           // Shift: straight from the start (0°, 45°, 90°…); Option: onto the nearest outline or line; Shift+Option: both,
           // where the straight direction crosses an outline or a line. The end stays free (not attached).
           const ex = drag.from ? [drag.from] : [];
@@ -2959,22 +3140,27 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
             drag.origIds = drag.objs.map(o => o.id);
             drag.objs = copies; App.selection = copies.map(c => c.id);
           }
-          drag.start = drag.objs.map(o => o.type === 'line' ? null : { x: o.x, y: o.y });
+          drag.start = drag.objs.map(o => o.type === 'line' ? null : { x: o.x, y: o.y }); delete drag.squares;
           drag.bb0 = M.bbox(drag.objs, App.find);drag.applied={x:0,y:0};
         }
         let dx = p.x - drag.p0.x, dy = p.y - drag.p0.y;
-        if (e.shiftKey) { if (Math.abs(dx) > Math.abs(dy)) dy = 0; else dx = 0; }
+        // Shift with broken lines attached (free drawing): the place nearest the pointer where the segment from the
+        // shape to the line's first vertex is horizontal or vertical (one per axis with two lines); else along an axis
+        const square = e.shiftKey ? App.squareEnds(drag, dx, dy) : null;
+        if (square) { dx = square.x; dy = square.y; }
+        else if (e.shiftKey) { if (Math.abs(dx) > Math.abs(dy)) dy = 0; else dx = 0; }
         // target position of selection bbox, then snap
         const bb = drag.bb0;
         let nx = bb.x + dx, ny = bb.y + dy;
         App.smartGuides = null;
-        if (App.canvas().grid.snap) { nx = snap(nx); ny = snap(ny); }
+        if (square) {} // already exact
+        else if (App.canvas().grid.snap) { nx = snap(nx); ny = snap(ny); }
         else if (App.smartGuidesOn && !e.metaKey) {
           const sg = smartSnap({ x: nx, y: ny, w: bb.w, h: bb.h }, new Set(drag.objs.map(o => o.id)));
           nx = sg.x; ny = sg.y; App.smartGuides = sg.lines;
         }
-        if (!suppressSnap) { const gs = App.guideSnapBox({ x: nx, y: ny, w: bb.w, h: bb.h }); if (gs) { nx += gs.dx; ny += gs.dy; App.smartGuides = null; } }
-        if (e.shiftKey) { if (dy === 0) ny = bb.y; else nx = bb.x; }
+        if (!suppressSnap && !square) { const gs = App.guideSnapBox({ x: nx, y: ny, w: bb.w, h: bb.h }); if (gs) { nx += gs.dx; ny += gs.dy; App.smartGuides = null; } }
+        if (e.shiftKey && !square) { if (dy === 0) ny = bb.y; else nx = bb.x; }
         const desired={x:nx-bb.x,y:ny-bb.y};
         // free orthogonal graph: shapes move in grid steps, the lines are routed again at every step
         if (drag.orthoG === undefined) { const ls = drag.objs.map(o => App.autoLayer(o)).filter(l => l && Layout.config(l).type === 'orthogonal'); drag.orthoG = ls.length ? Math.max(1, +Layout.config(ls[0]).grid || 10) : 0; }
@@ -3292,10 +3478,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         if (!App.writableLayer()) { App.renderOverlay(); break; }
         if (!d.moved || (!(d.from&&d.from===d.to)&&Math.hypot(d.end.x - d.start.x, d.end.y - d.start.y) < 4)) { App.renderOverlay(); break; }
         App.checkpoint();
-        const made = App.makeLine({ ...d.start }, { ...d.end }, d.from, d.to);
+        const hub = d.hub && App.find(d.hub);
+        const made = hub ? App.makeBranch(hub, d.to && App.find(d.to), { ...d.end }) : App.makeLine({ ...d.start }, { ...d.end }, d.from, d.to);
         if (d.from && d.fromMagnet != null) made.fromMagnet = d.fromMagnet;
         if (d.to && d.toMagnet != null) made.toMagnet = d.toMagnet;
         const ln = App.addObject(made);
+        // a message of a sequence diagram (between two activations): it points to where it goes
+        const dg = App.diagramOf(ln), A = ln.from && App.find(ln.from), B = ln.to && App.find(ln.to);
+        if (dg && dg.layout.kind === 'sequence' && A && B && !A.layoutLane && !B.layoutLane && (!ln.head || ln.head === 'none')) ln.head = 'filledArrow';
         App.selection = [ln.id];
         App.changed();
         App.toolDone();
@@ -3322,7 +3512,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         break;
       case 'layout-move': case 'layout-resize':
         App._freezeCanvas = false;
-        if (d.moved) App.changed(); else { M.History.undo.pop(); if (d.focusOn) App.enterFocus(d.focusOn.unit, d.focusOn.o); else App.renderOverlay(); }
+        if (d.moved) App.changed(); else { M.History.undo.pop(); if (d.focusOn) App.enterFocus(d.focusOn.unit, d.focusOn.o); else if (d.home && App.focusGroup === d.home) App.exitFocus(true); else App.renderOverlay(); }
         break;
       case 'layout-seg':
         App._freezeCanvas = false;
@@ -3356,10 +3546,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         if (isOverRuler(e, d.g.axis)) App.canvas().guides.pop();
         App.changed();
         break;
-      case 'marquee':
-        App.marquee = null;
+      case 'marquee': {
+        const m = App.marquee; App.marquee = null;
+        if (d.home && App.focusGroup === d.home && m && Math.hypot(m.x2 - m.x1, m.y2 - m.y1) * App.zoom < 4) { App.exitFocus(true); break; }
         App.select(App.selection);
         break;
+      }
       default:
         App.renderOverlay();
     }

@@ -290,4 +290,45 @@ test.describe('3.16 Oggetti complessi', () => {
     const l = await omni.obj(link.id);
     expect(l).toBeTruthy(); expect(l.from).toBeNull(); expect(l.to).toBe(b.id);
   });
+
+  test('3.16.10 «Modifica parti»: un clic su uno spazio vuoto dentro la cornice, o sulla maniglia in alto a sinistra, torna all\u2019oggetto e alle proprietà del layout', async ({ omni, page }) => {
+    const gid = await place(omni, page, 'hierarchical', 200, 150);
+    const enter = async () => {
+      await page.evaluate((gid) => { App.select(App.host(gid).objects.map(o => o.id), false, { raw: true }); App.render(); }, gid);
+      await page.locator('[data-modern-action="diagram-edit"]').click();
+      const n = await page.evaluate((gid) => App.host(gid).objects.find(o => o.type !== 'line').id, gid);
+      await omni.clickObj(n);
+      expect(await page.evaluate(() => [App.focusGroup, App.selection.length])).toEqual([gid, 1]);
+      expect(await omni.panes()).not.toContain('diagram');
+    };
+    const atObject = async () => {
+      expect(await page.evaluate(() => App.focusGroup)).toBeFalsy();
+      expect(await page.evaluate((gid) => { const s = new Set(App.selection); return App.host(gid).objects.every(o => s.has(o.id)); }, gid)).toBe(true);
+      expect(await omni.panes()).toContain('diagram');
+    };
+    // uno spazio vuoto dentro la cornice: fra i nodi, lontano da forme e linee
+    await enter();
+    const spot = await page.evaluate((gid) => {
+      const h = App.host(gid), b = Layout.bounds(h), objs = h.objects;
+      for (let y = b.y + 4; y < b.y + b.h; y += 6) for (let x = b.x + 4; x < b.x + b.w; x += 6) {
+        if (objs.some(o => { const q = Model.bbox([o], App.find); return x > q.x - 12 && x < q.x + q.w + 12 && y > q.y - 12 && y < q.y + q.h + 12; })) continue;
+        return { x, y };
+      }
+      return { x: b.x - 8, y: b.y + b.h / 2 }; // il margine della cornice
+    }, gid);
+    await omni.clickAt(spot.x, spot.y);
+    await atObject();
+    // la maniglia in alto a sinistra della cornice, senza trascinare
+    await enter();
+    const hd = page.locator(`.layout-frame rect[data-handle="layout-move"][data-layer="${gid}"]`).last();
+    const r = await hd.boundingBox();
+    await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
+    await atObject();
+    // un trascinamento dentro la cornice resta una selezione delle parti
+    await enter();
+    const b = await page.evaluate((gid) => Layout.bounds(App.host(gid)), gid);
+    await omni.drag(b.x - 10, b.y - 10, b.x + b.w + 10, b.y + b.h / 3);
+    expect(await page.evaluate(() => App.focusGroup)).toBe(gid);
+    expect(await page.evaluate(() => App.selection.length)).toBeGreaterThan(0);
+  });
 });

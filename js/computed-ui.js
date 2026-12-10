@@ -100,6 +100,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // cols: [{name, type}], rows: arrays in the order of cols. change(cols, rows) stores both.
   // fixed: how many columns (the first ones) the script declares; extra: the type of the columns that may be added
   // (null: any, when the script declares none).
+  // The cell Tab moves to: a change commits and redraws the inspector, so the table puts the focus back there.
+  let refocus = null;
   function dataTable(o, cols, rows, fixed, change, extra = null) {
     const free = !fixed || !!extra; // columns can be added
     const box = h(`<div class="computed-data"></div>`);
@@ -129,7 +131,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           const input = h(`<input class="field" type="text" spellcheck="false"${c.type === 'number' ? ' inputmode="decimal"' : ''} data-cell="${ri}:${ci}">`);
           input.value = c.type === 'number' ? showNum(r[ci]) : r[ci] ?? '';
           input.addEventListener('change', () => { const v = convert(input.value, c.type); rows[ri][ci] = v; if (c.type === 'number') input.value = showNum(v); commit(); });
-          input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); const next = box.querySelector(`[data-cell="${ri + 1}:${ci}"]`); if (next) next.focus(); else input.blur(); } });
+          input.addEventListener('focus', () => { refocus = null; });
+          input.addEventListener('keydown', (e) => {
+            if (e.key === 'Tab') { const all = [...box.querySelectorAll('[data-cell]')], k = all.indexOf(input) + (e.shiftKey ? -1 : 1); refocus = all[k] ? all[k].dataset.cell : null; }
+            if (e.key === 'Enter') { e.preventDefault(); const next = box.querySelector(`[data-cell="${ri + 1}:${ci}"]`); if (next) next.focus(); else input.blur(); } });
           input.addEventListener('paste', (e) => {
             const text = e.clipboardData?.getData('text/plain') || '';
             if (!/[\t\n]/.test(text)) return;
@@ -153,6 +158,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         cols = [...cols, { name, type: extra || 'text' }]; rows = rows.map(r => [...r, null]); commit();
       });
       box.append(cols.length ? table : h(`<p class="hint">${esc(tr('computed.noColumns'))}</p>`), bar);
+      if (refocus) { const want = refocus; requestAnimationFrame(() => { if (refocus !== want || !box.isConnected) return; const el = box.querySelector(`[data-cell="${want}"]`); refocus = null; if (el && document.activeElement !== el) { el.focus(); el.select?.(); } }); }
     };
     const convert = (v, type) => type === 'number' ? (typeof v === 'number' ? v : parseNum(v)) : (v === null || v === undefined ? null : String(v));
     // Text from a spreadsheet or a CSV file: tabs, or ";" / "," between cells. A first line with the column names is skipped.
