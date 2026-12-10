@@ -1,6 +1,6 @@
 # Analisi: profilo di dominio
 
-Stato: analisi, nessun codice. Data: 2026-12-10.
+Stato: analisi, nessun codice. Data: 2026-12-10; decisioni P1–P6 dell'utente lo stesso giorno (§9).
 
 Un **profilo di dominio** descrive un tipo di diagramma: quali oggetti lo compongono, quali relazioni sono ammesse tra loro, con quali regole e vincoli, come si dispone (ereditando uno dei layout esistenti) e come appare. È il passo successivo alla Computed shape, che ne è un mattone: un tipo di nodo può essere disegnato da uno script (`ANALISI_COMPUTED_SHAPE.md` §8).
 
@@ -33,13 +33,18 @@ rules:
 | Linguaggio | **Dichiarativo**. Una «porta di uscita» in Lua per le regole che non si possono esprimere arriverà più avanti, con lo stesso motore della Computed shape. |
 | Schema e aspetto | **Separati**: lo schema del dominio (tipi, attributi, relazioni, regole) non contiene colori o sagome. L'aspetto sta in uno o più **temi** (es. «stampa B/N», «lavagna»), che si cambiano senza toccare le regole. |
 | Layout | Il profilo **eredita** uno dei layout esistenti (`extends`) e ne cambia i parametri e il ruolo delle relazioni. |
-| Prova di riferimento | Il diagramma delle classi UML di oggi deve poter essere riscritto come profilo, compresi gli scomparti con attributi e metodi modificabili dall'inspector. |
+| Diagramma delle classi UML | **Resta nativo** e non si tocca: funziona bene. Il linguaggio deve comunque saper esprimere quello che fa (scomparti, regole tra tipi), ma la prova si fa su altri profili (§4). |
+| Profili di prova | «Architettura a servizi» per primo, poi **statechart** (estende l'ortogonale), **modello ER** (estende l'ortogonale), **Gantt** (estende le corsie di Attività), **goal model** (estende il gerarchico). |
+| Dove vive il profilo | In un nuovo tipo di oggetto complesso, **Script**: le sue regole non sono scritte nel codice dell'app, come per Gerarchia o Classi UML, ma nel profilo, che l'utente scrive e modifica. Uno per oggetto, quindi un documento può avere diagrammi con profili diversi (§5). |
+| Regole `error` | Impediscono l'azione mentre si disegna; in tutti gli altri casi segnano soltanto (§3.3). |
+| Linguaggio | YAML, letto con la libreria `yaml` (§6). |
+| Stile cambiato a mano | Vince sul tema finché l'utente non chiede «Ripristina lo stile del tema» (§3.5). |
 
 ---
 
 ## 2. Com'è fatto oggi, e dove si aggancia il profilo
 
-- **Oggetto complesso** (`FORMATO_OGCLONE.md` §5.3): un gruppo con un campo `layout`; i membri sono gli oggetti con `group` uguale al suo id. Il profilo si applica a un oggetto complesso: `layout.profile`.
+- **Oggetto complesso** (`FORMATO_OGCLONE.md` §5.3): un gruppo con un campo `layout`; i membri sono gli oggetti con `group` uguale al suo id. Il profilo sta in un oggetto complesso di tipo nuovo, Script (§5): `layout.type: "script"`, `layout.profile`.
 - **Layout** (`js/layout.js`): `Layout.apply(layer)` sceglie l'algoritmo dal tipo; tutti lavorano sul grafo di `Layout.graph(layer)`, che oggi usa **tutte** le linee tra due nodi. Il ruolo `cross-link` richiede che il gerarchico (e il radiale) calcolino i livelli solo sulle relazioni ad albero e instradino le altre dopo: è una modifica del motore, non solo del linguaggio.
 - **Classi UML** (`js/app.js` `umlEnforce`, `umlRelProblem`; `js/model.js` `UML_RELS`, `umlRelProblem`; `js/render.js` `umlSVG`; inspector `umlclass`): sono il prototipo di ciò che un profilo deve generalizzare:
   - tipi di nodo (`uml.kind`: classe, astratta, interfaccia, enumerazione) con un aspetto per tipo (interfaccia tratteggiata);
@@ -196,94 +201,202 @@ themes:
 
 ---
 
-## 4. Il profilo UML come prova
+## 4. I profili di prova
 
-Riscrivere il diagramma delle classi di oggi come profilo è la prova che il linguaggio basta. Schizzo:
+Il diagramma delle classi UML resta nativo. Il linguaggio si mette alla prova con cinque profili, che saranno anche i profili inclusi nell'app. Per ognuno: com'è fatto, e cosa chiede in più rispetto a §3.
+
+### 4.1 Architettura a servizi (primo)
+
+È l'esempio di partenza: servizi, database e code, con chiamate ad albero (`calls`) e letture come `cross-link`, un limite di letture per servizio, la criticità che colora i nodi. Usa solo ciò che §3 descrive già: è la prova delle fasi 1–4.
+
+### 4.2 Statechart (estende l'ortogonale)
 
 ```yaml
-id: uml-class
-version: 1
-name: { en: UML class diagram, it: Diagramma delle classi UML }
+id: statechart
 extends: orthogonal
-
 nodes:
-  Classifier: { abstract: true, attributes: { name: { type: text, required: true }, stereotype: text,
-                members: { type: list, of: { visibility: { type: enum, values: ["+", "-", "#", "~"] }, text: text,
-                                             kind: { type: enum, values: [attribute, operation] },
-                                             static: boolean, abstract: boolean } } } }
-  ClassLike:  { abstract: true, extends: Classifier }
-  Class:      { extends: ClassLike }
-  Abstract:   { extends: ClassLike }
-  Interface:  { extends: Classifier }
-  Enum:       { extends: Classifier }
-
+  Vertex:    { abstract: true }
+  State:     { extends: Vertex, container: true,          # uno stato composto contiene sottostati
+               attributes: { name: { type: text, required: true }, entry: text, exit: text, do: text } }
+  Initial:   { extends: Vertex }
+  Final:     { extends: Vertex }
+  History:   { extends: Vertex, attributes: { deep: boolean } }
+  Choice:    { extends: Vertex }
 edges:
-  association:    { from: [Classifier], to: [Classifier], ends: { from: { mult: true, role: true }, to: { mult: true, role: true } } }
-  aggregation:    { from: [Classifier], to: [Classifier], ends: { from: { mult: true, role: true }, to: { mult: true, role: true } } }
-  composition:    { from: [Classifier], to: [Classifier], ends: { from: { mult: true, role: true }, to: { mult: true, role: true } } }
-  generalization: { from: [ClassLike, Interface], to: [ClassLike, Interface] }
-  realization:    { from: [ClassLike], to: [Interface] }
-  dependency:     { from: [Classifier], to: [Classifier] }
-
+  transition:
+    from: [Vertex]
+    to: [Vertex]
+    label: "{event}{guard ? ' [' + guard + ']'}{action ? ' / ' + action}"
+    attributes: { event: text, guard: text, action: text }
 rules:
-  - { edges: [generalization, realization], acyclic: true }
-  - { edge: generalization, same_family: true }
-  - { edges: [generalization, realization], no_self: true }
-
-themes:
-  default:
-    nodes:
-      Classifier: { shape: compartments, compartments: [ header, { list: members, where: { kind: attribute } }, { list: members, where: { kind: operation } } ] }
-      Abstract:   { header: { italic: true } }
-      Interface:  { pattern: dash, header: { stereotype: "«interface»" } }
-      Enum:       { header: { stereotype: "«enumeration»" } }
-    edges:
-      generalization: { head: hollowArrow, headScale: 1.8 }
-      realization:    { head: hollowArrow, headScale: 1.8, pattern: dash }
-      aggregation:    { head: openDiamond, headScale: 1.5 }
-      composition:    { head: filledDiamond, headScale: 1.5 }
-      dependency:     { head: openArrow, headScale: 1.5, pattern: dash }
+  - { node: Initial, max_count: 1, per: container }        # uno stato iniziale per regione
+  - { node: Initial, min_count: 1, per: container, severity: warning }
+  - { edge: transition, from: Initial, max_per_source: 1, min_per_source: 1 }
+  - { edge: transition, to: Initial, max_per_target: 0 }   # nessuna transizione entra nello stato iniziale
+  - { edge: transition, from: Final, max_per_source: 0 }
 ```
 
-**Cosa manca ancora per una parità completa con l'UML di oggi:**
-- gli **scomparti** come sagoma del tema, con misura derivata dal contenuto e modifica diretta delle righe sul disegno (oggi la fa `umlSVG` con codice dedicato);
-- l'ereditarietà «classe con classe, interfaccia con interfaccia» richiede `same_family`; «un'enumerazione non specializza» esce dai tipi ammessi in `generalization`;
-- la **migrazione**: i file con `uml`/`umlRel` andranno letti come oggetti del profilo UML incluso (o restare nativi finché la parità non è verificata dai test 3.17).
+**Cosa chiede in più:**
+- **Contenimento.** Uno stato composto contiene altri stati: è un nodo `container`, con i figli dentro la sua sagoma. Oggi un oggetto complesso non ne contiene un altro (§5.3 del formato) e i layout non conoscono il contenimento. Serve un campo `pparent` sui membri, il ridimensionamento del contenitore attorno ai figli, e il trascinamento dentro e fuori; nell'ortogonale le linee si instradano anche dentro i contenitori.
+- **Regole con ambito** (`per: container`): contano nodi e relazioni dentro lo stesso contenitore, non in tutto il diagramma.
+- **Etichette composte** da più attributi, con parti facoltative (l'esempio usa una sintassi di segnaposto con condizioni; va decisa: segnaposti semplici più `when`, oppure un'espressione Lua di una riga come le formule della Computed shape).
+- **Regioni ortogonali** (uno stato diviso da linee tratteggiate): più avanti, dopo il contenimento.
 
----
+### 4.3 Modello ER (estende l'ortogonale)
 
-## 5. Dove vive il profilo
+```yaml
+id: er
+extends: orthogonal
+nodes:
+  Entity:
+    attributes:
+      name: { type: text, required: true }
+      columns: { type: list, of: { name: text, type: text, pk: boolean, fk: boolean, nullable: boolean } }
+  WeakEntity: { extends: Entity }
+edges:
+  relationship:
+    from: [Entity]
+    to: [Entity]
+    label: "{verb}"
+    attributes: { verb: text }
+    ends: { from: { cardinality: [one, zero-or-one, many, one-or-many, zero-or-many] },
+            to:   { cardinality: [one, zero-or-one, many, one-or-many, zero-or-many] } }
+rules:
+  - { node: Entity, unique: name }
+  - { node: Entity, list: columns, min: 1, where: { pk: true }, severity: warning, message: { it: "Nessuna chiave primaria", en: "No primary key" } }
+  - { edge: relationship, unique: true }
+```
 
-- **Nel documento:** ogni profilo usato è **copiato** nel `.oc` (`document.json` → `profiles: [ { id, version, source } ]`, con il testo originale), così il file si apre ovunque, anche dove il profilo non è installato. Un oggetto complesso lo usa con `layout.profile: "<id>"` e `layout.theme`.
-- **Nella libreria personale:** come gli stencil e gli stili, i profili si importano ed esportano come file `.ocprofile` e sono disponibili in tutti i documenti. Alcuni profili sono **inclusi** nell'app (UML classi; organigramma; architettura a servizi).
-- **Aggiornamenti:** se la libreria ha una versione più nuova del profilo copiato in un documento, l'app lo dice e propone di aggiornare; dopo l'aggiornamento mostra i problemi nuovi (§3.3) senza cambiare nulla da sola.
-- **Sui membri:** `ptype` (tipo di nodo o di relazione), `pattrs` (valori degli attributi). Gli oggetti senza `ptype` dentro un diagramma con profilo sono «non tipizzati» e segnati.
-- **Formato:** la 1.1 non è ancora uscita, quindi i nuovi campi possono entrare nella 1.1 (§16 per la Computed shape, una nuova §17 per i profili). Una 1.0 che apre il file vede un oggetto complesso normale con oggetti normalmente stilati (§3.5), e dovrebbe conservare `profiles`, `ptype`, `pattrs` come conserva i campi sconosciuti degli oggetti; per `profiles` (al livello del documento) e `layout.profile` va verificato con la 1.0.0 rilasciata, come si è fatto per la Computed shape.
+**Cosa chiede in più:**
+- **Regole sulle liste** (`list: columns, min: 1, where: …`): contare le righe di un attributo `list` che soddisfano una condizione.
+- **Punte a zampa di gallina** combinate: Segmento ha `crowFoot`, `bar` e `openCircle`, ma non le combinazioni della notazione (zero-o-uno, uno-e-uno-solo, zero-o-molti, uno-o-molti). Vanno aggiunte come nuove punte, e il tema sceglie la punta dal valore di `cardinality`.
+- **Scomparti con marcatori** (PK, FK, sottolineato per la chiave): stessa sagoma a scomparti di §3.5, con lo stile di riga condizionato dai valori.
+- **Notazione di Chen** (rombi per le relazioni): è un altro tema o un altro profilo, con la relazione come nodo; non serve per la prima versione.
 
----
+### 4.4 Gantt (estende le corsie di Attività)
+
+```yaml
+id: gantt
+extends: swimlane                    # kind: activity, orientamento orizzontale
+layout:
+  orient: horizontal
+  lane_by: phase                     # la corsia dal valore di un attributo
+  place: { along: start, length: duration, unit: day, scale: 24 }   # posizione lungo il tempo dalle date
+  timescale: { unit: week, header: true }                         # righello del tempo sopra le corsie
+nodes:
+  Task:      { attributes: { name: text, phase: text, start: { type: date, required: true },
+                             duration: { type: number, min: 0, default: 1 }, progress: { type: number, min: 0, max: 100 } } }
+  Milestone: { attributes: { name: text, phase: text, start: { type: date, required: true } } }
+edges:
+  depends:
+    from: [Task, Milestone]
+    to: [Task, Milestone]
+    attributes: { kind: { type: enum, values: [finish-start, start-start, finish-finish], default: finish-start } }
+rules:
+  - { edge: depends, acyclic: true }
+  - { edge: depends, compare: { from: end, to: start, op: "<=" }, severity: warning,
+      message: { it: "{to.name} comincia prima che {from.name} finisca", en: "{to.name} starts before {from.name} ends" } }
+```
+
+**Cosa chiede in più:**
+- **Posizione dai dati** (`place`): oggi un nodo nelle corsie ha una posizione libera (`layoutPos`); nel Gantt la posizione lungo il tempo e la lunghezza vengono dagli attributi, e trascinare o allungare la barra cambia le date. È la regola di disposizione più nuova: va nel motore delle corsie.
+- **Attributi calcolati** (`end = start + duration`), usati nelle regole e nelle etichette.
+- **Regole che confrontano attributi** (`compare`) tra gli estremi di una relazione.
+- **Righello del tempo**: un disegno derivato dal layout, non un nodo. Si può fare con una Computed shape che il layout aggiorna, oppure come decorazione del layout come le intestazioni delle corsie.
+- **Barra di avanzamento**: la sagoma del Task è una Computed shape che riceve gli attributi (`progress`).
+
+### 4.5 Goal model (estende il gerarchico)
+
+```yaml
+id: goal-model
+extends: hierarchical
+layout: { direction: BT }            # i sottogoal sotto, i raffinamenti salgono verso il goal
+nodes:
+  Intentional: { abstract: true, attributes: { name: { type: text, required: true } } }
+  Goal:        { extends: Intentional }
+  Softgoal:    { extends: Intentional }
+  Task:        { extends: Intentional }
+  Resource:    { extends: Intentional }
+  Agent:       { attributes: { name: text } }
+edges:
+  refines:
+    from: [Goal, Task]
+    to: [Goal]
+    role: tree
+    attributes: { mode: { type: enum, values: [and, or], default: and } }
+  contributes:
+    from: [Intentional]
+    to: [Softgoal]
+    role: cross-link
+    label: "{weight}"
+    attributes: { weight: { type: enum, values: ["++", "+", "-", "--"], default: "+" } }
+  responsible:
+    from: [Agent]
+    to: [Goal, Task]
+    role: cross-link
+rules:
+  - { edge: refines, same_attribute: mode, per: target }      # i raffinamenti di un goal sono tutti AND o tutti OR
+  - { node: Goal, when: leaf, min_incoming: { edge: responsible, count: 1 }, severity: warning,
+      message: { it: "Goal foglia senza responsabile", en: "Leaf goal without an agent" } }
+```
+
+**Cosa chiede in più:**
+- **Ruoli delle relazioni** nel gerarchico (`tree` e `cross-link`): è il caso principale per cui servono (§3.4).
+- **Raffinamenti AND/OR raggruppati**: le linee AND verso lo stesso goal si uniscono in un punto (giunzione) prima del goal. Il gerarchico conosce già le giunzioni (`layout.junctions`); il tema deve poterle chiedere per tipo e attributo.
+- **Regole su gruppi di relazioni** (`same_attribute`, `per: target`) e su nodi in una posizione dell'albero (`when: leaf`).
+- **Attori come contenitori** (i «confini» degli attori nella notazione i*): come il contenimento dello statechart, più avanti.
+
+### 4.6 Riepilogo: cosa si aggiunge a §3
+
+| Capacità | Serve a | Fase |
+|---|---|---|
+| ruoli `tree` / `cross-link` nel motore | servizi, goal model | 4 |
+| contenimento (`container`, `pparent`), regole `per: container` | statechart (poi goal model) | 5 |
+| regole su liste, `compare`, `same_attribute`, `when: leaf` | ER, Gantt, goal model | 2 |
+| attributi calcolati, etichette composte | statechart, Gantt | 1 |
+| punte della zampa di gallina | ER | 3 |
+| posizione dagli attributi, righello del tempo | Gantt | 5 |
+| Computed shape come sagoma, con gli attributi | Gantt, temi in genere | 3 |
+| giunzioni AND/OR nel tema | goal model | 4 |
+
+## 5. Dove vive il profilo: l'oggetto complesso Script
+
+**Script** è un nuovo tipo di oggetto complesso, accanto a Gerarchia, Radiale, Ortogonale, Attività, Sequenza e Classi UML. Gli altri tipi hanno le loro regole scritte nel codice dell'app; Script le prende dal suo profilo, che l'utente scrive. È l'analogo, per i diagrammi, della Computed shape per le forme, e segue lo stesso principio: **preset e profili personali usano lo stesso meccanismo**; i profili inclusi (servizi, statechart, ER, Gantt, goal model) sono solo profili già scritti.
+
+- **Creare:** dallo Stencil, sezione Script: un profilo incluso, oppure «Profilo personale», che crea uno Script con un profilo di partenza commentato e apre l'editor (come lo strumento Computed). Anche Inspector ▸ Oggetto complesso ▸ Tipo può trasformare un oggetto complesso esistente in Script.
+- **Nel file:** l'oggetto complesso ha `layout: { type: "script", profile: { id, version, source }, theme, … }`, dove `source` è il testo YAML del profilo e i parametri del layout ereditato stanno accanto, come per gli altri tipi. Il profilo sta **dentro l'oggetto**: un documento con due Script che usano lo stesso profilo lo contiene due volte, ed è la scelta più semplice e robusta (copiare un diagramma in un altro documento porta con sé il suo profilo). Se le copie diventassero un problema di peso, si potrà spostare il testo in `profiles` al livello del documento con un riferimento.
+- **Nella libreria personale:** i profili si salvano e si importano come file `.ocprofile`, come gli stencil e gli stili. Uno Script creato da un profilo della libreria ne ricorda id e versione; se la libreria ne ha una versione più nuova, l'inspector lo dice e propone di aggiornare, e dopo l'aggiornamento mostra i problemi nuovi (§3.3) senza cambiare nulla da solo.
+- **Sui membri:** `ptype` (tipo di nodo o di relazione), `pattrs` (valori degli attributi), `pparent` (contenitore, §4.2). Gli oggetti senza `ptype` dentro uno Script sono «non tipizzati» e segnati.
+- **Formato:** la 1.1 non è ancora uscita, quindi i nuovi campi entrano nella 1.1 (§17 nuova, accanto alla §16 della Computed shape). La 1.0 non conosce `layout.type: "script"`: va verificato con la 1.0.0 rilasciata che apra l'oggetto come gruppo normale, con gli oggetti stilati normalmente (§3.5), e che conservi `ptype`, `pattrs`, `pparent` come conserva i campi sconosciuti degli oggetti.
 
 ## 6. Il linguaggio: YAML
 
-| | YAML | JSON | Linguaggio proprio |
-|---|---|---|---|
-| Leggibilità | alta, come l'esempio | bassa (virgolette, virgole) | alta |
-| Commenti | sì | no | sì |
-| Parser | `js-yaml` 4 (MIT, ~40 KB), schema YAML 1.2 «core»: `no` resta testo, niente tipi eseguibili | nativo | da scrivere e mantenere |
-| Errori con la riga | sì (`js-yaml` dà riga e colonna) | sì | sì, ma da scrivere |
-| Editor | CodeMirror ha il modo YAML nello stesso pacchetto del modo Lua (`@codemirror/legacy-modes`): basta aggiungerlo al bundle | sì | da scrivere |
+Verificato il 2026-12-10 con le due librerie, su un profilo d'esempio (prova in un banco separato, non nell'app):
 
-**Proposta: YAML**, letto con `js-yaml` nello schema core e poi **validato** con uno schema scritto per i profili: tipi sconosciuti, riferimenti a tipi inesistenti, cicli di `extends`, regole senza senso, tutti segnalati con la riga, nell'editor del profilo. Il profilo validato diventa un oggetto JSON normale: è quello che il resto dell'app usa e che si salva nel `.oc` insieme al testo.
+| | `js-yaml` 4.3 | `yaml` 2.9 |
+|---|---|---|
+| Sintassi del profilo (mappe compatte, liste, commenti, testi su più righe `\|` per la porta Lua, ancore e riferimenti `&`/`*`) | tutta | tutta |
+| YAML 1.2: `no`, `yes`, `on` restano testo | sì | sì |
+| Chiavi ripetute | errore | errore |
+| Riga e colonna degli **errori di sintassi** | sì | sì |
+| Riga e colonna di **un valore qualsiasi**, per gli errori di significato (es. `from: [Servise]`, tipo inesistente) | no | **sì** (riga 8, colonna 12 nella prova) |
+| Peso nel browser (minimizzato / compresso) | 44 KB / 15 KB | 104 KB / 32 KB |
+| Licenza | MIT | ISC |
 
----
+**Scelta: `yaml`.** Gli errori di significato sono quelli più frequenti in un profilo (un nome di tipo scritto male, un attributo inesistente in una regola), e senza la loro posizione l'editor potrebbe solo dire «c'è un errore da qualche parte». Il peso in più si carica solo quando serve, come wasmoon e CodeMirror: alla prima apertura di uno Script senza profilo già validato in cache, o dell'editor.
+
+Il profilo letto passa per una **validazione** scritta per i profili: tipi sconosciuti, riferimenti a tipi inesistenti, cicli di `extends`, regole senza senso, attributi senza tipo, tutti segnalati con riga e colonna nell'editor. Il profilo validato diventa un oggetto JSON normale: è quello che il resto dell'app usa, e si tiene in cache accanto al testo, così aprire un documento non richiede la libreria.
+
+L'editor del profilo usa CodeMirror con il modo YAML, che sta nello stesso pacchetto del modo Lua (`@codemirror/legacy-modes`): basta aggiungerlo al bundle.
 
 ## 7. Nell'interfaccia
 
-- **Creare un diagramma con profilo:** dallo Stencil (sezione del profilo: un clic crea l'oggetto complesso con il profilo) o da Inspector ▸ Oggetto complesso ▸ Profilo, su un oggetto complesso esistente.
+- **Creare uno Script:** §5.
 - **Palette:** la sezione dello Stencil mostra i tipi di nodo non astratti, ognuno con l'aspetto del tema; trascinato dentro il diagramma diventa un nodo di quel tipo.
 - **Disegnare relazioni:** come oggi; il tipo si sceglie da solo (§3.2) e le regole `error` lo impediscono con un suggerimento.
 - **Inspector del nodo e della relazione:** tipo (menu con i tipi ammessi), attributi (campi e tabelle dallo schema), estremità (se il tipo le prevede).
 - **Problemi:** un riquadro dell'oggetto complesso con l'elenco dei problemi; il contatore nell'intestazione.
-- **Editor del profilo:** la stessa finestra grande dell'editor degli script (CodeMirror, modo YAML), con l'anteprima di un piccolo diagramma d'esempio e gli errori con la riga. «Applica» aggiorna la copia nel documento in un solo passo di annullamento.
+- **Editor del profilo:** «Modifica profilo…» nell'inspector dello Script apre la stessa finestra grande dell'editor degli script (CodeMirror, modo YAML), con l'anteprima del diagramma e gli errori con riga e colonna. «Applica» aggiorna il profilo dello Script in un solo passo di annullamento e mostra i problemi che ne risultano.
 
 ---
 
@@ -291,23 +404,31 @@ themes:
 
 | Fase | Contenuto | Prova |
 |---|---|---|
-| 0. Linguaggio | Specifica del linguaggio; `js-yaml`; validazione con errori e righe; profilo nel `.oc` | profili d'esempio validi e sbagliati |
-| 1. Schema | `ptype`, `pattrs`; palette dallo Stencil; inspector con tipi e attributi (anche liste); testo dai segnaposto | profilo «architettura a servizi» |
-| 2. Regole | Catalogo §3.3; scelta automatica del tipo; blocco mentre si disegna; segni e riquadro Problemi | casi per ogni regola |
-| 3. Temi | Stili per tipo, ereditarietà, `when`, più temi, scomparti, Computed shape come sagoma | cambio di tema senza cambiare le regole |
-| 4. Layout | Ruoli `tree`/`cross-link`/`ignore` nel gerarchico e nel radiale; porte; `order_by`, `rank_by`, `lane_by` | diagramma con cross-link che non sposta i livelli |
-| 5. Libreria | Editor del profilo; `.ocprofile`; profili inclusi; aggiornamento della copia nel documento | profilo UML con parità ai test 3.17 |
-| 6. Lua | `check:` per le regole fuori catalogo | regola personalizzata |
+| 0. Linguaggio | Specifica del linguaggio; libreria `yaml`; validazione con riga e colonna; oggetto complesso Script nel `.oc` (§17 del formato); verifica con la 1.0.0 | profili d'esempio validi e sbagliati |
+| 1. Schema | `ptype`, `pattrs`; Stencil e inspector dello Script; palette dei tipi; attributi (anche liste e calcolati); testo ed etichette dagli attributi | architettura a servizi |
+| 2. Regole | Catalogo §3.3 e §4.6; scelta automatica del tipo; blocco mentre si disegna; segni e riquadro Problemi | casi per ogni regola, sui cinque profili |
+| 3. Temi | Stili per tipo, ereditarietà, `when`, più temi, scomparti, Computed shape come sagoma, punte della zampa di gallina | cambio di tema senza cambiare le regole; ER |
+| 4. Layout | Ruoli `tree`/`cross-link`/`ignore` nel gerarchico e nel radiale; porte; giunzioni AND/OR; `order_by`, `rank_by`, `lane_by` | servizi con cross-link; goal model |
+| 5. Contenimento e tempo | `container`/`pparent` e regole `per: container`; `place` e righello del tempo nelle corsie | statechart; Gantt |
+| 6. Libreria | Editor del profilo; `.ocprofile`; i cinque profili inclusi; aggiornamento del profilo di uno Script | i cinque profili dalla libreria |
+| 7. Lua | `check:` per le regole fuori catalogo | regola personalizzata |
 
-Ogni fase ha i suoi test GUI, come per la Computed shape.
+Ogni fase ha i suoi test GUI, come per la Computed shape. L'ordine dei profili di prova segue la decisione P5: architettura a servizi, poi statechart.
 
----
+## 9. Decisioni e domande aperte
 
-## 9. Domande aperte
+**Decise dall'utente il 2026-12-10:**
 
-- **P1. UML nativo o profilo.** Riscrivere il diagramma delle classi come profilo incluso e migrare i file, oppure tenere l'UML nativo e usare il profilo UML solo come prova di parità? Proposta: prova di parità prima, migrazione solo quando i test 3.17 passano anche col profilo.
-- **P2. Regole `error`.** Impedire mentre si disegna e segnare nel resto (proposta), oppure segnare sempre senza impedire mai?
-- **P3. YAML.** Va bene YAML come linguaggio, con `js-yaml` come unica nuova libreria?
-- **P4. Profilo per diagramma o per documento.** Proposta: per oggetto complesso; un documento può contenere diagrammi con profili diversi.
-- **P5. Primo profilo d'esempio.** Proposta: «architettura a servizi» (l'esempio di partenza), poi UML; in alternativa un organigramma o un diagramma di rete.
-- **P6. Lo stile modificato a mano.** Proposta: vince sul tema finché non si chiede di ripristinarlo; in alternativa il tema vince sempre e lo stile si cambia solo nel tema.
+| | Proposta | Decisione |
+|---|---|---|
+| P1 | Riscrivere UML come profilo, dopo una prova di parità | **No: UML resta nativo.** Le prove sono servizi, statechart, ER, Gantt, goal model (§4). |
+| P2 | Regole `error`: bloccano mentre si disegna, altrove segnano | **Sì.** |
+| P3 | YAML con `js-yaml` | **Sì, se supporta tutto.** Verificato: la sintassi sì, ma solo `yaml` dà la posizione degli errori di significato; scelta `yaml` (§6). |
+| P4 | Un profilo per oggetto complesso | **Sì, in un tipo nuovo di oggetto complesso, Script**, programmato dal suo profilo invece che da regole scritte nell'app (§5). |
+| P5 | Primo profilo «architettura a servizi» | **Sì, poi statechart.** |
+| P6 | Lo stile cambiato a mano vince sul tema fino al ripristino | **Sì.** |
+
+**Ancora aperte:**
+- **Q1. Etichette composte.** Segnaposti semplici (`{name}`) con parti condizionate da `when`, oppure un'espressione Lua di una riga come le formule della Computed shape (`event .. (guard and " [" .. guard .. "]" or "")`)? La seconda è più potente ed è già pronta, ma porta Lua anche nei profili semplici.
+- **Q2. Contenimento.** Il contenimento (§4.2) cambia una regola del formato («un oggetto complesso non ne contiene un altro»): i contenitori sono nodi dello stesso Script, non oggetti complessi annidati. Va bene così, o servono anche Script dentro Script?
+- **Q3. Nome nell'interfaccia.** «Script» come tipo di oggetto complesso, e «Profilo» per il suo contenuto (il file `.ocprofile`, l'editor del profilo)?
