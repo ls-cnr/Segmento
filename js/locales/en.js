@@ -1524,5 +1524,9 @@ SegmentoLocales.en = {
   "computed.sample.month.3": "Mar",
   "computed.sample.month.4": "Apr",
   "computed.sample.month.5": "May",
-  "computed.sample.month.6": "Jun"
+  "computed.sample.month.6": "Jun",
+  "tool.computed": "Computed Shape",
+  "rail.computed": "Computed",
+  "rail.computedTitle": "Computed shape: a shape drawn by a Lua script you write (click or drag on the canvas)",
+  "computed.empty": "The script draws nothing yet"
 };

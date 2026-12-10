@@ -310,6 +310,8 @@ local function run(src, w, h, props, data, seed, lang, columns)
   local env = loaded(src, seed)
   if type(env.render) ~= "function" then sethook(); error("@norender", 0) end
   props = withDefaults(env.shape, props)
+  -- a numeric property named seed chooses the random numbers, its default included (not only once it is edited)
+  if type(props.seed) == "number" and type(env.math) == "table" then env.math.random = rng(props.seed) end
   local ctx = {
     w = w, h = h, props = props, data = data, columns = columns, lang = lang, format = formatter(lang),
     measure = function(text, size) size = tonumber(size) or 1; return host_measure(tostring(text), size), size * __FONT * LINE end,
@@ -506,6 +508,36 @@ end
       "Primitive: path (d), rect, ellipse, polyline (points, closed), text (x, y, text, size in em, anchor, baseline).",
       "Colori: \"fill\", \"stroke\", \"text\", \"muted\", \"axis\", \"series.1\", \"series.2\"… (dallo stile), oppure \"#rrggbb\".",
       "Guida: il pulsante Guida qui sopra."],
+  };
+  // The empty template of the Computed tool: the shape table and render to fill in, with commented examples.
+  const TEMPLATE_TEXT = {
+    en: { name: 'My shape', props: 'the properties shown in the inspector, for example:', data: 'a data table (optional), for example:',
+      draw: 'draw here: add primitives to out.items, texts to out.labels, connection points to out.magnets', ex: 'for example:' },
+    it: { name: 'La mia forma', props: "le proprietà mostrate nell'inspector, per esempio:", data: 'una tabella dati (facoltativa), per esempio:',
+      draw: 'disegna qui: primitive in out.items, testi in out.labels, punti di collegamento in out.magnets', ex: 'per esempio:' },
+  };
+  const template = () => {
+    const t = TEMPLATE_TEXT[lang()] || TEMPLATE_TEXT.en;
+    return (STARTER_TEXT[lang()] || STARTER_TEXT.en).map(l => '-- ' + l).join('\n') + '\n' + String.raw`
+shape = {
+  api = 1,
+  name = "${t.name}",
+  props = {
+    -- ${t.props}
+    -- { name = "size", type = "number", min = 0, max = 1, step = 0.05, default = 0.5, label = "Size" },
+  },
+  -- ${t.data}
+  -- data = { columns = { { name = "label", type = "text" }, { name = "value", type = "number" } } },
+}
+
+function render(ctx)
+  local out = { items = {}, labels = {}, magnets = {} }
+  -- ${t.draw}
+  -- ${t.ex}
+  -- out.items[#out.items + 1] = { k = "rect", x = 0, y = 0, w = ctx.w, h = ctx.h, r = 8, fill = "fill", stroke = "stroke" }
+  return out
+end
+`;
   };
   const starter = () => (STARTER_TEXT[lang()] || STARTER_TEXT.en).map(l => '-- ' + l).join('\n') + '\n' + String.raw`
 shape = {
@@ -1255,7 +1287,11 @@ end
     let xf = `translate(${o.x} ${o.y})`;
     if (o.rotation) xf += ` rotate(${o.rotation} ${o.w / 2} ${o.h / 2})`;
     let content = '';
-    if (c) {
+    if (c && !(c.items?.length || c.labels?.length) && !ctx.clean && !preview) {
+      // a script that draws nothing yet (the Computed tool's template): an outline on screen, so the shape can be found
+      content = `<rect x="0" y="0" width="${o.w}" height="${o.h}" fill="none" stroke="#8e8e93" stroke-width="1" stroke-dasharray="4 3"/>` +
+        `<text x="${o.w / 2}" y="${o.h / 2}" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="${Math.max(7, Math.min(12, o.w / 14))}" fill="#6e6e73">${esc(tr('computed.empty'))}</text>`;
+    } else if (c) {
       const sx = c.w ? o.w / c.w : 1, sy = c.h ? o.h / c.h : 1, stretch = Math.abs(sx - 1) > 1e-6 || Math.abs(sy - 1) > 1e-6;
       const flip = o.flipH || o.flipV ? `translate(${o.flipH ? o.w : 0} ${o.flipV ? o.h : 0}) scale(${o.flipH ? -1 : 1} ${o.flipV ? -1 : 1})` : '';
       const inner = body(o, c);
@@ -1279,6 +1315,11 @@ end
 
   /* ---------- creating ---------- */
   function create(preset, overrides) {
+    if (preset === 'template') return { // the Computed tool: an empty script to fill in
+      shape: 'Computed', w: 200, h: 160, text: '',
+      fill: { type: 'solid', color: '#d6e6ff', color2: '#b8c8dc', angle: 90 },
+      computed: { api: API, preset: null, source: template(), props: {}, data: { columns: [], rows: [] } },
+    };
     if (preset === 'custom') return {
       shape: 'Computed', w: 200, h: 200, text: '',
       fill: { type: 'solid', color: '#ffd60a', color2: '#b8c8dc', angle: 90 },
@@ -1301,7 +1342,7 @@ end
   };
 
   window.Computed = { API, ENGINE, LIMITS, PRESETS, starter, isComputed, hashOf, view, svg, magnets, refresh, settle, create, status, presetName, decode,
-    sourceOf, schema, schemaFor, validValue, propValue, propLabel, valueLabel, columnLabel, execute, body, engine,
+    template, sourceOf, schema, schemaFor, validValue, propValue, propLabel, valueLabel, columnLabel, execute, body, engine,
     // for the tests
     _memo: memo, _errors: errors, run: async (o) => execute(o), engineLoaded: () => !!window.wasmoon };
 })();

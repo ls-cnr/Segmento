@@ -25,7 +25,8 @@ test.describe('3.16 Oggetti complessi', () => {
   test('3.16.1 Oggetto, sotto Penna, apre in orizzontale i cinque tipi; un clic sul disegno inserisce una gerarchia già disposta e selezionata', async ({ omni, page }) => {
     const items = await page.locator('.rail-tools > .rail-item').evaluateAll(bs => bs.map(b => b.querySelector('span:not(.ms)')?.textContent));
     expect(items.indexOf('Oggetto')).toBe(items.indexOf('Penna') + 1);
-    expect(items.indexOf('Editor punti')).toBe(items.indexOf('Oggetto') + 1);
+    expect(items.indexOf('Computed')).toBe(items.indexOf('Oggetto') + 1);     // lo strumento Computed (10.30)
+    expect(items.indexOf('Editor punti')).toBe(items.indexOf('Computed') + 1);
     await page.locator('[data-rail-object]').click();
     const kinds = flyout(page).locator('[data-object-kind]');
     await expect(kinds).toHaveText(['Gerarchia', 'Radiale', 'Ortogonale', 'Classi UML', 'Attività', 'Sequenza']);

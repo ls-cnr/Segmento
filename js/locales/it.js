@@ -1524,5 +1524,9 @@ SegmentoLocales.it = {
   "computed.sample.month.3": "Mar",
   "computed.sample.month.4": "Apr",
   "computed.sample.month.5": "Mag",
-  "computed.sample.month.6": "Giu"
+  "computed.sample.month.6": "Giu",
+  "tool.computed": "Computed shape",
+  "rail.computed": "Computed",
+  "rail.computedTitle": "Computed shape: una forma disegnata da uno script Lua scritto da te (clic o trascinamento sul disegno)",
+  "computed.empty": "Lo script non disegna ancora nulla"
 };

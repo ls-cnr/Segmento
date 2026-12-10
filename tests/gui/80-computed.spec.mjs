@@ -2,7 +2,7 @@
 // uno script Lua (wasmoon). Si crea dallo Stencil (preset Torta), si disegna dal risultato salvato, lo script riparte
 // solo quando cambiano gli ingressi; il formato .oc diventa 1.1 solo con queste forme; script isolato e limitato.
 import { test, expect, MOD } from './support/omni.mjs';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 
 /** Inserisce il Grafico a torta con doppio clic sullo Stencil e aspetta il primo risultato. */
 async function insertPie(omni, page) {
@@ -577,5 +577,82 @@ end`;
     expect(c.labels.map(l => l.text)).toEqual(['0,0', '0,2', '0,4', '0,6', '0,8', '1,0', '0.0..100.0 75.0']);
     expect(c.items[0].d).toBe('M0.000 0.000L10.000 10.000Z');
     expect(c.items[1].points.length ?? String(c.items[1].points).split(/[\s,]+/).length).toBeGreaterThan(0);
+  });
+  // ---------- lo strumento Computed e gli script di esempio (docs/scripts) ----------
+  test('10.30 strumento Computed nella barra, dopo Oggetto: clic o trascinamento creano una forma con lo script modello e aprono l\'editor', async ({ omni, page }) => {
+    const rail = await page.locator('#tool-rail .rail-tools > .rail-item').evaluateAll(b => b.map(x => x.dataset.railTool || (x.hasAttribute('data-rail-object') ? 'object' : x.dataset.railMode || x.dataset.railArrange || '?')));
+    expect(rail.slice(0, 7)).toEqual(['select', 'shape', 'line', 'text', 'pen', 'object', 'computed']);
+    const btn = page.locator('[data-rail-tool="computed"]');
+    await expect(btn).toHaveAttribute('title', /Computed shape/);
+    await expect(btn.locator('svg')).toHaveCount(1);
+    // trascinamento: la forma prende la misura del rettangolo tracciato
+    await btn.click();
+    await expect(btn).toHaveAttribute('aria-pressed', 'true');
+    const box = await page.locator('#paper').boundingBox();
+    await page.mouse.move(box.x + 200, box.y + 200); await page.mouse.down();
+    await page.mouse.move(box.x + 300, box.y + 260); await page.mouse.move(box.x + 440, box.y + 330); await page.mouse.up();
+    await expect(editor(page)).toHaveCount(1);
+    await expect(page.locator('.script-editor .se-title')).toHaveText('Script — La mia forma');
+    const code = await page.locator('.script-editor .cm-content').innerText();
+    expect(code).toContain('function render(ctx)');
+    expect(code).toContain("-- disegna qui");
+    await expect(page.locator('[data-se-status]')).toContainText('0 primitive');
+    await page.keyboard.press('Escape');
+    await expect(editor(page)).toHaveCount(0);
+    const o = await omni.last();
+    expect(o).toMatchObject({ shape: 'Computed', computed: { preset: null } });
+    expect(Math.round(o.w)).toBeGreaterThan(200); expect(Math.round(o.h)).toBeGreaterThan(100);
+    // finché lo script non disegna nulla, sul disegno c'è un riquadro tratteggiato con un avviso; nell'export niente
+    await expect(omni.svg(o.id)).toHaveAttribute('data-computed-state', 'ok');
+    await expect(omni.svg(o.id).locator('text')).toHaveText('Lo script non disegna ancora nulla');
+    expect(await page.evaluate((id) => Computed.svg(App.find(id), { clean: true }), o.id)).not.toContain('non disegna');
+    expect(await page.evaluate(() => App.tool)).toBe('select');
+    // clic semplice: la misura predefinita, 200 × 160
+    await btn.click();
+    await page.mouse.click(box.x + 600, box.y + 420);
+    await expect(editor(page)).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    const o2 = await omni.last();
+    expect([o2.w, o2.h]).toEqual([200, 160]);
+    await omni.cmd('z');
+    expect(await omni.count('all')).toBe(1);
+  });
+
+  test('10.31 gli script di esempio di docs/scripts girano tutti senza errori e hanno il nome in italiano e in inglese; il seme predefinito vale su ogni forma', async ({ omni, page }) => {
+    const dir = new URL('../../docs/scripts/', import.meta.url);
+    const files = (await readdir(dir)).filter(f => f.endsWith('.lua')).sort();
+    expect(files.length).toBeGreaterThanOrEqual(14);
+    const list = await Promise.all(files.map(async f => [f, await readFile(new URL(f, dir), 'utf8')]));
+    const res = await page.evaluate(async (list) => {
+      const out = [];
+      for (const [f, src] of list) {
+        const o = { ...Model.defaultShapeStyle(), id: f, type: 'shape', shape: 'Computed', text: '', x: 0, y: 0, w: 220, h: 180, rotation: 0,
+          computed: { api: 1, preset: null, source: src, props: {}, data: { columns: [], rows: [] } } };
+        const sc = await Computed.schemaFor(src);
+        // dati d'esempio: due righe con le colonne dichiarate (testi e numeri)
+        if (sc?.columns?.length) {
+          o.computed.data = { columns: sc.columns.map(c => ({ ...c })), rows: [0, 1].map(i => sc.columns.map((c, j) => c.type === 'number' ? (i + 1) * (j + 2) : (j === sc.columns.length - 1 && /side/.test(c.name) ? 'out' : 'r' + i))) };
+          if (sc.extra) { o.computed.data.columns.push({ name: 'A', type: 'number' }); o.computed.data.rows.forEach((r, i) => r.push(i + 3)); }
+        }
+        const r = await Computed.execute(o);
+        out.push([f, r.error || null, sc?.name?.it || null, sc?.name?.en || null, r.result ? r.result.items.length + r.result.labels.length : 0]);
+      }
+      return out;
+    }, list);
+    for (const [f, error, it, en, n] of res) {
+      expect(error, f).toBeNull();
+      expect(it && en, `${f}: nome in italiano e in inglese`).toBeTruthy();
+      expect(n, `${f}: disegna qualcosa`).toBeGreaterThan(0);
+    }
+    // l'albero (proprietà seed mai toccata): lo stesso disegno su due forme diverse, cioè conta il seme predefinito
+    const tree = list.find(([f]) => f.startsWith('09'))[1];
+    const same = await page.evaluate(async (src) => {
+      const mk = (id) => ({ ...Model.defaultShapeStyle(), id, type: 'shape', shape: 'Computed', text: '', x: 0, y: 0, w: 220, h: 180, rotation: 0,
+        computed: { api: 1, preset: null, source: src, props: {}, data: { columns: [], rows: [] } } });
+      const a = await Computed.execute(mk('uno')), b = await Computed.execute(mk('due')), c = await Computed.execute({ ...mk('tre'), computed: { ...mk('tre').computed, props: { seed: 8 } } });
+      const d = (r) => r.result.items.map(i => i.d).join();
+      return [d(a) === d(b), d(a) === d(c)];
+    }, tree);
+    expect(same).toEqual([true, false]);
   });
 });

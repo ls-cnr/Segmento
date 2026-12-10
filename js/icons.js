@@ -20,6 +20,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     sidebar: s('<rect x="2.5" y="4" width="15" height="12" rx="2.2"/><line x1="7.5" y1="4" x2="7.5" y2="16"/><line x1="4.2" y1="7" x2="6" y2="7"/><line x1="4.2" y1="9.2" x2="6" y2="9.2"/><line x1="4.2" y1="11.4" x2="6" y2="11.4"/>'),
     inspect: s('<rect x="2.5" y="4" width="15" height="12" rx="2.2"/><line x1="12.5" y1="4" x2="12.5" y2="16"/><line x1="14" y1="7" x2="15.8" y2="7"/><line x1="14" y1="9.2" x2="15.8" y2="9.2"/><line x1="14" y1="11.4" x2="15.8" y2="11.4"/>'),
     stencils: s('<rect x="3" y="3" width="6" height="6" rx="1"/><circle cx="14" cy="6" r="3"/><path d="M3.5 16.5 L6 11.5 L8.5 16.5 Z"/><rect x="11" y="11" width="6" height="6" rx="3" ry="1.5"/>'),
+    computed: s('<path d="M5 2.8h7l3.5 3.5v10.9H5z"/><path d="M12 2.8v3.5h3.5"/><path d="M8.6 9.3 7 11l1.6 1.7M11.4 9.3 13 11l-1.6 1.7"/>'),
     front: s('<rect x="3" y="3" width="9" height="9" rx="1" stroke-dasharray="2 1.6"/><rect x="8" y="8" width="9" height="9" rx="1" fill="currentColor" fill-opacity=".85"/>'),
     back: s('<rect x="8" y="8" width="9" height="9" rx="1" stroke-dasharray="2 1.6"/><rect x="3" y="3" width="9" height="9" rx="1" fill="currentColor" fill-opacity=".85"/>'),
     newLayer: s('<path d="M10 3.5 L17 7 L10 10.5 L3 7 Z"/><path d="M3 10.3 L10 13.8 L17 10.3"/><line x1="15.5" y1="13" x2="15.5" y2="18"/><line x1="13" y1="15.5" x2="18" y2="15.5"/>'),

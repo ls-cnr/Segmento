@@ -27,6 +27,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     { id: 'point', name: 'Point Editor', key: 'f', num: '6', icon: 'pointEditor', extra: true },
     { id: 'divider', name: 'Divider', key: null, num: '7', icon: 'divider', extra: true },
     { id: 'diagram', name: 'Diagram', key: 'd', num: '8', icon: 'diagram', extra: true },
+    { id: 'computed', name: 'Computed', key: null, icon: 'computed', extra: true }, // a Computed shape with an empty script
     { id: 'brush', name: 'Style Brush', key: 'w', num: '9', icon: 'brush', extra: true },
     { id: 'stamp', name: 'Rubber Stamp', key: 'r', num: '0', icon: 'stamp', extra: true },
     { id: 'magnet', name: 'Magnet', key: 'm', icon: 'magnet', extra: true },
@@ -2182,13 +2183,13 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       drag = { kind: 'guide-new', p0: snapPt(p), index: null, moved: false };
       return;
     }
-    if (['shape', 'diagram', 'line', 'text', 'pen', 'stamp'].includes(tool) && !App.writableLayer()) return;
+    if (['shape', 'diagram', 'line', 'text', 'pen', 'stamp', 'computed'].includes(tool) && !App.writableLayer()) return;
     if (tool === 'object') { // a complex object (diagram with an automatic layout) where the click is
       App.createDiagram(App.objectKind || 'hierarchical', snapPt(p)); App.toolDone(); return;
     }
-    if (tool === 'shape' || (tool === 'diagram' && !objAt(target))) {
+    if (tool === 'shape' || tool === 'computed' || (tool === 'diagram' && !objAt(target))) {
       const q0 = snapPt(p);
-      drag = { kind: 'create', x0: q0.x, y0: q0.y, x1: q0.x, y1: q0.y, moved: false, diagram: tool === 'diagram' };
+      drag = { kind: 'create', x0: q0.x, y0: q0.y, x1: q0.x, y1: q0.y, moved: false, diagram: tool === 'diagram', computed: tool === 'computed' };
       return;
     }
     if (tool === 'diagram') {
@@ -2788,12 +2789,15 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       case 'create': {
         if (!App.writableLayer()) { App.renderOverlay(); break; }
         let {x,y,w,h}=d.box||{x:Math.min(d.x0,d.x1),y:Math.min(d.y0,d.y1),w:Math.abs(d.x1-d.x0),h:Math.abs(d.y1-d.y0)};
-        if (!d.moved || w < 3 || h < 3) { const s = App.styles.shape; w = s.w; h = s.h; x = d.x0 - w / 2; y = d.y0 - h / 2; }
+        const cs = d.computed && window.Computed ? Computed.create('template') : null;
+        if (!d.moved || w < 3 || h < 3) { const s = cs || App.styles.shape; w = s.w; h = s.h; x = d.x0 - w / 2; y = d.y0 - h / 2; }
         App.checkpoint();
-        const o = App.addObject(App.makeShape(x, y, w, h));
+        // the Computed tool: a Computed shape with the empty template, then the script editor
+        const o = App.addObject(cs ? Object.assign(App.makeShape(x, y, w, h), cs, { w, h }) : App.makeShape(x, y, w, h));
         App.selection = [o.id];
         App.changed();
         App.toolDone();
+        if (cs && window.ScriptEditor) ScriptEditor.open(o);
         break;
       }
       case 'newline': {

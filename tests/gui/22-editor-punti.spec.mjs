@@ -16,12 +16,13 @@ async function editRect(omni, page) {
 }
 
 test.describe('2.9 Editor punti', () => {
-  test('2.9.1 il pulsante compare sotto Penna e Oggetto solo con una forma selezionata', async ({ omni, page }) => {
+  test('2.9.1 il pulsante compare sotto Penna, Oggetto e Computed solo con una forma selezionata', async ({ omni, page }) => {
     const { a, link, t } = await omni.scene();
     await expect(btn(page)).toBeHidden();
     const order = await page.$$eval('#tool-rail .rail-tools > *', els => els.map(e => e.dataset.railTool || e.dataset.railMode || ('railObject' in e.dataset ? 'object' : '')));
     expect(order.indexOf('object')).toBe(order.indexOf('pen') + 1);
-    expect(order.indexOf('points')).toBe(order.indexOf('object') + 1);
+    expect(order.indexOf('computed')).toBe(order.indexOf('object') + 1);   // poi lo strumento Computed (10.30)
+    expect(order.indexOf('points')).toBe(order.indexOf('computed') + 1);
     await omni.clickObj(a.id);
     await expect(btn(page)).toBeVisible();
     await expect(btn(page)).toContainText('Editor punti');

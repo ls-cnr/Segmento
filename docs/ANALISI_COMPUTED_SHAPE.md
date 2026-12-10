@@ -110,7 +110,7 @@ L'inspector costruisce da solo i campi dallo schema.
 ### 4.1 Isolamento
 - **Disponibili:** `math`, `string` (senza `string.dump`), `table`, `utf8` e la libreria di Segmento (§5).
 - **Non disponibili:** `io`, `os`, `require`, `dofile`, `loadfile`, `load` (salvo §4.3), `debug`, `collectgarbage`, `coroutine` (non serve al contratto).
-- **Casualità:** `math.random` ha un seme fisso, preso dalla proprietà `seed` se c'è, altrimenti dall'id dell'oggetto. Stesso ingresso, stesso risultato.
+- **Casualità:** `math.random` ha un seme fisso, preso dalla proprietà `seed` se lo script la dichiara (anche con il solo valore predefinito), altrimenti dall'id dell'oggetto. Stesso ingresso, stesso risultato.
 
 ### 4.2 Limiti (da verificare con il prototipo, `FORMATO_OGCLONE.md` D5)
 200 ms per esecuzione, 20 000 primitive, 32 MB di memoria, script fino a 256 KB, dati fino a 10 000 righe.
@@ -237,9 +237,10 @@ Fatta nella fase 3 (2026-12-10). È scritta in Lua nel preludio, quindi è la st
 - **Errore:** resta l'ultimo risultato con un segnale rosso nell'angolo; il messaggio, con il numero di riga, è nell'inspector. Senza risultato precedente compare un riquadro tratteggiato con il messaggio.
 
 ### 6.2 Creazione
-- Dal pannello Stencil, una sezione «Computed» con i preset.
-- Dal rail, lo strumento «Oggetto», come per gli oggetti complessi.
+- Dal pannello Stencil, la sezione «Computed shape» con i preset e «Script personale» (una stella da modificare).
+- Dal rail, lo strumento **Computed**, subito dopo «Oggetto» (fatto il 2026-12-10). Un clic o un trascinamento crea una Computed shape con lo **script modello**: la tabella `shape` e la funzione `render` vuote, con esempi commentati nella lingua dell'interfaccia. Poi si apre l'editor. Finché lo script non disegna nulla, sul disegno c'è un riquadro tratteggiato con un avviso, che non finisce nelle esportazioni.
 - Il preset nasce con dati d'esempio, nella lingua dell'interfaccia.
+- Gli script di esempio per il manuale sono in `docs/scripts`, con un README che spiega come provarli; il test 10.31 li fa girare tutti.
 
 ### 6.3 Inspector
 Sezione «Computed shape»:

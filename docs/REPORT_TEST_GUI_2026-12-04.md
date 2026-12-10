@@ -1733,3 +1733,30 @@ I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5
 | webkit | 708 | 6 | 2 | 716 |
 
 I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5.
+
+## Strumento Computed e script di esempio (2026-12-10)
+
+**Modifiche**
+- **Strumento Computed** nella barra a sinistra, subito dopo «Oggetto». L'icona è un foglio con `< >`, disegnata in SVG perché il font delle icone contiene solo quelle già usate.
+  - Un clic o un trascinamento sul disegno crea una Computed shape con lo **script modello**: la tabella `shape` e la funzione `render` vuote, con esempi commentati nella lingua dell'interfaccia. Poi si apre l'editor.
+  - Il clic usa la misura 200 × 160; il trascinamento la misura tracciata.
+  - Finché lo script non disegna nulla, sul disegno compare un riquadro tratteggiato con «Lo script non disegna ancora nulla», che non finisce nelle esportazioni.
+  - Il cursore è a croce e lo strumento è anche nella palette classica.
+- **Script di esempio** in `docs/scripts`: 14 file Lua di difficoltà crescente, con i commenti che spiegano cosa introducono, e un README con le istruzioni per provarli e i dati da incollare. Vanno dal rettangolo al componente con porte, passando per proprietà, cicli, trigonometria, `path()`, ricorsione (fiocco di Koch con una tartaruga), caso ripetibile, tabella dati, libreria dei grafici, Gantt e mappa di calore.
+- **Difetto corretto:** una proprietà `seed` dichiarata dallo script contava solo dopo essere stata modificata; prima il caso dipendeva dall'identificativo della forma. Ora vale anche con il valore predefinito.
+- **Ordine della barra:** i test 2.9.1 e 3.16.1, che fissavano l'ordine (Editor punti subito dopo Oggetto), ora si aspettano Oggetto, Computed, Editor punti.
+
+| Caso | Esito |
+|---|---|
+| 10.30 strumento Computed: posizione, trascinamento, clic, script modello, editor, riquadro vuoto, ⌘Z | OK |
+| 10.31 i 14 esempi di `docs/scripts` girano, hanno il nome nelle due lingue e disegnano; il seme predefinito vale su ogni forma | OK |
+| 2.9.1, 3.16.1 ordine della barra aggiornato | OK |
+
+**Suite completa:** l'esecuzione completa ha dato 1416 OK, 16 DIFETTO e 4 NON IMPL. Dei DIFETTO, 4 erano 2.9.1 e 3.16.1 nei due browser, falliti perché fissavano il vecchio ordine della barra. Dopo averli aggiornati ho rieseguito i tre file della barra (`22`, `25`, `42`) nei due browser: 74 OK, più il DIFETTO noto 3.16.7. Il risultato per browser è quindi:
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 710 | 6 | 2 | 718 |
+| webkit | 710 | 6 | 2 | 718 |
+
+I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5.
