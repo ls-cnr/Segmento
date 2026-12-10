@@ -264,7 +264,7 @@ Un oggetto complesso è un gruppo con un `layout`:
 | `from`, `to` | id dell'oggetto collegato (forma o linea), oppure `null` |
 | `fromMagnet`, `toMagnet` | indice del magnete; `null` = centro |
 | `lineType` | `"straight"\|"curved"\|"bezier"\|"orthogonal"` |
-| `head`, `tail`, `headScale`, `tailScale`, `linkEndSizes` | punte |
+| `head`, `tail`, `headScale`, `tailScale`, `linkEndSizes` | punte; dalla 1.1 anche quelle della notazione ER: `one`, `zeroOrOne`, `oneOrMany`, `zeroOrMany` |
 | `radius`, `hops` | raggio delle curve; salti agli incroci (`"none"`, …) |
 | `umlRel` | relazione UML: `"association"\|"aggregation"\|"composition"\|"generalization"\|"realization"\|"dependency"`. Punte e tratteggio derivano dal tipo. Il simbolo sta su `to`. `umlInvalid` è derivato e non si salva. |
 | `umlEnds` | estremità facoltative di associazione, aggregazione e composizione: `{ from?: { mult?, role? }, to?: { mult?, role? } }`, testi liberi (es. `"0..*"`, `"ordini"`). Si conservano anche con gli altri tipi, ma non si disegnano. |
@@ -555,6 +555,7 @@ Avvisi: contorni doppi, riempimenti speciali, forme con più contorni (resta il 
 | 2026-12-10 | 1.1 | §5.4: opacità del riempimento, `fill.opacity` (0–1, facoltativa, assente = opaco); un file che ne usa una sotto 1 è 1.1. |
 | 2026-12-10 | 1.1 | §17: oggetti complessi Script (`layout.kind` = `"script"`, `layout.profile`); un file che ne contiene uno è 1.1. |
 | 2026-12-10 | 1.1 | §17: `ptype` e `pattrs` sulle parti di uno Script. |
+| 2026-12-10 | 1.1 | §17: `pown` sulle parti e `layout.theme`; punte `one`, `zeroOrOne`, `oneOrMany`, `zeroOrMany`. |
 
 ---
 
@@ -687,6 +688,10 @@ Uno Script è un oggetto complesso programmato da un **profilo di dominio** (`do
 { "id": "n1", "type": "shape", "shape": "Cylinder", "text": "orders-db", "group": "g1",
   "ptype": "Database", "pattrs": { "name": "orders-db", "criticality": "high" } }
 ```
+
+- **`pown`** (fase 3): le chiavi di stile del tema che l'utente ha cambiato a mano su quella parte (es. `["fill"]`), che il tema non tocca più; le altre seguono il tema. In apertura una `pown` che non è una lista di testi si scarta.
+
+Il tema scelto per lo Script sta in `layout.theme` (il nome di un tema del profilo; senza, `default`). Un nodo che il tema disegna con scomparti o con `computed` è salvato come Computed shape (§16) con `ptype` e `pattrs`.
 
 Il testo della forma o della linea è quello prodotto dal modello del tipo (`text`, `label`) e si salva come ogni testo, così la 1.0 e le esportazioni lo mostrano. In apertura un `ptype` che non è un testo non vuoto si scarta con i suoi `pattrs`; `pattrs` che non sono una mappa, o senza `ptype`, si scartano. Verificato con la 1.0.0 il 2026-12-10: li conserva entrambi salvando.
 

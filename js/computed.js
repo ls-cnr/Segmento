@@ -935,7 +935,39 @@ function render(ctx)
   return { items = { { k = "polyline", points = pts, closed = true, fill = "fill", stroke = "stroke" } }, magnets = mags }
 end
 `;
+  // The compartments of a node of a domain profile (themes, docs/PROFILO_LINGUAGGIO.md §8): the app gives the lines
+  // of each compartment, already written from the node's attributes, in props.sections; not in the Stencil.
+  const COMPARTMENTS_SRC = String.raw`shape = { api = 1, name = "Compartments", props = {} }
+
+local PAD_X, PAD_Y = 8, 4
+function render(ctx)
+  local S, r = ctx.props.sections or {}, ctx.props.radius or 0
+  local _, lh = ctx.measure("Ag", 1)
+  local items = { { k = "rect", x = 0, y = 0, w = ctx.w, h = ctx.h, r = r, fill = "fill", stroke = "stroke" } }
+  local labels, y = {}, 0
+  for i, s in ipairs(S) do
+    if i > 1 then items[#items + 1] = { k = "path", d = string.format("M0 %.2f H%.2f", y, ctx.w), stroke = "stroke" } end
+    local lines = s.lines or {}
+    y = y + PAD_Y
+    for _, l in ipairs(lines) do
+      local x, anchor = PAD_X, "start"
+      if l.c then x, anchor = ctx.w / 2, "middle" end
+      labels[#labels + 1] = { k = "text", x = x, y = y + lh / 2, text = l.t, size = 1, anchor = anchor, baseline = "middle", bold = l.b, italic = l.i, fill = "text" }
+      y = y + lh
+    end
+    if #lines == 0 then y = y + lh / 2 end
+    y = y + PAD_Y
+  end
+  local w, h = ctx.w, ctx.h
+  return { items = items, labels = labels, magnets = { { x = w / 2, y = 0 }, { x = w, y = h / 2 }, { x = w / 2, y = h }, { x = 0, y = h / 2 } } }
+end
+`;
   const PRESETS = {
+    compartments: {
+      version: 1, source: COMPARTMENTS_SRC, size: [160, 80], hidden: true,
+      sample: () => ({ columns: [], rows: [] }), props: () => ({ sections: [] }),
+      icon: '<svg viewBox="0 0 54 40"><rect x="9" y="4" width="36" height="32" fill="#fff" stroke="#1d1d1f"/><path d="M9 14H45M9 26H45" stroke="#1d1d1f"/></svg>',
+    },
     pie: {
       version: 1, source: PIE.replace(/^\n/, ''), size: [260, 200],
       sample: () => ({
@@ -1524,7 +1556,7 @@ end
     return localText(sc?.name) || tr('computed.userScript');
   };
 
-  window.Computed = { API, ENGINE, LIMITS, PRESETS, starter, isComputed, hashOf, view, svg, magnets, refresh, settle, create, status, presetName, decode,
+  window.Computed = { API, ENGINE, LIMITS, PRESETS, starter, isComputed, hashOf, view, svg, magnets, refresh, settle, create, status, presetName, decode, series,
     template, toDrawing, asDrawing, sourceOf, schema, schemaFor, validValue, propValue, propLabel, valueLabel, columnLabel, execute, body, engine,
     // for the tests
     _memo: memo, _errors: errors, run: async (o) => execute(o), engineLoaded: () => !!window.wasmoon };

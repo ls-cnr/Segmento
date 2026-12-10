@@ -59,7 +59,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const EDGE_STYLE = ['stroke', 'width', 'pattern', 'head', 'tail', 'headScale', 'tailScale', 'lineType', 'font', 'when'];
   const FONT_KEYS = ['family', 'size', 'bold', 'italic', 'color'];
   const PATTERNS = ['solid', 'dash', 'dot', 'dashdot', 'longdash', 'fine'];
-  const HEADS = ['none', 'filledArrow', 'sharpArrow', 'openArrow', 'hollowArrow', 'filledDiamond', 'openDiamond', 'filledCircle', 'openCircle', 'bar', 'crowFoot'];
+  const HEADS = ['none', 'filledArrow', 'sharpArrow', 'openArrow', 'hollowArrow', 'filledDiamond', 'openDiamond', 'filledCircle', 'openCircle', 'bar', 'crowFoot', 'one', 'zeroOrOne', 'oneOrMany', 'zeroOrMany'];
   const LINE_TYPES = ['straight', 'curved', 'orthogonal', 'bezier'];
   const SIDES = ['top', 'bottom', 'left', 'right'];
   const NAME = /^[A-Za-z_][A-Za-z0-9_-]*$/, ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
@@ -575,6 +575,18 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
             const sz = get(V, 'size'); if (sz && !(num(sz) && sz.v > 0)) err(sz.at, 'badCount', { key: 'size' });
             expect(get(V, 'bold'), bool, 'bold', 'boolean'); expect(get(V, 'italic'), bool, 'italic', 'boolean');
             color(get(V, 'color'), 'color');
+          } else if (k === 'compartments') {
+            // a list: "template" (one centred line; the first one bold), { list: attribute, row: template } or { text: template }
+            if (!list(V)) { err(V.at, 'badType', { key: k, expected: word('list') }); continue; }
+            for (const C of V.a) {
+              if (str(C)) continue;
+              if (!isMap(C)) { err(C.at, 'badType', { key: k, expected: word('map') }); continue; }
+              keys(C, ['list', 'row', 'text', 'center'], k);
+              const Lst = get(C, 'list'), Tx = get(C, 'text');
+              if (!Lst && !Tx) err(C.at, 'missing', { key: 'list | text' });
+              if (Lst) { if (!str(Lst) || !attrs[Lst.v]) err(Lst.at, 'unknownAttr', { name: plain(Lst), hint: str(Lst) ? hint(Lst.v, Object.keys(attrs)) : '' }); else if (attrs[Lst.v].type !== 'list') err(Lst.at, 'notList', { name: Lst.v }); }
+              expect(get(C, 'row'), str, 'row', 'text'); expect(Tx, str, 'text', 'text'); expect(get(C, 'center'), bool, 'center', 'boolean');
+            }
           } else if (k === 'computed') {
             if (!isMap(V)) { err(V.at, 'badType', { key: k, expected: word('map') }); continue; }
             keys(V, ['preset', 'source', 'props'], k);
@@ -737,12 +749,12 @@ layout:
 themes:
   default:
     nodes:
-      Component: { shape: Rectangle, radius: 6, fill: series.1, stroke: "#333333" }
-      Database: { shape: Cylinder, fill: series.2 }
-      Queue: { shape: Hexagon, fill: series.3 }
+      Component: { shape: Rectangle, radius: 6, fill: "#e8f0fe", stroke: "#3a5a8c" }
+      Database: { shape: Cylinder, fill: "#fdf1dc" }
+      Queue: { shape: Hexagon, fill: "#e3f5e6" }
       Service:
         when:
-          - { if: { criticality: high }, fill: "#ff3b30", font: { bold: true } }
+          - { if: { criticality: high }, fill: "#ffe0de", stroke: "#d70015", width: 2, font: { bold: true } }
     edges:
       calls: { head: filledArrow }
       reads: { head: openArrow, pattern: dash }
@@ -815,12 +827,12 @@ layout:
 themes:
   default:
     nodes:
-      Component: { shape: Rectangle, radius: 6, fill: series.1, stroke: "#333333" }
-      Database: { shape: Cylinder, fill: series.2 }
-      Queue: { shape: Hexagon, fill: series.3 }
+      Component: { shape: Rectangle, radius: 6, fill: "#e8f0fe", stroke: "#3a5a8c" }
+      Database: { shape: Cylinder, fill: "#fdf1dc" }
+      Queue: { shape: Hexagon, fill: "#e3f5e6" }
       Service:
         when:
-          - { if: { criticality: high }, fill: "#ff3b30", font: { bold: true } }
+          - { if: { criticality: high }, fill: "#ffe0de", stroke: "#d70015", width: 2, font: { bold: true } }
     edges:
       calls: { head: filledArrow }
       reads: { head: openArrow, pattern: dash }
@@ -913,6 +925,43 @@ themes:
     const T = P.nodes[type], kinds = T ? [...T.ancestors].reverse().concat(type) : [];
     const out = {};
     for (const th of chain) for (const k of kinds) { const st = th.nodes && th.nodes[k]; if (st) for (const key of ['shape', 'radius', 'size']) if (st[key] !== undefined) out[key] = st[key]; }
+    return out;
+  }
+
+  // The style a theme gives a node or a relation (phase 3): the theme and the themes it extends, from the farthest,
+  // and in each of them the type's ancestors then the type, each followed by its `when` entries whose `if` holds for
+  // attrs. Returns a flat map: shape, radius, size, fill, stroke, width, pattern, font {…}, head, tail, headScale,
+  // tailScale, lineType, computed, compartments (colours still as written: "#rrggbb" or a role).
+  function themeChain(P, theme) {
+    const names = Object.keys(P.themes || {});
+    let t = theme && P.themes[theme] ? theme : P.themes.default ? 'default' : names[0];
+    const chain = [];
+    for (let n = 0; t && P.themes[t] && n < 20; t = P.themes[t].extends, n++) chain.unshift(P.themes[t]);
+    return chain;
+  }
+  function look(P, theme, kind, type, attrs = {}) {
+    const out = {}, kinds = kind === 'edge' ? [type] : (P.nodes[type] ? [...P.nodes[type].ancestors].reverse().concat(type) : []);
+    const put = (st) => { for (const [k, v] of Object.entries(st)) { if (k === 'when' || k === 'if') continue; out[k] = k === 'font' ? { ...(out.font || {}), ...v } : v; } };
+    const holds = (IF) => Object.entries(IF || {}).every(([a, v]) => (Array.isArray(v) ? v : [v]).some(x => String(x) === String(attrs[a])));
+    for (const th of themeChain(P, theme)) for (const k of kinds) {
+      const st = th[kind === 'edge' ? 'edges' : 'nodes']?.[k]; if (!st) continue;
+      put(st);
+      for (const w of st.when || []) if (holds(w.if)) put(w);
+    }
+    return out;
+  }
+  // The style keys any theme of the profile sets for nodes or for relations, `when` included: the ones the app keeps
+  // in line with the theme (a profile without themes leaves the style of its parts alone).
+  function themedKeys(P, kind) {
+    const out = new Set();
+    const add = (st) => { for (const [k, v] of Object.entries(st)) { if (k === 'when') { for (const w of v || []) add(w); continue; } if (k === 'if') continue; if (k === 'font') for (const f of Object.keys(v || {})) out.add('font.' + f); else out.add(k); } };
+    for (const th of Object.values(P.themes || {})) for (const st of Object.values(th[kind === 'edge' ? 'edges' : 'nodes'] || {})) add(st);
+    return out;
+  }
+  // Where a theme puts the ports of a node type: { port: side }.
+  function portSides(P, theme, type) {
+    const out = {}, kinds = P.nodes[type] ? [...P.nodes[type].ancestors].reverse().concat(type) : [];
+    for (const th of themeChain(P, theme)) for (const k of kinds) Object.assign(out, th.ports?.[k] || {});
     return out;
   }
 
@@ -1039,5 +1088,5 @@ themes:
     return fresh ? fresh.message : '';
   }
 
-  window.Profile = { load, parse, check, cached, text, template, BASES, problems, blocks, nodeLook, render, soleAttribute, defaults, fit, hasValue, edgesFor, childType, typeLabel };
+  window.Profile = { load, parse, check, cached, text, template, BASES, problems, blocks, look, themedKeys, portSides, themeChain, nodeLook, render, soleAttribute, defaults, fit, hasValue, edgesFor, childType, typeLabel };
 })();

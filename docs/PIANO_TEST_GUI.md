@@ -265,7 +265,7 @@ Fasi 2 e 4: proprietà, dati e script personali. Lo script dichiara `shape.props
 - 10.35 Converti in disegno: la curva del grafico di funzione diventa una linea dritta con molti punti (non una forma), assi e griglia linee di due punti; le linee smussate diventano linee Bézier con le maniglie, un punto per dato; senza frecce, non agganciate; in .graffle sono linee (Bézier dove serve).
 - 10.36 Converti in disegno: le aree semitrasparenti del grafico a linee diventano forme con il colore della serie e opacità 25 %, quindi l'area dietro resta visibile.
 
-### 11. Profili di dominio (fasi 0–2) — `90-profili.spec.mjs`
+### 11. Profili di dominio (fasi 0–3) — `90-profili.spec.mjs`
 - 11.1 Il profilo di partenza (architettura a servizi) è valido: tipi concreti Service, Database, Queue; attributi ereditati da Component; estremi astratti espansi; ruoli, porte, regole, layout e temi letti.
 - 11.2 Errori di significato con riga, colonna e il nome più simile: chiave sconosciuta, tipo inesistente, ereditarietà circolare, valore fuori dall'elenco, modello di testo rotto, conteggio negativo, vincolo di un altro soggetto, parametro di un altro layout, colore e sagoma sbagliati.
 - 11.3 Sintassi YAML con la riga; chiavi doppie; «no» resta testo (YAML 1.2); ancore; `check` accettato con un avviso.
@@ -289,6 +289,11 @@ Fasi 2 e 4: proprietà, dati e script personali. Lo script dichiara `shape.props
 - 11.21 Nel diagramma le parti in difetto sono segnate (rosso, arancione) e lo Script le elenca con il conteggio; niente segni nell'SVG esportato e nel `.oc`; ⌘Z toglie il problema.
 - 11.22 Un clic su un problema entra in «Modifica parti» e seleziona le parti; l'inspector di una parte mostra i suoi problemi.
 - 11.23 Disegnando una linea, una regola di errore non lascia agganciare l'estremo e il motivo compare accanto al cursore (relazione non ammessa, `max_per_source`).
+- 11.24 Il tema dà sagoma, colori, tratto, grassetto e punte; lo stile `when` segue l'attributo e torna indietro; la palette ha i colori del tema; un profilo senza temi non tocca lo stile.
+- 11.25 Menu Tema dell'inspector dello Script: due temi, cambio di aspetto senza problemi nuovi, `layout.theme`, ⌘Z.
+- 11.26 Lo stile cambiato a mano vince sul tema (anche cambiando tema); nel file `pown` sì e i valori in memoria no; «Stile del tema» nella parte e nello Script, ⌘Z.
+- 11.27 Profilo ER (`docs/profili/er.yaml`): scomparti dagli attributi e misura dalle righe, punte dalla cardinalità, entità senza chiave segnata in rosso, inspector del tipo e non della Computed shape.
+- 11.28 Le quattro punte ER si disegnano e sono nel menu delle punte; errori dei temi con riga e colonna (scomparti, punte).
 
 ### 5. Stili — `50-stili.spec.mjs`
 - 5.1 Pulsante Stili tra Stencil e Comandi; il pannello ha Colori, Font, Sagome preferite.

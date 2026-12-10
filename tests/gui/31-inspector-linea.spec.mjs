@@ -45,8 +45,8 @@ test.describe('3.3 Inspector linea', () => {
       await omni.openPane('arrows');
       await page.locator('[data-arrow-preview="head"]').click();
       const options = page.locator('[data-arrow-choices="head"] [data-arrow-kind]');
-      await expect(options).toHaveCount(11);
-      expect(await options.locator('svg').count()).toBe(11);
+      await expect(options).toHaveCount(15);
+      expect(await options.locator('svg').count()).toBe(15);
       await omni.key('Escape');
       await expect(page.locator('[data-arrow-choices="head"]')).toBeHidden();
     });

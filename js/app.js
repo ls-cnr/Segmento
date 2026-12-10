@@ -1635,6 +1635,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const P = res.profile, L = { ...Layout.defaultsFor(P.base), ...P.layout, type: P.base, kind: 'script', profile: { id: P.id, version: P.version, source } };
       for (const k of ['order_by', 'rank_by', 'lane_by', 'place', 'timescale']) delete L[k]; // the profile's own rules stay in the profile
       if (prev && prev.origin && P.base !== 'swimlane') L.origin = prev.origin;
+      if (prev && prev.theme && P.themes[prev.theme]) L.theme = prev.theme; // the theme chosen for this Script, while the profile has it
       return L;
     },
     // Gives a Script a new profile text (one undo step). A profile with errors is kept as written - the user's text -
@@ -1695,12 +1696,112 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         const E = l.ptype && P.edges[l.ptype];
         if (E) sync(l, E, E.label);
       }
+      // the theme (phase 3): the style of every typed part, except what the user changed by hand
+      for (const o of h.objects) if (o.ptype && (o.type === 'line' ? P.edges[o.ptype] : P.nodes[o.ptype])) this.scriptStyle(h, P, o);
       // the rules (phase 2): nothing is changed, the parts in fault are marked and the Script lists them
       const list = Profile.problems(P, this.scriptGraph(h));
       (this._scriptProblems = this._scriptProblems || new Map()).set(h.id, list);
       const mark = new Map();
       for (const pr of list) for (const id of pr.ids) if (mark.get(id) !== 'error') mark.set(id, pr.severity);
       for (const o of h.objects) { const m = mark.get(o.id); if (m) o._pmark = m; else delete o._pmark; }
+    },
+    // The theme of a Script: the one chosen for it, else `default`, else the first one ('' without themes).
+    scriptTheme(h, P = this.scriptP(h)) {
+      if (!P) return ''; const names = Object.keys(P.themes || {});
+      return h.layout.theme && P.themes[h.layout.theme] ? h.layout.theme : P.themes.default ? 'default' : names[0] || '';
+    },
+    setScriptTheme(h, name) {
+      const P = this.isScript(h) && this.scriptP(h); if (!P || h.locked || !P.themes[name] || this.scriptTheme(h, P) === name) return;
+      this.checkpoint(); h.layout.theme = name; this.changed();
+    },
+    // A style key of the theme language read from or written on an object (§8 of docs/PROFILO_LINGUAGGIO.md).
+    styleGet(o, k) {
+      if (k === 'fill') return !o.fill || o.fill.type === 'none' ? 'none' : o.fill.color;
+      if (k === 'stroke') return o.stroke?.color; if (k === 'width') return o.stroke?.width; if (k === 'pattern') return o.stroke?.pattern;
+      if (k.startsWith('font.')) return o.font?.[k.slice(5)];
+      return o[k];
+    },
+    styleSet(o, k, v) {
+      if (k === 'fill') o.fill = v === 'none' ? { ...(o.fill || {}), type: 'none' } : { ...(o.fill || {}), type: !o.fill || o.fill.type === 'none' ? 'solid' : o.fill.type, color: v };
+      else if (k === 'stroke') o.stroke = { ...(o.stroke || {}), color: v };
+      else if (k === 'width') o.stroke = { ...(o.stroke || {}), width: v };
+      else if (k === 'pattern') o.stroke = { ...(o.stroke || {}), pattern: v };
+      else if (k.startsWith('font.')) o.font = { ...(o.font || {}), [k.slice(5)]: v };
+      else o[k] = v;
+    },
+    // A colour of a theme: "#rgb", "#rrggbb", or a role of the document's style (fill, stroke, text, series.N).
+    themeColor(v) {
+      if (typeof v !== 'string') return v;
+      if (/^#[0-9a-f]{3}$/i.test(v)) return '#' + v.slice(1).split('').map(c => c + c).join('').toLowerCase();
+      if (v === 'fill') { const f = this.styles.shape.fill; return f && f.type !== 'none' ? f.color : '#ffffff'; }
+      if (v === 'stroke') return this.styles.shape.stroke?.color || '#000000';
+      if (v === 'text') return this.styles.shape.font?.color || '#000000';
+      const m = /^series\.(\d+)$/.exec(v);
+      if (m) { const S = window.Computed && Computed.series ? Computed.series() : ['#007aff']; return S[(+m[1] - 1) % S.length]; }
+      return v;
+    },
+    // The theme's style on one part of a Script. Only the keys some theme of the profile sets are kept in line; one the
+    // user changed by hand (it differs from what the theme last wrote, kept in _plook) is theirs (pown) until they ask
+    // for the theme's style again.
+    scriptStyle(h, P, o) {
+      const kind = o.type === 'line' ? 'edge' : 'node';
+      const keys = Profile.themedKeys(P, kind); if (!keys.size) return;
+      const lk = Profile.look(P, this.scriptTheme(h, P), kind, o.ptype, o.pattrs || {});
+      const base = kind === 'edge' ? M.defaultLineStyle() : M.defaultShapeStyle();
+      const want = {};
+      // compartments or a Computed shape (§8): the node is drawn by a script, unless the user chose its shape by hand
+      const drawn = kind === 'node' && !(o.pown || []).includes('shape') && (lk.shape === 'compartments' || lk.shape === 'computed' || (lk.computed && lk.shape === undefined) || Array.isArray(lk.compartments) && lk.shape === undefined);
+      if (kind === 'node') this.scriptDrawn(o, drawn ? lk : null);
+      for (const k of keys) {
+        let v = k.startsWith('font.') ? lk.font?.[k.slice(5)] : lk[k];
+        if (k === 'shape' && drawn) continue;
+        if (k === 'shape' && v !== undefined && !M.SHAPE_NAMES.includes(v)) v = undefined;
+        if (k === 'size' || k === 'computed' || k === 'compartments') continue;
+        if (v === undefined) v = k === 'shape' ? 'Rectangle' : this.styleGet(base, k);
+        if (['fill', 'stroke', 'font.color'].includes(k)) v = this.themeColor(v);
+        if (v !== undefined) want[k] = v;
+      }
+      const own = new Set(o.pown || []), last = o._plook || {};
+      for (const [k, v] of Object.entries(want)) {
+        if (own.has(k)) continue;
+        const cur = this.styleGet(o, k);
+        if (k in last && JSON.stringify(cur) !== JSON.stringify(last[k])) { own.add(k); continue; } // changed by hand
+        if (JSON.stringify(cur) !== JSON.stringify(v)) this.styleSet(o, k, v);
+      }
+      if (own.size) o.pown = [...own].sort(); else delete o.pown;
+      o._plook = Object.fromEntries(Object.keys(want).filter(k => !own.has(k)).map(k => [k, this.styleGet(o, k)]));
+    },
+    // A node of a Script drawn by a script of its theme: compartments (lines from its attributes) or a Computed shape
+    // that gets the attributes as props.attrs. lk null: a node the theme no longer draws so goes back to a plain shape.
+    scriptDrawn(o, lk) {
+      const C = window.Computed;
+      if (!lk) { if (o.shape === 'Computed' && o.computed && o.ptype) { delete o.computed; o.shape = 'Rectangle'; } return; }
+      if (!C) return;
+      const at = o.pattrs || {};
+      let comp;
+      if (Array.isArray(lk.compartments) || lk.shape === 'compartments') {
+        const sections = (lk.compartments || ['{name}']).map((c, i) => {
+          if (typeof c === 'string') return { lines: [{ t: Profile.render(c, at), b: i === 0, c: true }] };
+          if (c && c.list) return { lines: (Array.isArray(at[c.list]) ? at[c.list] : []).map(row => ({ t: Profile.render(c.row || '', row || {}), b: false, c: false })) };
+          if (c && c.text) return { lines: Profile.render(c.text, at).split('\n').filter(x => x.trim()).map(t => ({ t, b: false, c: !!c.center })) };
+          return { lines: [] };
+        });
+        comp = { api: C.API, preset: 'compartments', presetVersion: 1, props: { sections, radius: lk.radius || 0 }, data: { columns: [], rows: [] } };
+        // the size the lines need, as the script lays them out (8 pt sides, 4 pt above and below, 1.2 lines)
+        const f = { family: o.font?.family || 'Helvetica', size: +o.font?.size || 12 }, lh = f.size * 1.2;
+        let w = 0, hh = 0;
+        for (const s of sections) { hh += 8 + (s.lines.length ? s.lines.length * lh : lh / 2); for (const l of s.lines) w = Math.max(w, R.measureText(l.t, { ...f, bold: l.b }).width + 16); }
+        o.w = Math.max(Math.ceil(w / 10) * 10, lk.size?.w || 0, 80); o.h = Math.max(Math.ceil(hh), lk.size?.h || 0);
+      } else {
+        const c = lk.computed || {};
+        comp = { api: C.API, ...(c.source ? { source: c.source } : { preset: c.preset, presetVersion: 1 }), props: { ...(c.props || {}), attrs: at }, data: o.computed?.data || { columns: [], rows: [] } };
+      }
+      if (o.shape !== 'Computed' || JSON.stringify(o.computed) !== JSON.stringify(comp)) { o.shape = 'Computed'; o.computed = comp; }
+    },
+    // The theme's style again on parts of a Script (all of them without ids): what the user changed by hand goes.
+    scriptRestyle(h, ids) {
+      const os = h.objects.filter(o => o.pown && (!ids || ids.includes(o.id)) && !this.isLocked(o)); if (!os.length) return;
+      this.checkpoint(); for (const o of os) { delete o.pown; delete o._plook; } this.changed();
     },
     // The nodes and relations of a Script as the rules see them (lane headers and free texts are not part of it).
     scriptGraph(h) {
@@ -1734,7 +1835,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     },
     // Gives a shape a node type: the look of the type (shape, corners, size) and its starting attributes.
     scriptTypeShape(h, P, o, type) {
-      const look = Profile.nodeLook(P, type);
+      const look = Profile.look(P, this.scriptTheme(h, P), 'node', type);
       if (look.shape && M.SHAPE_NAMES.includes(look.shape)) o.shape = look.shape;
       if (look.radius !== undefined) o.radius = look.radius;
       if (look.size) { if (look.size.w) o.w = look.size.w; if (look.size.h) o.h = look.size.h; }
@@ -1776,7 +1877,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const old = o.pattrs || {}, at = o.type === 'line' ? Profile.defaults(T) : this.scriptStartAttrs(h, P, type);
       for (const [k, a] of Object.entries(T.attributes)) { const v = Profile.fit(a, old[k]); if (v !== undefined) at[k] = v; }
       o.ptype = type; o.pattrs = at;
-      if (o.type !== 'line') { const look = Profile.nodeLook(P, type); if (look.shape && M.SHAPE_NAMES.includes(look.shape)) o.shape = look.shape; if (look.radius !== undefined) o.radius = look.radius; }
       const tpl = o.type === 'line' ? T.label : T.text; if (tpl) { o.text = Profile.render(tpl, at); o._ptext = o.text; }
       this.changed();
     },

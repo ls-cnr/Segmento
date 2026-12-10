@@ -210,7 +210,23 @@ Una mappa da nome del tema alla sua definizione. Il tema `default` è quello ini
 
 **`when`:** una lista di `{ if: { attributo: valore | [valori] }, …stile }`, applicati nell'ordine sopra lo stile del tipo; gli attributi devono esistere nel tipo.
 
-I temi si usano dalla fase 3; nella fase 0 si validano.
+**Punte della notazione ER** (oltre a quelle di sempre): `one` (uno e uno solo), `zeroOrOne`, `oneOrMany`, `zeroOrMany`. Si scelgono anche a mano nell'inspector di ogni linea; in OmniGraffle diventano la punta più vicina (`Bar` o `CrowFoot`).
+
+**`compartments`** (con `shape: compartments`, o da solo): una lista di scomparti dall'alto, ognuno
+- un modello (`"{name}"`): una riga centrata, in grassetto se è il primo scomparto;
+- `{ list: attributo, row: modello }`: una riga per ogni elemento della lista (un attributo `list` del tipo), con il modello scritto sui campi dell'elemento;
+- `{ text: modello, center: true | false }`: le righe del testo.
+
+Il nodo diventa una Computed shape con lo script interno `compartments`: la misura viene dalle righe, e si esporta e si converte come ogni Computed shape.
+
+**`computed`** (con `shape: computed`, o da solo): `{ preset | source, props }`; il nodo è una Computed shape che riceve, oltre a `props`, gli attributi del nodo in `props.attrs`.
+
+### 8.1 Come l'app usa il tema
+
+- Il tema di uno Script si sceglie nel suo inspector (menu **Tema**, se il profilo ne ha più di uno; si salva in `layout.theme`). Senza scelta vale `default`, oppure il primo.
+- Lo stile che ne risulta si scrive sugli oggetti come stile normale: esportazioni, `.graffle` e la 1.0 vedono un diagramma qualunque.
+- L'app tiene in linea solo le chiavi che qualche tema del profilo imposta (un profilo senza temi non tocca lo stile delle parti). Una chiave cambiata a mano su una parte è dell'utente (`pown` nel file) finché non si sceglie **Stile del tema**, nell'inspector della parte o dello Script.
+- Una parte senza tipo non ha stile dal tema. `size` vale solo quando il nodo nasce. Le porte (`ports`) si leggono ma non diventano ancora magneti (fase 4).
 
 ---
 

@@ -169,7 +169,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       for (const l of c.layers || []) for (const o of l.objects || []) {
         const cache = {};
         for (const k of CACHE_KEYS) if (o[k] !== undefined) { cache[k] = o[k]; delete o[k]; }
-        delete o._ptext; delete o._pmark; // what a Script keeps of its template and rules (js/app.js scriptEnforce): memory only
+        delete o._ptext; delete o._pmark; delete o._plook; // what a Script keeps of its template and rules (js/app.js scriptEnforce): memory only
         // the result of a Computed shape's script (§16.3): o.computedCache in memory
         if (o.computedCache !== undefined) { if (o.shape === 'Computed' && o.computed) cache.computed = o.computedCache; delete o.computedCache; }
         if (Object.keys(cache).length) o.cache = { ...(o.cache || {}), ...cache };
@@ -372,6 +372,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           // the type and attributes of a node or a relation of a Script (§17): a name, and a map of values
           if (o.ptype !== undefined && (typeof o.ptype !== 'string' || !o.ptype)) { delete o.ptype; delete o.pattrs; tally('value'); }
           if (o.pattrs !== undefined && (!o.pattrs || typeof o.pattrs !== 'object' || Array.isArray(o.pattrs) || !o.ptype)) { delete o.pattrs; tally('value'); }
+          if (o.pown !== undefined && (!Array.isArray(o.pown) || !o.ptype || o.pown.some(k => typeof k !== 'string'))) { delete o.pown; tally('value'); } // style keys the user changed by hand
           for (const k of ['fill', 'stroke', 'font', 'shadow', 'innerShadow']) color(o[k], 'color', k === 'fill' ? '#ffffff' : '#000000');
           color(o.fill, 'color2', '#ffffff');
           if (o.stroke) num(o.stroke, 'width', 1, 0);
@@ -400,7 +401,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         if (g.layout && g.layout.kind === 'script') {
           const P = g.layout.profile;
           if (!P || typeof P !== 'object' || typeof P.source !== 'string') { delete g.layout.kind; delete g.layout.profile; if (g.layout.type === 'swimlane') g.layout.kind = 'activity'; tally('script'); }
-          else { if (P.id !== undefined && typeof P.id !== 'string') { delete P.id; tally('value'); } if (P.version !== undefined && !(Number.isInteger(P.version) && P.version >= 1)) { P.version = 1; tally('value'); } }
+          else { if (P.id !== undefined && typeof P.id !== 'string') { delete P.id; tally('value'); } if (P.version !== undefined && !(Number.isInteger(P.version) && P.version >= 1)) { P.version = 1; tally('value'); }
+            if (g.layout.theme !== undefined && (typeof g.layout.theme !== 'string' || !g.layout.theme)) { delete g.layout.theme; tally('value'); } } // a theme the profile no longer has falls back to default
         }
       }
       // a group lives in one layer: members elsewhere join the layer of the first one

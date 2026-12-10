@@ -809,7 +809,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const FILL_TYPES = [['none', 'No Fill'], ['solid', 'Solid'], ['linear', 'Linear Gradient'], ['radial', 'Radial Gradient'], ['doubleLinear', 'Double Linear Gradient'], ['stipple', 'Stipple']];
   const STROKE_TYPES = [['none', 'No Stroke'], ['single', 'Single Stroke'], ['double', 'Double Stroke']];
   const PATTERNS = [['solid', '────────'], ['dash', '─ ─ ─ ─ ─'], ['longdash', '── ── ──'], ['dot', '· · · · · · ·'], ['dashdot', '─ · ─ · ─'], ['fine', '- - - - - - -']];
-  const HEADS = [['none', 'None'], ['filledArrow', 'Filled Arrow'], ['openArrow', 'Open Arrow'], ['sharpArrow', 'Sharp Arrow'], ['hollowArrow', 'Hollow Arrow'], ['filledDiamond', 'Filled Diamond'], ['openDiamond', 'Open Diamond'], ['filledCircle', 'Filled Ball'], ['openCircle', 'Open Ball'], ['bar', 'Bar'], ['crowFoot', 'Crow’s Foot']];
+  const HEADS = [['none', 'None'], ['filledArrow', 'Filled Arrow'], ['openArrow', 'Open Arrow'], ['sharpArrow', 'Sharp Arrow'], ['hollowArrow', 'Hollow Arrow'], ['filledDiamond', 'Filled Diamond'], ['openDiamond', 'Open Diamond'], ['filledCircle', 'Filled Ball'], ['openCircle', 'Open Ball'], ['bar', 'Bar'], ['crowFoot', 'Crow’s Foot'], ['one', 'One'], ['zeroOrOne', 'Zero or one'], ['oneOrMany', 'One or many'], ['zeroOrMany', 'Zero or many']];
   const FONTS = ['Helvetica', 'Helvetica Neue', 'Arial', 'Avenir Next', 'Futura', 'Gill Sans', 'Georgia', 'Times New Roman', 'Palatino', 'Menlo', 'Courier New', 'American Typewriter', 'Marker Felt', 'Chalkboard SE', 'Optima', 'Verdana'];
   const SWATCHES = ['#000000', '#434343', '#7f7f7f', '#b7b7b7', '#e0e0e0', '#ffffff', '#ff3b30', '#ff9500', '#ffcc00', '#34c759', '#00c7be', '#007aff', '#5856d6', '#af52de', '#ff2d55', '#a2845e'];
 
@@ -1629,21 +1629,21 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   let paletteKey = '';
   function scriptPalette(q) {
     const h = App.paletteScript && App.paletteScript(), P = h && App.scriptP(h);
-    paletteKey = P ? h.id + '|' + h.layout.profile.source.length + '|' + I18n.lang : '';
+    paletteKey = P ? h.id + '|' + h.layout.profile.source.length + '|' + I18n.lang + '|' + App.scriptTheme(h, P) : '';
     if (!P) return '';
     const items = P.concrete.map(t => P.nodes[t]).filter(T => !q || Profile.typeLabel(T).toLowerCase().includes(q.toLowerCase()) || T.name.toLowerCase().includes(q.toLowerCase()));
     if (!items.length) return '';
     return `<div class="stencil-sec open script-palette" data-sec="${SCRIPT_SEC}"><header><span class="disc">▸</span><span class="st-folder">${I.tabStencils}</span>${esc(tr('stencil.scriptTypes', { name: Profile.text(P.name) }))}<span class="muted">${items.length}</span></header>
       <div class="stencil-grid">${items.map(T => {
-        const look = Profile.nodeLook(P, T.name), o = Object.assign({ id: 'pal-' + T.name, type: 'shape', x: 0, y: 0, rotation: 0 }, M.defaultShapeStyle(), { w: look.size?.w || 120, h: look.size?.h || 60, text: Profile.typeLabel(T) });
-        if (look.shape && M.SHAPE_NAMES.includes(look.shape)) o.shape = look.shape; if (look.radius !== undefined) o.radius = look.radius;
+        const look = Profile.look(P, App.scriptTheme(h, P), 'node', T.name), o = Object.assign({ id: 'pal-' + T.name, type: 'shape', x: 0, y: 0, rotation: 0 }, M.defaultShapeStyle(), { w: look.size?.w || 120, h: look.size?.h || 60, text: Profile.typeLabel(T) });
+        for (const k of ['shape', 'radius', 'fill', 'stroke', 'width', 'pattern']) if (look[k] !== undefined && (k !== 'shape' || M.SHAPE_NAMES.includes(look[k]))) App.styleSet(o, k, ['fill', 'stroke'].includes(k) ? App.themeColor(look[k]) : look[k]);
         return `<div class="stencil-tile" draggable="true" data-sec="${SCRIPT_SEC}" data-name="${esc(T.name)}" title="${esc(Profile.typeLabel(T))}"><svg viewBox="-6 -6 ${o.w + 12} ${o.h + 12}" width="54" height="40">${R.shapeSVG({ ...o, text: '' }, { pfx: 'st' })}</svg><span>${esc(Profile.typeLabel(T))}</span></div>`;
       }).join('')}</div></div>`;
   }
   // The palette follows the Script being worked on.
   function refreshScriptPalette() {
     const h = App.paletteScript && App.paletteScript(), P = h && App.scriptP(h);
-    const key = P ? h.id + '|' + h.layout.profile.source.length + '|' + I18n.lang : '';
+    const key = P ? h.id + '|' + h.layout.profile.source.length + '|' + I18n.lang + '|' + App.scriptTheme(h, P) : '';
     if (key !== paletteKey) $('#stencil-browser')?._render?.();
   }
   function dropScriptNode(type, p) {

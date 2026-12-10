@@ -862,7 +862,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       `\\f0${fx}\\fs${Math.max(2, Math.round((+f.size || 12) * 2))} \\cf2 \\uc0 ${rtfText(text)}}`;
   }
 
-  const ARROWS_OUT = { none: '0', filledArrow: 'FilledArrow', openArrow: 'StickArrow', sharpArrow: 'SharpArrow', hollowArrow: 'Arrow', filledDiamond: 'FilledDiamond', openDiamond: 'Diamond', filledCircle: 'FilledBall', openCircle: 'Ball', bar: 'Bar', crowFoot: 'CrowFoot' };
+  const ARROWS_OUT = { none: '0', filledArrow: 'FilledArrow', openArrow: 'StickArrow', sharpArrow: 'SharpArrow', hollowArrow: 'Arrow', filledDiamond: 'FilledDiamond', openDiamond: 'Diamond', filledCircle: 'FilledBall', openCircle: 'Ball', bar: 'Bar', crowFoot: 'CrowFoot', one: 'Bar', zeroOrOne: 'Bar', oneOrMany: 'CrowFoot', zeroOrMany: 'CrowFoot' }; // the ER heads have no OmniGraffle twin: the nearest one
   const PATTERNS_OUT = { solid: 0, fine: 1, dot: 1, dash: 2, dashdot: 3, longdash: 4 };
   const NATIVE_OUT = { Rectangle: 'Rectangle', Terminator: 'Rectangle', Circle: 'Circle', Diamond: 'Diamond', Note: 'NoteShape', Cylinder: 'Cylinder' };
 

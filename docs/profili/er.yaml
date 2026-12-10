@@ -1,0 +1,44 @@
+# Profilo di prova: diagramma entità-relazione (ER), notazione a zampa di gallina.
+# Si applica a uno Script con «Modifica profilo…»: incolla questo testo e premi Applica.
+id: er
+name: { en: Entity-relationship, it: Entità-relazione }
+extends: orthogonal
+nodes:
+  Entity:
+    label: { en: Entity, it: Entità }
+    attributes:
+      name: { type: text, required: true }
+      columns: { type: list, of: { name: text, type: text, pk: boolean } }
+    text: "{name}"
+edges:
+  rel:
+    from: [Entity]
+    to: [Entity]
+    attributes:
+      from_card: { type: enum, values: [one, zeroOrOne, oneOrMany, zeroOrMany], default: one }
+      to_card: { type: enum, values: [one, zeroOrOne, oneOrMany, zeroOrMany], default: zeroOrMany }
+      verb: text
+    label: "{?verb: {verb}}"
+rules:
+  - { node: Entity, list: columns, min: 1, where: { pk: true }, message: { en: "No primary key", it: "Manca la chiave primaria" } }
+themes:
+  default:
+    nodes:
+      Entity:
+        shape: compartments
+        fill: "#f4f7fb"
+        stroke: "#2f4a6d"
+        compartments:
+          - "{name}"
+          - { list: columns, row: "{?pk:PK }{name} : {type}" }
+    edges:
+      rel:
+        tail: one
+        head: zeroOrMany
+        when:
+          - { if: { to_card: one }, head: one }
+          - { if: { to_card: zeroOrOne }, head: zeroOrOne }
+          - { if: { to_card: oneOrMany }, head: oneOrMany }
+          - { if: { from_card: zeroOrOne }, tail: zeroOrOne }
+          - { if: { from_card: oneOrMany }, tail: oneOrMany }
+          - { if: { from_card: zeroOrMany }, tail: zeroOrMany }

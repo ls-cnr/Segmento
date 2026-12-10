@@ -1662,5 +1662,13 @@ SegmentoLocales.it = {
   "script.problems": "Problemi",
   "script.noProblems": "Nessun problema",
   "script.problemCount": "{e} errori, {w} avvisi",
-  "script.diagramWide": "Tutto il diagramma"
+  "script.diagramWide": "Tutto il diagramma",
+  "script.theme": "Tema",
+  "script.restyle": "Stile del tema",
+  "script.restyleTitle": "Rimetti lo stile del tema dove è stato cambiato a mano",
+  "ptype.ownStyle": "Cambiato a mano, il tema non lo tocca: {keys}",
+  "arrow.heads.one": "Uno e uno solo",
+  "arrow.heads.zeroOrOne": "Zero o uno",
+  "arrow.heads.oneOrMany": "Uno o molti",
+  "arrow.heads.zeroOrMany": "Zero o molti"
 };

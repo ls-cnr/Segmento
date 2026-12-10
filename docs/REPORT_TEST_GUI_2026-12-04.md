@@ -1994,3 +1994,36 @@ I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5
 | webkit | 742 | 6 | 2 | 750 |
 
 I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5.
+
+## Profilo di dominio, fase 3: temi (2026-12-10)
+
+**Modifiche**
+- **Tema sulle parti:** il tema del profilo dà a nodi e relazioni sagoma, colori, tratto, testo e punte.
+  - Vale l'ereditarietà tra temi (`extends`) e tra tipi.
+  - Gli stili `when` cambiano con gli attributi e tornano indietro quando l'attributo cambia.
+  - I colori possono essere ruoli dello stile del documento (`fill`, `stroke`, `text`, `series.N`).
+- **Menu Tema** nell'inspector dello Script, se il profilo ha più temi: cambia l'aspetto senza toccare le regole (`layout.theme`).
+- **Stile a mano:** una chiave di stile cambiata a mano resta dell'utente (`pown` nel file) finché non si preme **Stile del tema**, nella parte o nello Script.
+- **Scomparti:** un nodo con `compartments` diventa una Computed shape con lo script interno `compartments`, con le righe prese dagli attributi e la misura calcolata dalle righe. `computed` nel tema passa gli attributi a una Computed shape.
+- **Punte ER:** quattro punte nuove (`one`, `zeroOrOne`, `oneOrMany`, `zeroOrMany`), anche nel menu delle punte di ogni linea; in `.graffle` diventano la punta più vicina.
+- **Segni dei problemi:** ora compaiono anche sulle parti disegnate da uno script.
+- **Profilo di partenza:** usa colori chiari espliciti.
+- **Profilo di prova:** `docs/profili/er.yaml`.
+- **Caso aggiornato:** 3.3.arrows-1 ora si aspetta 15 punte nel menu invece di 11.
+
+| Caso | Esito |
+|---|---|
+| 11.24 stile dal tema, `when`, palette, profilo senza temi | OK |
+| 11.25 menu Tema, nessun problema nuovo, ⌘Z | OK |
+| 11.26 stile a mano, `pown` nel file, «Stile del tema», ⌘Z | OK |
+| 11.27 profilo ER: scomparti, misura, punte dalla cardinalità, segno rosso | OK |
+| 11.28 punte ER disegnate e nel menu; errori dei temi con la riga | OK |
+
+**Suite completa:**
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 746 | 7 | 2 | 755 |
+| webkit | 746 | 7 | 2 | 755 |
+
+Il DIFETTO in più era 3.3.arrows-1, che contava 11 punte invece di 15. Dopo averlo aggiornato ho rieseguito la sezione (`31-inspector-linea`) nei due browser: 82 OK su 82. Restano quindi i 6 DIFETTO già noti: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5.

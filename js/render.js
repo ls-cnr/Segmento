@@ -346,9 +346,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   }
 
   function shapeSVG(o, ctx) {
+    if (o._pmark && !ctx.clean) o = { ...o, stroke: { ...o.stroke, type: 'single', color: o._pmark === 'error' ? '#e5484d' : '#f59e0b', width: Math.max(2, o.stroke?.width || 1) } }; // a part of a Script in fault (js/app.js scriptEnforce)
     if (o.shape === 'Computed' && o.computed && window.Computed) return Computed.svg(o, ctx); // drawn by its script (js/computed.js)
     if (o.uml && o.uml.kind === 'interface' && o.stroke && o.stroke.pattern !== 'dash') o = { ...o, stroke: { ...o.stroke, pattern: 'dash' } }; // an interface: dashed outline
-    if (o._pmark && !ctx.clean) o = { ...o, stroke: { ...o.stroke, type: 'single', color: o._pmark === 'error' ? '#e5484d' : '#f59e0b', width: Math.max(2, o.stroke?.width || 1) } }; // a part of a Script in fault (js/app.js scriptEnforce)
     const pfx = ctx.pfx || '';
     const d = (M.SHAPES[o.shape] || M.SHAPES.Rectangle)(o.w, o.h, o.radius, o);
     let xf = `translate(${o.x} ${o.y})`;
@@ -435,6 +435,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       case 'openCircle': { const r = W * .75; return `<circle cx="${pt(-r, 0).split(' ')[0]}" cy="${pt(-r, 0).split(' ')[1]}" r="${r}" fill="#fff" ${sw}/>`; }
       case 'bar': return `<path d="M${pt(-1, -W)} L${pt(-1, W)}" ${sw}/>`;
       case 'crowFoot': return `<path d="M${pt(-L, 0)} L${pt(0, -W)} M${pt(-L, 0)} L${pt(0, 0)} M${pt(-L, 0)} L${pt(0, W)}" fill="none" ${sw}/>`;
+      // the crow's foot notation of ER diagrams: how many on this end
+      case 'one': return `<path d="M${pt(-L * .45, -W)} L${pt(-L * .45, W)} M${pt(-L * .85, -W)} L${pt(-L * .85, W)}" fill="none" ${sw}/>`;
+      case 'zeroOrOne': { const r = W * .5, c = pt(-L * .9 - r, 0).split(' '); return `<path d="M${pt(-L * .45, -W)} L${pt(-L * .45, W)}" fill="none" ${sw}/><circle cx="${c[0]}" cy="${c[1]}" r="${r}" fill="#fff" ${sw}/>`; }
+      case 'oneOrMany': return `<path d="M${pt(-L, 0)} L${pt(0, -W)} M${pt(-L, 0)} L${pt(0, 0)} M${pt(-L, 0)} L${pt(0, W)} M${pt(-L * 1.3, -W)} L${pt(-L * 1.3, W)}" fill="none" ${sw}/>`;
+      case 'zeroOrMany': { const r = W * .5, c = pt(-L - r * 1.4, 0).split(' '); return `<path d="M${pt(-L, 0)} L${pt(0, -W)} M${pt(-L, 0)} L${pt(0, 0)} M${pt(-L, 0)} L${pt(0, W)}" fill="none" ${sw}/><circle cx="${c[0]}" cy="${c[1]}" r="${r}" fill="#fff" ${sw}/>`; }
     }
     return '';
   }

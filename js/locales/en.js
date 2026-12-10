@@ -1662,5 +1662,13 @@ SegmentoLocales.en = {
   "script.problems": "Problems",
   "script.noProblems": "No problems",
   "script.problemCount": "{e} errors, {w} warnings",
-  "script.diagramWide": "Whole diagram"
+  "script.diagramWide": "Whole diagram",
+  "script.theme": "Theme",
+  "script.restyle": "Theme style",
+  "script.restyleTitle": "Give back the theme’s style to what was changed by hand",
+  "ptype.ownStyle": "Changed by hand, the theme leaves it: {keys}",
+  "arrow.heads.one": "One and only one",
+  "arrow.heads.zeroOrOne": "Zero or one",
+  "arrow.heads.oneOrMany": "One or many",
+  "arrow.heads.zeroOrMany": "Zero or many"
 };

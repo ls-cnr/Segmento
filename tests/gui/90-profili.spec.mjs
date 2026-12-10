@@ -1,8 +1,11 @@
-// 11. Profili di dominio, fasi 0, 1 e 2 (docs/PROFILO_LINGUAGGIO.md, docs/ANALISI_PROFILO_DOMINIO.md): il profilo YAML di un
+// 11. Profili di dominio, fasi 0–3 (docs/PROFILO_LINGUAGGIO.md, docs/ANALISI_PROFILO_DOMINIO.md): il profilo YAML di un
 // oggetto complesso Script si legge e si valida con riga e colonna di ogni errore; lo Script si crea dal menu Oggetto
 // con il profilo di partenza (architettura a servizi), eredita il layout che il profilo estende, mostra nell'inspector
 // lo stato del profilo; il file .oc diventa 1.1 e uno Script illeggibile si ripara.
 import { test, expect, MOD } from './support/omni.mjs';
+import fs from 'node:fs';
+
+const ER = fs.readFileSync(new URL('../../docs/profili/er.yaml', import.meta.url), 'utf8');
 
 const check = (page, src) => page.evaluate(async (src) => {
   const r = await Profile.check(src);
@@ -18,7 +21,7 @@ async function createScript(omni, page) {
   return scriptGroup(page);
 }
 
-test.describe('11. Profili di dominio (fasi 0–2)', () => {
+test.describe('11. Profili di dominio (fasi 0–3)', () => {
   test('11.1 il profilo di partenza è valido: tipi concreti, attributi ereditati, estremi astratti espansi, layout e temi letti', async ({ page }) => {
     const r = await page.evaluate(async () => {
       const res = await Profile.check(Profile.template()), P = res.profile;
@@ -512,6 +515,137 @@ test.describe('11. Profili di dominio (fasi 0–2)', () => {
     const db2 = (await parts(page)).filter(o => o.ptype === 'Database')[1].id;
     await page.evaluate(([a, b]) => { App.checkpoint(); App.addObject(App.makeLine(Model.center(App.find(a)), Model.center(App.find(b)), a, b), App.paletteScript()); App.changed(); }, [s1, db]);
     expect(await page.evaluate(([a, b]) => App.scriptBlocks(a, b), [s1, db2])).toBe('Al massimo 1 «reads» dallo stesso nodo (ora 2)');
+  });
+
+  // ---------- fase 3: temi ----------
+  const look = (page) => page.evaluate(() => { const g = App.canvas().groups.find(g => g.layout?.kind === 'script'); return App.host(g.id).objects.map(o => ({ id: o.id, type: o.type, ptype: o.ptype, shape: o.shape, fill: o.fill?.type === 'none' ? 'none' : o.fill?.color, stroke: o.stroke?.color, width: o.stroke?.width, pattern: o.stroke?.pattern, bold: o.font?.bold, head: o.head, tail: o.tail, pown: o.pown ?? null })); });
+  /** Uno Script con il profilo ER di docs/profili/er.yaml: Cliente (con chiave) → Ordine (senza), con una relazione. */
+  async function erScript(omni, page) {
+    const g = await createScript(omni, page);
+    await page.locator('#inspector [data-modern-action="diagram-edit"]').click();
+    return page.evaluate(async ({ gid, src }) => {
+      const h = App.host(gid); const res = await App.setScriptProfile(h, src); if (!res.ok) return res.errors;
+      const keep = h.objects.find(o => o.type !== 'line');
+      App.select(h.objects.filter(o => o !== keep).map(o => o.id)); App.deleteSelection(); App.setPType(keep, 'Entity');
+      const a = App.find(keep.id), b = App.scriptAddNode(App.host(gid), 'Entity', { x: 700, y: 400 });
+      App.checkpoint();
+      a.pattrs = { name: 'Cliente', columns: [{ name: 'id', type: 'int', pk: true }, { name: 'nome', type: 'text' }] };
+      b.pattrs = { name: 'Ordine', columns: [{ name: 'numero', type: 'int' }] };
+      App.addObject(App.makeLine(Model.center(a), Model.center(b), a.id, b.id), App.host(gid)); App.changed();
+      await Computed.settle();
+      return { a: a.id, b: b.id, gid };
+    }, { gid: g.id, src: ER });
+  }
+
+  test('11.24 il tema dà a nodi e relazioni sagoma, colori, tratto, testo e punte; gli stili condizionati seguono gli attributi', async ({ omni, page }) => {
+    await createScript(omni, page);
+    let L = await look(page);
+    const [s1] = L.filter(o => o.ptype === 'Service');
+    expect([s1.shape, s1.fill, s1.stroke, s1.width, s1.bold]).toEqual(['Rectangle', '#e8f0fe', '#3a5a8c', 1, false]);
+    expect(L.find(o => o.ptype === 'Queue')).toMatchObject({ shape: 'Hexagon', fill: '#e3f5e6', stroke: '#3a5a8c' });
+    expect(L.find(o => o.ptype === 'calls')).toMatchObject({ head: 'filledArrow', pattern: 'solid' });
+    // criticità alta: lo stile condizionato; tornando normale, lo stile del tipo
+    await page.evaluate((id) => App.setPAttr(App.find(id), 'criticality', 'high'), s1.id);
+    expect((await look(page)).find(o => o.id === s1.id)).toMatchObject({ fill: '#ffe0de', stroke: '#d70015', width: 2, bold: true, pown: null });
+    await page.evaluate((id) => App.setPAttr(App.find(id), 'criticality', 'low'), s1.id);
+    expect((await look(page)).find(o => o.id === s1.id)).toMatchObject({ fill: '#e8f0fe', stroke: '#3a5a8c', width: 1, bold: false, pown: null });
+    // la palette dello Stencil ha i colori del tema
+    await omni.openPanel('stencil');
+    expect(await page.locator('.script-palette .stencil-tile[data-name="Queue"] svg path').first().getAttribute('fill')).toBe('#e3f5e6');
+    // un profilo senza temi non tocca lo stile delle parti
+    const gid = (await scriptGroup(page)).id;
+    await page.evaluate(async (gid) => { const h = App.host(gid), s = h.objects.find(o => o.ptype === 'Queue'); App.checkpoint(); s.fill = { ...s.fill, color: '#123456' }; App.changed(); await App.setScriptProfile(h, h.layout.profile.source.replace(/\nthemes:[\s\S]*$/, '\n')); }, gid);
+    L = await look(page);
+    expect(L.find(o => o.ptype === 'Queue')).toMatchObject({ fill: '#123456', pown: ['fill'] });
+  });
+
+  test('11.25 più temi: il menu Tema dell\'inspector cambia l\'aspetto senza toccare le regole; ⌘Z lo annulla', async ({ omni, page }) => {
+    await createScript(omni, page);
+    const menu = page.locator('#inspector [data-sp="theme"]');
+    await expect(menu).toBeVisible();
+    expect(await menu.locator('option').allTextContents()).toEqual(['default', 'print-bw']);
+    await expect(menu).toHaveValue('default');
+    await menu.selectOption('print-bw');
+    let L = await look(page);
+    expect(L.filter(o => o.type !== 'line' && o.ptype).every(o => o.fill === '#ffffff' && o.stroke === '#000000')).toBe(true);
+    expect(L.find(o => o.ptype === 'Queue').shape).toBe('Hexagon'); // la sagoma viene da default
+    expect((await scriptGroup(page)).layout.theme).toBe('print-bw');
+    await expect(page.locator('#inspector [data-sp="problems"]')).toHaveText('Nessun problema');
+    await omni.cmd('z');
+    L = await look(page);
+    expect(L.find(o => o.ptype === 'Queue').fill).toBe('#e3f5e6');
+    expect((await scriptGroup(page)).layout.theme).toBeUndefined();
+  });
+
+  test('11.26 lo stile cambiato a mano vince sul tema fino a «Stile del tema»; nel file restano le chiavi cambiate, non i valori del tema', async ({ omni, page }) => {
+    await createScript(omni, page);
+    await page.locator('#inspector [data-modern-action="diagram-edit"]').click();
+    const s1 = (await look(page)).find(o => o.ptype === 'Service').id;
+    await page.evaluate((id) => App.select([id]), s1);
+    // a mano dall'inspector: il colore del riempimento
+    await page.evaluate((id) => { const o = App.find(id); App.checkpoint(); o.fill = { ...o.fill, color: '#00ff00' }; App.changed(); }, s1);
+    expect((await look(page)).find(o => o.id === s1)).toMatchObject({ fill: '#00ff00', pown: ['fill'] });
+    await expect(page.locator('#inspector [data-pane="ptype"] [data-ptype-restyle]')).toBeVisible();
+    // il tema cambia: il colore scelto a mano resta, il resto segue
+    const gid = (await scriptGroup(page)).id;
+    await page.evaluate((gid) => App.setScriptTheme(App.host(gid), 'print-bw'), gid);
+    expect((await look(page)).find(o => o.id === s1)).toMatchObject({ fill: '#00ff00', stroke: '#000000' });
+    // nel file: pown sì, i valori del tema in memoria no
+    const file = await page.evaluate(async (id) => { const zip = OgClone.zipRead(await OgClone.write(App.doc)); const doc = JSON.parse(new TextDecoder().decode(await OgClone.entryBytes(zip.get('document.json')))); const o = doc.canvases[0].layers.flatMap(l => l.objects).find(o => o.id === id); return { pown: o.pown, plook: '_plook' in o, theme: doc.canvases[0].groups.find(g => g.layout?.kind === 'script').layout.theme }; }, s1);
+    expect(file).toEqual({ pown: ['fill'], plook: false, theme: 'print-bw' });
+    // «Stile del tema» lo rimette, in un passo di annullamento
+    await page.locator('#inspector [data-pane="ptype"] [data-ptype-restyle]').click();
+    expect((await look(page)).find(o => o.id === s1)).toMatchObject({ fill: '#ffffff', pown: null });
+    await omni.cmd('z');
+    expect((await look(page)).find(o => o.id === s1)).toMatchObject({ fill: '#00ff00', pown: ['fill'] });
+    // anche dall'inspector dello Script, per tutte le parti
+    await page.evaluate((gid) => { App.exitFocus?.(); App.select([App.host(gid).objects[0].id]); App.focusGroup = null; App.select([gid]); }, gid);
+    await page.evaluate((gid) => App.scriptRestyle(App.host(gid)), gid);
+    expect((await look(page)).every(o => o.pown === null)).toBe(true);
+  });
+
+  test('11.27 profilo ER: scomparti dagli attributi, punte a zampa di gallina dalla cardinalità, regola sulla chiave primaria', async ({ omni, page }) => {
+    const r = await erScript(omni, page);
+    expect(r.a).toBeTruthy();
+    const info = await page.evaluate(({ a, b }) => [App.find(a), App.find(b)].map(o => ({ shape: o.shape, preset: o.computed?.preset, sections: o.computed?.props.sections.map(s => s.lines.map(l => l.t)), w: o.w, h: o.h, mark: o._pmark ?? null })), r);
+    expect(info[0]).toMatchObject({ shape: 'Computed', preset: 'compartments', sections: [['Cliente'], ['PK id : int', 'nome : text']], mark: null });
+    expect(info[1]).toMatchObject({ sections: [['Ordine'], ['numero : int']], mark: 'error' });
+    expect(info[0].h).toBeGreaterThan(info[1].h); // una riga in più
+    // il disegno dello script: le righe ci sono, e il contorno rosso sull'entità senza chiave
+    await expect(page.locator(`#content [data-id="${r.a}"] text`, { hasText: 'PK id : int' })).toHaveCount(1);
+    await expect(page.locator(`#content [data-id="${r.b}"] rect[stroke="#e5484d"]`)).toHaveCount(1);
+    // la cardinalità sceglie le punte
+    let l = (await look(page)).find(o => o.ptype === 'rel');
+    expect([l.tail, l.head]).toEqual(['one', 'zeroOrMany']);
+    await page.evaluate((id) => { const o = App.find(id); App.setPAttr(o, 'to_card', 'oneOrMany'); App.setPAttr(App.find(id), 'from_card', 'zeroOrOne'); }, l.id);
+    l = (await look(page)).find(o => o.ptype === 'rel');
+    expect([l.tail, l.head]).toEqual(['zeroOrOne', 'oneOrMany']);
+    // una riga aggiunta allunga l'entità
+    const h0 = info[1].h;
+    await page.evaluate(async (b) => { App.setPAttr(App.find(b), 'columns', [{ name: 'numero', type: 'int', pk: true }, { name: 'data', type: 'date' }]); await Computed.settle(); }, r.b);
+    const after = await page.evaluate((b) => ({ h: App.find(b).h, mark: App.find(b)._pmark ?? null }), r.b);
+    expect(after.h).toBeGreaterThan(h0);
+    expect(after.mark).toBeNull();
+    // nell'inspector di un'entità c'è il tipo con i suoi attributi, non il pannello della Computed shape
+    await page.evaluate((a) => App.select([a]), r.a);
+    await expect(page.locator('#inspector [data-pane="ptype"]')).toBeVisible();
+    await expect(page.locator('#ins-heading')).toContainText('Entità');
+  });
+
+  test('11.28 le punte della notazione ER si disegnano e si scelgono anche a mano; i temi sbagliati danno errori con la riga', async ({ omni, page }) => {
+    const svg = await page.evaluate(() => ['one', 'zeroOrOne', 'oneOrMany', 'zeroOrMany'].map(k => Render.lineSVG({ ...Model.defaultLineStyle(), id: 'x', type: 'line', points: [{ x: 0, y: 0 }, { x: 100, y: 0 }], head: k }, { find: () => null, zoom: 1 })));
+    expect(svg[0]).toContain('M'); expect(svg[1]).toContain('<circle'); expect(svg[3]).toContain('<circle');
+    expect(svg.every(s => s.length > 0)).toBe(true);
+    await page.evaluate(() => { const l = App.makeLine({ x: 100, y: 100 }, { x: 300, y: 100 }); App.addObject(l); App.select([l.id]); App.changed(); });
+    const heads = await page.locator('#inspector select[data-k="head"] option').evaluateAll(os => os.map(o => o.value));
+    expect(heads).toEqual(expect.arrayContaining(['one', 'zeroOrOne', 'oneOrMany', 'zeroOrMany']));
+    const r = await check(page, [
+      'id: t', 'nodes:', '  A: { attributes: { name: text, rows: { type: list, of: { x: text } } } }', 'edges:', '  e: { from: A, to: A }',
+      'themes:', '  default:', '    nodes:', '      A:', '        shape: compartments', '        compartments:', '          - "{name}"', '          - { list: name }', '          - { row: "{x}" }', '          - 42',
+      '    edges:', '      e: { head: zeroOrMny }',
+    ].join('\n'));
+    expect(r.ok).toBe(false);
+    expect(r.errors.map(e => e.split(' ')[0])).toEqual(['13:21', '14:13', '15:13', '17:18']);
   });
 
   test('11.9 con index.html aperto come file (file://) la libreria dei profili si carica lo stesso', async ({ page }) => {

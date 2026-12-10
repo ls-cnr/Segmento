@@ -185,7 +185,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   ProfileUI.inspect = function (pane, o) {
     const box = pane.querySelector('[data-ptype]'); if (!box) return;
     const h = App.scriptOf(o), res = h && App.scriptProfile(h), P = res && res.ok ? res.profile : null;
-    const key = JSON.stringify([o.id, I18n.lang, h && h.layout.profile.source.length, !!res, o.ptype, o.pattrs, o.from, o.to, App.isLocked(o), App.partProblems(o).map(p => p.message)]);
+    const key = JSON.stringify([o.id, I18n.lang, h && h.layout.profile.source.length, !!res, o.ptype, o.pattrs, o.from, o.to, App.isLocked(o), App.partProblems(o).map(p => p.message), o.pown]);
     if (box.dataset.key === key) return;
     if (box.contains(document.activeElement) && document.activeElement.matches('input, select, textarea') && box.dataset.id === o.id) return;
     box.dataset.key = key; box.dataset.id = o.id;
@@ -223,6 +223,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       box.append(ComputedUI.dataTable({}, cols, rows, cols.length, (nc, nr) => App.setPAttr(o, name, nr.map(r => Object.fromEntries(nc.map((c, i) => [c.name, r[i]]))), false)));
     }
     const tpl = line ? T.label : T.text;
+    if (o.pown && o.pown.length) { // style the user changed by hand: back to the theme
+      const b = h_(`<button class="push" type="button" data-ptype-restyle title="${esc(tr('script.restyleTitle'))}">${esc(tr('script.restyle'))}</button>`);
+      b.disabled = App.isLocked(o); b.onclick = () => App.scriptRestyle(h, [o.id]);
+      box.append(h_(`<p class="hint">${esc(tr('ptype.ownStyle', { keys: o.pown.join(', ') }))}</p>`), b);
+    }
     const probs = App.partProblems(o);
     if (probs.length) { const ul = h_('<ul class="sp-problems"></ul>'); ul.innerHTML = probs.map(p => `<li class="${p.severity}">${esc(p.message)}</li>`).join(''); box.append(ul); }
     if (tpl) box.append(h_(`<p class="hint">${esc(tr(Profile.soleAttribute(tpl) && !line ? 'ptype.textFromSole' : 'ptype.textFrom', { tpl: Profile.text(tpl), name: Profile.soleAttribute(tpl) || '' }))}</p>`));
