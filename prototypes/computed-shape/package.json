@@ -1,0 +1,8 @@
+{
+  "name": "segmento-computed-shape-prototype",
+  "private": true,
+  "description": "Phase 0: compare Lua engines (wasmoon, Fengari) for Computed shapes. Not part of the app.",
+  "type": "module",
+  "scripts": { "bench": "node bench.mjs" },
+  "dependencies": { "fengari-web": "0.1.4", "wasmoon": "1.16.0" }
+}

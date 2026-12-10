@@ -16,3 +16,17 @@ Files: libredwg/libredwg-web.js and libredwg/libredwg-web.wasm (the raw module, 
 package), unchanged. Licence text: libredwg/COPYING. The sources are those of the two projects above.
 Used by the DWG import only: the DWG file is turned into DXF text (dwg_write_dxf) and read like a DXF.
 Loaded only when a DWG is imported. Because of this module the program, as distributed, falls under the GPL-3.0.
+
+wasmoon 1.16.0 (MIT, Gabriel Francisco) — https://github.com/ceifa/wasmoon
+Files: wasmoon/wasmoon.js (dist/index.js of the npm package, renamed) and wasmoon/glue.wasm (Lua 5.4, MIT), unchanged.
+Defines window.wasmoon. Licences: wasmoon/LICENSE, wasmoon/LUA-LICENSE. Runs the scripts of the Computed shapes
+(js/computed.js), loaded only when a Computed shape has to be computed.
+wasmoon/glue.wasm.js is glue.wasm as base64, used by pages opened as file:// (browsers do not let them read
+glue.wasm); regenerate it whenever glue.wasm changes.
+
+
+CodeMirror 6 (MIT, Marijn Haverbeke and others) — https://codemirror.net
+File: codemirror/codemirror.js, built from the npm packages codemirror 6.0.2, @codemirror/view, state, language,
+commands, lint and legacy-modes (Lua mode) by scripts/vendor/codemirror (npm install && npm run build), versions in
+its package-lock.json. Defines window.CM. Licence: codemirror/LICENSE (the same MIT text for every package).
+Used by the script editor of the Computed shapes (js/script-editor.js), loaded only when the editor opens.

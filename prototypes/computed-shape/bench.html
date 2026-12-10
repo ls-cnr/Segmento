@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <title>Computed shape — fase 0</title>
+  <style>
+    body { font: 13px -apple-system, Helvetica, sans-serif; margin: 16px; }
+    #out { display: flex; gap: 16px; } figure { margin: 0; } figcaption { font-weight: 600; margin-bottom: 4px; }
+    #host { position: absolute; left: -10000px; top: 0; }
+  </style>
+  <script src="node_modules/fengari-web/dist/fengari-web.js"></script>
+  <script src="node_modules/wasmoon/dist/index.js"></script>
+  <script type="module" src="bench.js"></script>
+</head>
+<body>
+  <h1>Computed shape — prototipo fase 0</h1>
+  <p>Lo stesso script Lua (preset Torta) eseguito dai due motori; i colori sono ruoli risolti al disegno.</p>
+  <div id="out"></div>
+  <div id="host"></div>
+</body>
+</html>

@@ -231,7 +231,7 @@ Un oggetto complesso è un gruppo con un `layout`:
 | `x`, `y`, `w`, `h` | riquadro prima della rotazione |
 | `rotation` | gradi attorno al centro |
 | `flipH`, `flipV`, `keepAspect` | bool |
-| `shape` | nome della sagoma (`Rectangle`, `Circle`, `Diamond`, … l'elenco di `Model.SHAPE_NAMES`), `Custom` o `Compound` |
+| `shape` | nome della sagoma (`Rectangle`, `Circle`, `Diamond`, … l'elenco di `Model.SHAPE_NAMES`), `Custom` o `Compound`; dalla 1.1 anche `Computed` (§16) |
 | `radius` | raggio degli angoli |
 | `points`, `closed` | solo `Custom`: punti `[fx, fy, curvo]` in frazioni del riquadro, contorno chiuso o aperto |
 | `combined` | forma combinata: `{ op: "union"\|"intersection"\|"difference", originals: [oggetti], box, links }`. `originals` sono le forme di partenza complete, per poterle ripristinare. |
@@ -316,6 +316,7 @@ Nel file stanno in un oggetto `cache` dentro l'oggetto a cui appartengono. In ap
 | `layoutOrig` | linee | tipo di linea e salti prima che il layout li cambiasse, per ripristinarli quando l'oggetto torna disegno normale |
 | `layoutSegs` | linee | tratti del percorso ortogonale spostati a mano |
 | `fromPort`, `toPort` | linee | porte scelte dal layout |
+| `computed` | forme `Computed` (1.1, §16) | risultato dell'ultima esecuzione dello script: primitive, etichette, magneti e impronta degli ingressi |
 | `junctions` | membri di un oggetto Ortogonale | pallini delle giunzioni. Oggi stanno in `group.layout.junctions`; nel file vanno nella `cache` del gruppo. |
 
 `points` di una linea instradata, così come `x` e `y` di un nodo disposto, restano campi normali: sono anche ciò che vede un lettore senza motore di layout.
@@ -545,6 +546,13 @@ Avvisi: contorni doppi, riempimenti speciali, forme con più contorni (resta il 
 | 2026-12-07 | §13.1, esportazione .graffle: Export Area (documento, area corrente, selezione); fogli a pagine (modalità 1 o 0, senza `CanvasSize`) al posto della modalità 2, che in .graffle mostrava lo sfondo grigio. Il formato nativo non cambia. |
 | 2026-12-07 | §13.2: importazione da SVG, DXF/DWG, DOT, Mermaid (`js/importer.js`). Il formato nativo non cambia. |
 
+**Registro dopo il rilascio**
+
+| Data | Versione | Modifica |
+|---|---|---|
+| 2026-12-10 | 1.1 (decisa, non implementata) | §16: Computed shape, scritta come forma di genere `Computed` (scelta A3) perché la 1.0 la apra come rettangolo e la conservi. Nuova voce `computed` in §7. |
+| 2026-12-10 | 1.1 (base implementata) | Lettura e scrittura in `js/ogclone.js`: `formatVersion` 1.1 solo con Computed shape; impronta cyrb53 con la lingua tra gli ingressi; `w`, `h` nella cache; riparazioni di §16.4. In memoria il risultato sta in `o.computedCache`. |
+
 ---
 
 ## 15. Versione 2.0 del modello e di `.oc` (prevista)
@@ -564,3 +572,80 @@ Elenco ordinato di ciò che entra nella 2.0. Nessun punto è ancora progettato i
      - la migrazione `1.x → 2.0` (§9);
      - la lettura e la scrittura RTF per .graffle;
      - l'esportazione SVG, PDF e PNG.
+
+---
+
+## 16. Versione 1.1: Computed shape (decisa il 2026-12-10; base implementata il 2026-12-10)
+
+Una **Computed shape** è una forma il cui disegno lo produce uno script Lua: un preset incluso nell'app (torta, istogramma…) o uno script scritto dall'utente. Il contratto dello script, il motore e l'interfaccia sono in `docs/ANALISI_COMPUTED_SHAPE.md`; qui c'è solo come si scrive nel file.
+
+### 16.1 Rappresentazione (scelta A3)
+
+Nel file è una `shape` con `shape: "Computed"`, non un tipo nuovo di oggetto. Il motivo è la compatibilità con la 1.0 già distribuita:
+
+- la 1.0 scarta in apertura gli oggetti con un `type` diverso da `shape` e `line` (§10): un `type: "computed"` andrebbe perso al primo salvataggio;
+- la 1.0 disegna una sagoma con un nome sconosciuto come rettangolo e conserva i campi e le voci di `cache` che non conosce (§9, §7).
+
+Così la 1.0 mostra un rettangolo con la posizione, la misura e i colori giusti. Al salvataggio riscrive intatti ricetta e risultato, e la 1.1 ritrova il grafico com'era. La versione del formato passa a **1.1**: è un'aggiunta compatibile (§9). Chi scrive mette `formatVersion: "1.1"` **solo se il documento contiene almeno una Computed shape**; gli altri documenti restano `"1.0"`, così la 1.0 li apre senza l'avviso di versione più recente.
+
+```json
+{ "id": "o…", "type": "shape", "shape": "Computed",
+  "x": 100, "y": 80, "w": 240, "h": 180, "rotation": 0,
+  "fill": { … }, "stroke": { … }, "font": { "family": "Helvetica", "size": 12 },
+  "computed": {
+    "api": 1,
+    "preset": "pie", "presetVersion": 1,
+    "source": null,
+    "props": { "inner": 0.5, "start": -90, "labels": "outside" },
+    "data": { "columns": [ { "name": "label", "type": "text" }, { "name": "value", "type": "number" } ],
+              "rows": [ [ "Q1", 12 ], [ "Q2", 30 ] ] }
+  },
+  "cache": { "computed": { "hash": "…", "engine": "wasmoon-1.16/lua-5.4",
+                           "items": [ … ], "labels": [ … ], "magnets": [ { "x": 120, "y": 0 } ] } } }
+```
+
+### 16.2 Campo `computed` (dati dell'utente)
+
+| Campo | Note |
+|---|---|
+| `api` | versione del contratto dello script (oggi 1) |
+| `preset`, `presetVersion` | preset incluso nell'app; `null` per uno script dell'utente |
+| `source` | testo Lua dello script dell'utente; `null` per un preset. Un preset non si copia nel file: la sua forma resta quella salvata in `cache` finché non cambiano gli ingressi (§16.3). |
+| `props` | valori delle proprietà dichiarate dallo script. Mancanti: valore predefinito dello script. |
+| `data` | tabella dei dati: `columns` (`name`, `type`: `text`, `number`, `date`, `color`) e `rows`, una lista per riga nell'ordine delle colonne. È diversa da `data` dell'oggetto (§5.1), le coppie chiave/valore, che resta com'è. |
+
+Gli altri campi della forma valgono come sempre: posizione, rotazione, ombre, `action`, `notes`. Lo stile (`fill`, `stroke`, `font`) dà i colori e il carattere ai ruoli delle primitive (§16.3). `text`, `points`, `radius`, `image` e `magnets` non si usano.
+
+### 16.3 Cache `computed` (risultato)
+
+- `items`: primitive nelle coordinate locali della forma, da `0..w` × `0..h`, con `y` verso il basso. Tipi: `path` (`d` con comandi `M L C Q A Z`), `rect`, `ellipse`, `polyline`, `text`.
+- I colori sono **ruoli**, risolti al disegno: `fill`, `stroke`, `text` (dallo stile dell'oggetto), `series.N` (N-esimo colore della palette del documento, §8), `muted`, `axis`. Sono ammessi anche colori `#rrggbb`. Cambiare colore o palette non riesegue lo script.
+- I testi hanno la dimensione in `em` del font dell'oggetto (`size: 0.8` = 80%).
+- `labels`: etichette di testo separate dalle primitive, se lo script le restituisce così.
+- `magnets`: punti `{ x, y }` in coordinate locali. L'app li trasforma con la posizione e la rotazione della forma.
+- `w`, `h`: la misura per cui è stato calcolato il risultato. Se la forma ha un'altra misura, chi legge stira il disegno finché lo script non lo rifà.
+- `hash`: impronta degli ingressi, una stringa opaca. Ingressi: `api`, preset e versione oppure `source`, `props`, `data`, `w` e `h` (arrotondati al millesimo), il carattere (`font.family`, `size`, `bold`, `italic`), da cui dipende la misura dei testi, e la lingua dell'interfaccia, da cui dipende il formato dei numeri (`42,0%` / `42.0%`). I colori non entrano. Segmento 1.1 usa cyrb53 (53 bit, in base 36) della forma canonica JSON degli ingressi: basta a capire se sono cambiati, non è una firma. Chi legge non deve ricalcolarla per fidarsi del disegno; se non la sa ricalcolare, usa la cache così com'è.
+- `engine`: motore e versione che hanno prodotto il risultato.
+
+**Regola per chi legge:** se la cache c'è e l'impronta coincide, la forma si disegna dalla cache, senza eseguire lo script. È così che funzionano Quick Look, le miniature, l'esportazione e un'app senza motore Lua. Se manca o non coincide, si riesegue lo script. Se lo script non si può eseguire (errore, preset sconosciuto), resta la cache con il segnale d'errore, oppure un segnaposto quando la cache manca.
+
+### 16.4 Validazione in apertura (in aggiunta a §10)
+
+| Controllo | Riparazione |
+|---|---|
+| `shape: "Computed"` senza `computed` valido | diventa un rettangolo (avviso) |
+| `computed` su una forma con `shape` diversa (sagoma cambiata con la 1.0) | `computed` e `cache.computed` si tolgono (avviso) |
+| `props` con valori fuori dallo schema dello script | il file resta com'è; al disegno e nell'inspector il valore è riportato nei limiti (`min`, `max`, intero) o, se non valido, al predefinito |
+| righe di `data` con più o meno celle delle colonne | completate con vuoti o accorciate (avviso) |
+| `props` o `data` non oggetti, `columns` non valide | vuoti (avviso) |
+| cache illeggibile | scartata, script rieseguito |
+
+### 16.5 Esportazione
+
+- PNG, JPG, PDF, SVG, EPS: come il disegno sullo schermo, dalla cache.
+- .graffle: un gruppo di forme e testi. Lo script e i dati non passano; il resoconto dell'esportazione lo dice.
+
+### 16.6 Domande aperte
+
+- **D4** Testo di segnaposto per la 1.0: scrivere in `text` una frase come «Computed shape: serve Segmento 1.1», che la 1.0 mostrerebbe nel rettangolo e la 1.1 ignora. Da decidere.
+- ~~D5~~ Limiti per ogni esecuzione, confermati dal prototipo (2026-12-10, `ANALISI_COMPUTED_SHAPE.md` §4.5): 200 ms, 20 000 primitive, 32 MB di memoria; script fino a 256 KB, dati fino a 10 000 righe.

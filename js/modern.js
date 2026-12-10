@@ -33,6 +33,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     umlclass:[['umlclass','open'],['geometry','closed'],['fill','closed'],['stroke','closed'],['font','closed'],['shadow','opt'],['connections','closed'],['data','opt'],['note','opt']],
     umlline:[['umlrel','open'],['stroke','closed'],['line','closed'],['label','opt'],['line-connections','closed'],['data','opt'],['note','opt']],
     compound:[['compound','open'],['fill','open'],['stroke','open']],
+    // a Computed shape (js/computed.js): fill, stroke and font give the colours and the font its script draws with
+    computed:[['computed','open'],['geometry','closed'],['fill','closed'],['stroke','closed'],['font','closed'],['connections','closed'],['action','opt'],['data','opt'],['note','opt']],
   };
   // Inspector section titles: js/locales, keys pane.<section id>.
   const paneKey=id=>'pane.'+(id==='layer-props'?'layer':id),paneName=id=>I18n.has(paneKey(id))?tr(paneKey(id)):id;
@@ -69,6 +71,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         `<div class="irow uml-show-attrs"><span class="ilabel"></span><span class="ictl"><label class="check"><input type="checkbox" data-uml="showAttrs"><span${tx('uml.showAttributes')}</span></label></span></div>`+
         `<div class="irow uml-ops"><span class="ilabel"${tx('uml.operations')}</span><span class="ictl"><textarea class="field area uml-members" data-uml="ops" rows="3" spellcheck="false"${ta('aria-label','uml.operations')}></textarea></span></div>`+
         `<p class="hint" data-uml-hint></p>`);
+      addPane('computed','pane.computed',`<div class="irow"><span class="ilabel"${tx('computed.preset')}</span><span class="ictl"><span class="computed-value" data-computed="preset"></span></span></div>`+
+        `<div class="irow"><span class="ilabel"${tx('computed.state')}</span><span class="ictl"><span class="computed-value" data-computed="state"></span></span></div>`+
+        `<p class="uml-warning" data-computed="error" hidden></p><div data-computed="props"></div><div data-computed="data"></div>`+
+        `<div class="computed-actions"><button type="button" class="push" data-modern-action="computed-edit"${tx('computed.editScript')}</button></div>`);
       addPane('umlrel','pane.umlrel',`<div class="uml-rels" role="group"${ta('aria-label','uml.relKind')}>${Object.keys(M.UML_RELS).map(k=>`<button type="button" class="uml-rel" data-uml-rel="${k}"><svg viewBox="0 0 28 18" width="34" height="20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true">${({association:'<path d="M3 9h22"/>',aggregation:'<path d="M3 9h12"/><path d="M15 9l5-4 5 4-5 4z" fill="#fff"/>',composition:'<path d="M3 9h12"/><path d="M15 9l5-4 5 4-5 4z" fill="currentColor"/>',generalization:'<path d="M3 9h14"/><path d="M17 4l8 5-8 5z" fill="#fff"/>',realization:'<path d="M3 9h14" stroke-dasharray="3 2"/><path d="M17 4l8 5-8 5z" fill="#fff"/>',dependency:'<path d="M3 9h21" stroke-dasharray="3 2"/><path d="M19 4l6 5-6 5" fill="none"/>'})[k]}</svg><span${tx('uml.rels.'+k)}</span></button>`).join('')}</div>`+
         `<p class="hint" data-uml-rel-hint></p><p class="uml-warning" data-uml-warning hidden></p>`+
         `<div class="uml-ends"><datalist id="uml-mults">${M.UML_MULTS.map(m=>`<option value="${m}">`).join('')}</datalist>`+
@@ -156,6 +162,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         const chip=e.target.closest('[data-add-property]');if(chip){const id=chip.dataset.addProperty;for(const o of A.selectedObjects())extraPanes.add(o.id+':'+id);if(!A.selection.length)extraPanes.add('tool:'+id);for(const pid of paneGroups[id]?.panes||[id]){paneMap.get(pid)?.classList.remove('collapsed');rememberPane(this.paneCategory,pid,true);}savePaneMemory();if(id==='text-group'&&A.selection.length===1&&!A.isLocked(A.selectedObjects()[0])){this.inspector();A.beginTextEdit(A.selectedObjects()[0]);return;}if(id==='shadow')P().applyAll('shadow.type','drop');if(id==='fill'||id==='arrows'){const ts=A.selectedObjects().filter(o=>!A.isLocked(o)&&(id==='fill'?o.type!=='line'&&(!o.fill||o.fill.type==='none'):o.type==='line'&&!this.paneApplied(o,'arrows')));if(ts.length){A.checkpoint();ts.forEach(o=>{if(id==='fill')o.fill={type:'solid',color:'#ffffff',color2:'#b8c8dc',angle:90,...(o.fill||{}),type:'solid'};else o.head='filledArrow';});A.changed();}}if(id==='textshadow'){const ts=A.selectedObjects().filter(o=>o.type!=='line'&&!A.isLocked(o));if(ts.length){A.checkpoint();ts.forEach(o=>{o.textShadow={type:'drop',color:'#000000',opacity:.5,blur:3,dx:1,dy:2,...(o.textShadow||{}),type:'drop'};});A.changed();}}this.inspector();if(id==='label')A.beginTextEdit(A.selectedLine());}
         const action=e.target.closest('[data-modern-action]')?.dataset.modernAction;if(action==='guides'||action==='outline')this.showSidebar(action);
         if(action==='detach-from'||action==='detach-to'){const which=action==='detach-from'?0:1,field=which?'to':'from',lines=A.selectedObjects().filter(o=>o.type==='line'&&!A.isLocked(o)&&!A.laidOut(o)&&o[field]);if(lines.length){A.checkpoint();for(const line of lines)A.detachEnd(line,which);A.changed();}}
+        if(action==='computed-edit'){const o=A.selectedObjects()[0];if(o&&window.ScriptEditor)ScriptEditor.open(o);}
         if(action==='group')A.groupSelection();
         if(action?.startsWith('op-'))A.combineShapes(action.slice(3));
         if(action==='restore-shapes')A.restoreShapes();
@@ -326,7 +333,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         const layer=this.selectedLayer();title=this.layerName(layer);subtitle=tr('ins.layerSubtitle',{area:M.displayName(A.canvas().name),n:layer.objects.length});glyph='layers';base=['layer-props'];
       }else if(this.entity==='area'){
         title=M.displayName(A.canvas().name);subtitle=tr('ins.areaSubtitle',{n:A.canvas().layers.length});glyph='description';base=['csize','units','grid','cfill','bgimage','cdata','inheritance'];
-      }else if(this.stencilSelection&&sel.length){
+      }else if(this.stencilSelection&&sel.length&&!(sel.length===1&&sel[0].shape==='Computed'&&sel[0].computed)){
         title=M.stencilName(this.stencilSelection.name);subtitle=tr('ins.stencilSubtitle',{section:M.stencilSection(this.stencilSelection.sec)});glyph='category';
         base=['geometry','fill','stroke','font','connections'];optional=['shadow','image','magnets','data'];
       }else if(!sel.length&&!creating){
@@ -336,7 +343,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       }else if(sel.length===1){
         const o=sel[0],kind=this.kind(o);title=kind==='line'?tr('ins.connector'):P().objName(o);subtitle=kind==='line'?tr('ins.lineSubtitle',{from:tr(o.from?'ins.attached':'ins.free'),to:tr(o.to?'ins.attached':'ins.free')}):kind==='text'?tr('ins.textSubtitle'):tr('ins.shapeSubtitle',{shape:M.shapeLabel(o.shape)});glyph=kind==='line'?'conversion_path':kind==='text'?'title':'crop_square';
         layout=kind;
-        if(o.uml){title=o.uml.name||tr('uml.kinds.class');subtitle=tr('ins.umlClassSubtitle',{kind:tr('uml.kinds.'+(M.UML_KINDS[o.uml.kind]?o.uml.kind:'class'))});glyph='schema';layout='umlclass';}
+        if(o.shape==='Computed'&&o.computed&&window.Computed){title=Computed.presetName(o);subtitle=tr('ins.computedSubtitle');glyph='dashboard';layout='computed';}
+        else if(o.uml){title=o.uml.name||tr('uml.kinds.class');subtitle=tr('ins.umlClassSubtitle',{kind:tr('uml.kinds.'+(M.UML_KINDS[o.uml.kind]?o.uml.kind:'class'))});glyph='schema';layout='umlclass';}
         else if(o.type==='line'&&o.umlRel&&A.classDiagramOf(o)){title=tr('pane.umlrel');subtitle=(M.UML_RELS[o.umlRel]?tr('uml.rels.'+o.umlRel):'')+(o.umlInvalid?tr('ins.umlNotAllowed'):'');glyph='conversion_path';layout='umlline';}
       }else{
         title=tr('ins.nObjects',{n:sel.length});subtitle=tr('ins.commonProperties');glyph='select_all';layout='multi';
@@ -374,6 +382,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         inspectorKey=key;
       }
       {const dp=paneMap.get('diagram'),h=A.selectedDiagram();if(dp&&h)$('[data-modern-action="diagram-convert"]',dp).disabled=h.locked;}
+      {const o=sel.length===1&&sel[0].shape==='Computed'&&sel[0].computed&&window.Computed?sel[0]:null,cp=paneMap.get('computed');if(o&&cp){const st=Computed.status(o);
+        $('[data-computed="preset"]',cp).textContent=Computed.presetName(o);$('[data-computed="state"]',cp).textContent=tr('computed.status.'+st.state);
+        const er=$('[data-computed="error"]',cp);er.hidden=!st.error;er.textContent=st.error||'';
+        $('[data-modern-action="computed-edit"]',cp).disabled=A.isLocked(o);if(window.ComputedUI)ComputedUI.inspect(cp,o);}}
       {const o=sel.length===1&&sel[0].uml?sel[0]:null,up=paneMap.get('umlclass');if(o&&up){const u=o.uml,k=u.kind||'class';
         for(const el of $$('[data-uml]',up)){if(el===document.activeElement)continue;const key=el.dataset.uml;
           if(el.type==='checkbox')el.checked=!!u[key];else el.value=key==='stereotype'?(u.stereotype??M.UML_STEREOTYPES[k]??''):(u[key]??'');el.disabled=A.isLocked(o);}

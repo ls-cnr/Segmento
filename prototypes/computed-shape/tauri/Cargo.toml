@@ -1,0 +1,16 @@
+[package]
+name = "segmento-proto-bench"
+version = "0.0.0"
+edition = "2021"
+publish = false
+description = "Phase 0: runs the Computed shape engine benchmark inside a Tauri WebView (same Tauri as Segmento)."
+
+[build-dependencies]
+tauri-build = { version = "=2.7.6", features = [] }
+
+[dependencies]
+# custom-protocol: files served through tauri:// as in the released app (no dev server)
+tauri = { version = "=2.12.7", features = ["custom-protocol"] }
+serde_json = "1"
+
+[workspace]

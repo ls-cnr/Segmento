@@ -336,6 +336,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const it = nativeItems.get(id);
     if (!it) return;
     if (it.edit && isEditable(document.activeElement)) { native.editCommand(it.edit); return; }
+    if (window.ScriptEditor?.isOpen()) return; // the script editor covers the drawing: its commands wait
     const disabled = typeof it.enabled === 'function' ? !it.enabled() : it.enabled === false;
     if (!disabled && it.action) it.action();
   }
@@ -1556,6 +1557,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       ['Server', S('Rectangle', 60, 90, { radius: 4, fill: { type: 'linear', color: '#f2f2f2', color2: '#cfcfcf', angle: 90 }, text: 'Server', vAlign: 'bottom' })],
       ['Database', S('Cylinder', 80, 90, { fill: { type: 'linear', color: '#eaf3ff', color2: '#b9d3f2', angle: 90 }, text: 'DB' })],
     ] },
+    // shapes drawn by a script (js/computed.js): computedPreset names the preset, stencilObjects builds the recipe
+    { name: 'Computed', items: [
+      ['Pie Chart', S('Computed', 260, 200, { computedPreset: 'pie' })],
+      ['Custom Script', S('Computed', 200, 200, { computedPreset: 'custom' })],
+    ] },
   ];
 
   function stencilObjects(spec) {
@@ -1566,6 +1572,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (o.text) o.text = M.stencilText(o.text);
       if (p.font) o.font = Object.assign(M.defaultShapeStyle().font, p.font);
       if (o.shape === 'Terminator') o.shape = 'Rectangle';
+      if (o.computedPreset) { if (window.Computed) Object.assign(o, Computed.create(o.computedPreset)); delete o.computedPreset; }
       return o;
     });
   }
@@ -1616,6 +1623,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     App.selection = objs.map(o => o.id);
     if(window.ModernUI?.ready){ModernUI.resetSelectionView();ModernUI.stencilSelection={sec,name};}
     App.changed();
+    // a custom script starts in the script editor
+    if (objs.length === 1 && objs[0].computed && !objs[0].computed.preset && window.ScriptEditor) ScriptEditor.open(objs[0]);
   }
   function canvasDropEvents() {
     const sc = $('#scroller');

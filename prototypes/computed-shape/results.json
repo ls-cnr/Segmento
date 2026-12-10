@@ -1,0 +1,354 @@
+{
+  "chromium": {
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/141.0.7390.37 Safari/537.36",
+    "results": [
+      {
+        "engine": "wasmoon",
+        "initMs": 17.399999976158142,
+        "probe": "io=nil os=nil require=nil load=nil loadstring=nil dofile=nil loadfile=nil debug=nil collectgarbage=nil getmetatable=nil rawget=nil rawset=nil print=nil coroutine=nil _G=nil __run=nil string.dump=nil (''):dump=nil",
+        "measure": {
+          "lua": [
+            27.345703125,
+            67.78579711914062,
+            11.520000000000001
+          ],
+          "js": [
+            27.345703125,
+            67.78579711914062
+          ]
+        },
+        "loop": {
+          "stopped": true,
+          "ms": 200,
+          "error": "timeout: the script ran too long"
+        },
+        "loopCalls": {
+          "stopped": true,
+          "ms": 200,
+          "error": "timeout: the script ran too long"
+        },
+        "memory": {
+          "stopped": true,
+          "ms": 118,
+          "error": "not enough memory"
+        },
+        "usableAfter": true,
+        "memoryAfter": 33594750,
+        "errorLine": "script:5: attempt to index a nil value (field 'missing')",
+        "deterministic": true,
+        "firstPoint": [
+          "M0.02 276.23L6.02 279.23"
+        ],
+        "speed": {
+          "1000": {
+            "luaMs": 11.8,
+            "drawMs": 3.5
+          },
+          "5000": {
+            "luaMs": 55.6,
+            "drawMs": 13.6
+          },
+          "20000": {
+            "luaMs": 225.9,
+            "drawMs": 56.5
+          }
+        },
+        "compute2M": 279.7,
+        "flat": {
+          "5000": {
+            "luaMs": 6.6,
+            "parseMs": 1.1
+          },
+          "20000": {
+            "luaMs": 25.1,
+            "parseMs": 4.1
+          }
+        },
+        "encoded": {
+          "1000": {
+            "ms": 4,
+            "sameCount": true
+          },
+          "5000": {
+            "ms": 18.6,
+            "sameCount": true
+          },
+          "20000": {
+            "ms": 74.8,
+            "sameCount": true
+          }
+        },
+        "pieEncoded": {
+          "items": 5,
+          "labels": 5,
+          "magnets": 4,
+          "firstLabel": "Ricerca 42,0%"
+        },
+        "pieMs": 0.4,
+        "pieOk": true
+      },
+      {
+        "engine": "fengari",
+        "initMs": 5.800000011920929,
+        "probe": "io=nil os=nil require=nil load=nil loadstring=nil dofile=nil loadfile=nil debug=nil collectgarbage=nil getmetatable=nil rawget=nil rawset=nil print=nil coroutine=nil _G=nil __run=nil string.dump=nil (''):dump=nil",
+        "measure": {
+          "lua": [
+            27.345703125,
+            67.78579711914062,
+            11.520000000000001
+          ],
+          "js": [
+            27.345703125,
+            67.78579711914062
+          ]
+        },
+        "loop": {
+          "stopped": true,
+          "ms": 200,
+          "error": "timeout: the script ran too long"
+        },
+        "loopCalls": {
+          "stopped": true,
+          "ms": 200,
+          "error": "timeout: the script ran too long"
+        },
+        "memory": {
+          "stopped": true,
+          "ms": 201,
+          "error": "timeout: the script ran too long"
+        },
+        "usableAfter": true,
+        "memoryAfter": null,
+        "errorLine": "script:5: attempt to index a nil value (field 'missing')",
+        "deterministic": true,
+        "firstPoint": [
+          "M0.02 276.23L6.02 279.23"
+        ],
+        "speed": {
+          "1000": {
+            "luaMs": 10.2,
+            "drawMs": 3.3
+          },
+          "5000": {
+            "luaMs": 31.1,
+            "drawMs": 14.7
+          },
+          "20000": {
+            "luaMs": 133.6,
+            "drawMs": 60.8
+          }
+        },
+        "compute2M": 1210.5,
+        "flat": {
+          "5000": {
+            "luaMs": 39.1,
+            "parseMs": 1.5
+          },
+          "20000": {
+            "luaMs": 162.3,
+            "parseMs": 5.3
+          }
+        },
+        "encoded": {
+          "1000": {
+            "ms": 19,
+            "sameCount": true
+          },
+          "5000": {
+            "ms": 92.8,
+            "sameCount": true
+          },
+          "20000": {
+            "ms": 362.8,
+            "sameCount": true
+          }
+        },
+        "pieEncoded": {
+          "items": 5,
+          "labels": 5,
+          "magnets": 4,
+          "firstLabel": "Ricerca 42,0%"
+        },
+        "pieMs": 0.9,
+        "pieOk": true
+      }
+    ],
+    "pageErrors": []
+  },
+  "webkit": {
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15",
+    "results": [
+      {
+        "engine": "wasmoon",
+        "initMs": 15,
+        "probe": "io=nil os=nil require=nil load=nil loadstring=nil dofile=nil loadfile=nil debug=nil collectgarbage=nil getmetatable=nil rawget=nil rawset=nil print=nil coroutine=nil _G=nil __run=nil string.dump=nil (''):dump=nil",
+        "measure": {
+          "lua": [
+            27.345703125,
+            67.78593444824219,
+            11.520000000000001
+          ],
+          "js": [
+            27.345703125,
+            67.78593444824219
+          ]
+        },
+        "loop": {
+          "stopped": true,
+          "ms": 201,
+          "error": "timeout: the script ran too long"
+        },
+        "loopCalls": {
+          "stopped": true,
+          "ms": 201,
+          "error": "timeout: the script ran too long"
+        },
+        "memory": {
+          "stopped": true,
+          "ms": 84,
+          "error": "not enough memory"
+        },
+        "usableAfter": true,
+        "memoryAfter": 33594750,
+        "errorLine": "script:5: attempt to index a nil value (field 'missing')",
+        "deterministic": true,
+        "firstPoint": [
+          "M0.02 276.23L6.02 279.23"
+        ],
+        "speed": {
+          "1000": {
+            "luaMs": 16,
+            "drawMs": 5
+          },
+          "5000": {
+            "luaMs": 74,
+            "drawMs": 28
+          },
+          "20000": {
+            "luaMs": 314,
+            "drawMs": 112
+          }
+        },
+        "compute2M": 267,
+        "flat": {
+          "5000": {
+            "luaMs": 6,
+            "parseMs": 2
+          },
+          "20000": {
+            "luaMs": 24,
+            "parseMs": 6
+          }
+        },
+        "encoded": {
+          "1000": {
+            "ms": 4,
+            "sameCount": true
+          },
+          "5000": {
+            "ms": 18,
+            "sameCount": true
+          },
+          "20000": {
+            "ms": 70,
+            "sameCount": true
+          }
+        },
+        "pieEncoded": {
+          "items": 5,
+          "labels": 5,
+          "magnets": 4,
+          "firstLabel": "Ricerca 42,0%"
+        },
+        "pieMs": 0,
+        "pieOk": true
+      },
+      {
+        "engine": "fengari",
+        "initMs": 7,
+        "probe": "io=nil os=nil require=nil load=nil loadstring=nil dofile=nil loadfile=nil debug=nil collectgarbage=nil getmetatable=nil rawget=nil rawset=nil print=nil coroutine=nil _G=nil __run=nil string.dump=nil (''):dump=nil",
+        "measure": {
+          "lua": [
+            27.345703125,
+            67.78593444824219,
+            11.520000000000001
+          ],
+          "js": [
+            27.345703125,
+            67.78593444824219
+          ]
+        },
+        "loop": {
+          "stopped": true,
+          "ms": 201,
+          "error": "timeout: the script ran too long"
+        },
+        "loopCalls": {
+          "stopped": true,
+          "ms": 201,
+          "error": "timeout: the script ran too long"
+        },
+        "memory": {
+          "stopped": true,
+          "ms": 201,
+          "error": "timeout: the script ran too long"
+        },
+        "usableAfter": true,
+        "memoryAfter": null,
+        "errorLine": "script:5: attempt to index a nil value (field 'missing')",
+        "deterministic": true,
+        "firstPoint": [
+          "M0.02 276.23L6.02 279.23"
+        ],
+        "speed": {
+          "1000": {
+            "luaMs": 9,
+            "drawMs": 6
+          },
+          "5000": {
+            "luaMs": 33,
+            "drawMs": 29
+          },
+          "20000": {
+            "luaMs": 109,
+            "drawMs": 118
+          }
+        },
+        "compute2M": 984,
+        "flat": {
+          "5000": {
+            "luaMs": 32,
+            "parseMs": 2
+          },
+          "20000": {
+            "luaMs": 137,
+            "parseMs": 9
+          }
+        },
+        "encoded": {
+          "1000": {
+            "ms": 22,
+            "sameCount": true
+          },
+          "5000": {
+            "ms": 74,
+            "sameCount": true
+          },
+          "20000": {
+            "ms": 313,
+            "sameCount": true
+          }
+        },
+        "pieEncoded": {
+          "items": 5,
+          "labels": 5,
+          "magnets": 4,
+          "firstLabel": "Ricerca 42,0%"
+        },
+        "pieMs": 1,
+        "pieOk": true
+      }
+    ],
+    "pageErrors": []
+  }
+}

@@ -220,6 +220,32 @@ Tutti i testi dell'app stanno nelle tabelle `js/locales/en.js` e `js/locales/it.
 - 9.7 In inglese, su un documento nato in inglese, nessuna parola italiana nei testi visibili, nei titoli, nelle etichette accessibili e nei segnaposto di pannelli, inspector, esportazione e impostazioni.
 - 9.8 Nuovi livelli e aree prendono il nome nella lingua scelta (Layer 2 / Livello 2, Area 2); gli stencil mostrano il nome tradotto e inseriscono il testo tradotto (Process / Processo).
 
+### 10. Computed shape (fase 1) — `80-computed.spec.mjs`
+Una forma disegnata da uno script Lua (motore wasmoon, caricato alla prima esecuzione). Contratto e fasi in `docs/ANALISI_COMPUTED_SHAPE.md`, formato in `docs/FORMATO_OGCLONE.md` §16. In questa fase l'unico preset è la torta; gli script personali si provano con documenti costruiti nel test.
+- 10.1 Lo Stencil ha la sezione Computed shape con il Grafico a torta: doppio clic lo inserisce; quattro spicchi con le etichette in italiano (`Ricerca 42,0%`); colori dalla palette del documento senza i grigi; l'inspector mostra la sezione Computed shape (preset, stato «Aggiornata») e non le sezioni del testo.
+- 10.2 Il doppio clic non apre la modifica del testo; ⌘Z toglie la forma.
+- 10.3 Ridimensionando, lo script rifà il disegno alla nuova misura (nuova impronta); ⌘Z ritrova subito il risultato di prima.
+- 10.4 I magneti sono quelli restituiti dallo script e seguono la forma quando si sposta.
+- 10.5 Cambiando lingua lo script riparte: le percentuali passano a `42.0%`; il nome del preset si traduce.
+- 10.6 Salva scrive `formatVersion` 1.1, la ricetta in `computed` e il risultato in `cache.computed` (impronta, motore, misura, 4 primitive, 4 etichette, 4 magneti); in una pagina nuova il file si riapre e si disegna senza caricare il motore.
+- 10.7 Un documento senza Computed shape resta nel formato 1.0.
+- 10.8 Apertura: una Computed shape senza ricetta diventa un rettangolo, una ricetta su un'altra sagoma si toglie, le righe dei dati prendono il numero di celle delle colonne; il resoconto d'apertura lo dice.
+- 10.9 Lo script è isolato: `io`, `os`, `require`, `load`, `debug`, `print`, `_G`… e `string.dump` non ci sono.
+- 10.10 Errori: messaggio con la riga, ciclo infinito fermato a 200 ms, oltre 20 000 primitive; segnale d'errore sulla forma e messaggio nell'inspector; le altre forme del documento si disegnano lo stesso.
+- 10.11 L'esportazione SVG contiene il disegno dello script.
+- 10.12 Script oltre 256 KB e dati oltre 10 000 righe non si eseguono: errore con il limite.
+- 10.13 Con `index.html` aperto come file (`file://`) il motore si carica lo stesso (copia del wasm in `glue.wasm.js`) e la torta si disegna.
+
+Fasi 2 e 4: proprietà, dati e script personali. Lo script dichiara `shape.props` e `shape.data.columns`; l'inspector ne fa i campi e la tabella; l'editor degli script (CodeMirror, `js/vendor/codemirror/`) si apre in una finestra che copre l'app, con anteprima dal vivo.
+- 10.14 L'inspector mostra le proprietà dichiarate con le etichette nella lingua (Foro centrale, Angolo iniziale, Etichette, Percentuali; Nessuna/Dentro/Fuori). Menu, numero (con la virgola, riportato nei limiti: 1,5 → 0,9) e casella ridisegnano; ogni modifica è un passo di annullamento.
+- 10.15 Trascinare il cursore fa un solo passo di annullamento per tutto il movimento.
+- 10.16 Tabella dati: modificare una cella (il grafico segue: `Ricerca 50,0%`), aggiungere e togliere righe, incollare da un foglio di calcolo (tabulazioni, riga dei nomi saltata); ⌘Z.
+- 10.17 Script personale dallo Stencil: la forma nasce con lo script di partenza (Stella, commenti nella lingua) e l'editor si apre su quasi tutta la finestra, pannelli compresi; anteprima, stato («1 primitive in … ms»), proprietà tradotte; le proprietà dell'editor cambiano l'anteprima; Applica, e l'inspector mostra le proprietà dello script.
+- 10.18 Scrivere nell'editor aggiorna anteprima e proprietà; un errore dà il messaggio con la riga, il segno nella riga e l'anteprima attenuata; ⌘Invio applica in un passo di annullamento.
+- 10.19 Editor su un preset: avviso; Applica senza cambiare il testo lascia il preset (con le proprietà nuove), cambiandolo la forma diventa script personale; Esc con modifiche chiede conferma.
+- 10.20 I tasti nell'editor non arrivano al disegno (Backspace, ⌘Z, frecce), nemmeno con il fuoco su uno spazio vuoto dell'editor; Esc chiude.
+- 10.21 Proprietà fuori schema in un file: valori riportati nei limiti o al predefinito, nel disegno e nell'inspector.
+
 ### 5. Stili — `50-stili.spec.mjs`
 - 5.1 Pulsante Stili tra Stencil e Comandi; il pannello ha Colori, Font, Sagome preferite.
 - 5.2–5.3 Colori: un solo set per riempimento, tratto e testo, oppure tre set separati; togliere/aggiungere un colore cambia i campioni dell'inspector.

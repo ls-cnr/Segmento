@@ -20,7 +20,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
  * message completes the sentence "“name” …". The reader repairs what it can and lists the repairs (§10). */
 (function () {
   const M = window.Model;
-  const MIME = 'application/vnd.omniclone+zip', FORMAT = 'segmento', VERSION = '1.0', APP_VERSION = '1.0.0';
+  const MIME = 'application/vnd.omniclone+zip', FORMAT = 'segmento', VERSION = '1.1', APP_VERSION = '1.0.0';
+  // The version a document needs: 1.1 only with Computed shapes (§16), so that files without them still open in 1.0
+  // without the "newer version" notice.
+  const needsVersion = (d) => (d.canvases || []).some(c => (c.layers || []).some(l => (l.objects || []).some(o => o && o.shape === 'Computed' && o.computed))) ? '1.1' : '1.0';
   const enc = new TextEncoder(), dec = new TextDecoder();
   const tr = (k, p) => I18n.t(k, p);
   const fail = (msg) => { const e = new Error(msg); e.ogclone = true; return e; };
@@ -154,6 +157,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     fromPort: (v) => v && typeof v === 'object' && Object.values(v).every(x => isNum(x) || typeof x === 'string'),
     toPort: (v) => v && typeof v === 'object' && Object.values(v).every(x => isNum(x) || typeof x === 'string'),
     junctions: (v) => Array.isArray(v) && v.every(p => p && isNum(p.x) && isNum(p.y)),
+    computed: (v) => v && typeof v === 'object' && typeof v.hash === 'string' && isNum(v.w) && isNum(v.h)
+      && ['items', 'labels', 'magnets'].every(k => v[k] === undefined || (Array.isArray(v[k]) && v[k].every(x => x && typeof x === 'object'))),
   };
   function cacheOut(d) {
     for (const c of d.canvases || []) {
@@ -161,6 +166,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       for (const l of c.layers || []) for (const o of l.objects || []) {
         const cache = {};
         for (const k of CACHE_KEYS) if (o[k] !== undefined) { cache[k] = o[k]; delete o[k]; }
+        // the result of a Computed shape's script (§16.3): o.computedCache in memory
+        if (o.computedCache !== undefined) { if (o.shape === 'Computed' && o.computed) cache.computed = o.computedCache; delete o.computedCache; }
         if (Object.keys(cache).length) o.cache = { ...(o.cache || {}), ...cache };
       }
     }
@@ -179,7 +186,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     };
     for (const c of d.canvases || []) {
       for (const g of c.groups || []) take(g, ['junctions'], (k, v) => { if (g.layout) g.layout.junctions = v; });
-      for (const l of c.layers || []) for (const o of l.objects || []) take(o, CACHE_KEYS, (k, v) => { o[k] = v; });
+      for (const l of c.layers || []) for (const o of l.objects || []) take(o, [...CACHE_KEYS, 'computed'], (k, v) => { if (k === 'computed') o.computedCache = v; else o[k] = v; });
     }
     if (dropped) note(tr('oc.w.badComputed'));
   }
@@ -187,6 +194,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   /* ---------- writing ---------- */
   // opts: { created (ISO date of the first save), preview (PNG bytes) }
   async function write(doc, opts = {}) {
+    if (window.Computed) await Computed.refresh(doc); // the saved results match the saved inputs (§16.3)
     const d = M.clone(doc);
     const assets = new Map(); // sha.ext → { path, type, data }
     const pending = [];
@@ -205,7 +213,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const now = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
     const list = [...assets.values()].sort((a, b) => a.path < b.path ? -1 : 1);
     const manifest = {
-      format: FORMAT, formatVersion: VERSION,
+      format: FORMAT, formatVersion: needsVersion(d),
       generator: { app: 'Segmento', version: APP_VERSION, platform: window.native ? 'macos' : 'web' },
       created: opts.created || now, modified: now,
       document: 'document.json',
@@ -290,6 +298,25 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (typeof v === 'string' && window.CSS && CSS.supports('color', v)) return;
       obj[key] = def; tally('value');
     };
+    // Computed shapes (§16.4): a recipe that cannot be read makes a plain rectangle; a recipe on a shape whose outline
+    // was changed (with a version that did not know it) is dropped; data rows take the number of cells of the columns.
+    const computedRepair = (o) => {
+      const c = o.computed, isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+      if (o.shape !== 'Computed') { if (c !== undefined || o.computedCache !== undefined) { delete o.computed; delete o.computedCache; tally('computed'); } return; }
+      const ok = isObj(c) && (typeof c.preset === 'string' || typeof c.source === 'string');
+      if (!ok) { o.shape = 'Rectangle'; delete o.computed; delete o.computedCache; tally('computed'); return; }
+      if (!isNum(c.api)) c.api = 1;
+      if (!isObj(c.props)) { if (c.props !== undefined) tally('value'); c.props = {}; }
+      if (!isObj(c.data)) { if (c.data !== undefined) tally('value'); c.data = { columns: [], rows: [] }; }
+      const d = c.data;
+      if (!Array.isArray(d.columns) || !d.columns.every(x => isObj(x) && typeof x.name === 'string')) { if (d.columns !== undefined) tally('value'); d.columns = []; }
+      if (!Array.isArray(d.rows)) { if (d.rows !== undefined) tally('value'); d.rows = []; }
+      d.rows = d.rows.map(r => {
+        const row = Array.isArray(r) ? r : [];
+        if (row.length !== d.columns.length) tally('value');
+        return d.columns.map((_, i) => row[i] === undefined ? null : row[i]);
+      });
+    };
     const num = (obj, key, def, min) => {
       if (!obj || obj[key] === undefined) return;
       let v = obj[key];
@@ -337,6 +364,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           for (const k of o.type === 'line' ? ['stroke'] : ['fill', 'stroke', 'font']) o[k] = { ...base[k], ...(o[k] && typeof o[k] === 'object' ? o[k] : {}) };
           if (o.type === 'line') { for (const k of ['lineType', 'head', 'tail']) if (o[k] === undefined) o[k] = base[k]; }
           else { if (typeof o.shape !== 'string') o.shape = 'Rectangle'; if (typeof o.text !== 'string') o.text = ''; for (const k of ['textAlign', 'vAlign']) if (o[k] === undefined) o[k] = base[k]; }
+          if (o.type === 'shape') computedRepair(o);
           for (const k of ['fill', 'stroke', 'font', 'shadow', 'innerShadow']) color(o[k], 'color', k === 'fill' ? '#ffffff' : '#000000');
           color(o.fill, 'color2', '#ffffff');
           if (o.stroke) num(o.stroke, 'width', 1, 0);
@@ -387,9 +415,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       layerMove: (n) => tr('oc.w.layerMove', { n }),
       groupGone: () => tr('oc.w.groupGone'),
       style: () => tr('oc.w.style'),
+      computed: (n) => tr('oc.w.computed', { n }),
     };
     for (const k in count) note(MSG[k](count[k]));
   }
 
-  window.OgClone = { MIME, VERSION, write, read, zipWrite, zipRead, entryBytes, crc32 };
+  window.OgClone = { MIME, VERSION, needsVersion, write, read, zipWrite, zipRead, entryBytes, crc32 };
 })();

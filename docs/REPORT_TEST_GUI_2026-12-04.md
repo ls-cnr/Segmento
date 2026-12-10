@@ -1580,3 +1580,109 @@ Gli stessi 6 casi falliscono in entrambi i browser:
 | webkit | 679 | 6 | 2 | 687 |
 
 I 6 DIFETTO sono gli stessi della sezione precedente: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5. La localizzazione non ne aggiunge altri.
+
+## Computed shape, fase 1: forma disegnata da uno script Lua (2026-12-10)
+
+**Modifiche**
+- Nuovo `js/computed.js` (`window.Computed`):
+  - motore wasmoon (Lua 5.4 in WebAssembly, `js/vendor/wasmoon/`, licenza MIT), caricato solo alla prima esecuzione;
+  - preludio Lua: ambiente isolato, generatore casuale con seme, formato dei numeri nella lingua, tempo massimo;
+  - limiti: 200 ms, 20 000 primitive, 32 MB di memoria, script fino a 256 KB, dati fino a 10 000 righe;
+  - impronta degli ingressi (cyrb53) e coda delle esecuzioni; il disegno parte dal risultato salvato e lo script riparte solo quando cambiano gli ingressi;
+  - colori come ruoli (`fill`, `stroke`, `text`, `series.N`, `muted`, `axis`); segnaposto e segnale d'errore senza bloccare il documento;
+  - preset **Grafico a torta**.
+- `js/model.js`: sagoma `Computed` (rettangolo per collegamenti e selezione), esclusa dall'elenco delle sagome; i magneti vengono dallo script.
+- `js/render.js`: una Computed shape si disegna con `Computed.svg`; le miniature (barra laterale, Stencil) non eseguono lo script.
+- `js/app.js`: niente modifica del testo sulle Computed shape.
+- `js/modern.js`: sezione **Computed shape** nell'inspector (preset, stato, errore).
+- `js/ui.js`: sezione Computed shape nello Stencil.
+- `js/ogclone.js`: formato 1.1 scritto solo se il documento ha Computed shape; risultato in `cache.computed`; riparazioni di `FORMATO_OGCLONE.md` §16.4.
+- `js/export.js`: prima di esportare le Computed shape si aggiornano.
+- 28 chiavi nuove in `js/locales/en.js` e `it.js`.
+- Completata la localizzazione: 11 messaggi d'errore di apertura in `js/ogclone.js` (file vuoto, ZIP64, cifrato, `document.json` mancante o illeggibile) e `js/graffle.js` (`data.plist` illeggibile, dati compressi, file che non è un `.graffle` o senza disegni) erano in italiano fisso; ora usano le tabelle (`oc.err.*`, `og.err.*`). Testi italiani invariati. Dopo la correzione i file 60, 61, 62, 70 e 80 danno 122 OK e i soli DIFETTO già noti 6.1 e 7.5.
+
+**Verifica di compatibilità con la 1.0.0 rilasciata** (tag `v1.0.0`, Chromium, prova manuale):
+- un file 1.1 con una torta si apre nella 1.0 con l'avviso di versione più recente;
+- la torta compare come rettangolo bianco con posizione e misura giuste;
+- `computed` e `cache.computed` restano e vengono riscritti al salvataggio;
+- riaperto nella 1.1, il grafico ha la stessa impronta, 4 spicchi, e si disegna senza caricare il motore.
+
+**Test**: nuovo `tests/gui/80-computed.spec.mjs`, casi 10.1–10.12.
+
+| Caso | Esito |
+|---|---|
+| 10.1 Grafico a torta dallo Stencil: spicchi, etichette, colori, inspector | OK |
+| 10.2 niente modifica del testo; ⌘Z toglie la forma | OK |
+| 10.3 ridimensionare riesegue lo script; ⌘Z ritrova il risultato | OK |
+| 10.4 magneti dello script, seguono lo spostamento | OK |
+| 10.5 cambiando lingua cambia il formato dei numeri | OK |
+| 10.6 Salva in formato 1.1 con ricetta e risultato; riapre senza motore | OK |
+| 10.7 senza Computed shape il formato resta 1.0 | OK |
+| 10.8 riparazioni in apertura e resoconto | OK |
+| 10.9 script isolato | OK |
+| 10.10 errori con la riga, ciclo infinito, troppe primitive | OK |
+| 10.11 esportazione SVG | OK |
+| 10.12 limiti di dimensione dello script e dei dati | OK |
+| 10.13 motore caricato anche con index.html aperto come file | OK |
+
+**Suite completa** (prima di aggiungere 10.12, che è stato poi eseguito da solo nei due browser):
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 690 | 6 | 2 | 698 |
+| webkit | 690 | 6 | 2 | 698 |
+
+I 6 DIFETTO sono gli stessi delle sezioni precedenti: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5. La fase 1 non ne aggiunge altri.
+
+**Difetto trovato dall'utente (2026-12-10).** Con `index.html` aperto direttamente (`file://`), la torta inserita dallo Stencil restava in errore con `Aborted([object XMLHttpRequestProgressEvent])`: il browser non lascia leggere `glue.wasm` a una pagina aperta da file. I test non lo vedevano perché girano su un server HTTP.
+- Correzione: in una pagina `file://` il wasm arriva da `js/vendor/wasmoon/glue.wasm.js` (gli stessi byte in base64, caricati come script) attraverso un indirizzo `blob:`. Su http(s) e nell'app desktop si usa sempre `glue.wasm`.
+- Se il motore non si carica comunque, l'inspector dice «Non è stato possibile caricare il motore degli script» e non più il messaggio interno.
+- Nuovo caso 10.13, OK in Chromium e WebKit. Riprodotto prima della correzione in entrambi i browser.
+
+## Computed shape, fasi 2 e 4: proprietà, dati, script personali ed editor (2026-12-10)
+
+**Modifiche**
+- **Schema nello script.** Uno script dichiara `shape.props` (lista `{ name, type, default, label, … }`; tipi number, integer, angle, boolean, enum, color, text) e `shape.data.columns`; `label` e `name` possono essere `{ en = …, it = … }`.
+  - Il preludio Lua legge lo schema (`__schema`, in JSON) e, prima di ogni esecuzione, completa le proprietà mancanti con il predefinito e riporta nei limiti quelle fuori schema.
+  - Le etichette dei preset vengono dalle tabelle della lingua (`computed.prop.*`, `computed.col.*`).
+- **Inspector** (nuovo `js/computed-ui.js`):
+  - i campi generati dallo schema: cursore e numero, angolo, menu, casella, colore, testo;
+  - la tabella dei dati: celle modificabili, aggiungi/togli righe e (per gli script senza colonne dichiarate) colonne, incolla da foglio di calcolo o CSV;
+  - il pulsante «Modifica script…»;
+  - ogni modifica è un passo di annullamento; un movimento del cursore è un passo solo.
+- **Editor degli script:**
+  - CodeMirror 6 con il modo Lua, in `js/vendor/codemirror/codemirror.js` (MIT, 131 KB compressi), caricato all'apertura e costruito da `scripts/vendor/codemirror`;
+  - una finestra che copre l'app, pannelli compresi: codice a sinistra; anteprima dal vivo con i magneti, proprietà, dati e guida al contratto a destra;
+  - un errore mostra il messaggio con la riga e la segna nell'editor;
+  - Applica (anche ⌘Invio o ⌘S) è un passo di annullamento; Esc con modifiche chiede conferma;
+  - su un preset un avviso dice che, cambiando il testo, la forma diventa script personale;
+  - i tasti non arrivano al disegno dietro l'editor, nemmeno con il fuoco fuori dai campi; i comandi dei menu nativi aspettano la chiusura.
+- **Stencil:** la voce «Script personale» crea una stella con uno script di partenza commentato nella lingua dell'interfaccia e apre l'editor.
+- 37 chiavi nuove in `js/locales/en.js` e `it.js`.
+- **Corretti durante i test:**
+  - una proprietà booleana `false` tornava al predefinito (`and v or nil` in Lua);
+  - la fine del trascinamento del cursore registrava un secondo passo di annullamento;
+  - una variabile locale `body` nascondeva la nuova funzione di disegno.
+- **Nota sui test:** il dispositivo «Desktop Chrome» dei test dichiara Windows nello user agent. I casi dell'editor usano il tasto modificatore che CodeMirror si aspetta dalla piattaforma della pagina, e aspettano che la selezione arrivi all'editor.
+
+| Caso | Esito |
+|---|---|
+| 10.14 proprietà dallo schema, etichette nella lingua, limiti, un passo per modifica | OK |
+| 10.15 un solo passo di annullamento per il movimento del cursore | OK |
+| 10.16 tabella dati: modifica, righe, incolla da foglio di calcolo, ⌘Z | OK |
+| 10.17 Script personale dallo Stencil, editor a tutta finestra con anteprima | OK |
+| 10.18 scrittura, errore con la riga, Applica in un passo | OK |
+| 10.19 editor su un preset; diventa script personale solo cambiando il testo; Esc chiede conferma | OK |
+| 10.20 i tasti dell'editor non arrivano al disegno | OK |
+| 10.21 proprietà fuori schema nel file | OK |
+
+I casi 10.14–10.20 sono stati ripetuti tre volte nei due browser, sempre OK.
+
+**Suite completa:**
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 700 | 6 | 2 | 708 |
+| webkit | 700 | 6 | 2 | 708 |
+
+I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5. La suite è stata eseguita prima dell'ultima protezione dei tasti (fuoco fuori dai campi) e della nuova verifica in 10.20; dopo, le sezioni 9 e 10 sono state rieseguite nei due browser: 58 OK.

@@ -1,0 +1,15 @@
+{
+  "name": "segmento-codemirror-bundle",
+  "private": true,
+  "description": "Builds js/vendor/codemirror/codemirror.js (CodeMirror 6 with the Lua mode) as one classic script: npm install && npm run build",
+  "scripts": { "build": "esbuild entry.mjs --bundle --minify --format=iife --legal-comments=eof --outfile=../../../js/vendor/codemirror/codemirror.js" },
+  "devDependencies": {
+    "codemirror": "6.0.2",
+    "@codemirror/language": "^6.11.0",
+    "@codemirror/legacy-modes": "^6.5.0",
+    "@codemirror/lint": "^6.8.0",
+    "@codemirror/state": "^6.5.0",
+    "@codemirror/view": "^6.36.0",
+    "esbuild": "^0.25.0"
+  }
+}

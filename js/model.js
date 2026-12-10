@@ -261,6 +261,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const P = (pts, w, h, r) => r > 0 ? customPath(pts.map(([x, y]) => [x, y, 0]), w, h, true, r)
     : 'M' + pts.map(([x, y]) => `${(x * w).toFixed(2)} ${(y * h).toFixed(2)}`).join(' L') + ' Z';
   const SHAPES = {
+    // a Computed shape (js/computed.js): its box is the outline lines attach to and the area that selects it
+    Computed: (w, h) => `M0 0 H${w} V${h} H0 Z`,
     Rectangle: (w, h, r) => {
       r = Math.max(0, Math.min(r || 0, w / 2, h / 2));
       if (!r) return `M0 0 H${w} V${h} H0 Z`;
@@ -375,7 +377,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // an anchor is smooth only where two curves meet; a straight side keeps it a corner
     return { points: out.map(p => [+p.x.toFixed(5), +p.y.toFixed(5), p.smooth || (p.inC && p.outC) ? 1 : 0]), closed: true, radius: CORNER_SHAPES.includes(o.shape) ? o.radius || 0 : 0 };
   }
-  const SHAPE_NAMES = Object.keys(SHAPES).filter(n => !['Custom', 'Terminator', 'Compound'].includes(n));
+  const SHAPE_NAMES = Object.keys(SHAPES).filter(n => !['Custom', 'Terminator', 'Compound', 'Computed'].includes(n));
   // The names shown to the user (the keys stay in the file).
   // (js/locales, keys shape.<name>, in the current language)
   const SHAPE_LABELS = new Proxy({}, { get: (t, n) => typeof n === 'string' && window.I18n?.has('shape.' + n) ? tr('shape.' + n) : undefined });
@@ -481,6 +483,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (!o) return [];
     if (o.type === 'line') return lineGeometry(o, findObj).P.map(p => ({ x: p.x, y: p.y }));
     if (o.allowConnections === false) return [];
+    if (o.shape === 'Computed' && window.Computed) { const own = Computed.magnets(o); if (own) return own; } // the script's magnets
     const set = magnetSet(o), c = center(o), a = (o.rotation || 0) * Math.PI / 180, co = Math.cos(a), si = Math.sin(a);
     const around = (angles) => angles.map(deg => {
       const t = deg * Math.PI / 180, dx = Math.cos(t) * o.w, dy = Math.sin(t) * o.h;

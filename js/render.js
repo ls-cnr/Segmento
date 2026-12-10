@@ -340,6 +340,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   }
 
   function shapeSVG(o, ctx) {
+    if (o.shape === 'Computed' && o.computed && window.Computed) return Computed.svg(o, ctx); // drawn by its script (js/computed.js)
     if (o.uml && o.uml.kind === 'interface' && o.stroke && o.stroke.pattern !== 'dash') o = { ...o, stroke: { ...o.stroke, pattern: 'dash' } }; // an interface: dashed outline
     const pfx = ctx.pfx || '';
     const d = (M.SHAPES[o.shape] || M.SHAPES.Rectangle)(o.w, o.h, o.radius, o);

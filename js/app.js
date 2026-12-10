@@ -1317,6 +1317,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (!o || this.isLocked(o)) return;
       this.commitTextEdit();
       if (o.uml) return this.beginUmlEdit(o, field || 'name');
+      if (o.shape === 'Computed') return; // its text comes from its script
       this.editingId = o.id;
       this._editStart = o.text || '';
       this.render();

@@ -19,6 +19,8 @@ notices and licenses; the project license does not replace those notices.
 - polygon-clipping and bundled dependencies: MIT/Unlicense; js/vendor/polygon-clipping-LICENSE.md and the source notices.
 - dxf and bundled dependencies: MIT; js/vendor/dxf-LICENSE and the source notices.
 - dotparser: MIT; js/vendor/dotparser-LICENSE.
+- wasmoon (Lua 5.4 in WebAssembly): MIT; js/vendor/wasmoon/LICENSE. Lua: MIT; js/vendor/wasmoon/LUA-LICENSE.
+- CodeMirror 6 (script editor, Lua mode): MIT; js/vendor/codemirror/LICENSE.
 - libredwg-web / GNU LibreDWG: GPL v3; js/vendor/libredwg/COPYING.
   Upstream source: https://github.com/mlightcad/libredwg-web and https://www.gnu.org/software/libredwg/.
 - Material Symbols Rounded: Apache License 2.0; assets/fonts/MaterialSymbols-LICENSE.

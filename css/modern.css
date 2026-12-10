@@ -216,3 +216,54 @@ body.modern [hidden]{display:none!important}
 .settings-row label { min-width: 90px; text-align: right; font-weight: 600; }
 .settings-row select { min-width: 180px; }
 .settings-page .hint { margin: 10px 0 0 102px; }
+
+/* Computed shapes (js/computed-ui.js): properties and data in the inspector and in the script editor */
+.computed-props .irow { min-height: 26px; }
+.computed-num { display: flex; align-items: center; gap: 6px; width: 100%; }
+.computed-num input[type="range"] { flex: 1; min-width: 0; }
+.computed-num .field { width: 58px; flex: none; text-align: right; }
+.computed-unit { color: #6e6e73; margin-left: -3px; }
+.computed-color { display: flex; gap: 6px; align-items: center; width: 100%; }
+.computed-color input[type="color"] { width: 28px; height: 22px; padding: 0; border: 0; background: none; flex: none; }
+.computed-sub { font-weight: 600; font-size: 11.5px; color: #3a3a3c; margin: 10px 0 4px; }
+.computed-data { overflow-x: auto; }
+.computed-table { border-collapse: collapse; width: 100%; font-size: 12px; }
+.computed-table th { text-align: left; font-weight: 600; color: #6e6e73; padding: 2px 3px; white-space: nowrap; }
+.computed-table th .field { width: 70px; margin-right: 3px; }
+.computed-table th .popup { max-width: 76px; }
+.computed-table td { padding: 1px 2px; }
+.computed-table td .field { min-width: 52px; }
+.computed-x { border: 0; background: none; color: #8e8e93; font-size: 15px; line-height: 1; cursor: pointer; padding: 0 4px; border-radius: 4px; }
+.computed-x:hover { color: #ff3b30; background: #ff3b3014; }
+.computed-data-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+.computed-data-bar .hint { flex-basis: 100%; margin: 0; }
+.computed-actions { display: flex; justify-content: flex-end; margin-top: 10px; }
+
+/* The script editor: a window over the whole app, code on the left, preview, properties and data on the right */
+.script-editor-back { position: fixed; inset: 0; z-index: 1300; background: #0004; display: flex; }
+.script-editor { position: absolute; inset: 14px; display: flex; flex-direction: column; background: #f7f7f9; border-radius: 12px; box-shadow: 0 20px 60px #0005; overflow: hidden; }
+.se-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid #e1e1e5; background: #fff; }
+.se-head > .ms { font-size: 22px; color: #007aff; }
+.se-title { font-weight: 700; font-size: 13.5px; }
+.se-sub { font-size: 11.5px; color: #6e6e73; }
+.se-spacer { flex: 1; }
+.se-head .push[aria-pressed="true"] { background: #e8f2ff; }
+.se-note { margin: 0; padding: 8px 14px; font-size: 12px; background: #fff8e1; border-bottom: 1px solid #f1e2b3; color: #5c4a00; }
+.se-main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 34%); min-height: 0; }
+.se-code-col { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-right: 1px solid #e1e1e5; background: #fff; }
+.se-code { flex: 1; min-height: 0; overflow: hidden; }
+.se-code .cm-editor { height: 100%; }
+.se-code .cm-editor.cm-focused { outline: none; }
+.se-loading { padding: 14px; }
+.se-status { flex: none; padding: 7px 12px; font-size: 12px; border-top: 1px solid #e1e1e5; color: #6e6e73; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; max-height: 30%; overflow: auto; }
+.se-status.ok { color: #1f7a35; }
+.se-status.error { color: #c41e14; background: #fff1f0; }
+.se-side { overflow: auto; padding: 12px 14px 20px; display: flex; flex-direction: column; gap: 14px; }
+.se-block-title { font-weight: 700; font-size: 12px; margin-bottom: 6px; }
+.se-preview { height: 280px; background: #fff; border: 1px solid #e1e1e5; border-radius: 8px; display: flex; padding: 8px;
+  background-image: linear-gradient(45deg, #f2f2f4 25%, transparent 25%, transparent 75%, #f2f2f4 75%), linear-gradient(45deg, #f2f2f4 25%, transparent 25%, transparent 75%, #f2f2f4 75%);
+  background-size: 16px 16px; background-position: 0 0, 8px 8px; }
+.se-preview svg { width: 100%; height: 100%; }
+.se-preview.stale svg { opacity: .35; }
+.se-help { font-size: 12px; line-height: 1.45; background: #fff; border: 1px solid #e1e1e5; border-radius: 8px; padding: 4px 12px; }
+.se-help code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; background: #f2f2f4; padding: 0 3px; border-radius: 3px; }

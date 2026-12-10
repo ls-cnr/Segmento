@@ -1,0 +1,405 @@
+// 10. Computed shape, fase 1 (docs/ANALISI_COMPUTED_SHAPE.md, docs/FORMATO_OGCLONE.md §16): una forma disegnata da
+// uno script Lua (wasmoon). Si crea dallo Stencil (preset Torta), si disegna dal risultato salvato, lo script riparte
+// solo quando cambiano gli ingressi; il formato .oc diventa 1.1 solo con queste forme; script isolato e limitato.
+import { test, expect, MOD } from './support/omni.mjs';
+import { readFile } from 'node:fs/promises';
+
+/** Inserisce il Grafico a torta con doppio clic sullo Stencil e aspetta il primo risultato. */
+async function insertPie(omni, page) {
+  await omni.openPanel('stencil');
+  const tile = page.locator('#stencil-browser .stencil-tile[data-name="Pie Chart"]');
+  await expect(tile).toBeVisible();
+  await tile.dblclick();
+  const o = await omni.last();
+  await expect(omni.svg(o.id)).toHaveAttribute('data-computed-state', 'ok', { timeout: 10000 });
+  return o;
+}
+const cache = (page, id) => page.evaluate((id) => { const c = App.find(id).computedCache; return c && JSON.parse(JSON.stringify(c)); }, id);
+/** Un documento con una Computed shape fatta a mano (script dell'utente: in questa fase non si scrive dall'interfaccia). */
+const customDoc = (page, sources) => page.evaluate((sources) => {
+  const d = Model.newDocument(), l = d.canvases[0].layers[0];
+  sources.forEach((src, i) => l.objects.push({ ...Model.defaultShapeStyle(), id: 'cs' + i, type: 'shape', shape: 'Computed', text: '', x: 60 + i * 230, y: 80, w: 200, h: 140, rotation: 0,
+    computed: { api: 1, preset: null, source: src, props: {}, data: { columns: [], rows: [] } } }));
+  return d;
+}, sources);
+async function save(page) {
+  await page.evaluate(() => { delete window.showOpenFilePicker; delete window.showSaveFilePicker; });
+  const dl = page.waitForEvent('download');
+  await page.locator('#modern-save').click();
+  return readFile(await (await dl).path());
+}
+const unpack = (page, buf) => page.evaluate(async (b64) => {
+  const b = Uint8Array.from(atob(b64), c => c.charCodeAt(0)), zip = OgClone.zipRead(b), dec = new TextDecoder();
+  const text = async (n) => dec.decode(await OgClone.entryBytes(zip.get(n)));
+  return { manifest: JSON.parse(await text('manifest.json')), doc: JSON.parse(await text('document.json')) };
+}, buf.toString('base64'));
+
+test.describe('10 Computed shape', () => {
+  test('10.1 lo Stencil ha il Grafico a torta: doppio clic lo inserisce, lo script lo disegna, l\'inspector lo descrive', async ({ omni, page }) => {
+    const o = await insertPie(omni, page);
+    expect(o.shape).toBe('Computed');
+    expect(o.computed).toMatchObject({ api: 1, preset: 'pie', presetVersion: 1, source: null });
+    expect(o.computed.data.rows.map(r => r[0])).toEqual(['Ricerca', 'Didattica', 'Progetti', 'Altro']);   // dati d'esempio nella lingua
+    const svg = omni.svg(o.id);
+    await expect(svg.locator('.computed-body path')).toHaveCount(4);
+    await expect(svg.locator('.computed-body text')).toHaveText(['Ricerca 42,0%', 'Didattica 27,0%', 'Progetti 19,0%', 'Altro 12,0%']);
+    // i colori sono ruoli: gli spicchi prendono la palette del documento senza i grigi, il bordo degli spicchi è il riempimento
+    const fills = await svg.locator('.computed-body path').evaluateAll(ps => ps.map(p => [p.getAttribute('fill'), p.getAttribute('stroke')]));
+    expect(fills).toEqual([['#ff3b30', '#ffffff'], ['#ff9500', '#ffffff'], ['#ffcc00', '#ffffff'], ['#34c759', '#ffffff']]);
+    await expect(omni.heading()).toContainText('Grafico a torta');
+    expect(await omni.panes()).toContain('computed');
+    await expect(page.locator('#inspector [data-computed="state"]')).toHaveText('Aggiornata');
+    await expect(page.locator('#inspector [data-computed="preset"]')).toHaveText('Grafico a torta');
+    expect(await omni.panes()).not.toContain('textpos');
+  });
+
+  test('10.2 il doppio clic non apre la modifica del testo; ⌘Z toglie la forma', async ({ omni, page }) => {
+    const o = await insertPie(omni, page);
+    await omni.clickObj(o.id, { clickCount: 2 });
+    expect(await page.evaluate(() => App.editingId)).toBeNull();
+    await omni.cmd('z');
+    expect(await omni.count('all')).toBe(0);
+  });
+
+  test('10.3 ridimensionare stira il disegno e lo script lo rifà alla nuova misura; ⌘Z ritrova subito quello di prima', async ({ omni, page }) => {
+    const o = await insertPie(omni, page);
+    const before = await cache(page, o.id);
+    await page.evaluate((id) => { App.select(id); }, o.id);
+    const h = page.locator('#overlay .handle[data-handle="se"]');
+    const box = await h.boundingBox();
+    await omni.dragScreen({ x: box.x + box.width / 2, y: box.y + box.height / 2 }, { x: box.x + 120, y: box.y + 60 });
+    const after = await omni.obj(o.id);
+    expect(after.w).toBeGreaterThan(o.w + 80);
+    await expect(omni.svg(o.id)).toHaveAttribute('data-computed-state', 'ok');
+    await expect.poll(async () => (await cache(page, o.id)).w).toBeCloseTo(after.w, 2);
+    expect((await cache(page, o.id)).hash).not.toBe(before.hash);
+    await omni.cmd('z');
+    expect((await omni.obj(o.id)).w).toBeCloseTo(o.w, 2);
+    expect((await cache(page, o.id)).hash).toBe(before.hash);
+    await expect(omni.svg(o.id)).toHaveAttribute('data-computed-state', 'ok');
+  });
+
+  test('10.4 i magneti sono quelli dello script e seguono la forma quando si sposta', async ({ omni, page }) => {
+    const o = await insertPie(omni, page);
+    const local = (await cache(page, o.id)).magnets;
+    expect(local).toHaveLength(4);
+    const mags = () => page.evaluate((id) => Model.magnetPoints(App.find(id), App.find), o.id);
+    let m = await mags();
+    expect(m.map(p => [Math.round(p.x - o.x), Math.round(p.y - o.y)])).toEqual(local.map(p => [Math.round(p.x), Math.round(p.y)]));
+    await omni.dragObj(o.id, 40, 30);
+    const moved = await omni.obj(o.id);
+    m = await mags();
+    expect(m.map(p => [Math.round(p.x - moved.x), Math.round(p.y - moved.y)])).toEqual(local.map(p => [Math.round(p.x), Math.round(p.y)]));
+  });
+
+  test('10.5 cambiando lingua lo script riparte: le percentuali seguono il formato della lingua', async ({ omni, page }) => {
+    const o = await insertPie(omni, page);
+    await page.locator('#modern-settings').click();
+    await page.locator('#settings-lang').selectOption('en');
+    await page.locator('[data-settings-close]').click();
+    await expect(omni.svg(o.id).locator('.computed-body text').first()).toHaveText('Ricerca 42.0%');
+    await expect(page.locator('#inspector [data-computed="preset"]')).toHaveText('Pie chart');
+  });
+
+  test('10.6 Salva scrive il formato 1.1 con la ricetta e il risultato; riaprendo la forma si disegna senza caricare il motore', async ({ omni, page }) => {
+    const o = await insertPie(omni, page);
+    const saved = await cache(page, o.id);
+    const bytes = await save(page);
+    const z = await unpack(page, bytes);
+    expect(z.manifest.formatVersion).toBe('1.1');
+    const f = z.doc.canvases[0].layers[0].objects[0];
+    expect(f).toMatchObject({ type: 'shape', shape: 'Computed', computed: { api: 1, preset: 'pie', presetVersion: 1 } });
+    expect(f.computedCache).toBeUndefined();
+    expect(f.cache.computed).toMatchObject({ hash: saved.hash, engine: 'wasmoon-1.16/lua-5.4', w: saved.w, h: saved.h });
+    expect(f.cache.computed.items).toHaveLength(4);
+    expect(f.cache.computed.labels).toHaveLength(4);
+    expect(f.cache.computed.magnets).toHaveLength(4);
+    // una pagina nuova, senza il motore: il file si apre e la torta si disegna dal risultato salvato
+    await page.reload(); await page.waitForFunction(() => window.ModernUI?.ready && window.App?.doc);
+    expect(await page.evaluate(() => !!window.wasmoon)).toBe(false);
+    await page.evaluate(async (b64) => App.openBytes(Uint8Array.from(atob(b64), c => c.charCodeAt(0)), null, null, 'torta.oc'), bytes.toString('base64'));
+    const id = (await omni.objects())[0].id;
+    await expect(omni.svg(id)).toHaveAttribute('data-computed-state', 'ok');
+    await expect(omni.svg(id).locator('.computed-body path')).toHaveCount(4);
+    expect(await page.evaluate(() => !!window.wasmoon)).toBe(false);
+  });
+
+  test('10.7 un documento senza Computed shape resta nel formato 1.0', async ({ omni, page }) => {
+    await omni.drawShape(100, 100, 120, 80);
+    const z = await unpack(page, await save(page));
+    expect(z.manifest.formatVersion).toBe('1.0');
+  });
+
+  test('10.8 apertura: una ricetta illeggibile diventa un rettangolo, una ricetta su un\'altra sagoma si toglie, le righe dei dati si sistemano', async ({ omni, page }) => {
+    const doc = await page.evaluate(() => {
+      const d = Model.newDocument(), l = d.canvases[0].layers[0], base = { ...Model.defaultShapeStyle(), type: 'shape', text: '', x: 50, y: 50, w: 100, h: 80, rotation: 0 };
+      l.objects.push({ ...base, id: 'a', shape: 'Computed' });                                                   // senza ricetta
+      l.objects.push({ ...base, id: 'b', shape: 'Rectangle', computed: { api: 1, preset: 'pie' } });                // sagoma cambiata
+      l.objects.push({ ...base, id: 'c', shape: 'Computed', computed: { api: 1, preset: 'pie', presetVersion: 1, props: {},
+        data: { columns: [{ name: 'label', type: 'text' }, { name: 'value', type: 'number' }], rows: [['A', 3, 'x'], ['B']] } } });
+      return d;
+    });
+    await omni.openDoc(doc);
+    const objs = await omni.objects();
+    expect(objs.find(o => o.id === 'a')).toMatchObject({ shape: 'Rectangle' });
+    expect(objs.find(o => o.id === 'a').computed).toBeUndefined();
+    expect(objs.find(o => o.id === 'b').computed).toBeUndefined();
+    expect(objs.find(o => o.id === 'c').computed.data.rows).toEqual([['A', 3], ['B', null]]);
+    await expect(omni.svg('c')).toHaveAttribute('data-computed-state', 'ok', { timeout: 10000 });
+    await expect(omni.svg('c').locator('.computed-body path')).toHaveCount(1);
+    await expect(page.locator('.open-report')).toContainText('2 Computed shape avevano una ricetta illeggibile');
+  });
+
+  test('10.9 lo script è isolato: niente file, sistema, caricamento di codice né string.dump', async ({ omni, page }) => {
+    const probe = String.raw`
+function render(ctx)
+  local out = {}
+  for _, n in ipairs({ "io", "os", "require", "load", "loadstring", "dofile", "loadfile", "debug", "collectgarbage", "getmetatable", "print", "coroutine", "_G", "__run" }) do
+    out[#out + 1] = n .. "=" .. type(_ENV[n])
+  end
+  out[#out + 1] = "dump=" .. type(string.dump) .. "/" .. type(("").dump)
+  return { items = { { k = "text", x = 4, y = 4, baseline = "top", text = table.concat(out, " ") } } }
+end`;
+    await omni.openDoc(await customDoc(page, [probe]));
+    await expect(omni.svg('cs0')).toHaveAttribute('data-computed-state', 'ok', { timeout: 10000 });
+    const t = await omni.svg('cs0').locator('.computed-body text').textContent();
+    expect(t.split(' ').every(x => /=nil(\/nil)?$/.test(x))).toBe(true);
+    expect(t).toContain('dump=nil/nil');
+  });
+
+  test('10.10 errori: riga dell\'errore, ciclo infinito fermato a 200 ms, troppe primitive; le altre forme continuano a funzionare', async ({ omni, page }) => {
+    const bad = 'function render(ctx)\n  local t = nil\n  return t.x\nend';
+    const loop = 'function render(ctx)\n  while true do end\nend';
+    const many = 'function render(ctx)\n  local t = {}\n  for i = 1, 30000 do t[i] = { k = "rect", x = 0, y = 0, w = 1, h = 1 } end\n  return { items = t }\nend';
+    const good = 'function render(ctx)\n  return { items = { { k = "rect", x = 0, y = 0, w = ctx.w, h = ctx.h, fill = "series.1" } } }\nend';
+    await omni.openDoc(await customDoc(page, [bad, loop, many, good]));
+    for (const id of ['cs0', 'cs1', 'cs2']) await expect(omni.svg(id)).toHaveAttribute('data-computed-state', 'error', { timeout: 10000 });
+    await expect(omni.svg('cs3')).toHaveAttribute('data-computed-state', 'ok');
+    const msg = (id) => page.evaluate((id) => Computed.status(App.find(id)).error, id);
+    expect(await msg('cs0')).toMatch(/^script:3: attempt to index a nil value/);
+    expect(await msg('cs1')).toBe('Lo script ha superato 200 ms: forse un ciclo che non finisce?');
+    expect(await msg('cs2')).toBe('Lo script ha disegnato più di 20000 primitive.');
+    await expect(omni.svg('cs0').locator('.computed-error')).toHaveCount(1);
+    await page.evaluate(() => App.select('cs1'));
+    await expect(page.locator('#inspector [data-computed="error"]')).toHaveText('Lo script ha superato 200 ms: forse un ciclo che non finisce?');
+    await expect(page.locator('#inspector [data-computed="state"]')).toHaveText('Errore');
+    await expect(page.locator('#inspector [data-computed="preset"]')).toHaveText('Script personale');
+  });
+
+  test('10.11 l\'esportazione SVG contiene il disegno dello script', async ({ omni, page }) => {
+    await insertPie(omni, page);
+    const EXP = { area: 'canvasFull', transparent: false, includeNonPrinting: false, resolution: 72, resUnit: 'in', quality: .85, notes: false, pretty: true, sizes: [{ scale: 100, suffix: '' }] };
+    const svg = await page.evaluate(async (opts) => { const f = (await Exporter.generate({ ...opts, format: 'svg' }))[0]; return typeof f.data === 'string' ? f.data : new TextDecoder().decode(f.data); }, EXP);
+    expect((svg.match(/<path /g) || []).length).toBeGreaterThanOrEqual(4);
+    expect(svg).toContain('Ricerca 42,0%');
+  });
+
+  test('10.12 script oltre 256 KB e dati oltre 10 000 righe non si eseguono: errore con il limite', async ({ omni, page }) => {
+    const long = 'function render(ctx) return { items = {} } end\n' + '-- ' + 'x'.repeat(270 * 1024);
+    const doc = await customDoc(page, [long, 'function render(ctx) return { items = {} } end']);
+    doc.canvases[0].layers[0].objects[1].computed.data = { columns: [{ name: 'v', type: 'number' }], rows: Array.from({ length: 10001 }, (_, i) => [i]) };
+    await omni.openDoc(doc);
+    for (const id of ['cs0', 'cs1']) await expect(omni.svg(id)).toHaveAttribute('data-computed-state', 'error', { timeout: 10000 });
+    const msg = (id) => page.evaluate((id) => Computed.status(App.find(id)).error, id);
+    expect(await msg('cs0')).toBe('Lo script supera 256 KB.');
+    expect(await msg('cs1')).toBe('I dati hanno più di 10000 righe.');
+  });
+
+  test('10.13 con index.html aperto come file (file://) il motore si carica lo stesso e la torta si disegna', async ({ page }) => {
+    await page.goto(new URL('../../index.html', import.meta.url).href);
+    await page.waitForFunction(() => window.App?.doc && window.Computed);
+    expect(await page.evaluate(() => location.protocol)).toBe('file:');
+    const st = await page.evaluate(async () => {
+      const o = { ...Model.defaultShapeStyle(), ...Computed.create('pie'), type: 'shape', id: 'f', x: 0, y: 0, rotation: 0 };
+      await Computed.refresh({ canvases: [{ layers: [{ objects: [o] }] }] });
+      return { ...Computed.status(o), slices: o.computedCache?.items?.length };
+    });
+    expect(st).toEqual({ state: 'ok', error: null, slices: 4 });
+  });
+
+  // ---------- fasi 2 e 4: proprietà, dati, editor degli script ----------
+  const ins = (page, sel) => page.locator(`#inspector [data-pane="computed"] ${sel}`);
+  const props = (page, id) => page.evaluate((id) => JSON.parse(JSON.stringify(App.find(id).computed.props)), id);
+  const rows = (page, id) => page.evaluate((id) => JSON.parse(JSON.stringify(App.find(id).computed.data.rows)), id);
+  const editor = (page) => page.locator('.script-editor');
+  // CodeMirror reads the modifier from the platform the page reports (the test devices may report Windows): Ctrl or ⌘.
+  const edMod = (page) => page.evaluate(() => /Mac|iPhone|iPad/.test(navigator.platform) ? 'Meta' : 'Control');
+  async function typeCode(page, text) {
+    await page.locator('.script-editor .cm-content').click();
+    await page.keyboard.press(`${await edMod(page)}+a`);
+    await page.waitForFunction(() => { const v = ScriptEditor.state.view, m = v.state.selection.main; return m.from === 0 && m.to === v.state.doc.length; });
+    await page.keyboard.press('Backspace');
+    await page.keyboard.insertText(text);
+  }
+
+  test('10.14 l\'inspector mostra le proprietà dichiarate dallo script, con le etichette nella lingua; ogni modifica ridisegna ed è un passo di annullamento', async ({ omni, page }) => {
+    const o = await insertPie(omni, page);
+    await expect(ins(page, '[data-prop] .ilabel')).toHaveText(['Foro centrale', 'Angolo iniziale', 'Etichette', 'Percentuali']);
+    await expect(ins(page, '[data-prop="labels"] option')).toHaveText(['Nessuna', 'Dentro', 'Fuori']);
+    const h0 = (await cache(page, o.id)).hash;
+    await ins(page, '[data-prop="labels"] select').selectOption({ label: 'Dentro' });
+    expect((await props(page, o.id)).labels).toBe('inside');
+    await expect.poll(async () => (await cache(page, o.id)).hash).not.toBe(h0);
+    // dentro: le etichette stanno nel cerchio
+    const lab = await cache(page, o.id);
+    expect(lab.labels.every(l => Math.hypot(l.x - 130, l.y - 100) < 100)).toBe(true);
+    // numero: con la virgola, riportato nei limiti dello schema (0..0,9)
+    const n = ins(page, '[data-prop="inner"] input.field');
+    await n.fill('1,5'); await n.press('Enter');
+    expect((await props(page, o.id)).inner).toBe(0.9);
+    await expect(n).toHaveValue('0,9');
+    await ins(page, '[data-prop="percent"] input[type="checkbox"]').uncheck();
+    expect((await props(page, o.id)).percent).toBe(false);
+    await expect.poll(async () => (await cache(page, o.id)).labels.map(l => l.text)).toEqual(['Ricerca', 'Didattica', 'Progetti', 'Altro']);
+    // tre modifiche, tre passi
+    await omni.clickEmpty(); await omni.cmd('z');
+    expect((await props(page, o.id)).percent).toBe(true);
+    await omni.cmd('z'); expect((await props(page, o.id)).inner).toBe(0);
+    await omni.cmd('z'); expect((await props(page, o.id)).labels).toBe('outside');
+  });
+
+  test('10.15 il cursore fa un solo passo di annullamento per tutto il movimento', async ({ omni, page }) => {
+    const o = await insertPie(omni, page);
+    const r = ins(page, '[data-prop="inner"] input[type="range"]');
+    const box = await r.boundingBox();
+    await page.mouse.move(box.x + 4, box.y + box.height / 2); await page.mouse.down();
+    for (let i = 1; i <= 6; i++) await page.mouse.move(box.x + 4 + i * box.width / 8, box.y + box.height / 2);
+    await page.mouse.up();
+    const v = (await props(page, o.id)).inner;
+    expect(v).toBeGreaterThan(0);
+    await omni.clickEmpty(); await omni.cmd('z');
+    expect((await props(page, o.id)).inner).toBe(0);
+  });
+
+  test('10.16 tabella dati: modificare, aggiungere e togliere righe, incollare da un foglio di calcolo; il grafico segue', async ({ omni, page }) => {
+    const o = await insertPie(omni, page);
+    await expect(ins(page, '.computed-table th')).toHaveText(['Etichetta', 'Valore', '']);
+    const cell = (r, c) => ins(page, `[data-cell="${r}:${c}"]`);
+    await cell(0, 1).fill('58'); await cell(0, 1).press('Tab');
+    expect((await rows(page, o.id))[0]).toEqual(['Ricerca', 58]);
+    await expect.poll(async () => (await cache(page, o.id)).labels[0].text).toBe('Ricerca 50,0%');
+    await ins(page, '[data-add-row]').click();
+    await cell(4, 0).fill('Nuovo'); await cell(4, 0).press('Tab');
+    await cell(4, 1).fill('2,5'); await cell(4, 1).press('Tab');
+    expect((await rows(page, o.id))[4]).toEqual(['Nuovo', 2.5]);
+    await ins(page, '[data-remove-row="1"]').click();
+    expect((await rows(page, o.id)).map(r => r[0])).toEqual(['Ricerca', 'Progetti', 'Altro', 'Nuovo']);
+    // incolla: righe separate da a capo, celle da tabulazioni, con la riga dei nomi delle colonne
+    await cell(0, 0).evaluate((el) => {
+      const dt = new DataTransfer(); dt.setData('text/plain', 'Etichetta\tValore\nA\t1\nB\t3\n');
+      el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+    });
+    expect((await rows(page, o.id)).slice(0, 2)).toEqual([['A', 1], ['B', 3]]);
+    await expect.poll(async () => (await cache(page, o.id)).items.length).toBe(4);
+    await omni.clickEmpty(); await omni.cmd('z');
+    expect((await rows(page, o.id))[0]).toEqual(['Ricerca', 58]);
+  });
+
+  test('10.17 Script personale dallo Stencil: la forma nasce con uno script di partenza e l\'editor si apre a tutta finestra, con anteprima', async ({ omni, page }) => {
+    await omni.openPanel('stencil');
+    await page.locator('#stencil-browser .stencil-tile[data-name="Custom Script"]').dblclick();
+    await expect(editor(page)).toBeVisible();
+    const o = await omni.last();
+    expect(o.computed).toMatchObject({ preset: null });
+    expect(o.computed.source).toContain('-- Una Computed shape: render(ctx)');
+    await expect(page.locator('.se-title')).toHaveText('Script — Stella');
+    await expect(page.locator('[data-se-status]')).toHaveText(/1 primitive in \d+ ms/);
+    await expect(page.locator('[data-se-preview] .computed-body polygon')).toHaveCount(1);
+    await expect(page.locator('[data-se-props] [data-prop] .ilabel')).toHaveText(['Punte', 'Raggio interno', 'Rotazione', 'Didascalia']);
+    // la finestra copre quasi tutta l'app, pannelli compresi
+    const r = await editor(page).boundingBox(), vp = page.viewportSize();
+    expect(r.width).toBeGreaterThan(vp.width - 40); expect(r.height).toBeGreaterThan(vp.height - 40);
+    await expect(page.locator('.script-editor .cm-editor')).toBeVisible();
+    // le proprietà dell'editor cambiano l'anteprima
+    await page.locator('[data-se-props] [data-prop="points"] input.field').fill('8');
+    await page.locator('[data-se-props] [data-prop="points"] input.field').press('Enter');
+    await expect.poll(() => page.locator('[data-se-preview] polygon').getAttribute('points').then(p => p.split(' ').length)).toBe(16);
+    // Applica: un passo di annullamento; l'inspector mostra le proprietà dello script
+    await page.locator('[data-se-apply]').click();
+    await expect(editor(page)).toHaveCount(0);
+    expect((await props(page, o.id)).points).toBe(8);
+    await expect(ins(page, '[data-prop] .ilabel')).toHaveText(['Punte', 'Raggio interno', 'Rotazione', 'Didascalia']);
+    await expect(omni.heading()).toContainText('Stella');
+  });
+
+  test('10.18 nell\'editor: scrivere aggiorna anteprima e proprietà; un errore segna la riga; Applica cambia lo script in un passo', async ({ omni, page }) => {
+    await omni.openPanel('stencil');
+    await page.locator('#stencil-browser .stencil-tile[data-name="Custom Script"]').dblclick();
+    await expect(page.locator('.script-editor .cm-editor')).toBeVisible();
+    const o = await omni.last();
+    await typeCode(page, 'shape = { props = { { name = "n", type = "integer", min = 1, max = 9, default = 3, label = "Quanti" } } }\nfunction render(ctx)\n  local t = {}\n  for i = 1, ctx.props.n do t[i] = { k = "rect", x = (i - 1) * 20, y = 0, w = 16, h = ctx.h, fill = "series." .. i } end\n  return { items = t }\nend\n');
+    await expect(page.locator('[data-se-status]')).toHaveText(/^3 primitive/);
+    await expect(page.locator('[data-se-props] [data-prop] .ilabel')).toHaveText(['Quanti']);
+    await expect(page.locator('[data-se-preview] .computed-body rect')).toHaveCount(3);
+    // un errore: messaggio con la riga, segno nella riga dell'editor, l'anteprima resta quella di prima (attenuata)
+    await page.keyboard.insertText('local x = nil + 1\n');
+    await expect(page.locator('[data-se-status]')).toHaveText(/^script:7: attempt to perform arithmetic/);
+    await expect(page.locator('[data-se-status]')).toHaveClass(/error/);
+    await expect(page.locator('.script-editor .cm-lint-marker-error')).toHaveCount(1);
+    await expect(page.locator('[data-se-preview]')).toHaveClass(/stale/);
+    for (let i = 0; i < 'local x = nil + 1\n'.length; i++) await page.keyboard.press('Backspace');
+    await expect(page.locator('[data-se-status]')).toHaveText(/^3 primitive/);
+    expect(await omni.count('all')).toBe(1);
+    await page.keyboard.press(`${MOD}+Enter`); // Applica
+    await expect(editor(page)).toHaveCount(0);
+    const after = await omni.obj(o.id);
+    expect(after.computed.source).toContain('name = "n"');
+    await expect(omni.svg(o.id).locator('.computed-body rect')).toHaveCount(3);
+    await omni.clickEmpty(); await omni.cmd('z');
+    expect((await omni.obj(o.id)).computed.source).toContain('-- Una Computed shape');
+  });
+
+  test('10.19 editor su un preset: avviso; Applica senza cambiare il testo lo lascia preset, cambiandolo diventa script personale; Esc chiede conferma', async ({ omni, page }) => {
+    const o = await insertPie(omni, page);
+    await ins(page, '[data-modern-action="computed-edit"]').click();
+    await expect(page.locator('.se-note')).toContainText('Questo è un preset di Segmento');
+    await expect(page.locator('.se-title')).toHaveText('Script — Grafico a torta');
+    await page.locator('[data-se-props] [data-prop="labels"] select').selectOption({ label: 'Nessuna' });
+    await page.locator('[data-se-apply]').click();
+    expect((await omni.obj(o.id)).computed).toMatchObject({ preset: 'pie', props: { labels: 'none' } });
+    await ins(page, '[data-modern-action="computed-edit"]').click();
+    await page.locator('.script-editor .cm-content').click();
+    await page.keyboard.press(`${await edMod(page)}+End`);
+    await page.keyboard.insertText('\n-- mio\n');
+    // Esc con modifiche: chiede conferma (qui rifiutata) e l'editor resta
+    await page.keyboard.press('Escape');
+    await expect(editor(page)).toBeVisible();
+    await page.locator('[data-se-apply]').click();
+    const c = (await omni.obj(o.id)).computed;
+    expect(c.preset).toBeNull();
+    expect(c.source).toContain('-- mio');
+    expect(c.props.labels).toBe('none');
+    await expect(omni.svg(o.id)).toHaveAttribute('data-computed-state', 'ok');
+    await expect(page.locator('#inspector [data-computed="preset"]')).toHaveText('Pie chart');
+  });
+
+  test('10.20 i tasti nell\'editor non arrivano al disegno: Backspace e ⌘Z non toccano la forma', async ({ omni, page }) => {
+    const o = await insertPie(omni, page);
+    await ins(page, '[data-modern-action="computed-edit"]').click();
+    await page.locator('.script-editor .cm-content').click();
+    await page.keyboard.press('Backspace'); await page.keyboard.press(`${MOD}+z`); await page.keyboard.press(`${await edMod(page)}+z`); await page.keyboard.press('ArrowLeft');
+    expect(await omni.count('all')).toBe(1);
+    expect((await omni.obj(o.id)).x).toBe(o.x);
+    // anche con il fuoco fuori dai campi (clic su uno spazio vuoto dell'editor)
+    await page.locator('.se-block-title').first().click();
+    await page.keyboard.press('Backspace'); await page.keyboard.press(`${MOD}+z`); await page.keyboard.press('ArrowRight');
+    expect(await omni.count('all')).toBe(1);
+    expect((await omni.obj(o.id)).x).toBe(o.x);
+    await page.keyboard.press('Escape');
+    await expect(editor(page)).toHaveCount(0);
+  });
+
+  test('10.21 proprietà fuori schema nel file: si usano riportate nei limiti o al valore predefinito', async ({ omni, page }) => {
+    const doc = await page.evaluate(() => {
+      const d = Model.newDocument(), o = { ...Model.defaultShapeStyle(), ...Computed.create('pie'), type: 'shape', id: 'p', x: 50, y: 50, rotation: 0 };
+      o.computed.props = { inner: 5, labels: 'qualcosa', percent: 'sì' }; d.canvases[0].layers[0].objects.push(o); return d;
+    });
+    await omni.openDoc(doc);
+    await expect(omni.svg('p')).toHaveAttribute('data-computed-state', 'ok', { timeout: 10000 });
+    await page.evaluate(() => App.select('p'));
+    await expect(ins(page, '[data-prop="inner"] input.field')).toHaveValue('0,9');
+    await expect(ins(page, '[data-prop="labels"] select option:checked')).toHaveText('Fuori');
+    await expect(ins(page, '[data-prop="percent"] input[type="checkbox"]')).toBeChecked();
+    expect((await cache(page, 'p')).labels[0].text).toBe('Ricerca 42,0%');
+  });
+});

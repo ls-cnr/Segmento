@@ -1,0 +1,4 @@
+node_modules/
+tauri/dist/
+tauri/target/
+tauri/gen/
