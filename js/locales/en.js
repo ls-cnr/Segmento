@@ -1387,5 +1387,16 @@ SegmentoLocales.en = {
   "settings.title": "Settings",
   "settings.tab.general": "General",
   "settings.language": "Language",
-  "settings.languageHint": "The language of menus, panels and messages, and of the names given to new objects. It changes at once in every window; existing documents keep their names."
+  "settings.languageHint": "The language of menus, panels and messages, and of the names given to new objects. It changes at once in every window; existing documents keep their names.",
+  "oc.err.zip64": "uses ZIP64, which the format does not allow.",
+  "oc.err.encrypted": "is encrypted: the format does not allow encryption.",
+  "oc.err.empty": "is empty.",
+  "oc.err.noDocument": "is damaged: the document (document.json) is missing.",
+  "oc.err.documentUnreadable": "is damaged: the document (document.json) cannot be read.",
+  "og.err.plistUnreadable": "is damaged: data.plist cannot be read.",
+  "og.err.gzip": "is damaged: the compressed data cannot be read.",
+  "og.err.damaged": "is damaged: {detail}",
+  "og.err.notGraffle": "is not a .graffle document.",
+  "og.err.noDrawings": "is not a .graffle document: it contains no drawings.",
+  "og.err.empty": "contains no drawings."
 };

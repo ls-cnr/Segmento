@@ -74,7 +74,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) if (v.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
     if (eocd < 0) throw fail(tr('oc.err.zipIncomplete'));
     const count = v.getUint16(eocd + 10, true), cdOff = v.getUint32(eocd + 16, true);
-    if (cdOff === 0xffffffff || count === 0xffff) throw fail('usa ZIP64, che il formato non prevede.');
+    if (cdOff === 0xffffffff || count === 0xffff) throw fail(tr('oc.err.zip64'));
     const map = new Map();
     let p = cdOff;
     for (let i = 0; i < count; i++) {
@@ -84,7 +84,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const nl = v.getUint16(p + 28, true), xl = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true), lo = v.getUint32(p + 42, true);
       const name = dec.decode(bytes.subarray(p + 46, p + 46 + nl));
       p += 46 + nl + xl + cl;
-      if (flags & 1) throw fail('è cifrato: il formato non prevede la cifratura.');
+      if (flags & 1) throw fail(tr('oc.err.encrypted'));
       if (lo + 30 > bytes.length || v.getUint32(lo, true) !== 0x04034b50) throw fail(tr('oc.err.entryUnreadable'));
       const start = lo + 30 + v.getUint16(lo + 26, true) + v.getUint16(lo + 28, true);
       if (start + csize > bytes.length) throw fail(tr('oc.err.truncated'));
@@ -226,7 +226,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   /* ---------- reading ---------- */
   async function read(input) {
     const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
-    if (!bytes.length) throw fail('è vuoto.');
+    if (!bytes.length) throw fail(tr('oc.err.empty'));
     const first = bytes.subarray(0, 64).findIndex(b => b > 32);
     if (first >= 0 && bytes[first] === 0x7b) { // "{": the JSON of the versions before the ZIP format
       let old = null; try { old = JSON.parse(dec.decode(bytes)); } catch (e) { old = null; }
@@ -247,11 +247,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const newer = maj === cmaj && min > cmin;
     if (newer) note(tr('oc.w.newer'));
     const docEntry = zip.get(typeof manifest.document === 'string' ? manifest.document : 'document.json') || zip.get('document.json');
-    if (!docEntry) throw fail('è danneggiato: manca il documento (document.json).');
+    if (!docEntry) throw fail(tr('oc.err.noDocument'));
     let doc = null;
     const db = await entryBytes(docEntry);
     try { doc = db && JSON.parse(dec.decode(db)); } catch (e) { doc = null; }
-    if (!doc || typeof doc !== 'object' || Array.isArray(doc)) throw fail('è danneggiato: il documento (document.json) non è leggibile.');
+    if (!doc || typeof doc !== 'object' || Array.isArray(doc)) throw fail(tr('oc.err.documentUnreadable'));
     // images back into the model; a missing one keeps its reference (drawn as a placeholder)
     const missing = new Set(), loaded = new Map(), refs = [];
     eachSrc(doc, (node) => { if (node.src.startsWith('asset:')) refs.push(node); });

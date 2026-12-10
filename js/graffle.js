@@ -52,13 +52,13 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const name = plistEntry(zip);
       if (!name) throw fail(tr('og.err.noPlist'));
       raw = await window.OgClone.entryBytes(zip.get(name));
-      if (!raw) throw fail('è danneggiato: data.plist non si legge.');
+      if (!raw) throw fail(tr('og.err.plistUnreadable'));
     }
-    if (isGzip(raw)) { try { raw = await gunzip(raw); } catch (e) { throw fail('è danneggiato: i dati compressi non si leggono.'); } }
+    if (isGzip(raw)) { try { raw = await gunzip(raw); } catch (e) { throw fail(tr('og.err.gzip')); } }
     let root;
-    try { root = startsWith(raw, 'bplist') ? parseBinary(raw) : parseXML(utf8.decode(raw)); } catch (e) { throw fail('è danneggiato: ' + e.message); }
-    if (!root || typeof root !== 'object' || Array.isArray(root)) throw fail('non è un documento .graffle.');
-    if (!root.Sheets && !root.GraphicsList) throw fail('non è un documento .graffle: non contiene disegni.');
+    try { root = startsWith(raw, 'bplist') ? parseBinary(raw) : parseXML(utf8.decode(raw)); } catch (e) { throw fail(tr('og.err.damaged', { detail: e.message })); }
+    if (!root || typeof root !== 'object' || Array.isArray(root)) throw fail(tr('og.err.notGraffle'));
+    if (!root.Sheets && !root.GraphicsList) throw fail(tr('og.err.noDrawings'));
     const byBase = new Map();
     if (zip) for (const [n, e] of zip) if (!n.startsWith('__MACOSX/')) byBase.set(n.split('/').pop(), e);
     return { root, file: async (n) => (byBase.has(n) ? window.OgClone.entryBytes(byBase.get(n)) : null), names: [...byBase.keys()] };
@@ -676,7 +676,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const sheets = this.sheets();
       doc.canvases = [];
       for (let k = 0; k < sheets.length; k++) doc.canvases.push(await this.canvas(sheets[k], k, masters));
-      if (!doc.canvases.length) throw fail('non contiene disegni.');
+      if (!doc.canvases.length) throw fail(tr('og.err.empty'));
       return doc;
     }
   }

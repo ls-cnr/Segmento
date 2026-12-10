@@ -1387,5 +1387,16 @@ SegmentoLocales.it = {
   "settings.title": "Impostazioni",
   "settings.tab.general": "Generale",
   "settings.language": "Lingua",
-  "settings.languageHint": "La lingua di menu, pannelli e messaggi, e dei nomi dati ai nuovi oggetti. Cambia subito in tutte le finestre; i documenti esistenti conservano i loro nomi."
+  "settings.languageHint": "La lingua di menu, pannelli e messaggi, e dei nomi dati ai nuovi oggetti. Cambia subito in tutte le finestre; i documenti esistenti conservano i loro nomi.",
+  "oc.err.zip64": "usa ZIP64, che il formato non prevede.",
+  "oc.err.encrypted": "è cifrato: il formato non prevede la cifratura.",
+  "oc.err.empty": "è vuoto.",
+  "oc.err.noDocument": "è danneggiato: manca il documento (document.json).",
+  "oc.err.documentUnreadable": "è danneggiato: il documento (document.json) non è leggibile.",
+  "og.err.plistUnreadable": "è danneggiato: data.plist non si legge.",
+  "og.err.gzip": "è danneggiato: i dati compressi non si leggono.",
+  "og.err.damaged": "è danneggiato: {detail}",
+  "og.err.notGraffle": "non è un documento .graffle.",
+  "og.err.noDrawings": "non è un documento .graffle: non contiene disegni.",
+  "og.err.empty": "non contiene disegni."
 };
