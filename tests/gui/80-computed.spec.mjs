@@ -796,4 +796,17 @@ end`;
     expect(gl.some(g => g.cls === 'LineGraphic' && g.n > 30)).toBe(true);
     expect(gl.filter(g => g.cls === 'LineGraphic' && g.bezier === 'YES')).toHaveLength(2);
   });
+  test('10.36 Converti in disegno: le aree semitrasparenti restano semitrasparenti (colore della serie, opacità 25 %), così quella dietro si vede', async ({ omni, page }) => {
+    await presetDoc(omni, page, [['lines', { area: true }]]);
+    const before = await page.evaluate(() => Computed.svg(App.find('q0'), { clean: true }).match(/opacity="0.25"/g)?.length || 0);
+    expect(before).toBe(2);
+    const areas = await page.evaluate(() => Computed.toDrawing(App.find('q0')).filter(x => x.type === 'shape' && x.fill.type === 'solid' && x.fill.opacity !== undefined).map(x => [x.fill.color, x.fill.opacity]));
+    expect(areas).toHaveLength(2);
+    expect(areas.every(([c, a]) => /^#[0-9a-f]{6}$/i.test(c) && a === 0.25)).toBe(true);
+    expect(new Set(areas.map(([c]) => c)).size).toBe(2);                          // due serie, due colori pieni
+    // nel disegno convertito l'area davanti lascia vedere quella dietro
+    await page.evaluate(() => App.convertComputed(App.find('q0')));
+    const ops = await page.evaluate(() => [...document.querySelectorAll('#content path.hit[fill-opacity]')].map(e => e.getAttribute('fill-opacity')));
+    expect(ops).toEqual(['0.25', '0.25']);
+  });
 });

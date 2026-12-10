@@ -1531,5 +1531,6 @@ SegmentoLocales.it = {
   "computed.empty": "Lo script non disegna ancora nulla",
   "computed.convertTitle": "La forma diventa un disegno normale (un gruppo di forme, linee e testi): ogni parte si modifica liberamente, ma lo script, le proprietà e i dati non ci sono più",
   "og.w.computed": "Computed shape: sono diventate gruppi di forme, linee e testi; script, proprietà e dati non sono nel file .graffle.",
-  "og.w.computedEmpty": "Computed shape senza disegno (lo script non è riuscito o non disegna nulla): sono diventate rettangoli vuoti."
+  "og.w.computedEmpty": "Computed shape senza disegno (lo script non è riuscito o non disegna nulla): sono diventate rettangoli vuoti.",
+  "ins.aria.fillOpacity": "Opacità del riempimento"
 };

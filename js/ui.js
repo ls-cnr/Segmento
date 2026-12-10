@@ -822,7 +822,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         row('', popup('fill.type', FILL_TYPES)) +
         row('ins.color', `${well('fill.color')}<span class="swatches" data-swatch="fill.color">${SWATCHES.map(c => `<i style="background:${c}" data-c="${c}"></i>`).join('')}</span>`, 'fill-color') +
         row('ins.second', `<span class="well-stack">${well('fill.color2')}<button class="mini-btn" data-cmd="swapFill" data-i18n-title="ins.swapColors">${I.swap}</button></span><span class="swatches" data-swatch="fill.color2">${SWATCHES.map(c => `<i style="background:${c}" data-c="${c}"></i>`).join('')}</span>`, 'when-gradient') +
-        row('ins.angle', `${dial('fill.angle')}${num('fill.angle', '°')}`, 'when-angle'), 'shape'),
+        row('ins.angle', `${dial('fill.angle')}${num('fill.angle', '°')}`, 'when-angle') +
+        row('ins.opacity', `<span class="slider-wrap"><input type="range" min="0" max="1" step="0.05" data-k="fill.opacity" data-i18n-aria-label="ins.aria.fillOpacity"></span><output class="range-out" data-pct></output>`, 'when-fill'), 'shape'),
       pane('stroke', 'ins.stroke', 'pStroke',
         row('', popup('stroke.type', STROKE_TYPES)) +
         row('ins.color', `${well('stroke.color')}<span class="swatches" data-swatch="stroke.color">${SWATCHES.map(c => `<i style="background:${c}" data-c="${c}"></i>`).join('')}</span>`) +
@@ -1301,7 +1302,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
   // ---- refreshing ----
   function common(objs, path) {
-    const vals = objs.map(o => {const value=getPath(o,path);return value===undefined&&o.type==='line'&&path.startsWith('font.')?getPath(M.defaultShapeStyle(),path):value;});
+    const vals = objs.map(o => {const value=getPath(o,path);if(value===undefined&&path==='fill.opacity'&&o.fill)return 1;/* opaque until set */return value===undefined&&o.type==='line'&&path.startsWith('font.')?getPath(M.defaultShapeStyle(),path):value;});
     const defined = vals.filter(v => v !== undefined);
     if (!defined.length) return undefined;
     return defined.every(v => v === defined[0]) ? defined[0] : '__mixed__';
@@ -1393,6 +1394,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     $$('.when-gradient', ins).forEach(r => r.classList.toggle('hidden', !['linear', 'radial', 'doubleLinear', 'stipple'].includes(fillType)));
     $$('.when-angle', ins).forEach(r => r.classList.toggle('hidden', !['linear', 'doubleLinear'].includes(fillType)));
     $$('.fill-color', ins).forEach(r => r.classList.toggle('dim', fillType === 'none'));
+    $$('.when-fill', ins).forEach(r => r.classList.toggle('hidden', [undefined, 'none'].includes(fillType)));
     $$('.when-text-shadow', ins).forEach(r => r.classList.toggle('hidden', [undefined, 'none'].includes(common(ts, 'textShadow.type'))));
     $$('.when-shadow', ins).forEach(r => r.classList.toggle('hidden', [undefined, 'none'].includes(common(ts, 'shadow.type'))));
     $$('.when-inner-shadow', ins).forEach(r => r.classList.toggle('hidden', (nl => !nl.length || common(nl, 'innerShadow.type') !== 'inner')(ts.filter(o => o.type !== 'line'))));

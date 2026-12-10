@@ -86,7 +86,9 @@ una linea libera, un testo).
 
 ### 3. Inspector — `30-inspector-forma.spec.mjs`, `31-inspector-linea.spec.mjs`, `32-inspector-testo-area.spec.mjs`
 Ogni campo viene modificato dall'inspector e verificato sul modello **e** sul disegno SVG.
-- 3.1 **Forma**: Geometria (X, Y, W, H, Mantieni proporzioni, Rotazione, Specchia), Sagoma (selettore, raggio), Riempimento (tipi, colore, campioni, secondo colore con la stessa palette del primo e lo scambio sotto il colore, angolo), Tratto (tipo, colore, spessore cursore/numero, pattern, giunzioni, estremità), Testo (font, dimensione, colore, B/I/U, interlinea), Posizione testo (allineamento, verticale, adattamento, a capo), Connessioni (consenti collegamenti, magneti).
+- 3.1 **Forma**: Geometria (X, Y, W, H, Mantieni proporzioni, Rotazione, Specchia), Sagoma (selettore, raggio), Riempimento (tipi, colore, campioni, secondo colore con la stessa palette del primo e lo scambio sotto il colore, angolo, opacità), Tratto (tipo, colore, spessore cursore/numero, pattern, giunzioni, estremità), Testo (font, dimensione, colore, B/I/U, interlinea), Posizione testo (allineamento, verticale, adattamento, a capo), Connessioni (consenti collegamenti, magneti).
+  - 3.1.fill-7 Opacità del riempimento: cursore a 100 % su una forma che non ne ha; a 40 % il disegno ha `fill-opacity` 0,4 solo sul riempimento (tratto pieno), anche con un gradiente; senza riempimento il cursore è nascosto; ⌘Z la toglie.
+  - 3.1.fill-8 Una forma rossa al 50 % sopra una blu: dove si sovrappongono il colore è metà e metà; l'ombra la proietta una sagoma con la stessa opacità.
 - 3.1 **Unità nei campi** (3.1.units): Geometria con lettera dell'asse e unità dell'area; Ombra in pt; opacità e scala in %; nomi delle sagome in italiano.
 - 3.2 **Forma — proprietà aggiuntive**: Ombra, Immagine, Magneti, Link e azioni (area e livello scelti da un menu e collegati per id: il link regge alla rinomina), Dati oggetto (nome, coppie chiave/valore), Note.
 - 3.3 **Linea**: Tratto, Punte (combo coda/punta con anteprima, dimensioni, collega dimensioni, inverti), Percorso (Retto/Curvo/Ortogonale/Bézier, raggio ortogonale), Connessioni (riepilogo, scollega coda/punta), Etichetta, Salti, Ombra, Dati, Note.
@@ -172,6 +174,7 @@ Ogni campo viene modificato dall'inspector e verificato sul modello **e** sul di
 - 6.7 File con difetti: riepilogo delle correzioni (id doppi, valori e colori non validi, estremi verso oggetti inesistenti, gruppi inesistenti o circolari, layout sconosciuto, area senza livelli, oggetti illeggibili, immagine mancante); documento modificato; segnaposto «immagine mancante» e riferimento conservato al salvataggio.
 - 6.8 La data di creazione resta quella del primo salvataggio; Esporta non offre più il documento OmniClone.
 - 6.9 Salva usa l'estensione `.oc` (download e selettore di file, con filtro `.oc`); un archivio `.ogclone` si apre ancora e il titolo perde l'estensione.
+- 6.10 Opacità del riempimento nel `.oc`: con riempimenti opachi il file resta 1.0, con uno al 35 % è 1.1 e si rilegge uguale; un valore fuori da 0–1 si ripara e il resoconto lo dice.
 - I test che salvavano e riaprivano il documento (2.8.16, 2.11.14, 2.12.11, 3.4.x, 3.11.14, 3.12, 3.14.2, 3.15.2, 3.18.6, 5.9b, 5.12, 5.13) passano ora dal file ZIP (`omni.reopen`, `omni.openDoc`, `omni.fileBytes`).
 
 ### 7. OmniGraffle — `61-omnigraffle.spec.mjs`
@@ -189,6 +192,7 @@ File di prova in `tests/gui/fixtures/graffle/`: un esempio per ogni contenitore 
 - 7.11 Curva da centro a centro con un punto dentro la forma di partenza («28 [davide]…»): il punto nascosto è scartato, la curva parte dal bordo e non rientra nella forma, la punta resta visibile.
 - 7.12 Griglia di passo 1 pt («Architettura_workflow_adattivo_JANOT»): non si disegna (prima colorava di blu l'area); una griglia di 10 pt si vede.
 - 7.13 Esporta ▸ OmniGraffle, Export Area: tutto il documento → un foglio per area; area corrente → un foglio; oggetti selezionati → solo quelli, senza la linea verso un oggetto non selezionato. Esportare subito dopo aver cambiato l'area esporta la scelta nuova (prima poteva uscire il file calcolato per la scelta precedente).
+- 7.14 Opacità del riempimento in .graffle: è il canale alfa del colore (e del secondo colore dei gradienti); riaperto torna opacità con il colore pieno.
 
 ### 8. Importazione da altri formati — `62-importazione.spec.mjs`
 File di prova in `tests/gui/fixtures/import/`: `disegno.svg` (scritto a mano), `pianta.dxf` (Model Space e un layout di Paper Space), `arco-2004.dwg` (dai dati di prova di LibreDWG), `grafo.dot`, `flusso.mmd`, `sequenza.mmd`. Il tracciamento di Playwright è spento in questo file: inietta script nell'iframe isolato (`sandbox`) dove si legge l'SVG, e il browser lo segnala come errore in console.
@@ -259,6 +263,7 @@ Fasi 2 e 4: proprietà, dati e script personali. Lo script dichiara `shape.props
 - 10.33 Converti in disegno su una forma ruotata e ridimensionata: i vertici restano dove erano i magneti; un solo oggetto non fa un gruppo; nelle barre assi e tacche diventano linee senza frecce, le barre rettangoli, numeri e nomi testi; pulsante disattivato con la forma bloccata o con uno script che non disegna nulla.
 - 10.34 Esporta ▸ .graffle: la torta diventa un gruppo «Grafico a torta» di 4 forme Bezier e 4 testi; la linea collegata c'è ma non è agganciata alla torta; una Computed shape senza disegno resta un rettangolo; il resoconto avvisa di entrambe; il documento in Segmento non cambia; il file riaperto dà lo stesso gruppo.
 - 10.35 Converti in disegno: la curva del grafico di funzione diventa una linea dritta con molti punti (non una forma), assi e griglia linee di due punti; le linee smussate diventano linee Bézier con le maniglie, un punto per dato; senza frecce, non agganciate; in .graffle sono linee (Bézier dove serve).
+- 10.36 Converti in disegno: le aree semitrasparenti del grafico a linee diventano forme con il colore della serie e opacità 25 %, quindi l'area dietro resta visibile.
 
 ### 5. Stili — `50-stili.spec.mjs`
 - 5.1 Pulsante Stili tra Stencil e Comandi; il pannello ha Colori, Font, Sagome preferite.

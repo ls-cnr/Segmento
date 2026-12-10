@@ -233,4 +233,24 @@ test.describe('6. File .oc', () => {
     expect(await open(page, bytes, 'nuovo.oc')).toEqual([]);
     expect(await page.evaluate(() => App.doc.title)).toBe('nuovo');
   });
+  test('6.10 opacità del riempimento: si salva e si rilegge; con un riempimento semitrasparente il file è 1.1, senza resta 1.0; un valore sbagliato si ripara', async ({ omni, page }) => {
+    const a = await omni.drawShape(100, 100, 120, 80);
+    await page.evaluate((id) => { const o = App.find(id); o.fill = { type: 'solid', color: '#ff0000', color2: '#b8c8dc', angle: 90, opacity: 1 }; App.changed(); }, a.id);
+    let z = await unpack(page, (await save(page)).toString('base64'));
+    expect(z.manifest.formatVersion).toBe('1.0');                                   // opaco: niente di nuovo
+    await page.evaluate((id) => { App.find(id).fill.opacity = 0.35; App.changed(); }, a.id);
+    const bytes = await save(page);
+    z = await unpack(page, bytes.toString('base64'));
+    expect(z.manifest.formatVersion).toBe('1.1');
+    expect(z.doc.canvases[0].layers[0].objects[0].fill.opacity).toBe(0.35);
+    expect(await open(page, bytes, 'trasparente.oc')).toEqual([]);
+    expect(await page.evaluate(() => App.canvas().layers[0].objects[0].fill.opacity)).toBe(0.35);
+    // fuori da 0–1 o non numerica: riparata e detta nel resoconto
+    const doc = JSON.parse(JSON.stringify(z.doc));
+    doc.canvases[0].layers[0].objects[0].fill.opacity = 7;
+    const bad = await rawZip(page, [['mimetype', 'application/vnd.omniclone+zip', true], ['manifest.json', JSON.stringify(z.manifest)], ['document.json', JSON.stringify(doc)]]);
+    await open(page, bad, 'rotto.oc');
+    expect(await page.evaluate(() => App.canvas().layers[0].objects[0].fill.opacity)).toBe(1);
+    await expect(page.locator('.open-report')).toContainText('“rotto” è stato aperto con alcune correzioni');
+  });
 });

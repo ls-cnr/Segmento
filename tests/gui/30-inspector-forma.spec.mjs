@@ -210,6 +210,58 @@ test.describe('3.1 Inspector forma', () => {
       await omni.setField('fill.type', 'solid', 'fill');
       await expect(omni.pane('fill').locator('.swatches[data-swatch="fill.color2"]')).toBeHidden();
     });
+    test('3.1.fill-7 opacità del riempimento: cursore a 100 % senza valore; 40 % si vede nel disegno, solo sul riempimento; nascosto senza riempimento; ⌘Z', async ({ omni, page }) => {
+      const id = await box(omni);
+      await omni.setField('fill.type', 'solid', 'fill');
+      await omni.setField('fill.color', '#ff0000', 'fill');
+      // senza valore (forme e file di prima): opaco
+      expect((await omni.obj(id)).fill.opacity).toBeUndefined();
+      await expect(omni.field('fill.opacity', 'fill')).toHaveValue('1');
+      await expect(omni.pane('fill').locator('.when-fill output[data-pct]')).toHaveText('100 %');
+      await omni.setField('fill.opacity', 0.4, 'fill');
+      expect((await omni.obj(id)).fill.opacity).toBe(0.4);
+      await expect(omni.pane('fill').locator('.when-fill output[data-pct]')).toHaveText('40 %');
+      const hit = omni.svg(id).locator('path.hit');
+      await expect(hit).toHaveAttribute('fill-opacity', '0.4');
+      await expect(hit).toHaveAttribute('fill', '#ff0000');
+      expect(await hit.evaluate(e => getComputedStyle(e).strokeOpacity)).toBe('1');          // il tratto resta pieno
+      // anche con un gradiente
+      await omni.setField('fill.type', 'linear', 'fill');
+      await expect(hit).toHaveAttribute('fill-opacity', '0.4');
+      // senza riempimento il cursore non c'è
+      await omni.setField('fill.type', 'none', 'fill');
+      await expect(omni.pane('fill').locator('.when-fill')).toBeHidden();
+      await omni.cmd('z'); await omni.cmd('z');
+      expect((await omni.obj(id)).fill.opacity).toBe(0.4);
+      await omni.cmd('z');
+      expect((await omni.obj(id)).fill.opacity).toBeUndefined();
+    });
+    test('3.1.fill-8 una forma semitrasparente lascia vedere quella sotto; la sua ombra si schiarisce', async ({ omni, page }) => {
+      const under = await omni.drawShape(100, 100, 120, 80);
+      await omni.setField('fill.type', 'solid', 'fill');
+      await omni.setField('fill.color', '#0000ff', 'fill');
+      const top = await omni.drawShape(160, 120, 120, 80);
+      await omni.setField('fill.type', 'solid', 'fill');
+      await omni.setField('fill.color', '#ff0000', 'fill');
+      await omni.setField('fill.opacity', 0.5, 'fill');
+      // il colore dove si sovrappongono: metà rosso, metà blu
+      // un punto dentro tutte e due: 20 pt dentro l'angolo in alto a sinistra di quella sopra
+      await page.evaluate(() => App.select([]));
+      const bb = await omni.svg(top.id).locator('path.hit').boundingBox();
+      const shot = await page.screenshot({ clip: { x: bb.x + 20, y: bb.y + 20, width: 4, height: 4 } });
+      const rgb = await page.evaluate(async (b64) => {
+        const im = new Image(); im.src = 'data:image/png;base64,' + b64; await im.decode();
+        const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const g = cv.getContext('2d'); g.drawImage(im, 0, 0);
+        return [...g.getImageData(1, 1, 1, 1).data].slice(0, 3);
+      }, shot.toString('base64'));
+      expect(rgb[0]).toBeGreaterThan(100); expect(rgb[0]).toBeLessThan(160);
+      expect(rgb[2]).toBeGreaterThan(100); expect(rgb[2]).toBeLessThan(160);
+      expect(rgb[1]).toBeLessThan(30);
+      // l'ombra: la sagoma che la proietta ha la stessa opacità del riempimento
+      await page.evaluate((id) => App.select([id]), top.id);
+      await omni.setField('shadow.type', 'drop', 'shadow');
+      await expect(omni.svg(top.id).locator('g[filter] path').first()).toHaveAttribute('fill-opacity', '0.5');
+    });
   });
 
   test.describe('Tratto', () => {

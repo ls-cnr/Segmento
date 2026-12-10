@@ -1531,5 +1531,6 @@ SegmentoLocales.en = {
   "computed.empty": "The script draws nothing yet",
   "computed.convertTitle": "The shape becomes an ordinary drawing (a group of shapes, lines and texts): every part can be edited freely, but the script, its properties and data are gone",
   "og.w.computed": "Computed shapes: written as groups of shapes, lines and texts; their script, properties and data are not in the .graffle file.",
-  "og.w.computedEmpty": "Computed shapes without a drawing (their script failed or draws nothing): written as empty rectangles."
+  "og.w.computedEmpty": "Computed shapes without a drawing (their script failed or draws nothing): written as empty rectangles.",
+  "ins.aria.fillOpacity": "Fill opacity"
 };

@@ -425,12 +425,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     fill(st) {
       const f = st.fill || {};
       if (f.Draws !== undefined && !yes(f.Draws)) return { type: 'none', color: '#ffffff', color2: '#b8c8dc', angle: 90 };
-      const c = cssColor(f.Color, '#ffffff'), c2 = cssColor(f.GradientColor, '#000000');
+      // the alpha of the fill colour is the fill's opacity (fill.opacity); the colours stay plain
+      const k = color(f.Color, '#ffffff'), c = k.color, c2 = color(f.GradientColor, '#000000').color;
+      const op = k.alpha < 0.999 ? { opacity: Math.round(Math.max(0, k.alpha) * 1000) / 1000 } : {};
       const type = num(f.FillType, 1);
-      if (type === 2) return { type: 'linear', color: c, color2: c2, angle: num(f.GradientAngle, 90) };
-      if (type === 3) return { type: 'radial', color: c, color2: c2, angle: num(f.GradientAngle, 90) };
+      if (type === 2) return { type: 'linear', color: c, color2: c2, angle: num(f.GradientAngle, 90), ...op };
+      if (type === 3) return { type: 'radial', color: c, color2: c2, angle: num(f.GradientAngle, 90), ...op };
       if (type > 3) this.warn(tr('og.w.specialFills'));
-      return { type: 'solid', color: c, color2: '#b8c8dc', angle: 90 };
+      return { type: 'solid', color: c, color2: '#b8c8dc', angle: 90, ...op };
     }
     extras(g, o) {
       if (g.Notes) { const n = rtf(g.Notes).plain; if (n) o.notes = n; }
@@ -940,8 +942,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     fill(o) {
       const f = o.fill;
       if (!f || f.type === 'none') return { Draws: 'NO' };
-      const out = { Color: ogColor(f.color) };
-      if (f.type === 'linear' || f.type === 'radial') { out.FillType = f.type === 'linear' ? 2 : 3; out.GradientColor = ogColor(f.color2 || '#000000'); out.GradientAngle = r4(+f.angle || 0); }
+      const a = M.fillOpacity(o);
+      const out = { Color: ogColor(f.color, a) };
+      if (f.type === 'linear' || f.type === 'radial') { out.FillType = f.type === 'linear' ? 2 : 3; out.GradientColor = ogColor(f.color2 || '#000000', a); out.GradientAngle = r4(+f.angle || 0); }
       else if (f.type !== 'solid') this.warn(tr('og.w.specialFillsOut'));
       return out;
     }

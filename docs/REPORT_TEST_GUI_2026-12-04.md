@@ -1842,3 +1842,33 @@ I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5
 | webkit | 714 | 6 | 2 | 722 |
 
 I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5.
+
+## Opacità del riempimento (2026-12-10)
+
+**Modifiche**
+- **Inspector ▸ Riempimento:** nuovo cursore **Opacità**, da 0 a 100 %, per ogni tipo di riempimento, gradienti compresi. Compare solo se la forma ha un riempimento.
+  - Una forma che non ha il valore, come quelle dei file di prima, è opaca e il cursore parte da 100 %.
+  - L'opacità vale solo per il riempimento: tratto, immagine e testo restano pieni. L'immagine ha già il suo cursore Opacità.
+  - L'ombra si schiarisce insieme al riempimento.
+- **Modello e disegno:** `fill.opacity` diventa l'attributo SVG `fill-opacity`. Le esportazioni lo seguono perché partono dal disegno: PNG, JPG, SVG e PDF con la trasparenza vera, EPS come immagine, come già per le altre trasparenze.
+- **`.oc`:** un file con almeno un riempimento sotto il 100 % è 1.1; la 1.0 lo apre e lo disegna opaco. In apertura un valore sbagliato si ripara.
+- **`.graffle`:** l'opacità è il canale alfa del colore di riempimento, in lettura e in scrittura, gradienti compresi.
+- **Converti in disegno ed esportazione `.graffle` delle Computed shape:** le aree semitrasparenti restano semitrasparenti, con il colore della serie, invece di diventare colori pieni schiariti. Nel grafico ad aree quella davanti non copre più quella dietro.
+- Specifica (§5.4 e registro), analisi (§6.5) e PIANO aggiornati.
+
+| Caso | Esito |
+|---|---|
+| 3.1.fill-7 cursore a 100 % senza valore; 40 % → `fill-opacity` 0,4 solo sul riempimento, anche con gradiente; nascosto senza riempimento; ⌘Z | OK |
+| 3.1.fill-8 rosso al 50 % sopra blu: metà e metà dove si sovrappongono; ombra con la stessa opacità | OK |
+| 6.10 `.oc`: 1.0 con riempimenti opachi, 1.1 con uno al 35 %, riletto uguale; valore 7 riparato a 1 con resoconto | OK |
+| 7.14 `.graffle`: alfa 0,25 e 0,5 (anche nel secondo colore del gradiente); riaperto torna opacità con il colore pieno | OK |
+| 10.36 grafico ad aree convertito: due forme con il colore della serie e opacità 25 % | OK |
+
+**Suite completa:**
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 719 | 6 | 2 | 727 |
+| webkit | 719 | 6 | 2 | 727 |
+
+I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5.

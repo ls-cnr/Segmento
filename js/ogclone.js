@@ -21,9 +21,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 (function () {
   const M = window.Model;
   const MIME = 'application/vnd.omniclone+zip', FORMAT = 'segmento', VERSION = '1.1', APP_VERSION = '1.0.0';
-  // The version a document needs: 1.1 only with Computed shapes (§16), so that files without them still open in 1.0
-  // without the "newer version" notice.
-  const needsVersion = (d) => (d.canvases || []).some(c => (c.layers || []).some(l => (l.objects || []).some(o => o && o.shape === 'Computed' && o.computed))) ? '1.1' : '1.0';
+  // The version a document needs: 1.1 only with Computed shapes (§16) or see-through fills (fill.opacity below 1,
+  // §5.3), so that files without them still open in 1.0 without the "newer version" notice. 1.0 opens see-through
+  // fills too, and draws them opaque.
+  const needsVersion = (d) => (d.canvases || []).some(c => (c.layers || []).some(l => (l.objects || []).some(o => o && ((o.shape === 'Computed' && o.computed) || (o.fill && typeof o.fill.opacity === 'number' && o.fill.opacity < 1))))) ? '1.1' : '1.0';
   const enc = new TextEncoder(), dec = new TextDecoder();
   const tr = (k, p) => I18n.t(k, p);
   const fail = (msg) => { const e = new Error(msg); e.ogclone = true; return e; };
@@ -369,6 +370,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           color(o.fill, 'color2', '#ffffff');
           if (o.stroke) num(o.stroke, 'width', 1, 0);
           if (o.font) num(o.font, 'size', 12, 1);
+          if (o.fill && o.fill.opacity !== undefined) { num(o.fill, 'opacity', 1, 0); if (o.fill.opacity > 1) { o.fill.opacity = 1; tally('value'); } }
         }
       }
       for (const g of c.groups || []) claim(g, 'g');

@@ -346,4 +346,20 @@ test.describe('7. .graffle', () => {
     await expect(page.locator('.ex-fmt[data-fmt="graffle"]')).toHaveClass(/on/);
     await expect(page.locator('.ex-name')).toHaveText('Senza titolo.graffle');
   });
+  test('7.14 opacità del riempimento: in .graffle è il canale alfa del colore (anche nei gradienti); riaperto torna opacità con il colore pieno', async ({ omni, page }) => {
+    const a = await omni.drawShape(100, 100, 120, 80), b = await omni.drawShape(300, 100, 120, 80);
+    await page.evaluate(([a, b]) => {
+      App.find(a).fill = { type: 'solid', color: '#ff0000', color2: '#b8c8dc', angle: 90, opacity: 0.25 };
+      App.find(b).fill = { type: 'linear', color: '#0000ff', color2: '#00ff00', angle: 90, opacity: 0.5 };
+      App.changed();
+    }, [a.id, b.id]);
+    const { bytes } = await exportGraffle(page);
+    const p = await plistOf(page, bytes);
+    const gl = p.root.Sheets[0].GraphicsList, fills = gl.filter(g => g.Style && g.Style.fill && g.Style.fill.Color).map(g => g.Style.fill);
+    expect(fills.map(f => f.Color.a).sort()).toEqual([0.25, 0.5]);
+    expect(fills.find(f => f.FillType === 2).GradientColor.a).toBe(0.5);
+    await open(page, bytes, 'trasparenze.graffle');
+    const back = await page.evaluate(() => App.canvas().layers[0].objects.map(o => [o.fill.type, o.fill.color, o.fill.opacity]).sort());
+    expect(back).toEqual([['linear', '#0000ff', 0.5], ['solid', '#ff0000', 0.25]]);
+  });
 });

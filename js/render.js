@@ -52,6 +52,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (f.type === 'solid' || f.type === 'marker') return f.color;
     return `url(#${pfx}f-${o.id})`;
   }
+  // The fill's opacity (fill.opacity, 0–1; absent: 1) as an attribute: ' fill-opacity="…"', or nothing when opaque.
+  // It applies to every kind of fill (a gradient as a whole) and not to the stroke, the image or the text.
+  function fillOpacityAttr(o) {
+    const a = M.fillOpacity(o);
+    return a < 1 ? ` fill-opacity="${a}"` : '';
+  }
   /* Shadows. The radius is split by the intensity (spread): that share stays solid (the silhouette grows by it), the
    * rest fades (a Gaussian blur). Shapes get a filter region in their own frame, wide enough for the whole shadow. */
   function shadowParts(s, rotation) {
@@ -357,12 +363,13 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // the shadow is cast by the whole closed shape, also when its fill is none or see-through: the outline alone
     // would give a blurred frame whose corners, where two sides meet, come out darker
     const solid = (o.shape !== 'Custom' || o.closed !== false) && ((o.fill && o.fill.type !== 'none') || (st && st.type !== 'none' && +st.width > 0) || o.image);
-    const silhouette = `<g ${flip}><path d="${d}" fill="${solid ? '#000' : fillAttr(o,pfx)}" ${st && st.type === 'double' ? 'stroke="none"' : strokeAttrs(st)}/>${imageSVG(o,pfx)}${strokes}</g>`;
+    // a see-through fill casts a lighter shadow (as much as it covers)
+    const silhouette = `<g ${flip}><path d="${d}" fill="${solid ? '#000' : fillAttr(o,pfx)}"${fillOpacityAttr(o)} ${st && st.type === 'double' ? 'stroke="none"' : strokeAttrs(st)}/>${imageSVG(o,pfx)}${strokes}</g>`;
     const shadow = sh ? `<g ${sh} pointer-events="none">${silhouette}</g>` : '';
     const mainStroke = st && st.type === 'double' ? 'stroke="none"' : strokeAttrs(st);
     return `<g class="obj" data-id="${o.id}" transform="${xf}">` +
       `<defs>${fillDefs(o, pfx)}${shadowDefs(o, pfx)}</defs>` +
-      (o.shadow?.type !== 'front' ? shadow : '') + `<g${innerShadowOn(o) ? ` class="inner-shadow" filter="url(#${pfx}is-${o.id})"` : ''}><g ${flip}><path class="hit" d="${d}" fill="${fillAttr(o, pfx)}" ${mainStroke}/>` +
+      (o.shadow?.type !== 'front' ? shadow : '') + `<g${innerShadowOn(o) ? ` class="inner-shadow" filter="url(#${pfx}is-${o.id})"` : ''}><g ${flip}><path class="hit" d="${d}" fill="${fillAttr(o, pfx)}"${fillOpacityAttr(o)} ${mainStroke}/>` +
       `${imageSVG(o, pfx)}${strokes}</g></g>` + (o.shadow?.type === 'front' ? shadow : '') +
       (o.fill && o.fill.type === 'none' && !ctx.clean ? `<path d="${d}" fill="transparent" stroke="none" class="hitfill"/>` : '') +
       (o.uml ? umlSVG(o, ctx.editingId === o.id ? ctx.editingField : null) : ctx.svgText ? textSVG(o, pfx) : textHTML(o, ctx.editingId === o.id)) + `</g>`;

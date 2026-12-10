@@ -1401,7 +1401,14 @@ end
       const hex = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.test(v) ? v.replace(/^#(.)(.)(.)$/, '#$1$1$2$2$3$3') : v.slice(0, 7);
       return mix(hex, '#ffffff', 1 - Math.max(0, n)); // n of the colour over white
     };
-    const fillOf = (p, def) => { const col = paint(color(R, p.fill, def), p.opacity); return col ? { type: 'solid', color: col, color2: '#b8c8dc', angle: 90 } : { type: 'none', color: '#ffffff', color2: '#b8c8dc', angle: 90 }; };
+    // fills keep their opacity (fill.opacity); strokes and texts have none in Segmento: their colour is mixed with white
+    const fillOf = (p, def) => {
+      const col = paint(color(R, p.fill, def), 1), n = +p.opacity;
+      if (!col) return { type: 'none', color: '#ffffff', color2: '#b8c8dc', angle: 90 };
+      const out = { type: 'solid', color: col, color2: '#b8c8dc', angle: 90 };
+      if (Number.isFinite(n) && n < 1) out.opacity = Math.round(Math.max(0, n) * 1000) / 1000;
+      return out;
+    };
     const strokeOf = (p, def) => {
       const col = paint(color(R, p.stroke, def), p.opacity);
       return col ? { type: 'single', color: col, width: Math.max(0.1, (Number.isFinite(+p.width) ? +p.width : 1) * k), pattern: dashName(p.dash), join: 'round', cap: 'butt' }

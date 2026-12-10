@@ -71,6 +71,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     return node;
   }
 
+  // The opacity of a shape's fill, 0–1: fill.opacity, absent in files written before it existed (opaque).
+  const fillOpacity = (o) => { const a = o && o.fill ? +o.fill.opacity : NaN; return Number.isFinite(a) ? Math.max(0, Math.min(1, a)) : 1; };
   const defaultShapeStyle = () => ({
     fill: { type: 'none', color: '#ffffff', color2: '#b8c8dc', angle: 90 },
     stroke: { type: 'single', color: '#000000', width: 1, pattern: 'solid', join: 'miter', cap: 'butt' },
@@ -845,7 +847,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
   window.Model = {
     uid, clone, PAGE_W, PAGE_H, UNITS, measure, setUnits, SHAPES, SHAPE_NAMES, SHAPE_LABELS, shapeLabel, displayName, stencilName, stencilSection, stencilText,
-    defaultShapeStyle, defaultLineStyle, defaultTextStyle,
+    defaultShapeStyle, defaultLineStyle, defaultTextStyle, fillOpacity,
     newDocument, newCanvas, newLayer, setDefaults,
     center, boundaryPoint, bbox, endpoints, routePoints, lineGeometry, cubicAt, autoHandles,
     ensureHandles, insertPoint, removePoint, setPointCorner, History,
