@@ -255,6 +255,8 @@ Fasi 2 e 4: proprietà, dati e script personali. Lo script dichiara `shape.props
 - 10.29 Libreria degli script: `chart.ticks`, `chart.nice`, `chart.scale`, `chart.decimals`, `path()`, `geom.polygon`, `ctx.format` in italiano.
 - 10.30 Strumento Computed nella barra a sinistra, subito dopo Oggetto (icona SVG, titolo): un trascinamento crea una Computed shape della misura tracciata con lo script modello (`shape` e `render` vuote, commenti nella lingua) e apre l'editor; un clic usa 200 × 160; finché lo script non disegna nulla c'è un riquadro tratteggiato con un avviso, assente nell'esportazione; ⌘Z.
 - 10.31 Gli script di esempio di `docs/scripts` girano tutti senza errori con dati d'esempio, hanno il nome nelle due lingue e disegnano qualcosa; la proprietà `seed` vale anche con il suo valore predefinito (stesso albero su due forme, un altro con un altro seme).
+- 10.32 Converti in disegno (pulsante nel riquadro Computed shape): la torta diventa un gruppo, con il nome della forma, di quattro forme libere con gli stessi colori e quattro testi; il gruppo è selezionato; una linea collegata resta dov'era ma si stacca; salvato, il file torna al formato 1.0; ⌘Z riporta la Computed shape con la linea agganciata.
+- 10.33 Converti in disegno su una forma ruotata e ridimensionata: i vertici restano dove erano i magneti; un solo oggetto non fa un gruppo; nelle barre assi e tacche diventano linee senza frecce, le barre rettangoli, numeri e nomi testi; pulsante disattivato con la forma bloccata o con uno script che non disegna nulla.
 
 ### 5. Stili — `50-stili.spec.mjs`
 - 5.1 Pulsante Stili tra Stencil e Comandi; il pannello ha Colori, Font, Sagome preferite.

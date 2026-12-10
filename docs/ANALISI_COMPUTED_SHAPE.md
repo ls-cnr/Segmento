@@ -261,9 +261,20 @@ Ogni modifica è **un solo passo** di annullamento; il risultato ricalcolato non
 - Editor: CodeMirror 6 con il modo Lua (`js/vendor/codemirror/codemirror.js`, 131 KB compressi, caricato all'apertura). La finestra copre l'app, pannelli compresi: codice a sinistra; anteprima, proprietà, dati e guida a destra.
 - Le proprietà si dichiarano in `shape.props` come lista `{ name, type, default, label, … }` (ordine mostrato) o come tabella nome → dichiarazione; `label` e `name` possono essere `{ en = …, it = … }`. Prima di ogni esecuzione le proprietà mancanti prendono il predefinito e quelle fuori schema vengono riportate nei limiti.
 
-### 6.5 Esportazione
+### 6.5 Converti in disegno (fatto il 2026-12-10)
+Il pulsante «Converti in disegno» del riquadro Computed shape, come per gli oggetti complessi, sostituisce la forma con il suo disegno attuale (`Computed.toDrawing`, `App.convertComputed`):
+- `rect` → Rettangolo con il raggio degli angoli; `ellipse` → Cerchio;
+- `path` e `polyline` chiusi o riempiti → forma libera (`Custom`), oppure `Compound` se hanno più contorni (l'anello della ciambella);
+- un segmento aperto di due punti (assi, tacche, griglia) → linea senza frecce; una curva aperta (spirale, curva di funzione) → forma libera aperta;
+- `text` → oggetto testo con font, dimensione, grassetto, corsivo, colore, allineamento e rotazione.
+
+Le curve si spezzano in segmenti brevi, poi si tolgono i punti allineati (tolleranza 0,15 pt). I colori-ruolo diventano colori veri. L'opacità si mescola col bianco, perché i riempimenti di Segmento non ne hanno: dove due aree semitrasparenti si sovrappongono, quella davanti copre l'altra. Rotazione, ribaltamenti e la differenza tra misura della forma e misura del risultato si applicano.
+
+Più di un oggetto diventa un gruppo con il nome della forma, nello stesso gruppo che conteneva la forma. Note, dati dell'oggetto e azione passano al primo oggetto. Le linee collegate restano dove sono ma si staccano. È un passo di annullamento; senza altre Computed shape il file torna al formato 1.0.
+
+### 6.6 Esportazione
 - **PNG, JPG, PDF, SVG, EPS:** usano il disegno, quindi la cache.
-- **.graffle:** gruppo di forme e testi; il resoconto avvisa che script e dati non passano.
+- **.graffle (fase 5, da fare):** oggi una Computed shape esce come un rettangolo vuoto con il suo riempimento, perché OmniGraffle non conosce questo tipo e l'esportatore non lo tratta a parte. La fase 5 la esporterà come gruppo di forme, linee e testi, cioè con la stessa conversione di «Converti in disegno» fatta solo nel file esportato. Il resoconto avviserà che script, proprietà e dati non passano.
 - **Importazione .graffle:** nessun cambiamento; un grafico di OmniGraffle resta un gruppo.
 
 ---

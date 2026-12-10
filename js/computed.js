@@ -1313,6 +1313,141 @@ end
     return c.magnets.map(m => window.Model.shapeLocalToPage(o, m.x * sx, m.y * sy));
   }
 
+
+  /* ---------- Convert to Drawing: the result as ordinary objects ---------- */
+  // Every primitive of the cached result becomes a Segmento object in page coordinates, with the colours resolved:
+  // rect → Rectangle, ellipse → Circle, a path or polyline → a free shape (Custom; Compound when it has more than one
+  // outline), a single open segment → a line, a text → a text object. Curves are flattened into short straight
+  // segments. Opacity is mixed with white (Segmento's fills have none). The shape's own transform (size of the
+  // result vs. shape, flips, rotation) is applied.
+  function flattenPath(d) {
+    const segs = window.Exporter ? Exporter.parsePath(d) : [];
+    const subs = []; let cur = null, x = 0, y = 0;
+    for (const s of segs) {
+      if (s.op === 'M') { cur = { pts: [[s.p[0], s.p[1]]], closed: false }; subs.push(cur); x = s.p[0]; y = s.p[1]; }
+      else if (!cur) continue;
+      else if (s.op === 'L') { cur.pts.push([s.p[0], s.p[1]]); x = s.p[0]; y = s.p[1]; }
+      else if (s.op === 'C') {
+        const [x1, y1, x2, y2, x3, y3] = s.p;
+        const len = Math.hypot(x1 - x, y1 - y) + Math.hypot(x2 - x1, y2 - y1) + Math.hypot(x3 - x2, y3 - y2);
+        const n = Math.max(4, Math.min(64, Math.ceil(len / 3)));
+        for (let i = 1; i <= n; i++) {
+          const t = i / n, u = 1 - t;
+          cur.pts.push([u * u * u * x + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3, u * u * u * y + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3]);
+        }
+        x = x3; y = y3;
+      } else if (s.op === 'Z') { cur.closed = true; x = cur.pts[0][0]; y = cur.pts[0][1]; }
+    }
+    return subs.filter(sp => sp.pts.length > 1);
+  }
+  // Fewer points where they are in line (Ramer–Douglas–Peucker, tolerance in points).
+  function simplify(pts, tol = 0.15) {
+    if (pts.length < 3) return pts;
+    const keep = new Uint8Array(pts.length); keep[0] = keep[pts.length - 1] = 1;
+    const stack = [[0, pts.length - 1]];
+    while (stack.length) {
+      const [a, b] = stack.pop(); let best = 0, at = -1;
+      const [ax, ay] = pts[a], [bx, by] = pts[b], L = Math.hypot(bx - ax, by - ay) || 1e-9;
+      for (let i = a + 1; i < b; i++) {
+        const dd = Math.abs((bx - ax) * (ay - pts[i][1]) - (ax - pts[i][0]) * (by - ay)) / L;
+        if (dd > best) { best = dd; at = i; }
+      }
+      if (best > tol) { keep[at] = 1; stack.push([a, at], [at, b]); }
+    }
+    return pts.filter((_, i) => keep[i]);
+  }
+  const DASHES = { '6 4': 'dash', '1 3': 'dot', '8 3 1 3': 'dashdot', '12 5': 'longdash', '2 2': 'fine' };
+  function dashName(dash) {
+    if (!dash) return 'solid';
+    const v = String(dash).trim().split(/[\s,]+/).map(Number).filter(Number.isFinite);
+    if (DASHES[v.join(' ')]) return DASHES[v.join(' ')];
+    if (v.length >= 4) return 'dashdot';
+    return v[0] <= 1.5 ? 'dot' : v[0] >= 10 ? 'longdash' : v[0] <= 2.5 ? 'fine' : 'dash';
+  }
+  function toDrawing(o) {
+    const M = window.Model, c = o.computedCache;
+    if (!M || !c) return [];
+    const R = roles(o), f = fontOf(o);
+    const sx = c.w ? o.w / c.w : 1, sy = c.h ? o.h / c.h : 1, k = Math.sqrt(Math.abs(sx * sy)) || 1;
+    const page = (x, y) => M.shapeLocalToPage(o, x * sx, y * sy);
+    const paint = (v, op) => {
+      if (!v || v === 'none') return null;
+      const n = +op;
+      if (!(Number.isFinite(n) && n < 1)) return v;
+      const hex = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.test(v) ? v.replace(/^#(.)(.)(.)$/, '#$1$1$2$2$3$3') : v.slice(0, 7);
+      return mix(hex, '#ffffff', 1 - Math.max(0, n)); // n of the colour over white
+    };
+    const fillOf = (p, def) => { const col = paint(color(R, p.fill, def), p.opacity); return col ? { type: 'solid', color: col, color2: '#b8c8dc', angle: 90 } : { type: 'none', color: '#ffffff', color2: '#b8c8dc', angle: 90 }; };
+    const strokeOf = (p, def) => {
+      const col = paint(color(R, p.stroke, def), p.opacity);
+      return col ? { type: 'single', color: col, width: Math.max(0.1, (Number.isFinite(+p.width) ? +p.width : 1) * k), pattern: dashName(p.dash), join: 'round', cap: 'butt' }
+        : { type: 'none', color: '#000000', width: 1, pattern: 'solid', join: 'miter', cap: 'butt' };
+    };
+    const base = () => ({ ...M.defaultShapeStyle(), id: M.uid(), type: 'shape', text: '', rotation: 0 });
+    // a box given in local coordinates: axis-aligned on the page when the shape is not rotated, otherwise rotated with it
+    const boxOf = (x, y, w, h) => {
+      const ctr = page(x + w / 2, y + h / 2), W = Math.abs(w * sx), H = Math.abs(h * sy);
+      return { x: ctr.x - W / 2, y: ctr.y - H / 2, w: W, h: H, rotation: o.rotation || 0 };
+    };
+    // a free shape from outlines in page coordinates
+    const free = (subs, p, closed) => {
+      const all = subs.flat(), xs = all.map(q => q[0]), ys = all.map(q => q[1]);
+      const x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(0.5, Math.max(...xs) - x0), h = Math.max(0.5, Math.max(...ys) - y0);
+      const norm = (pts) => pts.map(q => [(q[0] - x0) / w, (q[1] - y0) / h]);
+      const s = { ...base(), x: x0, y: y0, w, h, fill: closed ? fillOf(p, 'none') : fillOf({ fill: 'none' }), stroke: strokeOf(p, 'none') };
+      if (subs.length === 1) Object.assign(s, { shape: 'Custom', points: norm(subs[0]), closed });
+      else Object.assign(s, { shape: 'Compound', polygons: [subs.map(norm)] });
+      return s;
+    };
+    const out = [];
+    for (const p of [...(c.items || []), ...(c.labels || [])]) {
+      if (p.k === 'rect') {
+        out.push({ ...base(), ...boxOf(+p.x || 0, +p.y || 0, +p.w || 0, +p.h || 0), shape: 'Rectangle', radius: Math.max(0, (+p.r || 0) * Math.min(Math.abs(sx), Math.abs(sy))), fill: fillOf(p, 'none'), stroke: strokeOf(p, 'none') });
+      } else if (p.k === 'ellipse') {
+        out.push({ ...base(), ...boxOf((+p.cx || 0) - (+p.rx || 0), (+p.cy || 0) - (+p.ry || 0), 2 * (+p.rx || 0), 2 * (+p.ry || 0)), shape: 'Circle', fill: fillOf(p, 'none'), stroke: strokeOf(p, 'none') });
+      } else if (p.k === 'path' || p.k === 'polyline') {
+        let subs;
+        if (p.k === 'path') subs = flattenPath(p.d);
+        else {
+          const v = (Array.isArray(p.points) ? p.points : String(p.points || '').trim().split(/[\s,]+/)).map(Number), pts = [];
+          for (let i = 0; i + 1 < v.length; i += 2) pts.push([v[i], v[i + 1]]);
+          subs = pts.length > 1 ? [{ pts, closed: !!p.closed && p.closed !== 'false' }] : [];
+        }
+        if (!subs.length) continue;
+        const filled = color(R, p.fill, p.k === 'polyline' ? 'none' : 'none') !== 'none';
+        const closed = filled || subs.every(sp => sp.closed);
+        const pageSubs = subs.map(sp => simplify(sp.pts.map(q => { const r = page(q[0], q[1]); return [r.x, r.y]; })));
+        if (!closed && pageSubs.every(sp => sp.length === 2)) {
+          // plain segments (axes, ticks, grid lines): lines
+          for (const sp of pageSubs) {
+            const l = { ...M.defaultLineStyle(), id: M.uid(), type: 'line', points: [{ x: sp[0][0], y: sp[0][1] }, { x: sp[1][0], y: sp[1][1] }], from: null, to: null };
+            l.stroke = strokeOf(p, 'none');
+            if (l.stroke.type === 'none') continue;
+            out.push(l);
+          }
+        } else if (closed) out.push(free(pageSubs.map(sp => sp.length > 1 && sp[0][0] === sp.at(-1)[0] && sp[0][1] === sp.at(-1)[1] ? sp.slice(0, -1) : sp), p, true));
+        else for (const sp of pageSubs) out.push(free([sp], p, false)); // open curves: one free shape each
+      } else if (p.k === 'text') {
+        const text = String(p.text ?? ''); if (!text) continue;
+        const size = f.size * (Number.isFinite(+p.size) && +p.size > 0 ? +p.size : 1) * k;
+        const font = { ...M.defaultShapeStyle().font, family: f.family, size: Math.round(size * 100) / 100, bold: p.bold === true || p.bold === 'true', italic: p.italic === true || p.italic === 'true', color: paint(color(R, p.fill, 'text'), p.opacity) || '#000000' };
+        const w = (window.Render ? Render.measureText(text, font).width : text.length * size * 0.55) + 2, h = size * 1.2;
+        const anchor = p.anchor === 'middle' ? 0.5 : p.anchor === 'end' ? 1 : 0;
+        const dy = { top: 0.8, middle: 0.35, bottom: -0.22 }[p.baseline] ?? 0;
+        // the centre of the text box in local coordinates (the text drawn with its baseline at y + dy·size, as in prim)
+        const lsz = size / k, lw = w / Math.abs(sx || 1);
+        let cx = (+p.x || 0) + (0.5 - anchor) * lw, cy = (+p.y || 0) + (dy - 0.35) * lsz;
+        const rot = +p.rotate || 0;
+        if (rot) { const a = rot * Math.PI / 180, dx = cx - (+p.x || 0), dyy = cy - (+p.y || 0); cx = (+p.x || 0) + dx * Math.cos(a) - dyy * Math.sin(a); cy = (+p.y || 0) + dx * Math.sin(a) + dyy * Math.cos(a); }
+        const ctr = page(cx, cy);
+        out.push({ ...M.defaultTextStyle(), id: M.uid(), type: 'shape', shape: 'Rectangle', text, font,
+          x: ctr.x - w / 2, y: ctr.y - h / 2, w, h, rotation: ((o.rotation || 0) + rot) % 360,
+          textAlign: anchor === 0.5 ? 'center' : anchor === 1 ? 'right' : 'left', vAlign: 'middle', wrap: false, textFit: 'overflow', textPaddingX: 0, textPaddingY: 0 });
+      }
+    }
+    return out;
+  }
+
   /* ---------- creating ---------- */
   function create(preset, overrides) {
     if (preset === 'template') return { // the Computed tool: an empty script to fill in
@@ -1342,7 +1477,7 @@ end
   };
 
   window.Computed = { API, ENGINE, LIMITS, PRESETS, starter, isComputed, hashOf, view, svg, magnets, refresh, settle, create, status, presetName, decode,
-    template, sourceOf, schema, schemaFor, validValue, propValue, propLabel, valueLabel, columnLabel, execute, body, engine,
+    template, toDrawing, sourceOf, schema, schemaFor, validValue, propValue, propLabel, valueLabel, columnLabel, execute, body, engine,
     // for the tests
     _memo: memo, _errors: errors, run: async (o) => execute(o), engineLoaded: () => !!window.wasmoon };
 })();

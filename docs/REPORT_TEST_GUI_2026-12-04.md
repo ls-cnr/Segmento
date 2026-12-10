@@ -1760,3 +1760,38 @@ I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5
 | webkit | 710 | 6 | 2 | 718 |
 
 I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5.
+
+## Computed shape: Converti in disegno (2026-12-10)
+
+**Modifiche**
+- **Pulsante «Converti in disegno»** nel riquadro Computed shape, accanto a «Modifica script…», come per gli oggetti complessi. La forma viene sostituita dal suo disegno attuale fatto di oggetti normali:
+  - i rettangoli restano rettangoli, le ellissi diventano cerchi;
+  - tracciati e polilinee chiusi diventano forme libere (`Compound` se hanno più contorni, come l'anello);
+  - i segmenti aperti (assi, tacche, griglia) diventano linee senza frecce, le curve aperte forme libere aperte;
+  - i testi diventano oggetti testo, con font, stile, colore, allineamento e rotazione.
+- **Fedeltà del disegno:**
+  - le curve si spezzano in segmenti brevi e i punti allineati si tolgono;
+  - i colori-ruolo diventano colori veri; l'opacità si mescola col bianco, perché i riempimenti di Segmento non ne hanno;
+  - rotazione, ribaltamenti e stiramento della forma si applicano.
+- **Gruppo:** più oggetti formano un gruppo con il nome della forma; un oggetto solo no.
+- **Cosa resta e cosa si perde:**
+  - note, dati dell'oggetto e azione passano al primo oggetto;
+  - le linee collegate restano al loro posto ma si staccano;
+  - la conversione è un solo passo di annullamento.
+- **Pulsante disattivato** se la forma è bloccata o lo script non disegna nulla.
+- **Verifica visiva:** convertendo tutti i preset, compresa una forma ruotata, il disegno resta praticamente identico. Unica differenza: nel grafico ad aree, l'area davanti copre quella dietro invece di lasciarla intravedere.
+- **Salvataggio e apertura nel `.oc`:** erano già fatti nella fase 1 (formato 1.1, test 10.6–10.8). Il test 10.32 verifica inoltre che dopo la conversione il file torni al formato 1.0.
+
+| Caso | Esito |
+|---|---|
+| 10.32 torta → gruppo di 4 forme e 4 testi, stessi colori, nome del gruppo, linea staccata al suo posto, formato 1.0, ⌘Z | OK |
+| 10.33 forma ruotata e ridimensionata, un oggetto senza gruppo, barre con assi come linee, pulsante disattivato se bloccata o vuota | OK |
+
+**Suite completa:**
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 712 | 6 | 2 | 720 |
+| webkit | 712 | 6 | 2 | 720 |
+
+I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5.

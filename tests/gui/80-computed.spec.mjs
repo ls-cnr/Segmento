@@ -655,4 +655,71 @@ end`;
     }, tree);
     expect(same).toEqual([true, false]);
   });
+  // ---------- Converti in disegno ----------
+  test('10.32 Converti in disegno: la torta diventa un gruppo di forme e testi con gli stessi colori; le linee collegate si staccano; ⌘Z; il file torna 1.0', async ({ omni, page }) => {
+    const o = await insertPie(omni, page);
+    // una forma collegata alla torta con una linea
+    const other = await omni.drawShape(40, 40, 60, 40);
+    const line = await page.evaluate(([a, b]) => { App.checkpoint(); const l = App.addObject(App.makeLine({ x: 0, y: 0 }, { x: 1, y: 1 }, a, b)); App.changed(); return l.id; }, [other.id, o.id]);
+    const end = await page.evaluate((id) => { const l = App.find(id); return Model.routePoints(l, App.find).at(-1); }, line);
+    const before = await page.evaluate((id) => [...document.querySelectorAll(`[data-id="${id}"] .computed-body path`)].map(e => e.getAttribute('fill')), o.id);
+    await page.evaluate((id) => App.select([id]), o.id);
+    const btn = ins(page, '[data-modern-action="computed-convert"]');
+    await expect(btn).toHaveText('Converti in disegno');
+    await expect(btn).toBeEnabled();
+    await btn.click();
+    const objs = await omni.objects();
+    expect(objs.some(x => x.shape === 'Computed')).toBe(false);
+    const parts = objs.filter(x => x.id !== other.id && x.id !== line);
+    expect(parts.filter(x => x.shape === 'Custom')).toHaveLength(4);                 // i quattro spicchi
+    expect(parts.filter(x => x.text).map(x => x.text)).toEqual(['Ricerca 42,0%', 'Didattica 27,0%', 'Progetti 19,0%', 'Altro 12,0%']);
+    expect(parts.filter(x => x.shape === 'Custom').map(x => x.fill.color)).toEqual(before);
+    // un gruppo con il nome della forma, selezionato
+    const gid = parts[0].group;
+    expect(parts.every(x => x.group === gid)).toBe(true);
+    expect(await page.evaluate((g) => App.canvas().groups.find(x => x.id === g).name, gid)).toBe('Grafico a torta');
+    expect((await omni.selection()).sort()).toEqual(parts.map(x => x.id).sort());
+    // la linea resta dov'era, ma non è più agganciata
+    const l = await omni.obj(line);
+    expect(l.to).toBeNull();
+    expect(l.points.at(-1).x).toBeCloseTo(end.x, 1); expect(l.points.at(-1).y).toBeCloseTo(end.y, 1);
+    // salvato, il documento non ha più Computed shape: formato 1.0
+    expect((await unpack(page, await save(page))).manifest.formatVersion).toBe('1.0');
+    // ⌘Z: torna la Computed shape, con la linea agganciata
+    await omni.clickEmpty(); await omni.cmd('z');
+    expect((await omni.obj(o.id)).shape).toBe('Computed');
+    expect((await omni.obj(line)).to).toBe(o.id);
+    await expect(omni.svg(o.id)).toHaveAttribute('data-computed-state', 'ok', { timeout: 10000 });
+  });
+
+  test('10.33 Converti in disegno segue la forma ruotata e ridimensionata; assi e tacche diventano linee; disattivato se bloccata o vuota', async ({ omni, page }) => {
+    await presetDoc(omni, page, [['polygon', { sides: 5 }], ['bars', {}]]);
+    // il poligono ruotato: i vertici del disegno restano dove sono i magneti
+    await page.evaluate(() => { const o = App.find('q0'); App.checkpoint(); o.rotation = 30; o.w = 200; App.changed(); });
+    await expect(omni.svg('q0')).toHaveAttribute('data-computed-state', 'ok', { timeout: 10000 });
+    const mags = await page.evaluate(() => Computed.magnets(App.find('q0')));
+    expect(mags).toHaveLength(5);
+    await page.evaluate(() => App.convertComputed(App.find('q0')));
+    const poly = (await omni.objects()).find(x => x.shape === 'Custom');
+    expect(poly.rotation).toBe(0);
+    const pts = poly.points.map(([u, v]) => ({ x: poly.x + u * poly.w, y: poly.y + v * poly.h }));
+    for (const m of mags) expect(Math.min(...pts.map(p => Math.hypot(p.x - m.x, p.y - m.y)))).toBeLessThan(0.5);
+    expect(poly.group ?? null).toBeNull();                                           // un oggetto solo: niente gruppo
+    // le barre: rettangoli per le barre, linee per assi e tacche, testi per i numeri
+    await page.evaluate(() => App.convertComputed(App.find('q1')));
+    const bars = (await omni.objects()).filter(x => x.id !== poly.id);
+    expect(bars.filter(x => x.type === 'line').length).toBeGreaterThan(5);
+    expect(bars.filter(x => x.type === 'line').every(x => x.head === 'none' && x.tail === 'none')).toBe(true);
+    expect(bars.filter(x => x.shape === 'Rectangle' && !x.text).length).toBeGreaterThanOrEqual(10);
+    expect(bars.filter(x => x.text).map(x => x.text)).toEqual(expect.arrayContaining(['Q1', 'Q4', '2024', '2025']));
+    // bloccata, o uno script che non disegna nulla: il pulsante è disattivato
+    await presetDoc(omni, page, [['pie', {}]]);
+    await page.evaluate(() => { App.find('q0').locked = true; App.select(['q0']); App.changed(); });
+    await expect(ins(page, '[data-modern-action="computed-convert"]')).toBeDisabled();
+    await omni.openDoc(await customDoc(page, ['shape = { api = 1 }\nfunction render(ctx) return {} end']));
+    await expect(omni.svg('cs0')).toHaveAttribute('data-computed-state', 'ok', { timeout: 10000 });
+    await page.evaluate(() => App.select(['cs0']));
+    await expect(ins(page, '[data-modern-action="computed-convert"]')).toBeDisabled();
+    expect(await page.evaluate(() => App.convertComputed(App.find('cs0')))).toBe(false);
+  });
 });
