@@ -27,9 +27,9 @@ glue.wasm); regenerate it whenever glue.wasm changes.
 
 CodeMirror 6 (MIT, Marijn Haverbeke and others) — https://codemirror.net
 File: codemirror/codemirror.js, built from the npm packages codemirror 6.0.2, @codemirror/view, state, language,
-commands, lint and legacy-modes (Lua mode) by scripts/vendor/codemirror (npm install && npm run build), versions in
+commands, lint and legacy-modes (Lua and YAML modes) by scripts/vendor/codemirror (npm install && npm run build), versions in
 its package-lock.json. Defines window.CM. Licence: codemirror/LICENSE (the same MIT text for every package).
-Used by the script editor of the Computed shapes (js/script-editor.js), loaded only when the editor opens.
+Used by the script editor of the Computed shapes (js/computed-ui.js) and the profile editor of the Script objects (js/profile-ui.js), loaded only when an editor opens.
 
 
 yaml 2.9.1 (ISC, Eemeli Aro) — https://eemeli.org/yaml/

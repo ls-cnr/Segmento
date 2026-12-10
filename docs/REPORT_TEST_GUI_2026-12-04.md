@@ -1908,3 +1908,30 @@ I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5
 | webkit | 728 | 6 | 2 | 736 |
 
 Nella prima esecuzione cadeva anche 3.16.1, che si aspettava sei tipi nel menu Oggetto; aggiornato e rieseguito con la sezione 11 nei due browser. I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5.
+
+## Editor del profilo di uno Script (2026-12-10)
+
+**Modifiche**
+- **Inspector ▸ «Modifica profilo…»** (`js/profile-ui.js`): apre il profilo dello Script in una finestra grande come quella degli script delle Computed shape.
+  - A sinistra il testo YAML con CodeMirror, ora con la colorazione YAML (bundle rigenerato con il modo `yaml` di legacy-modes).
+  - A destra i problemi con riga e colonna (un clic porta al punto) e il riepilogo di cosa il profilo definisce: layout, tipi di nodo con attributi e porte, relazioni, regole, temi.
+  - Ogni problema è segnato anche nel testo; la lettura si aggiorna mentre si scrive.
+  - **Applica** (⌘S) dà il testo allo Script in un passo di annullamento; **Annulla** chiede conferma se il testo è cambiato; **Profilo di partenza** rimette quello dell'architettura a servizi.
+  - Con il livello bloccato l'editor è in sola lettura e senza Applica.
+  - Mentre è aperto, i tasti e i menu dell'app desktop non agiscono sul disegno dietro.
+- PIANO (11.10–11.12), analisi e README delle librerie aggiornati.
+
+| Caso | Esito |
+|---|---|
+| 11.10 testo del profilo colorato, riepilogo, tasti nell'editor | OK |
+| 11.11 problemi con riga e colonna, segno nel testo, clic che porta al punto, Annulla con conferma | OK |
+| 11.12 Applica in un passo di annullamento; parametro di un altro layout segnalato; sola lettura con il livello bloccato | OK |
+
+**Suite completa:**
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 731 | 6 | 2 | 739 |
+| webkit | 731 | 6 | 2 | 739 |
+
+I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5.

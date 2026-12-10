@@ -281,3 +281,18 @@ body.modern [hidden]{display:none!important}
 .se-preview.stale svg { opacity: .35; }
 .se-help { font-size: 12px; line-height: 1.45; background: #fff; border: 1px solid #e1e1e5; border-radius: 8px; padding: 4px 12px; }
 .se-help code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; background: #f2f2f4; padding: 0 3px; border-radius: 3px; }
+
+/* The profile editor of a Script: the script editor window, with problems and content on the right */
+.pe-problems { list-style: none; margin: 0; padding: 0; font-size: 12px; max-height: 240px; overflow: auto; }
+.pe-problems li { margin: 3px 0; line-height: 1.35; }
+.pe-problems li.none { color: #248a3d; }
+.pe-at { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline dotted; }
+.pe-problems li.bad .pe-at { color: #d70015; }
+.pe-problems li.warn .pe-at { color: #b25000; }
+.pe-content { font-size: 12px; }
+.pe-content ul { margin: 2px 0 6px; padding-left: 16px; }
+.pe-content li { margin: 2px 0; }
+.pe-content .pe-sub { margin-top: 6px; font-weight: 600; color: #3a3a3c; }
+.pe-content .pe-row { margin: 4px 0; }
+.pe-content .pe-dim { color: #8e8e93; }
+.pe-content .pe-attrs { color: #6e6e73; font-size: 11px; }

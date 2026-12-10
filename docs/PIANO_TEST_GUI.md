@@ -275,6 +275,9 @@ Fasi 2 e 4: proprietà, dati e script personali. Lo script dichiara `shape.props
 - 11.7 `.oc`: con uno Script il documento è 1.1 e lo Script si rilegge uguale; uno Script con il profilo illeggibile torna oggetto complesso normale, con il resoconto.
 - 11.8 In inglese: messaggi, nome del profilo, stato e profilo di partenza in inglese.
 - 11.9 Con `index.html` aperto come file la libreria dei profili si carica.
+- 11.10 Inspector ▸ «Modifica profilo…»: finestra con il testo del profilo (YAML colorato) e il riepilogo di cosa definisce (layout, tipi di nodo con attributi e porte, relazioni, regole, temi); i tasti restano nell'editor.
+- 11.11 Errori mentre si scrive: elenco con riga e colonna, segno nel testo, clic che porta al punto; Annulla chiede conferma e non cambia nulla.
+- 11.12 Applica dà il testo allo Script in un passo di annullamento; un parametro di un altro layout è segnalato; con il livello bloccato l'editor è in sola lettura, senza Applica.
 
 ### 5. Stili — `50-stili.spec.mjs`
 - 5.1 Pulsante Stili tra Stencil e Comandi; il pannello ha Colori, Font, Sagome preferite.

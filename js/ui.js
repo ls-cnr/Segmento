@@ -336,7 +336,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const it = nativeItems.get(id);
     if (!it) return;
     if (it.edit && isEditable(document.activeElement)) { native.editCommand(it.edit); return; }
-    if (window.ScriptEditor?.isOpen()) return; // the script editor covers the drawing: its commands wait
+    if (window.ScriptEditor?.isOpen() || window.ProfileUI?.isOpen()) return; // the script and profile editors cover the drawing: its commands wait
     const disabled = typeof it.enabled === 'function' ? !it.enabled() : it.enabled === false;
     if (!disabled && it.action) it.action();
   }

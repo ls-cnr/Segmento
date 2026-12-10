@@ -202,6 +202,76 @@ test.describe('11. Profili di dominio (fase 0)', () => {
     await expect(page.locator('#inspector [data-script-profile] [data-sp="state"]')).toHaveText('Valid');
   });
 
+  // ---------- l'editor del profilo ----------
+  const pe = (page, sel = '') => page.locator(`.profile-editor ${sel}`);
+  async function openEditor(omni, page) {
+    const g = await createScript(omni, page);
+    await page.locator('#inspector [data-modern-action="script-profile"]').click();
+    await expect(pe(page, '.cm-content')).toBeVisible();
+    await expect(pe(page, '[data-pe-problems]')).toHaveText('Nessun problema');
+    return g;
+  }
+
+  test('11.10 Modifica profilo… mostra il testo del profilo, colorato, con quello che definisce', async ({ omni, page }) => {
+    const g = await openEditor(omni, page);
+    await expect(pe(page, '#pe-title')).toHaveText('Profilo – Architettura a servizi');
+    expect(await page.evaluate(() => ProfileUI.state.view.state.doc.toString())).toBe(g.layout.profile.source);
+    await expect(pe(page, '.cm-content')).toContainText('extends: hierarchical');
+    expect(await pe(page, '.cm-content span[class]').count()).toBeGreaterThan(20); // colorazione YAML
+    await expect(pe(page, '[data-pe-status]')).toHaveText('Valido');
+    const c = pe(page, '[data-pe-content]');
+    await expect(c).toContainText('Layout: Gerarchia');
+    await expect(c).toContainText('Tipi di nodo (4)');
+    await expect(c).toContainText('Service Servizio (estende Component · porte in, out)');
+    await expect(c).toContainText('reads Service → Database · cross-link');
+    await expect(c).toContainText('Regole: 3 · Temi: default, print-bw');
+    // i tasti restano nell'editor: Backspace non cancella lo Script dietro
+    await pe(page, '.cm-content').click();
+    await page.keyboard.press('Backspace');
+    expect(await scriptGroup(page)).not.toBeNull();
+  });
+
+  test('11.11 errori mentre si scrive: elenco con riga e colonna, segno nel testo, clic che porta al punto; Annulla non cambia nulla', async ({ omni, page }) => {
+    const g = await openEditor(omni, page);
+    await page.evaluate(() => { const v = ProfileUI.state.view, l = v.state.doc.line(5); v.dispatch({ changes: { from: l.from, insert: 'extens: radial\n' } }); });
+    await expect(pe(page, '[data-pe-problems] li')).toHaveText(['Riga 5, colonna 1: «extens»: chiave sconosciuta. Forse «extends»?']);
+    await expect(pe(page, '[data-pe-status]')).toHaveText('1 errore: lo Script tiene il suo ultimo profilo valido');
+    await expect(pe(page, '.cm-lintRange-error')).toHaveText('extens');
+    await pe(page, '[data-pe-at]').click();
+    expect(await page.evaluate(() => { const v = ProfileUI.state.view, h = v.state.selection.main.head; return v.state.doc.lineAt(h).number; })).toBe(5);
+    // Annulla chiede conferma: rifiutata, l'editor resta aperto; accettata, si chiude senza cambiare nulla
+    await pe(page, '[data-pe-cancel]').click();
+    await expect(pe(page)).toHaveCount(1);
+    await page.evaluate(() => { window.confirm = () => true; });
+    await pe(page, '[data-pe-cancel]').click();
+    await expect(pe(page)).toHaveCount(0);
+    expect((await scriptGroup(page)).layout.profile.source).toBe(g.layout.profile.source);
+  });
+
+  test('11.12 Applica dà il testo allo Script in un passo di annullamento; uno Script bloccato si vede in sola lettura', async ({ omni, page }) => {
+    await openEditor(omni, page);
+    // passare all'ortogonale con rankSep (del gerarchico) è un errore; cambiare la distanza tra i livelli no
+    const replace = (from, to) => page.evaluate(([from, to]) => { const v = ProfileUI.state.view, i = v.state.doc.toString().indexOf(from); v.dispatch({ changes: { from: i, to: i + from.length, insert: to } }); }, [from, to]);
+    await replace('extends: hierarchical', 'extends: orthogonal');
+    await expect(pe(page, '[data-pe-problems] li')).toHaveText([/«rankSep» è un parametro di hierarchical/]);
+    await replace('extends: orthogonal', 'extends: hierarchical');
+    await replace('rankSep: 70', 'rankSep: 110');
+    await expect(pe(page, '[data-pe-problems]')).toHaveText('Nessun problema');
+    await pe(page, '[data-pe-apply]').click();
+    await expect(pe(page)).toHaveCount(0);
+    await expect.poll(() => scriptGroup(page).then(g => g.layout.rankSep)).toBe(110);
+    await omni.cmd('z');
+    expect((await scriptGroup(page)).layout.rankSep).toBe(70);
+    // livello bloccato: niente Applica, testo non modificabile
+    await page.evaluate(() => { App.activeLayer().locked = true; App.changed(); });   // un oggetto complesso è bloccato con il suo livello
+    await page.locator('#inspector [data-modern-action="script-profile"]').click();
+    await expect(pe(page, '.cm-content')).toHaveAttribute('contenteditable', 'false');
+    await expect(pe(page, '[data-pe-apply]')).toHaveCount(0);
+    await expect(pe(page, '.se-sub')).toHaveText('Lo Script è bloccato: solo lettura');
+    await page.keyboard.press('Escape');
+    await expect(pe(page)).toHaveCount(0);
+  });
+
   test('11.9 con index.html aperto come file (file://) la libreria dei profili si carica lo stesso', async ({ page }) => {
     await page.goto(new URL('../../index.html', import.meta.url).href);
     await page.waitForFunction(() => window.App?.doc && window.Profile);
