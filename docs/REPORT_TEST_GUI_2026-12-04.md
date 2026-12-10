@@ -1686,3 +1686,50 @@ I casi 10.14–10.20 sono stati ripetuti tre volte nei due browser, sempre OK.
 | webkit | 700 | 6 | 2 | 708 |
 
 I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5. La suite è stata eseguita prima dell'ultima protezione dei tasti (fuoco fuori dai campi) e della nuova verifica in 10.20; dopo, le sezioni 9 e 10 sono state rieseguite nei due browser: 58 OK.
+
+## Computed shape, fase 3: gli altri preset e la libreria dei grafici (2026-12-10)
+
+**Modifiche**
+- **Libreria degli script**, scritta in Lua nel preludio e quindi uguale per preset e script personali. Contiene:
+  - `chart.ticks`, `chart.nice`, `chart.decimals`, `chart.scale`, `chart.band`, `chart.extent`;
+  - `chart.arc`, `chart.line` (dritta o smussata);
+  - `chart.axis`, `chart.labelWidth`, `chart.legend`;
+  - `chart.formula`;
+  - `path()`, `geom.polygon`, `geom.star`.
+
+  Il riferimento completo è in `docs/ANALISI_COMPUTED_SHAPE.md` §5; la guida dell'editor la elenca.
+- **Ingresso degli script:** si aggiungono `ctx.columns`, le colonne in ordine, e `ctx.lang`. Uno script può dichiarare `data.extra = "number"`: l'utente aggiunge allora altre serie con «Aggiungi serie», dando un nome a ciascuna; il tipo non si sceglie.
+- **Preset nuovi**, con dati d'esempio nella lingua dell'interfaccia:
+  - **Grafico ad anello:** la torta con il foro al 55%;
+  - **Grafico a barre:** verticali o orizzontali, affiancate o impilate, spazio tra le barre, assi, griglia, valori sulle barre, legenda; i valori negativi scendono sotto lo zero;
+  - **Grafico a linee:** punti, area, curve smussate, spessore; la x è numerica o a categorie;
+  - **Grafico a dispersione:** dimensione dei punti, colonna Dimensione, un colore per gruppo, linea di tendenza;
+  - **Grafico di funzione:** formula in `x` con le funzioni di `math` anche senza prefisso, intervallo, campioni; la curva si interrompe sugli asintoti e una formula sbagliata dà un errore leggibile;
+  - **Poligono:** lati, stella, raggio interno, rotazione, un magnete per vertice.
+- **Stencil:** la sezione Computed shape ha 8 voci, nell'ordine torta, anello, barre, linee, dispersione, funzione, poligono, script personale.
+- **Testi:** 61 chiavi nuove in inglese e italiano.
+- **Specifica:** in `docs/FORMATO_OGCLONE.md` §16.4 ci sono gli identificativi dei preset.
+- **Corretti guardando il disegno:**
+  - nel grafico a linee con categorie, la prima e l'ultima etichetta della x uscivano dalla forma;
+  - nelle barre impilate i valori finivano nel pezzo successivo: ora stanno al centro del proprio pezzo;
+  - `tan(x)` tracciava una riga verticale sugli asintoti.
+
+| Caso | Esito |
+|---|---|
+| 10.22 tutti i preset nello Stencil, in ordine; ognuno si disegna e ha il suo nome | OK |
+| 10.23 barre: impilate, orizzontali, valori, «Aggiungi serie», ⌘Z | OK |
+| 10.24 barre con valori negativi | OK |
+| 10.25 linee: serie, punti, area, curve smussate, etichette dentro la forma | OK |
+| 10.26 dispersione: gruppi, legenda, tendenza, dimensione | OK |
+| 10.27 funzione: formula, errore, asintoti, isolamento della formula | OK |
+| 10.28 poligono e stella, magneti | OK |
+| 10.29 libreria degli script, numeri in italiano | OK |
+
+**Suite completa:**
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 708 | 6 | 2 | 716 |
+| webkit | 708 | 6 | 2 | 716 |
+
+I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5.

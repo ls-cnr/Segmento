@@ -402,4 +402,180 @@ end`;
     await expect(ins(page, '[data-prop="percent"] input[type="checkbox"]')).toBeChecked();
     expect((await cache(page, 'p')).labels[0].text).toBe('Ricerca 42,0%');
   });
+  // ---------- fase 3: gli altri preset ----------
+  /** Inserisce un preset dallo Stencil e aspetta il risultato. */
+  async function insertPreset(omni, page, name) {
+    await omni.openPanel('stencil');
+    await page.locator(`#stencil-browser .stencil-tile[data-name="${name}"]`).dblclick();
+    const o = await omni.last();
+    await expect(omni.svg(o.id)).toHaveAttribute('data-computed-state', 'ok', { timeout: 10000 });
+    return o;
+  }
+  /** Una Computed shape di un preset con proprietà o dati scelti, già disegnata. */
+  async function presetDoc(omni, page, list) {
+    const doc = await page.evaluate((list) => {
+      const d = Model.newDocument(), l = d.canvases[0].layers[0];
+      list.forEach(([preset, props, data], i) => {
+        const o = { ...Model.defaultShapeStyle(), type: 'shape', id: 'q' + i, x: 40 + (i % 3) * 340, y: 40 + Math.floor(i / 3) * 260, rotation: 0, ...Computed.create(preset, props) };
+        if (data) o.computed.data = data;
+        l.objects.push(o);
+      });
+      return d;
+    }, list);
+    await omni.openDoc(doc);
+    for (let i = 0; i < list.length; i++) await expect(omni.svg('q' + i)).toHaveAttribute('data-computed-state', /ok|error/, { timeout: 10000 });
+  }
+
+  test('10.22 lo Stencil ha tutti i preset: ognuno si inserisce, si disegna e ha il suo nome nell\'inspector', async ({ omni, page }) => {
+    await omni.openPanel('stencil');
+    const grid = page.locator('#stencil-browser .stencil-grid').filter({ has: page.locator('.stencil-tile[data-name="Pie Chart"]') });
+    expect(await grid.locator('.stencil-tile').evaluateAll(t => t.map(x => x.dataset.name)))
+      .toEqual(['Pie Chart', 'Donut Chart', 'Bar Chart', 'Line Chart', 'Scatter Plot', 'Function Plot', 'Polygon', 'Custom Script']);
+    const want = [['Pie Chart', 'pie', 'Grafico a torta'], ['Donut Chart', 'pie', 'Grafico a torta'], ['Bar Chart', 'bars', 'Grafico a barre'], ['Line Chart', 'lines', 'Grafico a linee'],
+      ['Scatter Plot', 'scatter', 'Grafico a dispersione'], ['Function Plot', 'function', 'Grafico di funzione'], ['Polygon', 'polygon', 'Poligono']];
+    for (const [tile, preset, name] of want) {
+      const o = await insertPreset(omni, page, tile);
+      expect(o.computed.preset).toBe(preset);
+      await expect(page.locator('#ins-heading')).toContainText(name);
+    }
+    // il Grafico ad anello è la torta con il foro
+    const all = await omni.objects();
+    expect(all[1].computed.props.inner).toBe(0.55);
+    expect(all.every(o => o.computedCache && o.computedCache.items.length > 0)).toBe(true);
+  });
+
+  test('10.23 barre: una barra per valore; impilate e orizzontali; i valori sulle barre; si aggiunge una serie dall\'inspector', async ({ omni, page }) => {
+    const o = await insertPreset(omni, page, 'Bar Chart');
+    const bars = omni.svg(o.id).locator('.computed-body rect');
+    // 4 categorie × 2 serie, più i 2 quadratini della legenda
+    await expect(bars).toHaveCount(10);
+    await expect(ins(page, '.computed-table th')).toHaveCount(4);
+    await expect(ins(page, '.computed-table th').first()).toHaveText('Categoria');  // colonna dichiarata: nome fisso
+    expect(await ins(page, '.computed-table th input').evaluateAll(i => i.map(x => x.value))).toEqual(['2024', '2025']);  // serie: nome modificabile
+    await expect(ins(page, '.computed-table th select')).toHaveCount(0);           // le serie sono sempre numeri
+    await ins(page, '[data-prop="mode"] select').selectOption({ label: 'Impilate' });
+    await expect.poll(async () => (await props(page, o.id)).mode).toBe('stacked');
+    // impilate: la barra del 2025 parte dove finisce quella del 2024 (stessa x, una sopra l'altra)
+    await expect.poll(async () => {
+      const r = (await cache(page, o.id)).items.filter(i => i.k === 'rect' && i.w > 15);
+      return Math.abs(r[0].x - r[1].x) < 0.01 && Math.abs(r[1].y + r[1].h - r[0].y) < 0.01;
+    }).toBe(true);
+    await ins(page, '[data-prop="direction"] select').selectOption({ label: 'Orizzontali' });
+    await ins(page, '[data-prop="values"] input[type="checkbox"]').check();
+    await expect.poll(async () => (await cache(page, o.id)).labels.map(l => l.text)).toEqual(expect.arrayContaining(['12', '15', 'Q1', 'Q4']));
+    // una serie in più: «Serie 3», tre barre per categoria
+    await ins(page, '[data-add-col]').click();
+    await expect(ins(page, '[data-add-col]')).toHaveText('Aggiungi serie');
+    const data = await page.evaluate((id) => JSON.parse(JSON.stringify(App.find(id).computed.data)), o.id);
+    expect(data.columns.map(c => c.name)).toEqual(['label', '2024', '2025', 'Serie 3']);   // la terza serie
+    expect(data.columns[3].type).toBe('number');
+    await ins(page, '[data-cell="0:3"]').fill('7'); await ins(page, '[data-cell="0:3"]').press('Tab');
+    await expect.poll(async () => (await cache(page, o.id)).items.filter(i => i.k === 'rect').length).toBe(4 * 2 + 1 + 3);
+    await omni.clickEmpty(); await omni.cmd('z');
+    expect((await props(page, o.id)).direction).toBe('horizontal');
+  });
+
+  test('10.24 barre con valori negativi: la linea dello zero e le barre verso il basso', async ({ omni, page }) => {
+    await presetDoc(omni, page, [['bars', { values: true }, { columns: [{ name: 'label', type: 'text' }, { name: 'Saldo', type: 'number' }], rows: [['A', 5], ['B', -3], ['C', 8.5], ['D', -6]] }]]);
+    const c = await cache(page, 'q0');
+    const r = c.items.filter(i => i.k === 'rect');
+    expect(r).toHaveLength(4);                                                      // una serie sola: niente legenda
+    // B e D scendono sotto lo zero, A e C salgono: le barre negative cominciano dove finiscono le positive
+    expect(r[1].y).toBeCloseTo(r[0].y + r[0].h, 2);
+    expect(r[3].y).toBeCloseTo(r[2].y + r[2].h, 2);
+    expect(c.labels.map(l => l.text)).toEqual(expect.arrayContaining(['5', '-3', '8,5', '-6']));
+    expect(c.labels.some(l => l.text === '-10' || l.text === '10')).toBe(true);    // tacche "belle"
+  });
+
+  test('10.25 linee: una linea per serie, punti, area, curve smussate; le etichette dei mesi nella lingua', async ({ omni, page }) => {
+    const o = await insertPreset(omni, page, 'Line Chart');
+    let c = await cache(page, o.id);
+    expect(c.labels.map(l => l.text)).toEqual(expect.arrayContaining(['Gen', 'Giu', 'Visite', 'Iscrizioni']));
+    expect(c.items.filter(i => i.k === 'ellipse')).toHaveLength(12);              // 6 mesi × 2 serie
+    const lines = () => c.items.filter(i => i.k === 'path' && /^series\./.test(i.stroke || ''));
+    expect(lines()).toHaveLength(2);
+    expect(lines()[0].d).not.toContain('C');
+    // etichette della x dentro la forma
+    const xs = c.labels.filter(l => l.text === 'Gen' || l.text === 'Giu').map(l => l.x);
+    expect(Math.min(...xs)).toBeGreaterThan(5); expect(Math.max(...xs)).toBeLessThan(o.w - 5);
+    await ins(page, '[data-prop="smooth"] input[type="checkbox"]').check();
+    await ins(page, '[data-prop="area"] input[type="checkbox"]').check();
+    await ins(page, '[data-prop="points"] input[type="checkbox"]').uncheck();
+    await expect.poll(async () => { c = await cache(page, o.id); return c.items.filter(i => i.k === 'ellipse').length; }).toBe(0);
+    expect(lines()[0].d).toContain('C');
+    expect(c.items.filter(i => i.k === 'path' && /^series\./.test(i.fill || '') && i.opacity === 0.25)).toHaveLength(2);
+  });
+
+  test('10.26 dispersione: un punto per riga, colori per gruppo, linea di tendenza', async ({ omni, page }) => {
+    const o = await insertPreset(omni, page, 'Scatter Plot');
+    await expect(ins(page, '.computed-table th')).toHaveText(['x', 'y', 'Dimensione', 'Gruppo', '']);
+    let c = await cache(page, o.id);
+    const dots = c.items.filter(i => i.k === 'ellipse');
+    expect(dots).toHaveLength(24);
+    expect(new Set(dots.map(d => d.fill))).toEqual(new Set(['series.1', 'series.2']));
+    expect(c.labels.map(l => l.text)).toEqual(expect.arrayContaining(['A', 'B']));
+    await ins(page, '[data-prop="trend"] input[type="checkbox"]').check();
+    await expect.poll(async () => { c = await cache(page, o.id); return c.items.filter(i => i.dash).length; }).toBe(1);
+    // la colonna Dimensione cambia la grandezza dei punti
+    await ins(page, '[data-cell="0:2"]').fill('10'); await ins(page, '[data-cell="0:2"]').press('Tab');
+    await ins(page, '[data-cell="1:2"]').fill('2,5'); await ins(page, '[data-cell="1:2"]').press('Tab');
+    await expect.poll(async () => { const d = (await cache(page, o.id)).items.filter(i => i.k === 'ellipse'); return d[0].rx / d[1].rx; }).toBeCloseTo(2, 2);
+  });
+
+  test('10.27 grafico di funzione: la formula si cambia dall\'inspector; un errore lo dice; gli asintoti interrompono la curva; la formula è isolata', async ({ omni, page }) => {
+    const o = await insertPreset(omni, page, 'Function Plot');
+    await expect(ins(page, '.computed-table')).toHaveCount(0);                    // nessuna tabella dati
+    const formula = ins(page, '[data-prop="formula"] input');
+    await expect(formula).toHaveValue('sin(x) * exp(-x / 5)');
+    await formula.fill('x^2 - 3'); await formula.press('Enter');
+    await expect.poll(async () => (await props(page, o.id)).formula).toBe('x^2 - 3');
+    await expect.poll(async () => (await cache(page, o.id)).labels.map(l => l.text)).toEqual(expect.arrayContaining(['400']));
+    await formula.fill('sin(x'); await formula.press('Enter');
+    await expect(omni.svg(o.id)).toHaveAttribute('data-computed-state', 'error', { timeout: 10000 });
+    await expect(page.locator('#inspector [data-pane="computed"]')).toContainText('formula non valida');
+    await omni.clickEmpty(); await omni.cmd('z');
+    await expect(omni.svg(o.id)).toHaveAttribute('data-computed-state', 'ok', { timeout: 10000 });
+    // tan(x) fra -6 e 6: quattro asintoti, quindi cinque tratti
+    await presetDoc(omni, page, [['function', { formula: 'tan(x)', xmin: -6, xmax: 6 }], ['function', { formula: 'os.exit()' }], ['function', { formula: 'load("x")' }],
+      ['function', { formula: 'string.rep("a", 9)' }], ['function', { formula: 'math.sqrt(x) + pi + e' }]]);
+    const d = (await cache(page, 'q0')).items.find(i => i.stroke === 'series.1').d;
+    expect(d.match(/M/g)).toHaveLength(5);
+    for (const id of ['q1', 'q2', 'q3']) await expect(omni.svg(id)).toHaveAttribute('data-computed-state', 'error');
+    await expect(omni.svg('q4')).toHaveAttribute('data-computed-state', 'ok');
+  });
+
+  test('10.28 poligono e stella: lati, punte e rotazione dall\'inspector; un magnete per vertice', async ({ omni, page }) => {
+    const o = await insertPreset(omni, page, 'Polygon');
+    await expect(omni.svg(o.id).locator('.computed-body polygon')).toHaveCount(1);
+    let c = await cache(page, o.id);
+    expect(c.magnets).toHaveLength(6);
+    expect(c.magnets[0].x).toBeCloseTo(o.w / 2, 1); expect(c.magnets[0].y).toBeLessThan(5);   // un vertice in alto
+    await ins(page, '[data-prop="sides"] input.field').fill('5'); await ins(page, '[data-prop="sides"] input.field').press('Enter');
+    await ins(page, '[data-prop="star"] input[type="checkbox"]').check();
+    await expect.poll(async () => { c = await cache(page, o.id); return c.magnets.length; }).toBe(5);
+    expect(await omni.svg(o.id).locator('.computed-body polygon').getAttribute('points').then(p => p.split(' ').length)).toBe(10);
+    await ins(page, '[data-prop="rotation"] input').fill('36'); await ins(page, '[data-prop="rotation"] input').press('Enter');
+    await expect.poll(async () => (await cache(page, o.id)).magnets[0].x).toBeGreaterThan(o.w / 2 + 20);  // la prima punta ruota a destra
+  });
+
+  test('10.29 la libreria degli script: tacche "belle", scale, formato dei numeri nella lingua', async ({ omni, page }) => {
+    const src = `shape = { api = 1 }
+function render(ctx)
+  local t, step = chart.ticks(0, 1, 5)
+  local lo, hi = chart.nice(3, 97, 5)
+  local s = chart.scale(0, 10, 100, 0)
+  local labels = {}
+  for i, v in ipairs(t) do labels[#labels + 1] = { k = "text", x = 10, y = i * 10, text = ctx.format(v, chart.decimals(step)) } end
+  labels[#labels + 1] = { k = "text", x = 10, y = 90, text = lo .. ".." .. hi .. " " .. s(2.5) }
+  return { items = { { k = "path", d = path():move(0, 0):line(10, 10):close():d(), stroke = "stroke" },
+                     { k = "polyline", points = geom.polygon(4, 50, 50, 10), closed = true } }, labels = labels }
+end`;
+    await omni.openDoc(await customDoc(page, [src]));
+    await expect(omni.svg('cs0')).toHaveAttribute('data-computed-state', 'ok', { timeout: 10000 });
+    const c = await cache(page, 'cs0');
+    // le tacche hanno tutte gli stessi decimali, con la virgola in italiano
+    expect(c.labels.map(l => l.text)).toEqual(['0,0', '0,2', '0,4', '0,6', '0,8', '1,0', '0.0..100.0 75.0']);
+    expect(c.items[0].d).toBe('M0.000 0.000L10.000 10.000Z');
+    expect(c.items[1].points.length ?? String(c.items[1].points).split(/[\s,]+/).length).toBeGreaterThan(0);
+  });
 });

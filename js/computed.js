@@ -65,6 +65,185 @@ local function formatter(lang)
   end
 end
 
+-- ---------- the library every script sees: chart, geom, path (docs/ANALISI_COMPUTED_SHAPE.md §5) ----------
+local fmt = string.format
+local chart, geom = {}, {}
+
+-- path():move(x, y):line(x, y):curve(x1, y1, x2, y2, x, y):quad(x1, y1, x, y):arc(rx, ry, rot, large, sweep, x, y):close():d()
+local Path = {}
+Path.__index = Path
+local function path() return setmetatable({ n = 0 }, Path) end
+local function put(self, s) self.n = self.n + 1; self[self.n] = s; return self end
+function Path:move(x, y) return put(self, fmt("M%.3f %.3f", x, y)) end
+function Path:line(x, y) return put(self, fmt("L%.3f %.3f", x, y)) end
+function Path:curve(a, b, c, d, x, y) return put(self, fmt("C%.3f %.3f %.3f %.3f %.3f %.3f", a, b, c, d, x, y)) end
+function Path:quad(a, b, x, y) return put(self, fmt("Q%.3f %.3f %.3f %.3f", a, b, x, y)) end
+function Path:arc(rx, ry, rot, large, sweep, x, y) return put(self, fmt("A%.3f %.3f %.3f %d %d %.3f %.3f", rx, ry, rot, large and 1 or 0, sweep and 1 or 0, x, y)) end
+function Path:close() return put(self, "Z") end
+function Path:d() return concat(self, "", 1, self.n) end
+
+-- minimum and maximum of a column (numbers only), or nil
+function chart.extent(rows, col)
+  local lo, hi
+  for _, r in ipairs(rows) do
+    local v = tonumber(r[col])
+    if v and v == v then lo = lo and math.min(lo, v) or v; hi = hi and math.max(hi, v) or v end
+  end
+  return lo, hi
+end
+-- "nice" ticks (1, 2, 5 × 10^k) covering lo..hi, about n of them; also returns the step
+function chart.ticks(lo, hi, n)
+  n = math.max(1, floor(tonumber(n) or 5))
+  if lo > hi then lo, hi = hi, lo end
+  if lo == hi then lo, hi = lo - 1, hi + 1 end
+  local span = (hi - lo) / n
+  local mag = 10 ^ floor(math.log(span, 10))
+  local e = span / mag
+  local step = mag * (e >= 7.5 and 10 or e >= 3.5 and 5 or e >= 1.5 and 2 or 1)
+  local t, i = {}, math.ceil(lo / step - 1e-9)
+  while i * step <= hi + step * 1e-9 and #t < 200 do
+    local v = i * step
+    t[#t + 1] = math.abs(v) < step * 1e-9 and 0 or v
+    i = i + 1
+  end
+  return t, step
+end
+-- lo..hi widened to whole ticks: lo, hi, step
+function chart.nice(lo, hi, n)
+  if lo > hi then lo, hi = hi, lo end
+  if lo == hi then lo, hi = lo - 1, hi + 1 end
+  local _, step = chart.ticks(lo, hi, n)
+  return floor(lo / step + 1e-9) * step, math.ceil(hi / step - 1e-9) * step, step
+end
+-- the decimals needed to write the multiples of step
+function chart.decimals(step)
+  local d = 0
+  while d < 8 and math.abs(step * 10 ^ d - floor(step * 10 ^ d + 0.5)) > 1e-6 * 10 ^ d do d = d + 1 end
+  return d
+end
+-- a linear scale: d0..d1 → r0..r1 (for a vertical axis pass r0 = bottom, r1 = top: y grows downwards)
+function chart.scale(d0, d1, r0, r1)
+  local k = d1 == d0 and 0 or (r1 - r0) / (d1 - d0)
+  return function(v) return r0 + (v - d0) * k end
+end
+-- n bands over r0..r1 with a gap (0..1): band(i) → start, width; also the step
+function chart.band(n, r0, r1, gap)
+  gap = math.max(0, math.min(0.95, tonumber(gap) or 0.2))
+  local step = (r1 - r0) / math.max(1, n)
+  local w = step * (1 - gap)
+  return function(i) return r0 + (i - 1) * step + (step - w) / 2, w end, step
+end
+-- the path of a slice (r0 = 0) or of a ring sector, angles in radians
+function chart.arc(cx, cy, r0, r1, a0, a1)
+  local function p(r, a) return cx + r * math.cos(a), cy + r * math.sin(a) end
+  if a1 - a0 >= 2 * math.pi - 1e-9 then
+    local d = fmt("M%.3f %.3fA%.3f %.3f 0 1 1 %.3f %.3fA%.3f %.3f 0 1 1 %.3f %.3fZ", cx + r1, cy, r1, r1, cx - r1, cy, r1, r1, cx + r1, cy)
+    if r0 > 0 then d = d .. fmt("M%.3f %.3fA%.3f %.3f 0 1 0 %.3f %.3fA%.3f %.3f 0 1 0 %.3f %.3fZ", cx + r0, cy, r0, r0, cx - r0, cy, r0, r0, cx + r0, cy) end
+    return d
+  end
+  local large = (a1 - a0) > math.pi and 1 or 0
+  local x0, y0 = p(r1, a0); local x1, y1 = p(r1, a1)
+  local d = fmt("M%.3f %.3fA%.3f %.3f 0 %d 1 %.3f %.3f", x0, y0, r1, r1, large, x1, y1)
+  if r0 > 0 then
+    local x2, y2 = p(r0, a1); local x3, y3 = p(r0, a0)
+    return d .. fmt("L%.3f %.3fA%.3f %.3f 0 %d 0 %.3f %.3fZ", x2, y2, r0, r0, large, x3, y3)
+  end
+  return d .. fmt("L%.3f %.3fZ", cx, cy)
+end
+-- a smooth path through points {x1, y1, x2, y2, …} (Catmull-Rom as cubic curves), or straight when smooth is false
+function chart.line(pts, smooth, p)
+  p = p or path()
+  local n = #pts // 2
+  if n == 0 then return p end
+  p:move(pts[1], pts[2])
+  for i = 2, n do
+    local x, y = pts[2 * i - 1], pts[2 * i]
+    if smooth and n > 2 then
+      local x0, y0 = pts[2 * i - 3], pts[2 * i - 2]
+      local xa, ya = pts[math.max(1, 2 * i - 5)], pts[math.max(2, 2 * i - 4)]
+      local xb, yb = pts[math.min(2 * n - 1, 2 * i + 1)], pts[math.min(2 * n, 2 * i + 2)]
+      p:curve(x0 + (x - xa) / 6, y0 + (y - ya) / 6, x - (xb - x0) / 6, y - (yb - y0) / 6, x, y)
+    else p:line(x, y) end
+  end
+  return p
+end
+-- An axis along one side of the plot box {x0, y0, x1, y1}: line, ticks, labels and, with grid, grid lines.
+-- side: "left" (values up the left side) or "bottom". s: the scale. dec: decimals of the labels.
+function chart.axis(out, ctx, box, side, s, ticks, dec, grid, size)
+  local items, labels = out.items, out.labels
+  size = size or 0.8
+  for _, v in ipairs(ticks) do
+    local q = s(v)
+    if side == "left" then
+      if grid then items[#items + 1] = { k = "path", d = fmt("M%.3f %.3fH%.3f", box.x0, q, box.x1), stroke = "muted", width = 0.5 } end
+      items[#items + 1] = { k = "path", d = fmt("M%.3f %.3fH%.3f", box.x0 - 4, q, box.x0), stroke = "axis", width = 1 }
+      labels[#labels + 1] = { k = "text", x = box.x0 - 6, y = q, text = ctx.format(v, dec), size = size, anchor = "end", baseline = "middle", fill = "text" }
+    else
+      if grid then items[#items + 1] = { k = "path", d = fmt("M%.3f %.3fV%.3f", q, box.y0, box.y1), stroke = "muted", width = 0.5 } end
+      items[#items + 1] = { k = "path", d = fmt("M%.3f %.3fV%.3f", q, box.y1, box.y1 + 4), stroke = "axis", width = 1 }
+      labels[#labels + 1] = { k = "text", x = q, y = box.y1 + 6, text = ctx.format(v, dec), size = size, anchor = "middle", baseline = "top", fill = "text" }
+    end
+  end
+  if side == "left" then items[#items + 1] = { k = "path", d = fmt("M%.3f %.3fV%.3f", box.x0, box.y0, box.y1), stroke = "axis", width = 1 }
+  else items[#items + 1] = { k = "path", d = fmt("M%.3f %.3fH%.3f", box.x0, box.y1, box.x1), stroke = "axis", width = 1 } end
+end
+-- the widest label of some numbers
+function chart.labelWidth(ctx, ticks, dec, size)
+  local w = 0
+  for _, v in ipairs(ticks) do w = math.max(w, (ctx.measure(ctx.format(v, dec), size or 0.8))) end
+  return w
+end
+-- A legend in a row (wrapping) from x, y within width: swatches in the series colours. Returns its height.
+function chart.legend(out, ctx, names, x, y, width, size)
+  size = size or 0.8
+  local _, lh = ctx.measure("Mg", size)
+  local sw, cx, cy = lh * 0.7, x, y
+  for i, name in ipairs(names) do
+    local tw = ctx.measure(name, size)
+    if cx > x and cx + sw + 4 + tw > x + width then cx = x; cy = cy + lh + 2 end
+    out.items[#out.items + 1] = { k = "rect", x = cx, y = cy + (lh - sw) / 2, w = sw, h = sw, r = 1.5, fill = "series." .. i }
+    out.labels[#out.labels + 1] = { k = "text", x = cx + sw + 4, y = cy + lh / 2, text = name, size = size, anchor = "start", baseline = "middle", fill = "text" }
+    cx = cx + sw + 4 + tw + 12
+  end
+  return cy - y + lh
+end
+
+-- formulas of x: chart.formula("sin(x) * exp(-x / 5)") → function(x) or nil, message. The text sees only the
+-- functions of math (also without the prefix) and pi, e; the only use of load allowed to scripts.
+local MATHFN = {}
+for k, v in pairs(math) do if k ~= "random" and k ~= "randomseed" then MATHFN[k] = v end end
+MATHFN.e = math.exp(1); MATHFN.ln = math.log
+function chart.formula(text)
+  if type(text) ~= "string" or text:match("^%s*$") then return nil, "empty formula" end
+  if #text > 1000 then return nil, "formula too long" end
+  local env = copy(MATHFN); env.math = copy(MATHFN)
+  local f, err = load("return function(x) return (" .. text .. ") end", "=formula", "t", env)
+  if not f then return nil, (tostring(err):gsub("^formula:%d+: ", "")) end
+  local ok, fn = pcall(f)
+  if not ok or type(fn) ~= "function" then return nil, tostring(fn) end
+  return fn
+end
+
+-- regular polygons and stars as flat point lists {x1, y1, …}; rot in degrees, 0 = a vertex at the top
+function geom.polygon(n, cx, cy, r, rot)
+  local pts = {}
+  for i = 0, n - 1 do
+    local a = math.rad((rot or 0) - 90) + i * 2 * math.pi / n
+    pts[#pts + 1] = cx + r * math.cos(a); pts[#pts + 1] = cy + r * math.sin(a)
+  end
+  return pts
+end
+function geom.star(n, cx, cy, r, inner, rot)
+  local pts = {}
+  for i = 0, 2 * n - 1 do
+    local a = math.rad((rot or 0) - 90) + i * math.pi / n
+    local rr = i % 2 == 0 and r or r * (inner or 0.5)
+    pts[#pts + 1] = cx + rr * math.cos(a); pts[#pts + 1] = cy + rr * math.sin(a)
+  end
+  return pts
+end
+local CHART, GEOM = chart, geom
+
 -- A fresh environment with the script loaded and its top level run (which declares shape and render).
 local function loaded(src, seed)
   local m = copy(math); m.random = rng(seed); m.randomseed = nil
@@ -72,6 +251,7 @@ local function loaded(src, seed)
     math = m, string = copy(string), table = copy(table), utf8 = copy(utf8),
     pairs = pairs, ipairs = ipairs, type = type, tostring = tostring, tonumber = tonumber,
     select = select, error = error, pcall = pcall, setmetatable = setmetatable, next = next, assert = assert,
+    chart = copy(CHART), geom = copy(GEOM), path = path,
   }
   local chunk, err = load(src, "=script", "t", env)
   if not chunk then error(err, 0) end
@@ -126,12 +306,12 @@ local function withDefaults(shape, props)
   return out
 end
 
-local function run(src, w, h, props, data, seed, lang)
+local function run(src, w, h, props, data, seed, lang, columns)
   local env = loaded(src, seed)
   if type(env.render) ~= "function" then sethook(); error("@norender", 0) end
   props = withDefaults(env.shape, props)
   local ctx = {
-    w = w, h = h, props = props, data = data, format = formatter(lang),
+    w = w, h = h, props = props, data = data, columns = columns, lang = lang, format = formatter(lang),
     measure = function(text, size) size = tonumber(size) or 1; return host_measure(tostring(text), size), size * __FONT * LINE end,
   }
   local out = env.render(ctx)
@@ -190,13 +370,15 @@ function __schema(src)
   if type(s) == "table" then
     if type(s.name) == "string" or type(s.name) == "table" then out.name = s.name end
     if type(s.data) == "table" and type(s.data.columns) == "table" then out.columns = s.data.columns end
+    -- more columns of this type may follow the declared ones (several series)
+    if type(s.data) == "table" and (s.data.extra == "number" or s.data.extra == "text") then out.extra = s.data.extra end
   end
   return json(out)
 end
 
-function __run(src, w, h, props, data, seed, lang, font, max)
+function __run(src, w, h, props, data, seed, lang, font, max, columns)
   __FONT, MAX = font, max
-  local r = run(src, w, h, props, data, seed, lang)
+  local r = run(src, w, h, props, data, seed, lang, columns)
   if type(r) ~= "table" then error("@notable", 0) end
   local items, labels, mags = {}, {}, {}
   local n = encode(r.items, items, 0)
@@ -354,6 +536,373 @@ function render(ctx)
   return { items = items, magnets = { { x = cx, y = cy - r }, { x = cx, y = cy + r * P.depth } } }
 end
 `;
+  const BARS_SRC = String.raw`shape = {
+  api = 1, name = "Bar chart",
+  props = {
+    { name = "direction", type = "enum", values = { "vertical", "horizontal" }, default = "vertical", label = "Direction" },
+    { name = "mode", type = "enum", values = { "grouped", "stacked" }, default = "grouped", label = "Several series" },
+    { name = "gap", type = "number", min = 0, max = 0.9, step = 0.05, default = 0.25, label = "Gap" },
+    { name = "axes", type = "boolean", default = true, label = "Axes" },
+    { name = "grid", type = "boolean", default = true, label = "Grid" },
+    { name = "values", type = "boolean", default = false, label = "Values on bars" },
+    { name = "legend", type = "boolean", default = true, label = "Legend" },
+  },
+  data = { columns = { { name = "label", type = "text" } }, extra = "number" }, -- then one number column per series
+}
+
+function render(ctx)
+  local P, out = ctx.props, { items = {}, labels = {} }
+  local horiz, stacked = P.direction == "horizontal", P.mode == "stacked"
+  -- the series: every number column, in order
+  local series = {}
+  for _, c in ipairs(ctx.columns) do if c.type == "number" then series[#series + 1] = c.name end end
+  local cats, rows = {}, ctx.data
+  for i, r in ipairs(rows) do cats[i] = tostring(r.label or "") end
+  -- the value range: from 0 to the tallest bar (or stack)
+  local lo, hi = 0, 0
+  for _, r in ipairs(rows) do
+    local pos, neg = 0, 0
+    for _, s in ipairs(series) do
+      local v = tonumber(r[s]) or 0
+      if stacked then if v >= 0 then pos = pos + v else neg = neg + v end
+      else lo, hi = math.min(lo, v), math.max(hi, v) end
+    end
+    if stacked then lo, hi = math.min(lo, neg), math.max(hi, pos) end
+  end
+  if lo == hi then hi = lo + 1 end
+  local size = 0.8
+  local _, lh = ctx.measure("Mg", size)
+  -- legend on top, when there is more than one series
+  local top = 4
+  if P.legend and #series > 1 then top = top + chart.legend(out, ctx, series, 4, 4, ctx.w - 8, size) + 8 end
+  local box = { x0 = 4, y0 = top, x1 = ctx.w - 6, y1 = ctx.h - 4 }
+  -- room for the labels of the axes
+  local along = horiz and (box.x1 - box.x0) or (box.y1 - box.y0)
+  local vlo, vhi, step = chart.nice(lo, hi, math.max(2, math.floor(along / 45)))
+  local ticks = chart.ticks(vlo, vhi, math.max(2, math.floor(along / 45)))
+  local dec = chart.decimals(step)
+  local catw = 0
+  for _, c in ipairs(cats) do catw = math.max(catw, (ctx.measure(c, size))) end
+  if horiz then
+    box.x0 = box.x0 + catw + 8
+    if P.axes then box.y1 = box.y1 - lh - 8 end
+  else
+    if P.axes then box.x0 = box.x0 + chart.labelWidth(ctx, ticks, dec, size) + 8 end
+    box.y1 = box.y1 - lh - 6
+  end
+  if box.x1 - box.x0 < 10 or box.y1 - box.y0 < 10 then return out end
+  local s = horiz and chart.scale(vlo, vhi, box.x0, box.x1) or chart.scale(vlo, vhi, box.y1, box.y0)
+  if P.axes then chart.axis(out, ctx, box, horiz and "bottom" or "left", s, ticks, dec, P.grid, size) end
+  local band = chart.band(#rows, horiz and box.y0 or box.x0, horiz and box.y1 or box.x1, P.gap)
+  for i, r in ipairs(rows) do
+    local b0, bw = band(i)
+    -- the category label, under (or beside) its bars
+    if horiz then out.labels[#out.labels + 1] = { k = "text", x = box.x0 - 6, y = b0 + bw / 2, text = cats[i], size = size, anchor = "end", baseline = "middle", fill = "text" }
+    else out.labels[#out.labels + 1] = { k = "text", x = b0 + bw / 2, y = box.y1 + 6, text = cats[i], size = size, anchor = "middle", baseline = "top", fill = "text" } end
+    local pos, neg = 0, 0
+    for j, name in ipairs(series) do
+      local v = tonumber(r[name])
+      if v then
+        local a, b, c0, cw
+        if stacked then
+          if v >= 0 then a, b = pos, pos + v; pos = b else a, b = neg, neg + v; neg = b end
+          c0, cw = b0, bw
+        else
+          a, b = 0, v
+          cw = bw / #series; c0 = b0 + (j - 1) * cw
+        end
+        local p, q = s(a), s(b)
+        local item = horiz and { k = "rect", x = math.min(p, q), y = c0, w = math.abs(q - p), h = cw }
+                            or { k = "rect", x = c0, y = math.min(p, q), w = cw, h = math.abs(q - p) }
+        item.fill = "series." .. j
+        out.items[#out.items + 1] = item
+        if P.values and stacked then
+          -- in a stack the value sits in the middle of its own piece, when it fits
+          local t = ctx.format(v, v % 1 == 0 and 0 or 1)
+          local tw, th = ctx.measure(t, size * 0.9)
+          local room = horiz and math.abs(q - p) or cw
+          if tw + 4 <= room and th <= (horiz and cw or math.abs(q - p)) then
+            out.labels[#out.labels + 1] = horiz and { k = "text", x = (p + q) / 2, y = c0 + cw / 2, text = t, size = size * 0.9, anchor = "middle", baseline = "middle", fill = "text" }
+                                              or { k = "text", x = c0 + cw / 2, y = (p + q) / 2, text = t, size = size * 0.9, anchor = "middle", baseline = "middle", fill = "text" }
+          end
+        elseif P.values then
+          local t = ctx.format(v, v % 1 == 0 and 0 or 1)
+          if horiz then out.labels[#out.labels + 1] = { k = "text", x = q + (v >= 0 and 3 or -3), y = c0 + cw / 2, text = t, size = size * 0.9, anchor = v >= 0 and "start" or "end", baseline = "middle", fill = "text" }
+          else out.labels[#out.labels + 1] = { k = "text", x = c0 + cw / 2, y = q + (v >= 0 and -3 or 3), text = t, size = size * 0.9, anchor = "middle", baseline = v >= 0 and "bottom" or "top", fill = "text" } end
+        end
+      end
+    end
+  end
+  -- the zero line when the values cross it
+  if vlo < 0 and vhi > 0 then
+    local z = s(0)
+    out.items[#out.items + 1] = horiz and { k = "path", d = string.format("M%.3f %.3fV%.3f", z, box.y0, box.y1), stroke = "axis", width = 1 }
+                                       or { k = "path", d = string.format("M%.3f %.3fH%.3f", box.x0, z, box.x1), stroke = "axis", width = 1 }
+  end
+  out.magnets = { { x = ctx.w / 2, y = 0 }, { x = ctx.w, y = ctx.h / 2 }, { x = ctx.w / 2, y = ctx.h }, { x = 0, y = ctx.h / 2 } }
+  return out
+end
+`;
+  const LINES_SRC = String.raw`shape = {
+  api = 1, name = "Line chart",
+  props = {
+    { name = "points", type = "boolean", default = true, label = "Points" },
+    { name = "area", type = "boolean", default = false, label = "Area" },
+    { name = "smooth", type = "boolean", default = false, label = "Smooth" },
+    { name = "width", type = "number", min = 0.5, max = 8, step = 0.5, default = 2, label = "Line width" },
+    { name = "axes", type = "boolean", default = true, label = "Axes" },
+    { name = "grid", type = "boolean", default = true, label = "Grid" },
+    { name = "legend", type = "boolean", default = true, label = "Legend" },
+  },
+  data = { columns = { { name = "x", type = "text" } }, extra = "number" }, -- then one number column per series
+}
+
+function render(ctx)
+  local P, out = ctx.props, { items = {}, labels = {} }
+  local series = {}
+  for _, c in ipairs(ctx.columns) do if c.type == "number" then series[#series + 1] = c.name end end
+  local rows = ctx.data
+  -- x: numbers when every x is a number, otherwise categories at equal steps
+  local numeric = #rows > 0
+  for _, r in ipairs(rows) do if tonumber(r.x) == nil then numeric = false end end
+  local lo, hi
+  for _, r in ipairs(rows) do for _, s in ipairs(series) do
+    local v = tonumber(r[s]); if v then lo = lo and math.min(lo, v) or v; hi = hi and math.max(hi, v) or v end
+  end end
+  if not lo then lo, hi = 0, 1 end
+  if P.area then lo, hi = math.min(lo, 0), math.max(hi, 0) end
+  local size = 0.8
+  local _, lh = ctx.measure("Mg", size)
+  local top = 4
+  if P.legend and #series > 1 then top = top + chart.legend(out, ctx, series, 4, 4, ctx.w - 8, size) + 8 end
+  local box = { x0 = 4, y0 = top + lh / 2, x1 = ctx.w - 8, y1 = ctx.h - 4 }
+  local ny = math.max(2, math.floor((box.y1 - box.y0) / 40))
+  local ylo, yhi, ystep = chart.nice(lo, hi, ny)
+  local yt, ydec = chart.ticks(ylo, yhi, ny), chart.decimals(ystep)
+  if P.axes then box.x0 = box.x0 + chart.labelWidth(ctx, yt, ydec, size) + 8; box.y1 = box.y1 - lh - 8 end
+  if box.x1 - box.x0 < 10 or box.y1 - box.y0 < 10 then return out end
+  local sy = chart.scale(ylo, yhi, box.y1, box.y0)
+  local sx, xs = nil, {}
+  if not numeric and P.axes and #rows > 0 then
+    -- room for half of the first and of the last label, which sit on the ends
+    local a = ctx.measure(tostring(rows[1].x or ""), size) / 2
+    local b = ctx.measure(tostring(rows[#rows].x or ""), size) / 2
+    box.x0 = math.max(box.x0, 4 + a); box.x1 = math.min(box.x1, ctx.w - 4 - b)
+  end
+  if numeric then
+    local a, b = chart.extent(rows, "x")
+    if a == b then a, b = a - 1, b + 1 end
+    sx = chart.scale(a, b, box.x0, box.x1)
+    for i, r in ipairs(rows) do xs[i] = sx(tonumber(r.x)) end
+    if P.axes then
+      local all, step = chart.ticks(a, b, math.max(2, math.floor((box.x1 - box.x0) / 60)))
+      local xt = {}
+      for _, v in ipairs(all) do if v >= a - 1e-9 and v <= b + 1e-9 then xt[#xt + 1] = v end end
+      chart.axis(out, ctx, box, "bottom", sx, xt, chart.decimals(step), P.grid, size)
+    end
+  else
+    local n = #rows
+    for i = 1, n do xs[i] = n == 1 and (box.x0 + box.x1) / 2 or box.x0 + (i - 1) * (box.x1 - box.x0) / (n - 1) end
+    if P.axes then
+      out.items[#out.items + 1] = { k = "path", d = string.format("M%.3f %.3fH%.3f", box.x0, box.y1, box.x1), stroke = "axis", width = 1 }
+      for i, r in ipairs(rows) do
+        out.items[#out.items + 1] = { k = "path", d = string.format("M%.3f %.3fV%.3f", xs[i], box.y1, box.y1 + 4), stroke = "axis", width = 1 }
+        out.labels[#out.labels + 1] = { k = "text", x = xs[i], y = box.y1 + 6, text = tostring(r.x or ""), size = size, anchor = "middle", baseline = "top", fill = "text" }
+      end
+    end
+  end
+  if P.axes then chart.axis(out, ctx, box, "left", sy, yt, ydec, P.grid, size) end
+  local base = sy(math.max(ylo, math.min(yhi, 0)))
+  for j, name in ipairs(series) do
+    -- one run of points per stretch without gaps
+    local runs, cur = {}, {}
+    for i, r in ipairs(rows) do
+      local v = tonumber(r[name])
+      if v then cur[#cur + 1] = xs[i]; cur[#cur + 1] = sy(v)
+      elseif #cur > 0 then runs[#runs + 1] = cur; cur = {} end
+    end
+    if #cur > 0 then runs[#runs + 1] = cur end
+    for _, pts in ipairs(runs) do
+      if P.area and #pts >= 4 then
+        local p = chart.line(pts, P.smooth)
+        p:line(pts[#pts - 1], base):line(pts[1], base):close()
+        out.items[#out.items + 1] = { k = "path", d = p:d(), fill = "series." .. j, opacity = 0.25 }
+      end
+      out.items[#out.items + 1] = { k = "path", d = chart.line(pts, P.smooth):d(), stroke = "series." .. j, width = P.width }
+      if P.points then
+        for i = 1, #pts, 2 do
+          out.items[#out.items + 1] = { k = "ellipse", cx = pts[i], cy = pts[i + 1], rx = P.width + 1.5, ry = P.width + 1.5, fill = "series." .. j, stroke = "fill", width = 1 }
+        end
+      end
+    end
+  end
+  out.magnets = { { x = ctx.w / 2, y = 0 }, { x = ctx.w, y = ctx.h / 2 }, { x = ctx.w / 2, y = ctx.h }, { x = 0, y = ctx.h / 2 } }
+  return out
+end
+`;
+  const SCATTER_SRC = String.raw`shape = {
+  api = 1, name = "Scatter plot",
+  props = {
+    { name = "radius", type = "number", min = 1, max = 20, step = 0.5, default = 4, label = "Point size" },
+    { name = "trend", type = "boolean", default = false, label = "Trend line" },
+    { name = "axes", type = "boolean", default = true, label = "Axes" },
+    { name = "grid", type = "boolean", default = true, label = "Grid" },
+    { name = "legend", type = "boolean", default = true, label = "Legend" },
+  },
+  data = { columns = { { name = "x", type = "number" }, { name = "y", type = "number" }, { name = "size", type = "number" }, { name = "group", type = "text" } } },
+}
+
+function render(ctx)
+  local P, out = ctx.props, { items = {}, labels = {} }
+  local pts, groups, index = {}, {}, {}
+  for _, r in ipairs(ctx.data) do
+    local x, y = tonumber(r.x), tonumber(r.y)
+    if x and y then
+      local g = r.group ~= nil and tostring(r.group) or ""
+      if index[g] == nil then groups[#groups + 1] = g; index[g] = #groups end
+      pts[#pts + 1] = { x = x, y = y, size = tonumber(r.size), g = index[g] }
+    end
+  end
+  local size = 0.8
+  local _, lh = ctx.measure("Mg", size)
+  local top = 4
+  local named = {}
+  for _, g in ipairs(groups) do if g ~= "" then named[#named + 1] = g end end
+  if P.legend and #named > 1 then top = top + chart.legend(out, ctx, groups, 4, 4, ctx.w - 8, size) + 8 end
+  local xlo, xhi = chart.extent(pts, "x")
+  local ylo, yhi = chart.extent(pts, "y")
+  if not xlo then xlo, xhi, ylo, yhi = 0, 1, 0, 1 end
+  local box = { x0 = 4, y0 = top + lh / 2, x1 = ctx.w - 8, y1 = ctx.h - 4 }
+  local ny = math.max(2, math.floor((box.y1 - box.y0) / 40))
+  local a, b, ys = chart.nice(ylo, yhi, ny)
+  local yt, ydec = chart.ticks(a, b, ny), chart.decimals(ys)
+  if P.axes then box.x0 = box.x0 + chart.labelWidth(ctx, yt, ydec, size) + 8; box.y1 = box.y1 - lh - 8 end
+  if box.x1 - box.x0 < 10 or box.y1 - box.y0 < 10 then return out end
+  local nx = math.max(2, math.floor((box.x1 - box.x0) / 60))
+  local c, d, xs = chart.nice(xlo, xhi, nx)
+  local sx, sy = chart.scale(c, d, box.x0, box.x1), chart.scale(a, b, box.y1, box.y0)
+  if P.axes then
+    chart.axis(out, ctx, box, "left", sy, yt, ydec, P.grid, size)
+    chart.axis(out, ctx, box, "bottom", sx, chart.ticks(c, d, nx), chart.decimals(xs), P.grid, size)
+  end
+  -- sizes: the size column scales the area of the points
+  local smax = 0
+  for _, p in ipairs(pts) do if p.size and p.size > smax then smax = p.size end end
+  for _, p in ipairs(pts) do
+    local r = P.radius
+    if p.size and smax > 0 then r = P.radius * math.sqrt(math.max(0, p.size) / smax) * 2 end
+    out.items[#out.items + 1] = { k = "ellipse", cx = sx(p.x), cy = sy(p.y), rx = r, ry = r, fill = "series." .. p.g, stroke = "fill", width = 0.75, opacity = 0.85 }
+  end
+  -- least squares over every point
+  if P.trend and #pts >= 2 then
+    local n, sx1, sy1, sxx, sxy = #pts, 0, 0, 0, 0
+    for _, p in ipairs(pts) do sx1 = sx1 + p.x; sy1 = sy1 + p.y; sxx = sxx + p.x * p.x; sxy = sxy + p.x * p.y end
+    local den = n * sxx - sx1 * sx1
+    if math.abs(den) > 1e-12 then
+      local m = (n * sxy - sx1 * sy1) / den
+      local q = (sy1 - m * sx1) / n
+      local y0, y1 = m * c + q, m * d + q
+      out.items[#out.items + 1] = { k = "path", d = string.format("M%.3f %.3fL%.3f %.3f", sx(c), sy(y0), sx(d), sy(y1)), stroke = "axis", width = 1.5, dash = "6 4" }
+    end
+  end
+  out.magnets = { { x = ctx.w / 2, y = 0 }, { x = ctx.w, y = ctx.h / 2 }, { x = ctx.w / 2, y = ctx.h }, { x = 0, y = ctx.h / 2 } }
+  return out
+end
+`;
+  const FUNCTION_SRC = String.raw`shape = {
+  api = 1, name = "Function plot",
+  props = {
+    { name = "formula", type = "text", default = "sin(x) * exp(-x / 5)", label = "y =" },
+    { name = "xmin", type = "number", default = 0, label = "x from" },
+    { name = "xmax", type = "number", default = 20, label = "x to" },
+    { name = "samples", type = "integer", min = 10, max = 4000, default = 400, label = "Samples" },
+    { name = "width", type = "number", min = 0.5, max = 8, step = 0.5, default = 2, label = "Line width" },
+    { name = "axes", type = "boolean", default = true, label = "Axes" },
+    { name = "grid", type = "boolean", default = true, label = "Grid" },
+  },
+}
+
+function render(ctx)
+  local P, out = ctx.props, { items = {}, labels = {} }
+  local it = ctx.lang == "it"
+  local f, err = chart.formula(P.formula)
+  if not f then error((it and "formula non valida: " or "invalid formula: ") .. tostring(err), 0) end
+  local a, b = P.xmin, P.xmax
+  if a == b then b = a + 1 end
+  if a > b then a, b = b, a end
+  -- the samples; values that are not finite numbers break the curve
+  local n, xs, ys, vals = P.samples, {}, {}, {}
+  for i = 0, n do
+    local x = a + (b - a) * i / n
+    local ok, y = pcall(f, x)
+    y = ok and tonumber(y) or nil
+    if y and (y ~= y or y == math.huge or y == -math.huge) then y = nil end
+    xs[i + 1], ys[i + 1] = x, y
+    if y then vals[#vals + 1] = y end
+  end
+  if #vals == 0 then error(it and "la formula non ha valori finiti in questo intervallo di x" or "the formula has no finite value in this range of x", 0) end
+  -- the y range without the extremes of asymptotes (from the 2nd to the 98th percentile when they are far apart)
+  table.sort(vals)
+  local lo, hi = vals[1], vals[#vals]
+  local plo, phi = vals[math.max(1, math.floor(#vals * 0.02))], vals[math.min(#vals, math.ceil(#vals * 0.98))]
+  if (hi - lo) > 20 * math.max(phi - plo, 1e-9) then lo, hi = plo, phi end
+  if lo == hi then lo, hi = lo - 1, hi + 1 end
+  local size = 0.8
+  local _, lh = ctx.measure("Mg", size)
+  local box = { x0 = 4, y0 = 4 + lh / 2, x1 = ctx.w - 8, y1 = ctx.h - 4 }
+  local ny = math.max(2, math.floor((box.y1 - box.y0) / 40))
+  local ylo, yhi, ystep = chart.nice(lo, hi, ny)
+  local yt, ydec = chart.ticks(ylo, yhi, ny), chart.decimals(ystep)
+  if P.axes then box.x0 = box.x0 + chart.labelWidth(ctx, yt, ydec, size) + 8; box.y1 = box.y1 - lh - 8 end
+  if box.x1 - box.x0 < 10 or box.y1 - box.y0 < 10 then return out end
+  local sx, sy = chart.scale(a, b, box.x0, box.x1), chart.scale(ylo, yhi, box.y1, box.y0)
+  if P.axes then
+    local nx = math.max(2, math.floor((box.x1 - box.x0) / 60))
+    local xt, step = chart.ticks(a, b, nx)
+    chart.axis(out, ctx, box, "left", sy, yt, ydec, P.grid, size)
+    chart.axis(out, ctx, box, "bottom", sx, xt, chart.decimals(step), P.grid, size)
+    -- the x axis (y = 0) when it is inside
+    if ylo < 0 and yhi > 0 then out.items[#out.items + 1] = { k = "path", d = string.format("M%.3f %.3fH%.3f", box.x0, sy(0), box.x1), stroke = "axis", width = 0.75 } end
+  end
+  -- the curve, broken where a value is missing or far outside the range
+  -- a jump from above the plot to below it (or back) is an asymptote: no line across it
+  local span = yhi - ylo
+  local p, open, side = path(), false, 0
+  for i = 1, #xs do
+    local y = ys[i]
+    if y and y >= ylo - span and y <= yhi + span then
+      local now = y > yhi and 1 or y < ylo and -1 or 0
+      if open and now ~= 0 and now == -side then open = false end
+      local cy = math.max(box.y0 - 2, math.min(box.y1 + 2, sy(y)))
+      if open then p:line(sx(xs[i]), cy) else p:move(sx(xs[i]), cy); open = true end
+      side = now
+    else open = false; side = 0 end
+  end
+  out.items[#out.items + 1] = { k = "path", d = p:d(), stroke = "series.1", width = P.width }
+  out.magnets = { { x = ctx.w / 2, y = 0 }, { x = ctx.w, y = ctx.h / 2 }, { x = ctx.w / 2, y = ctx.h }, { x = 0, y = ctx.h / 2 } }
+  return out
+end
+`;
+  const POLYGON_SRC = String.raw`shape = {
+  api = 1, name = "Polygon",
+  props = {
+    { name = "sides", type = "integer", min = 3, max = 48, default = 6, label = "Sides" },
+    { name = "star", type = "boolean", default = false, label = "Star" },
+    { name = "inner", type = "number", min = 0.05, max = 1, step = 0.05, default = 0.5, label = "Inner radius" },
+    { name = "rotation", type = "angle", default = 0, label = "Rotation" },
+  },
+}
+
+function render(ctx)
+  local P = ctx.props
+  local cx, cy = ctx.w / 2, ctx.h / 2
+  local r = math.min(ctx.w, ctx.h) / 2 - 1
+  local pts = P.star and geom.star(P.sides, cx, cy, r, P.inner, P.rotation) or geom.polygon(P.sides, cx, cy, r, P.rotation)
+  local mags, step = {}, P.star and 4 or 2
+  for i = 1, #pts, step do mags[#mags + 1] = { x = pts[i], y = pts[i + 1] } end
+  return { items = { { k = "polyline", points = pts, closed = true, fill = "fill", stroke = "stroke" } }, magnets = mags }
+end
+`;
   const PRESETS = {
     pie: {
       version: 1, source: PIE.replace(/^\n/, ''), size: [260, 200],
@@ -363,6 +912,50 @@ end
       }),
       props: () => ({ inner: 0, start: -90, labels: 'outside', percent: true }),
       icon: '<svg viewBox="0 0 54 40" width="54" height="40"><path d="M27 6A14 14 0 0 1 40.3 24.3L27 20Z" fill="#007aff"/><path d="M40.3 24.3A14 14 0 0 1 20 32.1L27 20Z" fill="#ff9500"/><path d="M20 32.1A14 14 0 0 1 27 6L27 20Z" fill="#34c759"/></svg>',
+    },
+    bars: {
+      version: 1, source: BARS_SRC, size: [300, 200],
+      sample: () => ({
+        columns: [{ name: 'label', type: 'text' }, { name: '2024', type: 'number' }, { name: '2025', type: 'number' }],
+        rows: [['Q1', 12, 15], ['Q2', 18, 21], ['Q3', 9, 14], ['Q4', 16, 19]],
+      }),
+      props: () => ({ direction: 'vertical', mode: 'grouped', gap: 0.25, axes: true, grid: true, values: false, legend: true }),
+      icon: '<svg viewBox="0 0 54 40"><path d="M10 34H46" stroke="#8e8e93"/><rect x="13" y="16" width="5" height="18" fill="#007aff"/><rect x="18" y="10" width="5" height="24" fill="#ff9500"/><rect x="29" y="22" width="5" height="12" fill="#007aff"/><rect x="34" y="14" width="5" height="20" fill="#ff9500"/></svg>',
+    },
+    lines: {
+      version: 1, source: LINES_SRC, size: [300, 200],
+      sample: () => ({
+        columns: [{ name: 'x', type: 'text' }, { name: tr('computed.sample.lines.a'), type: 'number' }, { name: tr('computed.sample.lines.b'), type: 'number' }],
+        rows: [1, 2, 3, 4, 5, 6].map((m, i) => [tr('computed.sample.month.' + m), [12, 15, 14, 19, 23, 26][i], [9, 10, 12, 12, 14, 15][i]]),
+      }),
+      props: () => ({ points: true, area: false, smooth: false, width: 2, axes: true, grid: true, legend: true }),
+      icon: '<svg viewBox="0 0 54 40"><path d="M9 34H47M9 6V34" stroke="#8e8e93"/><path d="M11 28L20 22L28 25L36 14L45 9" fill="none" stroke="#007aff" stroke-width="2"/><path d="M11 31L20 29L28 27L36 25L45 21" fill="none" stroke="#ff9500" stroke-width="2"/></svg>',
+    },
+    scatter: {
+      version: 1, source: SCATTER_SRC, size: [280, 220],
+      sample: () => {
+        const rows = [];
+        for (let i = 0; i < 24; i++) { // two groups along a rising line, the same points every time
+          const x = 1 + (i * 7) % 23 + (i % 3) * 0.4, g = i % 2 ? 'B' : 'A';
+          rows.push([+x.toFixed(1), +(x * (g === 'A' ? 1.1 : 0.7) + 3 + ((i * 13) % 7) - 3).toFixed(1), null, g]);
+        }
+        return { columns: [{ name: 'x', type: 'number' }, { name: 'y', type: 'number' }, { name: 'size', type: 'number' }, { name: 'group', type: 'text' }], rows };
+      },
+      props: () => ({ radius: 4, trend: false, axes: true, grid: true, legend: true }),
+      icon: '<svg viewBox="0 0 54 40"><path d="M9 34H47M9 6V34" stroke="#8e8e93"/><g fill="#007aff"><circle cx="15" cy="28" r="2.2"/><circle cx="22" cy="24" r="2.2"/><circle cx="30" cy="18" r="2.2"/><circle cx="41" cy="11" r="2.2"/></g><g fill="#ff9500"><circle cx="18" cy="30" r="2.2"/><circle cx="27" cy="27" r="2.2"/><circle cx="36" cy="22" r="2.2"/><circle cx="44" cy="20" r="2.2"/></g></svg>',
+    },
+    function: {
+      version: 1, source: FUNCTION_SRC, size: [300, 200],
+      sample: () => ({ columns: [], rows: [] }),
+      props: () => ({ formula: 'sin(x) * exp(-x / 5)', xmin: 0, xmax: 20, samples: 400, width: 2, axes: true, grid: true }),
+      icon: '<svg viewBox="0 0 54 40"><path d="M9 20H47M9 6V34" stroke="#8e8e93"/><path d="M10 20C13 4 16 4 19 20S25 32 28 20S33 12 36 20S41 24 46 20" fill="none" stroke="#007aff" stroke-width="2"/></svg>',
+    },
+    polygon: {
+      version: 1, source: POLYGON_SRC, size: [160, 160],
+      sample: () => ({ columns: [], rows: [] }),
+      props: () => ({ sides: 6, star: false, inner: 0.5, rotation: 0 }),
+      fill: '#d6e6ff',
+      icon: '<svg viewBox="0 0 54 40"><path d="M27 4L40.9 12V28L27 36L13.1 28V12Z" fill="#d6e6ff" stroke="#1d1d1f"/></svg>',
     },
   };
 
@@ -435,6 +1028,8 @@ end
   // Values for Lua: wasmoon does not take null, so an empty cell or property is simply missing (nil in the script).
   const plain = (v) => v === null || v === undefined ? undefined : Array.isArray(v) ? v.map(x => plain(x) ?? false)
     : typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, plain(x)]).filter(([, x]) => x !== undefined)) : v;
+  // The columns in order, for scripts that read every number column (several series).
+  const columnsOf = (data) => (Array.isArray(data?.columns) ? data.columns : []).filter(c => c && typeof c.name === 'string').map(c => ({ name: c.name, type: c.type === 'number' ? 'number' : 'text' }));
   const rowsOf = (data) => {
     const cols = Array.isArray(data?.columns) ? data.columns.map(c => String(c && c.name || '')) : [];
     return (Array.isArray(data?.rows) ? data.rows : []).map(r => plain(Object.fromEntries(cols.map((n, i) => [n, Array.isArray(r) ? r[i] : undefined]))));
@@ -452,7 +1047,7 @@ end
     deadline = now() + LIMITS.ms;
     g.setMemoryMax(g.getMemoryUsed() + LIMITS.memory);
     try {
-      const out = eng.run(src, round(o.w), round(o.h), plain(c.props || {}), rowsOf(c.data), seed, lang(), font.size, LIMITS.primitives);
+      const out = eng.run(src, round(o.w), round(o.h), plain(c.props || {}), rowsOf(c.data), seed, lang(), font.size, LIMITS.primitives, columnsOf(c.data));
       return { result: decode(out) };
     } catch (err) {
       return { error: message(err) };
@@ -470,7 +1065,7 @@ end
       .map(d => ({ ...d, type: SCHEMA_TYPES.includes(d.type) ? d.type : 'number' }));
     const columns = (Array.isArray(raw?.columns) ? raw.columns : []).filter(c => c && typeof c.name === 'string' && c.name)
       .map(c => ({ name: c.name, type: ['text', 'number', 'date', 'color'].includes(c.type) ? c.type : 'text' }));
-    return { name: raw?.name ?? null, props, columns };
+    return { name: raw?.name ?? null, props, columns, extra: ['number', 'text'].includes(raw?.extra) ? raw.extra : null };
   }
   // The schema of a source, read by running the script's top level (with the same limits as a drawing).
   function schemaFor(src) {
@@ -683,7 +1278,7 @@ end
   }
 
   /* ---------- creating ---------- */
-  function create(preset) {
+  function create(preset, overrides) {
     if (preset === 'custom') return {
       shape: 'Computed', w: 200, h: 200, text: '',
       fill: { type: 'solid', color: '#ffd60a', color2: '#b8c8dc', angle: 90 },
@@ -692,8 +1287,9 @@ end
     const p = PRESETS[preset]; if (!p) return null;
     return {
       shape: 'Computed', w: p.size[0], h: p.size[1], text: '',
-      fill: { type: 'solid', color: '#ffffff', color2: '#b8c8dc', angle: 90 }, // the "fill" role: here, the line between the slices
-      computed: { api: API, preset, presetVersion: p.version, source: null, props: p.props(), data: p.sample() },
+      // the "fill" role: for charts, the outline of slices and points; for figures, their colour
+      fill: { type: 'solid', color: p.fill || '#ffffff', color2: '#b8c8dc', angle: 90 },
+      computed: { api: API, preset, presetVersion: p.version, source: null, props: { ...p.props(), ...(overrides || {}) }, data: p.sample() },
     };
   }
   const status = (o) => { const v = view(o); return { state: v.fresh ? 'ok' : v.error ? 'error' : 'pending', error: v.error }; };

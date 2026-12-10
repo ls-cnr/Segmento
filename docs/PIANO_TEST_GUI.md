@@ -245,6 +245,14 @@ Fasi 2 e 4: proprietà, dati e script personali. Lo script dichiara `shape.props
 - 10.19 Editor su un preset: avviso; Applica senza cambiare il testo lascia il preset (con le proprietà nuove), cambiandolo la forma diventa script personale; Esc con modifiche chiede conferma.
 - 10.20 I tasti nell'editor non arrivano al disegno (Backspace, ⌘Z, frecce), nemmeno con il fuoco su uno spazio vuoto dell'editor; Esc chiude.
 - 10.21 Proprietà fuori schema in un file: valori riportati nei limiti o al predefinito, nel disegno e nell'inspector.
+- 10.22 Lo Stencil ha tutti i preset in ordine (torta, anello, barre, linee, dispersione, funzione, poligono, script personale): ognuno si inserisce, si disegna senza errori e ha il suo nome nell'inspector; l'anello è la torta con il foro.
+- 10.23 Barre: una per valore e serie; impilate e orizzontali; valori sulle barre; «Aggiungi serie» aggiunge una colonna numerica con nome modificabile; ⌘Z.
+- 10.24 Barre con valori negativi: barre sotto lo zero, tacche "belle", numeri con la virgola.
+- 10.25 Linee: una per serie, punti, area, curve smussate; mesi d'esempio nella lingua; prima e ultima etichetta dentro la forma.
+- 10.26 Dispersione: un punto per riga, un colore per gruppo, legenda, linea di tendenza, colonna Dimensione.
+- 10.27 Grafico di funzione: formula dall'inspector; formula sbagliata → errore leggibile, ⌘Z; gli asintoti di tan(x) interrompono la curva; la formula non raggiunge `os`, `load`, `string`, ma vede `math` anche senza prefisso.
+- 10.28 Poligono e stella: lati, punte, rotazione; un magnete per vertice (punta).
+- 10.29 Libreria degli script: `chart.ticks`, `chart.nice`, `chart.scale`, `chart.decimals`, `path()`, `geom.polygon`, `ctx.format` in italiano.
 
 ### 5. Stili — `50-stili.spec.mjs`
 - 5.1 Pulsante Stili tra Stencil e Comandi; il pannello ha Colori, Font, Sagome preferite.

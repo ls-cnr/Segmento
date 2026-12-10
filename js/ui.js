@@ -1560,6 +1560,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // shapes drawn by a script (js/computed.js): computedPreset names the preset, stencilObjects builds the recipe
     { name: 'Computed', items: [
       ['Pie Chart', S('Computed', 260, 200, { computedPreset: 'pie' })],
+      ['Donut Chart', S('Computed', 260, 200, { computedPreset: 'pie', computedProps: { inner: 0.55 } })],
+      ['Bar Chart', S('Computed', 300, 200, { computedPreset: 'bars' })],
+      ['Line Chart', S('Computed', 300, 200, { computedPreset: 'lines' })],
+      ['Scatter Plot', S('Computed', 280, 220, { computedPreset: 'scatter' })],
+      ['Function Plot', S('Computed', 300, 200, { computedPreset: 'function' })],
+      ['Polygon', S('Computed', 160, 160, { computedPreset: 'polygon' })],
       ['Custom Script', S('Computed', 200, 200, { computedPreset: 'custom' })],
     ] },
   ];
@@ -1572,7 +1578,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (o.text) o.text = M.stencilText(o.text);
       if (p.font) o.font = Object.assign(M.defaultShapeStyle().font, p.font);
       if (o.shape === 'Terminator') o.shape = 'Rectangle';
-      if (o.computedPreset) { if (window.Computed) Object.assign(o, Computed.create(o.computedPreset)); delete o.computedPreset; }
+      if (o.computedPreset) { if (window.Computed) Object.assign(o, Computed.create(o.computedPreset, o.computedProps)); delete o.computedPreset; delete o.computedProps; }
       return o;
     });
   }

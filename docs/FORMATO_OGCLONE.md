@@ -609,7 +609,7 @@ Così la 1.0 mostra un rettangolo con la posizione, la misura e i colori giusti.
 | Campo | Note |
 |---|---|
 | `api` | versione del contratto dello script (oggi 1) |
-| `preset`, `presetVersion` | preset incluso nell'app; `null` per uno script dell'utente |
+| `preset`, `presetVersion` | preset incluso nell'app: `pie`, `bars`, `lines`, `scatter`, `function`, `polygon` (versione 1); `null` per uno script dell'utente. Chi legge un preset che non conosce usa la cache, come per un motore assente |
 | `source` | testo Lua dello script dell'utente; `null` per un preset. Un preset non si copia nel file: la sua forma resta quella salvata in `cache` finché non cambiano gli ingressi (§16.3). |
 | `props` | valori delle proprietà dichiarate dallo script. Mancanti: valore predefinito dello script. |
 | `data` | tabella dei dati: `columns` (`name`, `type`: `text`, `number`, `date`, `color`) e `rows`, una lista per riga nell'ordine delle colonne. È diversa da `data` dell'oggetto (§5.1), le coppie chiave/valore, che resta com'è. |

@@ -30,11 +30,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const have = Array.isArray(data?.columns) ? data.columns.map(c => c?.name) : [];
     return (Array.isArray(data?.rows) ? data.rows : []).map(r => cols.map(c => { const i = have.indexOf(c.name); return i >= 0 && Array.isArray(r) ? r[i] ?? null : null; }));
   }
-  // The columns shown: the ones the script declares, or the ones in the data (then the user can name and add them).
+  // The columns shown: the ones the script declares (fixed), then, when the script allows more (extra) or declares
+  // none, the other columns of the data, which the user names, adds and removes.
   function columnsOf(schema, data) {
-    if (schema?.columns?.length) return { cols: schema.columns, fixed: true };
-    const cols = Array.isArray(data?.columns) ? data.columns.filter(c => c && typeof c.name === 'string') : [];
-    return { cols, fixed: false };
+    const have = Array.isArray(data?.columns) ? data.columns.filter(c => c && typeof c.name === 'string') : [];
+    const declared = schema?.columns || [];
+    if (declared.length && !schema.extra) return { cols: declared, fixed: declared.length, extra: null };
+    const more = have.filter(c => !declared.some(d => d.name === c.name)).map(c => schema?.extra ? { name: c.name, type: schema.extra } : c);
+    return { cols: [...declared, ...more], fixed: declared.length, extra: schema?.extra || null };
   }
 
   /* ---------- the properties ---------- */
@@ -95,7 +98,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
   /* ---------- the data table ---------- */
   // cols: [{name, type}], rows: arrays in the order of cols. change(cols, rows) stores both.
-  function dataTable(o, cols, rows, fixed, change) {
+  // fixed: how many columns (the first ones) the script declares; extra: the type of the columns that may be added
+  // (null: any, when the script declares none).
+  function dataTable(o, cols, rows, fixed, change, extra = null) {
+    const free = !fixed || !!extra; // columns can be added
     const box = h(`<div class="computed-data"></div>`);
     const draw = () => {
       box.textContent = '';
@@ -103,15 +109,15 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const head = table.tHead.rows[0], body = table.tBodies[0];
       cols.forEach((c, ci) => {
         const th = document.createElement('th');
-        if (fixed) th.textContent = Computed.columnLabel(o, c);
+        if (ci < fixed) th.textContent = Computed.columnLabel(o, c);
         else {
           const name = h(`<input class="field" type="text" value="${esc(c.name)}" spellcheck="false" aria-label="${esc(tr('computed.columnName'))}" data-col-name="${ci}">`);
           name.addEventListener('change', () => { const n = name.value.trim(); if (!n || cols.some((x, i) => i !== ci && x.name === n)) { name.value = c.name; return; } cols = cols.map((x, i) => i === ci ? { ...x, name: n } : x); commit(); });
-          const kind = h(`<select class="popup" aria-label="${esc(tr('computed.columnType'))}">${['text', 'number'].map(t => `<option value="${t}"${c.type === t ? ' selected' : ''}>${esc(tr('computed.colType.' + t))}</option>`).join('')}</select>`);
-          kind.addEventListener('change', () => { cols = cols.map((x, i) => i === ci ? { ...x, type: kind.value } : x); rows = rows.map(r => r.map((v, i) => i === ci ? convert(v, kind.value) : v)); commit(); });
+          const kind = extra ? null : h(`<select class="popup" aria-label="${esc(tr('computed.columnType'))}">${['text', 'number'].map(t => `<option value="${t}"${c.type === t ? ' selected' : ''}>${esc(tr('computed.colType.' + t))}</option>`).join('')}</select>`);
+          kind?.addEventListener('change', () => { cols = cols.map((x, i) => i === ci ? { ...x, type: kind.value } : x); rows = rows.map(r => r.map((v, i) => i === ci ? convert(v, kind.value) : v)); commit(); });
           const del = h(`<button type="button" class="computed-x" title="${esc(tr('computed.removeColumn'))}" aria-label="${esc(tr('computed.removeColumn'))}">×</button>`);
           del.addEventListener('click', () => { cols = cols.filter((_, i) => i !== ci); rows = rows.map(r => r.filter((_, i) => i !== ci)); commit(); });
-          th.append(name, kind, del);
+          th.append(...[name, kind, del].filter(Boolean));
         }
         head.append(th);
       });
@@ -138,13 +144,15 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         td.append(del); tr_.append(td);
         body.append(tr_);
       });
-      const bar = h(`<div class="computed-data-bar"><button type="button" class="push" data-add-row>${esc(tr('computed.addRow'))}</button>${fixed ? '' : `<button type="button" class="push" data-add-col>${esc(tr('computed.addColumn'))}</button>`}<span class="hint">${esc(tr('computed.pasteHint'))}</span></div>`);
+      const bar = h(`<div class="computed-data-bar"><button type="button" class="push" data-add-row>${esc(tr('computed.addRow'))}</button>${free ? `<button type="button" class="push" data-add-col>${esc(tr(extra ? 'computed.addSeries' : 'computed.addColumn'))}</button>` : ''}<span class="hint">${esc(tr('computed.pasteHint'))}</span></div>`);
       bar.querySelector('[data-add-row]').addEventListener('click', () => { rows.push(cols.map(() => null)); commit(); box.querySelector(`[data-cell="${rows.length - 1}:0"]`)?.focus(); });
       bar.querySelector('[data-add-col]')?.addEventListener('click', () => {
-        let n = cols.length + 1; while (cols.some(c => c.name === 'col' + n)) n++;
-        cols = [...cols, { name: 'col' + n, type: 'text' }]; rows = rows.map(r => [...r, null]); commit();
+        const base = extra ? tr('computed.seriesName') : 'col';
+        let n = cols.length - fixed + 1; while (cols.some(c => c.name === base + ' ' + n || c.name === base + n)) n++;
+        const name = extra ? base + ' ' + n : base + n;
+        cols = [...cols, { name, type: extra || 'text' }]; rows = rows.map(r => [...r, null]); commit();
       });
-      box.append(table.rows.length > 1 || cols.length ? table : h(`<p class="hint">${esc(tr('computed.noColumns'))}</p>`), bar);
+      box.append(cols.length ? table : h(`<p class="hint">${esc(tr('computed.noColumns'))}</p>`), bar);
     };
     const convert = (v, type) => type === 'number' ? (typeof v === 'number' ? v : parseNum(v)) : (v === null || v === undefined ? null : String(v));
     // Text from a spreadsheet or a CSV file: tabs, or ";" / "," between cells. A first line with the column names is skipped.
@@ -190,11 +198,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     props.replaceChildren(propsForm(o, sc, (d) => Computed.propValue(o, d), (d, v, live) => store(o, (cc) => { cc.props = { ...(cc.props || {}), [d.name]: v }; }, live)));
     data.replaceChildren();
     if (!sc) return;
-    const { cols, fixed } = columnsOf(sc, c.data);
+    const { cols, fixed, extra } = columnsOf(sc, c.data);
     if (!fixed && c.preset) return; // a preset without data
     data.append(h(`<div class="computed-sub">${esc(tr('computed.data'))}</div>`));
     data.append(dataTable(o, cols.map(x => ({ ...x })), aligned(c.data, cols), fixed,
-      (nc, nr) => store(o, (cc) => { cc.data = { columns: nc.map(x => ({ name: x.name, type: x.type })), rows: clone(nr) }; }, false)));
+      (nc, nr) => store(o, (cc) => { cc.data = { columns: nc.map(x => ({ name: x.name, type: x.type })), rows: clone(nr) }; }, false), extra));
   }
 
   /* ---------- the script editor ---------- */
@@ -311,10 +319,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const o = { ...this.temp(), computed: { preset: S.preset } }; // the preset's words for its own properties
       const get = (d) => { const v = Computed.validValue(d, S.props[d.name]); return v !== undefined ? v : Computed.validValue(d, d.default); };
       back.querySelector('[data-se-props]').replaceChildren(propsForm(o, sc.error && !sc.props.length ? { ...sc, error: null } : sc, get, (d, v) => { S.props = { ...S.props, [d.name]: v }; this.preview(); }));
-      const { cols, fixed } = columnsOf(sc, S.data);
+      const { cols, fixed, extra } = columnsOf(sc, S.data);
       back.querySelector('[data-se-data]').replaceChildren(dataTable(o, cols.map(x => ({ ...x })), aligned(S.data, cols), fixed, (nc, nr) => {
         S.data = { columns: nc.map(x => ({ name: x.name, type: x.type })), rows: clone(nr) }; this.preview();
-      }));
+      }, extra));
     },
     // Runs the text being edited on a copy of the shape and draws the result (or says what went wrong, with the line).
     async preview() {

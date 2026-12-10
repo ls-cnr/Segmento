@@ -1,6 +1,6 @@
 # Computed shape — analisi
 
-Stato: fasi 0 (prototipo), 1 (base, `js/computed.js`), 2 (inspector) e 4 (script personali, `js/computed-ui.js`) fatte. Data: 2026-12-10.
+Stato: fasi 0 (prototipo), 1 (base, `js/computed.js`), 2 (inspector), 3 (preset) e 4 (script personali, `js/computed-ui.js`) fatte; resta la 5 (esportazione). Data: 2026-12-10.
 La rappresentazione nel file `.oc` è decisa ed è in `docs/FORMATO_OGCLONE.md` §16 (formato 1.1).
 
 ---
@@ -70,6 +70,9 @@ end
 - `ctx.w`, `ctx.h`: la misura della forma, in punti, prima della rotazione.
 - `ctx.props`: ogni proprietà dichiarata ha un valore. L'app lo valida contro lo schema e usa il predefinito se manca o è fuori intervallo.
 - `ctx.data`: una tabella Lua per riga, con le colonne per nome. Le celle `number` sono numeri, `date` sono stringhe ISO, `color` sono `#rrggbb`.
+- `ctx.columns`: le colonne dei dati in ordine (`name`, `type`), per gli script che leggono tutte le colonne numeriche come serie.
+- `ctx.lang`: la lingua dell'interfaccia (`en`, `it`), per i messaggi d'errore dello script.
+- Uno script può dichiarare `data.extra = "number"`: dopo le colonne dichiarate l'utente aggiunge altre colonne di quel tipo (le serie dei grafici a barre e a linee), con un nome scelto da lui.
 - **Niente** posizione nell'area, niente altri oggetti, niente data e ora corrente.
 
 ### 3.2 Uscita
@@ -201,15 +204,27 @@ Prototipo in `prototypes/computed-shape/`: `npm install`, poi `npm run bench`.
 
 | Funzione | Cosa fa |
 |---|---|
-| `chart.extent(rows, col)` | minimo e massimo di una colonna |
-| `chart.scale(dominio, intervallo)` | scala lineare; varianti `log`, `band` (categorie con spazio tra le barre) |
-| `chart.ticks(min, max, n)` | tacche "belle" (1, 2, 5 × 10^k) |
-| `chart.arc(cx, cy, r0, r1, a0, a1)` | tracciato di uno spicchio o di un anello |
-| `path()` | costruttore: `:move(x,y):line(x,y):curve(…):arc(…):close()`, poi `:d()` |
-| `ctx.format(n, decimali)` | numero nella lingua dell'interfaccia |
-| `geom.polygon(n, cx, cy, r, rot)`, `geom.star(…)` | figure ricorrenti |
+Fatta nella fase 3 (2026-12-10). È scritta in Lua nel preludio, quindi è la stessa per preset e script personali.
 
-Coordinate con l'asse in su: `chart.flip(y)` restituisce `ctx.h - y`. Le scale dei grafici capovolgono già l'asse da sole.
+| Funzione | Cosa fa |
+|---|---|
+| `chart.extent(rows, col)` | minimo e massimo di una colonna (solo numeri) |
+| `chart.ticks(min, max, n)` | circa `n` tacche "belle" (1, 2, 5 × 10^k); restituisce anche il passo |
+| `chart.nice(min, max, n)` | l'intervallo allargato a tacche intere: min, max, passo |
+| `chart.decimals(passo)` | i decimali che servono per scrivere i multipli del passo |
+| `chart.scale(d0, d1, r0, r1)` | scala lineare; per un asse verticale si passa `r0` = basso, `r1` = alto |
+| `chart.band(n, r0, r1, spazio)` | `n` fasce (categorie) con uno spazio tra l'una e l'altra |
+| `chart.arc(cx, cy, r0, r1, a0, a1)` | tracciato di uno spicchio o di un anello |
+| `chart.line(punti, smussata)` | tracciato per una lista `{x1, y1, x2, y2, …}`, dritto o con curve (Catmull-Rom) |
+| `chart.axis(out, ctx, box, lato, scala, tacche, decimali, griglia)` | asse a sinistra o in basso, con tacche, etichette e griglia |
+| `chart.labelWidth(ctx, tacche, decimali)` | la larghezza dell'etichetta più lunga |
+| `chart.legend(out, ctx, nomi, x, y, larghezza)` | legenda su una o più righe nei colori delle serie; restituisce l'altezza |
+| `chart.formula(testo)` | funzione di `x` da una formula (§4.3), oppure `nil` e il messaggio |
+| `path()` | costruttore: `:move(x,y):line(x,y):curve(…):quad(…):arc(…):close()`, poi `:d()` |
+| `ctx.format(n, decimali)` | numero nella lingua dell'interfaccia |
+| `geom.polygon(n, cx, cy, r, rot)`, `geom.star(n, cx, cy, r, interno, rot)` | figure regolari come liste di punti |
+
+`chart.flip` non c'è: basta una scala con l'intervallo capovolto. Le varianti `log` della scala restano da fare, se un preset le chiederà.
 
 ---
 
@@ -285,7 +300,7 @@ Non serve quindi un avviso all'apertura. Basta che uno script personale sia rico
 | 0. Prototipo ✅ | wasmoon e Fengari a confronto (§4.4–4.5), anche nella WebView di Tauri | — (misure in §4.5) |
 | 1. Base ✅ | forma `Computed`, disegno dalla cache, esecuzione, impronta, formato 1.1, apertura e salvataggio | crea, salva, riapri identico; cache valida senza motore; 1.0 → rettangolo conservato (file di prova) |
 | 2. Inspector ✅ | proprietà dallo schema, tabella dati, incolla CSV, annulla | ogni campo cambia il disegno; ⌘Z; valori fuori intervallo |
-| 3. Preset | i sei preset, localizzati | spicchi che sommano 360°, barre proporzionali, tacche, formato dei numeri nelle due lingue |
+| 3. Preset ✅ | i sei preset, localizzati | spicchi che sommano 360°, barre proporzionali, tacche, formato dei numeri nelle due lingue |
 | 4. Script personali ✅ | editor, errori con la riga, limiti | errore → ultimo risultato e segnale; ciclo infinito interrotto; `io` e `os` assenti |
 | 5. Esportazione | PDF, SVG, PNG, .graffle | il disegno esportato coincide; il resoconto .graffle avvisa |
 
