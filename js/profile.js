@@ -494,7 +494,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         else if (k === 'message') {
           const known = (n) => {
             const m = /^(from|to)\.(.+)$/.exec(n);
-            if (m) return kind === 'edge' && edgeT ? attrsOfAll(edgeT[m[1]]).has(m[2]) : false;
+            if (m) { const types = kind === 'edge' && edgeT ? [edgeT] : kind === 'edges' ? (rule.edges || []).map(x => edges[x]).filter(Boolean) : []; return types.some(t => attrsOfAll(t[m[1]]).has(m[2])); }
             return kind === 'edge' ? edgeAttrs.includes(n) : nodeAttrs.includes(n);
           };
           tpl(V, 'message', subjectOk ? known : () => true, kind === 'edge' ? edgeAttrs : nodeAttrs);
@@ -916,5 +916,128 @@ themes:
     return out;
   }
 
-  window.Profile = { load, parse, check, cached, text, template, BASES, nodeLook, render, soleAttribute, defaults, fit, hasValue, edgesFor, childType, typeLabel };
+  /* ---------- checking a diagram against its profile (phase 2) ---------- */
+  // G: { nodes: [{ id, ptype, pattrs }], edges: [{ id, ptype, pattrs, from, to }] } - from and to are node ids or null.
+  // Returns the problems: [{ ids, severity: 'error' | 'warning', message, code }], where ids are the objects it is
+  // about (none: the whole diagram). Nothing is changed: the app marks and lists them.
+  function problems(P, G) {
+    const out = [], node = new Map(G.nodes.map(n => [n.id, n]));
+    const add = (ids, severity, code, params, rule, ctx) => {
+      let message = '';
+      if (rule && rule.message) message = render(rule.message, (k) => { const m = /^(from|to)\.(.+)$/.exec(k); return m ? ((ctx && ctx[m[1]]) || {})[m[2]] : ((ctx && ctx.self) || {})[k]; });
+      if (!message) message = tr('rule.' + code, params || {});
+      out.push({ ids: [...new Set(ids)], severity, message, code });
+    };
+    const attrsOf = (x) => x.pattrs || {};
+    const T = (n) => n && P.nodes[n.ptype] && !P.nodes[n.ptype].abstract ? P.nodes[n.ptype] : null;
+    const label = (t) => typeLabel(t);
+    // the objects themselves: types, attributes that must have a value, ends of the relations
+    for (const n of G.nodes) {
+      if (!n.ptype) { add([n.id], 'warning', 'untypedNode'); continue; }
+      const t = P.nodes[n.ptype];
+      if (!t) { add([n.id], 'error', 'unknownNode', { name: n.ptype }); continue; }
+      if (t.abstract) { add([n.id], 'error', 'abstractNode', { name: label(t) }); continue; }
+      for (const [k, a] of Object.entries(t.attributes)) if (a.required && !hasValue(attrsOf(n)[k])) add([n.id], 'error', 'required', { attr: text(a.label) || k, type: label(t) });
+    }
+    for (const e of G.edges) {
+      if (!e.ptype) { add([e.id], 'warning', 'untypedEdge'); continue; }
+      const t = P.edges[e.ptype];
+      if (!t) { add([e.id], 'error', 'unknownEdge', { name: e.ptype }); continue; }
+      const a = node.get(e.from), b = node.get(e.to);
+      if (!a || !b) { add([e.id], 'error', 'freeEnd', { name: e.ptype }); continue; }
+      if (T(a) && !t.from.includes(a.ptype)) add([e.id, a.id], 'error', 'badFrom', { name: e.ptype, type: label(T(a)) });
+      if (T(b) && !t.to.includes(b.ptype)) add([e.id, b.id], 'error', 'badTo', { name: e.ptype, type: label(T(b)) });
+      for (const [k, at] of Object.entries(t.attributes)) if (at.required && !hasValue(attrsOf(e)[k])) add([e.id], 'error', 'required', { attr: text(at.label) || k, type: e.ptype });
+    }
+    // the rules
+    const matches = (attrs, where) => !where || Object.entries(where).every(([k, v]) => (Array.isArray(v) ? v : [v]).some(x => String(x) === String(attrs[k])));
+    const concrete = (name) => Object.values(P.nodes).filter(t => !t.abstract && (t.name === name || t.ancestors.includes(name))).map(t => t.name);
+    const treeOut = new Map(), treeIn = new Map();
+    for (const e of G.edges) if (P.edges[e.ptype] && P.edges[e.ptype].role === 'tree' && node.has(e.from) && node.has(e.to)) { treeOut.set(e.from, (treeOut.get(e.from) || 0) + 1); treeIn.set(e.to, (treeIn.get(e.to) || 0) + 1); }
+    const family = (name) => { const t = P.nodes[name]; if (!t) return name; const chain = [...t.ancestors].reverse().concat(name); return chain[1] || chain[0]; };
+    const cmp = (x, y, op) => {
+      const num = typeof x === 'number' && typeof y === 'number';
+      const a = num ? x : String(x), b = num ? y : String(y);
+      return op === '<' ? a < b : op === '<=' ? a <= b : op === '=' ? a === b : op === '!=' ? a !== b : op === '>=' ? a >= b : a > b;
+    };
+    for (const r of P.rules) {
+      const sev = r.severity || 'error';
+      if (r.edge || r.edges) {
+        const types = r.edges || [r.edge];
+        const es = G.edges.filter(e => types.includes(e.ptype) && node.has(e.from) && node.has(e.to)
+          && (!r.from || r.from.includes(node.get(e.from).ptype)) && (!r.to || r.to.includes(node.get(e.to).ptype)) && matches(attrsOf(e), r.where));
+        const ctxOf = (e) => ({ self: attrsOf(e), from: attrsOf(node.get(e.from)), to: attrsOf(node.get(e.to)) });
+        const name = types.join(', ');
+        for (const [end, key] of [['from', 'source'], ['to', 'target']]) {
+          const max = r['max_per_' + key], min = r['min_per_' + key];
+          if (max === undefined && min === undefined) continue;
+          const by = new Map(); for (const e of es) { const k = e[end]; if (!by.has(k)) by.set(k, []); by.get(k).push(e); }
+          if (max !== undefined) for (const [id, list] of by) if (list.length > max) add([id, ...list.map(e => e.id)], sev, 'max_per_' + key, { name, n: max, count: list.length }, r, ctxOf(list[0]));
+          if (min !== undefined) {
+            const kinds = r[end] || (r.edge ? P.edges[r.edge][end] : []);
+            for (const n of G.nodes) if (kinds.includes(n.ptype) && (by.get(n.id) || []).length < min) add([n.id], sev, 'min_per_' + key, { name, n: min, count: (by.get(n.id) || []).length }, r, { self: attrsOf(n), from: attrsOf(n), to: attrsOf(n) });
+          }
+        }
+        if (r.no_self) for (const e of es) if (e.from === e.to) add([e.id], sev, 'no_self', { name }, r, ctxOf(e));
+        if (r.unique) { const seen = new Map(); for (const e of es) { const k = e.from + '>' + e.to; if (seen.has(k)) add([e.id, seen.get(k)], sev, 'unique_edge', { name }, r, ctxOf(e)); else seen.set(k, e.id); } }
+        if (r.acyclic) { // the relations that lie on a cycle (Tarjan's strongly connected components)
+          const adj = new Map(); for (const e of es) { if (!adj.has(e.from)) adj.set(e.from, []); adj.get(e.from).push(e.to); }
+          let idx = 0; const index = new Map(), low = new Map(), stack = [], on = new Set(), comp = new Map();
+          const visit = (v) => {
+            index.set(v, idx); low.set(v, idx); idx++; stack.push(v); on.add(v);
+            for (const w of adj.get(v) || []) { if (!index.has(w)) { visit(w); low.set(v, Math.min(low.get(v), low.get(w))); } else if (on.has(w)) low.set(v, Math.min(low.get(v), index.get(w))); }
+            if (low.get(v) === index.get(v)) { let w; do { w = stack.pop(); on.delete(w); comp.set(w, v); } while (w !== v); }
+          };
+          for (const v of adj.keys()) if (!index.has(v)) visit(v);
+          const cyc = es.filter(e => e.from === e.to || comp.get(e.from) === comp.get(e.to));
+          if (cyc.length) add(cyc.flatMap(e => [e.id, e.from, e.to]), sev, 'acyclic', { name }, r, ctxOf(cyc[0]));
+        }
+        if (r.same_family) for (const e of es) { const a = node.get(e.from), b = node.get(e.to); if (T(a) && T(b) && family(a.ptype) !== family(b.ptype)) add([e.id], sev, 'same_family', { name, from: label(T(a)), to: label(T(b)) }, r, ctxOf(e)); }
+        if (r.same_attribute) {
+          const end = r.per === 'target' ? 'to' : 'from', by = new Map();
+          for (const e of es) { if (!by.has(e[end])) by.set(e[end], []); by.get(e[end]).push(e); }
+          for (const list of by.values()) { const vals = new Set(list.map(e => JSON.stringify(attrsOf(e)[r.same_attribute] ?? null))); if (vals.size > 1) add(list.map(e => e.id), sev, 'same_attribute', { name, attr: r.same_attribute }, r, ctxOf(list[0])); }
+        }
+        if (r.compare) for (const e of es) {
+          const x = attrsOf(node.get(e.from))[r.compare.from], y = attrsOf(node.get(e.to))[r.compare.to];
+          if (hasValue(x) && hasValue(y) && !cmp(x, y, r.compare.op)) add([e.id, e.from, e.to], sev, 'compare', { from: r.compare.from, to: r.compare.to, op: r.compare.op }, r, ctxOf(e));
+        }
+      } else if (r.node) {
+        const kinds = concrete(r.node), t = P.nodes[r.node];
+        const ns = G.nodes.filter(n => kinds.includes(n.ptype) && (r.list || matches(attrsOf(n), r.where))
+          && (r.when !== 'leaf' || !treeOut.get(n.id)) && (r.when !== 'root' || !treeIn.get(n.id)));
+        const name = label(t), self = (n) => ({ self: attrsOf(n) });
+        if (r.max_count !== undefined && ns.length > r.max_count) add(ns.map(n => n.id), sev, 'max_count', { type: name, n: r.max_count, count: ns.length }, r, self(ns[0]));
+        if (r.min_count !== undefined && ns.length < r.min_count) add([], sev, 'min_count', { type: name, n: r.min_count, count: ns.length }, r, { self: {} });
+        if (r.unique) { const by = new Map(); for (const n of ns) { const v = attrsOf(n)[r.unique]; if (!hasValue(v)) continue; const k = JSON.stringify(v); if (!by.has(k)) by.set(k, []); by.get(k).push(n); }
+          for (const list of by.values()) if (list.length > 1) add(list.map(n => n.id), sev, 'unique_attr', { type: name, attr: text(t.attributes[r.unique]?.label) || r.unique, value: attrsOf(list[0])[r.unique] }, r, self(list[0])); }
+        if (r.list) for (const n of ns) {
+          const count = (Array.isArray(attrsOf(n)[r.list]) ? attrsOf(n)[r.list] : []).filter(x => matches(x || {}, r.where)).length; // `where` is on the rows here
+          if ((r.min !== undefined && count < r.min) || (r.max !== undefined && count > r.max)) add([n.id], sev, r.min !== undefined && count < r.min ? 'list_min' : 'list_max', { attr: text(t.attributes[r.list]?.label) || r.list, n: r.min !== undefined && count < r.min ? r.min : r.max, count }, r, self(n));
+        }
+        for (const [k, end, dir] of [['min_incoming', 'to', 'min'], ['max_incoming', 'to', 'max'], ['min_outgoing', 'from', 'min'], ['max_outgoing', 'from', 'max']]) {
+          const c = r[k]; if (!c) continue;
+          for (const n of ns) {
+            const count = G.edges.filter(e => e.ptype === c.edge && e[end] === n.id).length;
+            if (dir === 'min' ? count < c.count : count > c.count) add([n.id], sev, k, { name: c.edge, n: c.count, count }, r, self(n));
+          }
+        }
+      }
+    }
+    return out;
+  }
+  // Would a new relation from a to b (node objects) break an error rule? The message of the first broken rule, or ''.
+  // The relation gets the first type the profile allows between them, as when it is drawn.
+  function blocks(P, G, a, b) {
+    if (!P.nodes[a.ptype] || !P.nodes[b.ptype]) return '';
+    const type = edgesFor(P, a.ptype, b.ptype)[0];
+    if (!type) return tr('rule.noRelation', { from: typeLabel(P.nodes[a.ptype]), to: typeLabel(P.nodes[b.ptype]) });
+    const probe = { id: '\u0000probe', ptype: type, pattrs: defaults(P.edges[type]), from: a.id, to: b.id };
+    const before = new Set(problems(P, G).filter(p => p.severity === 'error').map(p => p.message + '|' + p.code));
+    const after = problems(P, { nodes: G.nodes, edges: [...G.edges, probe] }).filter(p => p.severity === 'error' && p.ids.includes(probe.id) && p.code !== 'required');
+    const fresh = after.find(p => !before.has(p.message + '|' + p.code)) || after[0];
+    return fresh ? fresh.message : '';
+  }
+
+  window.Profile = { load, parse, check, cached, text, template, BASES, problems, blocks, nodeLook, render, soleAttribute, defaults, fit, hasValue, edgesFor, childType, typeLabel };
 })();

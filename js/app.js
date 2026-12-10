@@ -1663,7 +1663,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     scriptEnforce(h) {
       const src = h.layout.profile.source;
       if (!Profile.cached(src)) { // read in the background, then once more
-        if (!window.YAML || !this._profileReading) { this._profileReading = true; Profile.check(src).then(() => { this._profileReading = false; this.render(); }, () => { this._profileReading = false; }); }
+        if (!window.YAML || !this._profileReading) { this._profileReading = true; Profile.check(src).then(() => { this._profileReading = false; this.runLayerLayouts(); this.render(); window.ModernUI?.refresh?.(); }, () => { this._profileReading = false; }); }
         return;
       }
       const P = this.scriptP(h); if (!P) return;
@@ -1695,6 +1695,30 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         const E = l.ptype && P.edges[l.ptype];
         if (E) sync(l, E, E.label);
       }
+      // the rules (phase 2): nothing is changed, the parts in fault are marked and the Script lists them
+      const list = Profile.problems(P, this.scriptGraph(h));
+      (this._scriptProblems = this._scriptProblems || new Map()).set(h.id, list);
+      const mark = new Map();
+      for (const pr of list) for (const id of pr.ids) if (mark.get(id) !== 'error') mark.set(id, pr.severity);
+      for (const o of h.objects) { const m = mark.get(o.id); if (m) o._pmark = m; else delete o._pmark; }
+    },
+    // The nodes and relations of a Script as the rules see them (lane headers and free texts are not part of it).
+    scriptGraph(h) {
+      const nodes = [], edges = [];
+      for (const o of h.objects) {
+        if (o.type === 'line') edges.push({ id: o.id, ptype: o.ptype || null, pattrs: o.pattrs || {}, from: o.from || null, to: o.to || null });
+        else if (!o.isText && !o.layoutLane && !(window.Layout && Layout.isHeader(o))) nodes.push({ id: o.id, ptype: o.ptype || null, pattrs: o.pattrs || {} });
+      }
+      return { nodes, edges };
+    },
+    // The problems of a Script ([] when its profile cannot be read), and those of one of its parts.
+    scriptProblems(h) { return (this.isScript(h) && this.scriptP(h) && this._scriptProblems && this._scriptProblems.get(h.id)) || []; },
+    partProblems(o) { const h = this.scriptOf(o); return h ? this.scriptProblems(h).filter(p => p.ids.includes(o.id)) : []; },
+    // Drawing a line from one node of a Script to another: the message of the error rule it would break, or ''.
+    scriptBlocks(fromId, toId) {
+      const a = this.find(fromId), b = this.find(toId), h = a && this.scriptOf(a);
+      if (!h || !b || this.scriptOf(b) !== h) return '';
+      const P = this.scriptP(h); return P ? Profile.blocks(P, this.scriptGraph(h), a, b) : '';
     },
     // The starting attributes of a new node: the defaults, and for the first required text attribute (else "name")
     // the type's name and a number ("Servizio 2").
@@ -1769,6 +1793,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (v === undefined) delete o.pattrs[name]; else o.pattrs[name] = v;
       const tpl = o.type === 'line' ? T.label : T.text; if (tpl) { o.text = Profile.render(tpl, o.pattrs); o._ptext = o.text; }
       this.changed();
+    },
+    // The reason a rule refuses what is being drawn, beside the cursor (e: the pointer event; null hides it).
+    ruleTip(e, msg) {
+      let tip = document.getElementById('rule-tip');
+      if (!e || !msg) { if (tip) tip.hidden = true; return; }
+      if (!tip) { tip = document.createElement('div'); tip.id = 'rule-tip'; tip.className = 'rule-tip'; tip.setAttribute('role', 'status'); document.body.append(tip); }
+      tip.textContent = msg; tip.hidden = false;
+      tip.style.left = (e.clientX + 14) + 'px'; tip.style.top = (e.clientY + 18) + 'px';
     },
     // The Script whose node types the palette shows: the selected one, the one being edited, or the one of the selection.
     paletteScript() {
@@ -2622,7 +2654,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           }
           drag.end = q; drag.to = null; drag.toMagnet = null;
         } else {
-        const m = App.magnetAt(p), t = m ? App.find(m.id) : shapeAtPoint(e);
+        let m = App.magnetAt(p), t = m ? App.find(m.id) : shapeAtPoint(e);
+        // a Script: an error rule refuses the attachment, and says why beside the cursor
+        const refused = t && drag.from && t.type !== 'line' ? App.scriptBlocks(drag.from, t.id) : '';
+        App.ruleTip(refused ? e : null, refused);
+        if (refused) { m = null; t = null; }
         App.hoverTarget = t ? t.id : App.lineNear(p)?.id || null; App.hoverMagnet = m ? { id: m.id, magnet: m.magnet } : null;
         drag.end = m ? { x: m.p.x, y: m.p.y } : t ? M.center(t) : snapPt(p);
         drag.to = t ? t.id : null; drag.toMagnet = m ? m.magnet : null;
@@ -2971,7 +3007,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (!drag) return;
     const d = drag; drag = null;
     const p = App.toPage(e);
-    App.hoverTarget = null; App.hoverMagnet = null; App.smartGuides = null; App.ghost = ''; App.previewBox=null;
+    App.hoverTarget = null; App.hoverMagnet = null; App.smartGuides = null; App.ghost = ''; App.previewBox=null; App.ruleTip(null);
     document.body.classList.remove('panning');
     switch (d.kind) {
       case 'create': {

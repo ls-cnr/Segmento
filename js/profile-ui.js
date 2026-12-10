@@ -185,7 +185,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   ProfileUI.inspect = function (pane, o) {
     const box = pane.querySelector('[data-ptype]'); if (!box) return;
     const h = App.scriptOf(o), res = h && App.scriptProfile(h), P = res && res.ok ? res.profile : null;
-    const key = JSON.stringify([o.id, I18n.lang, h && h.layout.profile.source.length, !!res, o.ptype, o.pattrs, o.from, o.to, App.isLocked(o)]);
+    const key = JSON.stringify([o.id, I18n.lang, h && h.layout.profile.source.length, !!res, o.ptype, o.pattrs, o.from, o.to, App.isLocked(o), App.partProblems(o).map(p => p.message)]);
     if (box.dataset.key === key) return;
     if (box.contains(document.activeElement) && document.activeElement.matches('input, select, textarea') && box.dataset.id === o.id) return;
     box.dataset.key = key; box.dataset.id = o.id;
@@ -206,7 +206,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (line && !names.length) box.append(h_(`<p class="hint">${esc(tr('ptype.noEdgeHere'))}</p>`));
     const T = o.ptype && table[o.ptype];
     if (o.ptype && !T) { box.append(h_(`<p class="uml-warning">${esc(tr('ptype.unknown', { name: o.ptype }))}</p>`)); return; }
-    if (!T) return;
+    if (!T) { const probs = App.partProblems(o); if (probs.length) { const ul = h_('<ul class="sp-problems"></ul>'); ul.innerHTML = probs.map(p => `<li class="${p.severity}">${esc(p.message)}</li>`).join(''); box.append(ul); } return; }
     const attrs = Object.entries(T.attributes);
     if (!attrs.length) { box.append(h_(`<p class="hint">${esc(tr('ptype.noAttributes'))}</p>`)); }
     const simple = attrs.filter(([, a]) => a.type !== 'list').map(([name, a]) => ({ name, type: a.type === 'date' ? 'text' : a.type, label: a.label || name, min: a.min, max: a.max, values: a.values, default: a.default }));
@@ -223,6 +223,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       box.append(ComputedUI.dataTable({}, cols, rows, cols.length, (nc, nr) => App.setPAttr(o, name, nr.map(r => Object.fromEntries(nc.map((c, i) => [c.name, r[i]]))), false)));
     }
     const tpl = line ? T.label : T.text;
+    const probs = App.partProblems(o);
+    if (probs.length) { const ul = h_('<ul class="sp-problems"></ul>'); ul.innerHTML = probs.map(p => `<li class="${p.severity}">${esc(p.message)}</li>`).join(''); box.append(ul); }
     if (tpl) box.append(h_(`<p class="hint">${esc(tr(Profile.soleAttribute(tpl) && !line ? 'ptype.textFromSole' : 'ptype.textFrom', { tpl: Profile.text(tpl), name: Profile.soleAttribute(tpl) || '' }))}</p>`));
   };
   const h_ = h;

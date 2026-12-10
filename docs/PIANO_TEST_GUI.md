@@ -265,7 +265,7 @@ Fasi 2 e 4: proprietà, dati e script personali. Lo script dichiara `shape.props
 - 10.35 Converti in disegno: la curva del grafico di funzione diventa una linea dritta con molti punti (non una forma), assi e griglia linee di due punti; le linee smussate diventano linee Bézier con le maniglie, un punto per dato; senza frecce, non agganciate; in .graffle sono linee (Bézier dove serve).
 - 10.36 Converti in disegno: le aree semitrasparenti del grafico a linee diventano forme con il colore della serie e opacità 25 %, quindi l'area dietro resta visibile.
 
-### 11. Profili di dominio (fasi 0 e 1) — `90-profili.spec.mjs`
+### 11. Profili di dominio (fasi 0–2) — `90-profili.spec.mjs`
 - 11.1 Il profilo di partenza (architettura a servizi) è valido: tipi concreti Service, Database, Queue; attributi ereditati da Component; estremi astratti espansi; ruoli, porte, regole, layout e temi letti.
 - 11.2 Errori di significato con riga, colonna e il nome più simile: chiave sconosciuta, tipo inesistente, ereditarietà circolare, valore fuori dall'elenco, modello di testo rotto, conteggio negativo, vincolo di un altro soggetto, parametro di un altro layout, colore e sagoma sbagliati.
 - 11.3 Sintassi YAML con la riga; chiavi doppie; «no» resta testo (YAML 1.2); ancore; `check` accettato con un avviso.
@@ -285,6 +285,10 @@ Fasi 2 e 4: proprietà, dati e script personali. Lo script dichiara `shape.props
 - 11.17 Linee: tipo di relazione scelto da solo (reads, calls), solo i tipi ammessi nel menu, etichetta dal modello; senza relazioni ammesse la linea resta senza tipo.
 - 11.18 + Figlio e + Fratello creano nodi del tipo giusto (Coda → Servizio con consumes; fratello di una Coda è una Coda).
 - 11.19 `.oc`: `ptype` e `pattrs` salvati e riletti, nessun dato di memoria nel file; valori sbagliati riparati.
+- 11.20 Catalogo delle regole: per ogni vincolo (per nodo, relazione, conteggi, cicli, unicità, famiglia, attributo uguale, confronto, liste, `when: leaf`) le parti in difetto e il messaggio, del profilo o dell'app; i controlli impliciti.
+- 11.21 Nel diagramma le parti in difetto sono segnate (rosso, arancione) e lo Script le elenca con il conteggio; niente segni nell'SVG esportato e nel `.oc`; ⌘Z toglie il problema.
+- 11.22 Un clic su un problema entra in «Modifica parti» e seleziona le parti; l'inspector di una parte mostra i suoi problemi.
+- 11.23 Disegnando una linea, una regola di errore non lascia agganciare l'estremo e il motivo compare accanto al cursore (relazione non ammessa, `max_per_source`).
 
 ### 5. Stili — `50-stili.spec.mjs`
 - 5.1 Pulsante Stili tra Stencil e Comandi; il pannello ha Colori, Font, Sagome preferite.

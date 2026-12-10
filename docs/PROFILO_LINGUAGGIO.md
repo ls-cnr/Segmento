@@ -167,6 +167,13 @@ Filtri facoltativi: `where` (sugli attributi del nodo) e `when` (`leaf`: senza r
 
 Un vincolo che non vale per il soggetto (es. `max_count` su una relazione) è un errore.
 
+### 6.5 Cosa fa l'app con le regole
+
+- **Controlli impliciti**, oltre a quelli scritti: un nodo o una linea senza tipo (avviso); un tipo che il profilo non ha, o astratto; un attributo `required` senza valore; una relazione che parte o arriva su un tipo non ammesso, o con un estremo libero.
+- **Mentre si disegna una linea**, un estremo che farebbe nascere un errore non si aggancia, e il motivo compare accanto al cursore. Il controllo usa il tipo che la linea prenderebbe (il primo ammesso tra i due nodi, §5).
+- **In ogni altro caso** nulla viene impedito: le parti in difetto hanno il contorno rosso (errore) o arancione (avviso), solo a schermo e mai nelle esportazioni o nel file, e l'inspector dello Script le elenca.
+- **`when`** si basa sulle relazioni con ruolo `tree` (il ruolo predefinito).
+
 ---
 
 ## 7. Layout (`layout`)

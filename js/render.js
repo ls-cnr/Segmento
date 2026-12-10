@@ -348,6 +348,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   function shapeSVG(o, ctx) {
     if (o.shape === 'Computed' && o.computed && window.Computed) return Computed.svg(o, ctx); // drawn by its script (js/computed.js)
     if (o.uml && o.uml.kind === 'interface' && o.stroke && o.stroke.pattern !== 'dash') o = { ...o, stroke: { ...o.stroke, pattern: 'dash' } }; // an interface: dashed outline
+    if (o._pmark && !ctx.clean) o = { ...o, stroke: { ...o.stroke, type: 'single', color: o._pmark === 'error' ? '#e5484d' : '#f59e0b', width: Math.max(2, o.stroke?.width || 1) } }; // a part of a Script in fault (js/app.js scriptEnforce)
     const pfx = ctx.pfx || '';
     const d = (M.SHAPES[o.shape] || M.SHAPES.Rectangle)(o.w, o.h, o.radius, o);
     let xf = `translate(${o.x} ${o.y})`;
@@ -493,6 +494,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
   function lineSVG(o, ctx) {
     if (o.umlInvalid && !ctx.clean) o = { ...o, stroke: { ...o.stroke, color: '#e5484d' } }; // a UML relation the two classes do not allow
+    if (o._pmark && !ctx.clean) o = { ...o, stroke: { ...o.stroke, type: 'single', color: o._pmark === 'error' ? '#e5484d' : '#f59e0b', width: Math.max(2, o.stroke?.width || 1) } }; // a part of a Script in fault
     const pfx = ctx.pfx || '';
     const g = M.lineGeometry(o, ctx.find);
     const r = g.route;

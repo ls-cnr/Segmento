@@ -1966,3 +1966,31 @@ I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5
 | webkit | 738 | 6 | 2 | 746 |
 
 I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5.
+
+## Profilo di dominio, fase 2: regole (2026-12-10)
+
+**Modifiche**
+- **Verifica delle regole** (`Profile.problems`): tutto il catalogo del linguaggio (§6) si controlla sul diagramma dello Script.
+  - Sulle relazioni: quante per nodo, `no_self`, `unique`, `acyclic`, `same_family`, `same_attribute`, `compare`.
+  - Sui nodi: `max_count`/`min_count`, attributo unico, righe di una lista, relazioni in entrata e in uscita, filtri `where` e `when`.
+  - In più i controlli impliciti: parti senza tipo (avviso), tipi sconosciuti o astratti, attributi obbligatori vuoti, estremi non ammessi o liberi.
+- **Segni:** le parti in difetto hanno il contorno rosso (errore) o arancione (avviso), solo a schermo: non nelle esportazioni né nel `.oc`.
+- **Elenco Problemi** nell'inspector dello Script, con il conteggio; un clic entra in «Modifica parti» e seleziona le parti. L'inspector di una parte mostra i suoi problemi.
+- **Mentre si disegna:** una linea non si aggancia a un nodo se ne nascerebbe un errore, e il motivo compare accanto al cursore (es. «Il profilo non ha relazioni da Database a Servizio»).
+- **Correzione nel validatore:** i messaggi delle regole su più tipi di relazione (`edges:`) non accettavano `{from.x}` e `{to.x}`.
+
+| Caso | Esito |
+|---|---|
+| 11.20 catalogo delle regole e controlli impliciti, con i messaggi | OK |
+| 11.21 segni rosso/arancione, elenco con conteggio, niente segni in SVG e `.oc`, ⌘Z | OK |
+| 11.22 clic su un problema, problemi nell'inspector della parte | OK |
+| 11.23 linea rifiutata mentre si disegna, con il motivo; `max_per_source` | OK |
+
+**Suite completa:**
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 742 | 6 | 2 | 750 |
+| webkit | 742 | 6 | 2 | 750 |
+
+I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5.

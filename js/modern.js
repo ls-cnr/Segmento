@@ -86,7 +86,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         `<p class="hint"${tx('uml.endsHint')}</p></div>`+
         `<div class="group-actions"><button class="push" data-modern-action="uml-reverse"${ta('title','uml.reverseTitle')}${tx('uml.reverse')}</button></div>`);
       addPane('ptype','pane.ptype','<div data-ptype></div>');
-      addPane('diagram','pane.diagram',`<div class="script-profile" data-script-profile hidden><div class="sp-head"><span class="sp-label"${tx('script.profile')}</span> <strong data-sp="name"></strong> <span class="sp-id" data-sp="id"></span></div><div class="sp-state" data-sp="state"></div><ul class="sp-errors" data-sp="errors"></ul><div class="computed-actions"><button class="push" data-modern-action="script-profile"${tx('script.editProfile')}</button></div></div><div class="group-actions"><button class="push" data-modern-action="diagram-edit"${ta('title','diagram.editPartsTitle')}${tx('diagram.editParts')}</button><button class="push" data-modern-action="diagram-convert"${ta('title','diagram.convertTitle')}${tx('diagram.convert')}</button></div><p class="hint"${tx('diagram.hint')}</p>`);
+      addPane('diagram','pane.diagram',`<div class="script-profile" data-script-profile hidden><div class="sp-head"><span class="sp-label"${tx('script.profile')}</span> <strong data-sp="name"></strong> <span class="sp-id" data-sp="id"></span></div><div class="sp-state" data-sp="state"></div><ul class="sp-errors" data-sp="errors"></ul><div class="sp-problems-head" data-sp="problems-head"></div><ul class="sp-problems" data-sp="problems"></ul><div class="computed-actions"><button class="push" data-modern-action="script-profile"${tx('script.editProfile')}</button></div></div><div class="group-actions"><button class="push" data-modern-action="diagram-edit"${ta('title','diagram.editPartsTitle')}${tx('diagram.editParts')}</button><button class="push" data-modern-action="diagram-convert"${ta('title','diagram.convertTitle')}${tx('diagram.convert')}</button></div><p class="hint"${tx('diagram.hint')}</p>`);
       addPane('group','pane.group',`<div class="group-actions"><button class="push" data-modern-action="group"${ta('title','group.groupTitle')}${tx('group.group')}</button><button class="push" data-modern-action="ungroup"${ta('title','group.ungroupTitle')}${tx('group.ungroup')}</button><button class="push" disabled${ta('title','common.notYetAvailable')}${tx('group.layout')}</button></div><p class="hint" data-group-hint></p><div class="shape-ops" data-shape-ops><span class="sub-title"${tx('group.shapeOps')}</span><div class="shape-op-buttons"><button class="push shape-op" data-modern-action="op-union"${ta('title','group.unionTitle')}>${opIcon('union')}<span${tx('group.union')}</span></button><button class="push shape-op" data-modern-action="op-intersection"${ta('title','group.intersectionTitle')}>${opIcon('intersection')}<span${tx('group.intersection')}</span></button><button class="push shape-op" data-modern-action="op-difference"${ta('title','group.differenceTitle')}>${opIcon('difference')}<span${tx('group.difference')}</span></button></div><p class="hint" data-shape-ops-hint></p></div>`);
       addPane('compound','pane.compound',`<p class="compound-info" data-compound-info></p><button class="push" data-modern-action="restore-shapes"${tx('compound.restore')}</button>`);
       addPane('hops','pane.hops',`<div class="irow"><span class="ilabel"${tx('hops.crossings')}</span><span class="ictl"><select class="popup" data-k="hops"><option value="none"${tx('hops.none')}</option><option value="arc"${tx('hops.arc')}</option><option value="gap"${tx('hops.gap')}</option></select></span></div><p class="hint"${tx('hops.hint')}</p>`);
@@ -329,6 +329,17 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     }return false;},
     paneShown:(id,base)=>paneGroups[id]?paneGroups[id].panes.every(p=>base.includes(p)):base.includes(id),
     hasOutline:o=>!!o.isText&&((o.fill?.type&&o.fill.type!=='none')||(o.stroke?.type&&o.stroke.type!=='none')||(!!o.shape&&o.shape!=='Rectangle')),
+    // The problems of a Script (or of one of its parts) as a list: a click selects the objects a problem is about,
+    // inside the Script ("Modifica parti").
+    problemList(ul,list,h,head){
+      if(!ul)return;
+      const P=A.scriptP(h),e=list.filter(p=>p.severity==='error').length,w=list.length-e;
+      if(head)head.textContent=P?tr('script.problems')+(list.length?' · '+tr('script.problemCount',{e,w}):''):'';
+      if(!P){ul.innerHTML='';return;}
+      const key=JSON.stringify(list);if(ul.dataset.key===key)return;ul.dataset.key=key;
+      ul.innerHTML=list.length?list.slice(0,30).map((p,i)=>`<li class="${p.severity}"><button type="button" data-problem="${i}">${esc(p.message)}${p.ids.length?'':` <span class="pe-dim">(${esc(tr('script.diagramWide'))})</span>`}</button></li>`).join('')+(list.length>30?`<li class="more">${esc(tr('script.more',{n:list.length-30}))}</li>`:''):`<li class="none">${esc(tr('script.noProblems'))}</li>`;
+      ul.onclick=(ev)=>{const b=ev.target.closest('[data-problem]');if(!b)return;const p=list[+b.dataset.problem];if(!p||!p.ids.length)return;if(A.focusGroup!==h.id)A.enterFocus(h.id);A.select(p.ids.filter(id=>A.find(id)));this.refresh();};
+    },
     // The profile of a Script complex object in its inspector: name, id and version, and whether it is valid, with the
     // first mistakes at their line and column. A profile not read yet is read in the background, then shown.
     scriptProfilePane(dp,h){
@@ -341,6 +352,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       sp('id').textContent=L.id?`${L.id} · v${L.version||1}`:'';
       const st=sp('state');st.className='sp-state '+(res.ok?(res.warnings.length?'warn':'ok'):'bad');
       st.textContent=res.ok?(res.warnings.length?tr('script.validWarnings',{n:res.warnings.length}):tr('script.valid')):tr(res.errors.length===1?'script.error1':'script.errors',{n:res.errors.length});
+      this.problemList(sp('problems'),A.scriptProblems(h),h,sp('problems-head'));
       const list=[...res.errors,...res.warnings].slice(0,6);
       sp('errors').innerHTML=list.map(e=>`<li class="${res.errors.includes(e)?'bad':'warn'}"><span class="sp-at">${esc(tr('script.at',{line:e.line,col:e.col}))}</span> ${esc(e.message)}</li>`).join('')+(res.errors.length+res.warnings.length>list.length?`<li class="more">${esc(tr('script.more',{n:res.errors.length+res.warnings.length-list.length}))}</li>`:'');
     },

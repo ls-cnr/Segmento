@@ -296,3 +296,15 @@ body.modern [hidden]{display:none!important}
 .pe-content .pe-row { margin: 4px 0; }
 .pe-content .pe-dim { color: #8e8e93; }
 .pe-content .pe-attrs { color: #6e6e73; font-size: 11px; }
+
+/* Why a rule of a Script refuses a connection, beside the cursor */
+.rule-tip { position: fixed; z-index: 1400; max-width: 300px; padding: 5px 8px; border-radius: 6px; background: #d70015; color: #fff; font-size: 12px; line-height: 1.3; pointer-events: none; box-shadow: 0 4px 14px #0003; }
+/* The problems of a Script, in its inspector and in the inspector of its parts */
+.sp-problems { list-style: none; margin: 4px 0 0; padding: 0; font-size: 12px; max-height: 220px; overflow: auto; }
+.sp-problems li { margin: 3px 0; line-height: 1.35; }
+.sp-problems li button { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.sp-problems li button:hover { text-decoration: underline; }
+.sp-problems li.error::before { content: '●'; color: #d70015; margin-right: 5px; }
+.sp-problems li.warning::before { content: '●'; color: #f59e0b; margin-right: 5px; }
+.sp-problems li.none { color: #248a3d; }
+.sp-problems-head { margin-top: 8px; font-weight: 600; }

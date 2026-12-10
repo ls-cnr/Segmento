@@ -1,4 +1,4 @@
-// 11. Profili di dominio, fasi 0 e 1 (docs/PROFILO_LINGUAGGIO.md, docs/ANALISI_PROFILO_DOMINIO.md): il profilo YAML di un
+// 11. Profili di dominio, fasi 0, 1 e 2 (docs/PROFILO_LINGUAGGIO.md, docs/ANALISI_PROFILO_DOMINIO.md): il profilo YAML di un
 // oggetto complesso Script si legge e si valida con riga e colonna di ogni errore; lo Script si crea dal menu Oggetto
 // con il profilo di partenza (architettura a servizi), eredita il layout che il profilo estende, mostra nell'inspector
 // lo stato del profilo; il file .oc diventa 1.1 e uno Script illeggibile si ripara.
@@ -18,7 +18,7 @@ async function createScript(omni, page) {
   return scriptGroup(page);
 }
 
-test.describe('11. Profili di dominio (fase 0)', () => {
+test.describe('11. Profili di dominio (fasi 0–2)', () => {
   test('11.1 il profilo di partenza è valido: tipi concreti, attributi ereditati, estremi astratti espansi, layout e temi letti', async ({ page }) => {
     const r = await page.evaluate(async () => {
       const res = await Profile.check(Profile.template()), P = res.profile;
@@ -388,6 +388,130 @@ test.describe('11. Profili di dominio (fase 0)', () => {
     });
     expect(r).toEqual({ saved: ['Service', 'Service', 'calls', 'Queue', 'calls'], marker: false, first: [null, null], second: ['Service', null] });
     await expect(page.locator('.open-report')).toBeVisible();
+  });
+
+  // ---------- fase 2: regole ----------
+  test('11.20 il catalogo delle regole: ogni vincolo trova le parti in difetto, con il messaggio del profilo o quello dell\'app', async ({ page }) => {
+    const r = await page.evaluate(async () => {
+      const src = [
+        'id: t',
+        'nodes:',
+        '  Base: { abstract: true, attributes: { name: { type: text, required: true } } }',
+        '  Klass: { extends: Base, attributes: { cols: { type: list, of: { pk: boolean } }, start: { type: integer } } }',
+        '  Iface: { extends: Base }',
+        '  Db: { attributes: { name: text } }',
+        'edges:',
+        '  gen: { from: [Base], to: [Base] }',
+        '  uses: { from: Klass, to: [Klass, Db], attributes: { mode: { type: enum, values: [r, w] } } }',
+        '  dep: { from: Klass, to: Klass, role: cross-link }',
+        'rules:',
+        '  - { edge: uses, max_per_source: 1 }',
+        '  - { edge: uses, to: Db, min_per_target: 1, severity: warning }',
+        '  - { edge: gen, no_self: true }',
+        '  - { edge: gen, unique: true }',
+        '  - { edges: [gen], acyclic: true, message: "ciclo da {from.name} a {to.name}" }',
+        '  - { edge: gen, same_family: true }',
+        '  - { edge: uses, same_attribute: mode, per: source }',
+        '  - { edge: dep, compare: { from: start, to: start, op: "<" } }',
+        '  - { node: Db, max_count: 1 }',
+        '  - { node: Iface, min_count: 1 }',
+        '  - { node: Base, unique: name }',
+        '  - { node: Klass, list: cols, min: 1, where: { pk: true } }',
+        '  - { node: Klass, when: leaf, min_outgoing: { edge: uses, count: 1 }, severity: warning }',
+      ].join('\n');
+      const res = await Profile.check(src);
+      if (!res.ok) return res.errors;
+      const n = (id, ptype, pattrs) => ({ id, ptype, pattrs }), e = (id, ptype, from, to, pattrs = {}) => ({ id, ptype, from, to, pattrs });
+      const G = {
+        nodes: [n('A', 'Klass', { name: 'A', cols: [{ pk: true }], start: 1 }), n('B', 'Klass', { name: 'A', cols: [], start: 5 }), n('C', 'Klass', { name: 'C', cols: [{ pk: false }], start: 2 }),
+          n('D1', 'Db', { name: 'd1' }), n('D2', 'Db', {}), n('X', null, {}), n('E', 'Klass', { cols: [{ pk: true }] })],
+        edges: [e('u1', 'uses', 'A', 'D1', { mode: 'r' }), e('u2', 'uses', 'A', 'B', { mode: 'w' }), e('g1', 'gen', 'A', 'A'), e('g2', 'gen', 'B', 'C'), e('g3', 'gen', 'C', 'B'), e('g4', 'gen', 'B', 'C'),
+          e('d1', 'dep', 'B', 'C'), e('bad', 'uses', 'D1', 'A'), e('free', 'uses', 'A', null)],
+      };
+      return Profile.problems(res.profile, G).map(p => `${p.severity[0]} ${p.code} [${p.ids.sort().join(',')}] ${p.message}`);
+    });
+    expect(r).toEqual([
+      'w untypedNode [X] Nodo senza un tipo del profilo',
+      'e required [E] Klass: «name» non ha un valore',
+      'e badFrom [D1,bad] uses non può partire da Db',
+      'e freeEnd [free] uses: la relazione deve unire due nodi',
+      'e max_per_source [A,u1,u2] Al massimo 1 «uses» dallo stesso nodo (ora 2)',
+      'w min_per_target [D2] Almeno 1 «uses» verso questo nodo (ora 0)',
+      'e no_self [g1] «gen» non può unire un nodo a sé stesso',
+      'e unique_edge [g2,g4] Un solo «gen» tra gli stessi due nodi',
+      'e acyclic [A,B,C,g1,g2,g3,g4] ciclo da A a A',
+      'e same_attribute [u1,u2] «uses»: «mode» deve essere uguale su queste relazioni',
+      'e compare [B,C,d1] «start» < «start» non vale',
+      'e max_count [D1,D2] Al massimo 1 Db (ora 2)',
+      'e min_count [] Almeno 1 Iface (ora 0)',
+      'e unique_attr [A,B] Base: «name» ripetuto (A)',
+      'e list_min [B] «cols»: almeno 1 righe (ora 0)',
+      'e list_min [C] «cols»: almeno 1 righe (ora 0)',
+      'w min_outgoing [E] Almeno 1 «uses» in uscita (ora 0)', // B e C non sono foglie: hanno «gen» (tree) in uscita
+    ]);
+  });
+
+  test('11.21 nel diagramma: le parti in difetto sono segnate (rosso gli errori, arancione gli avvisi) e lo Script le elenca', async ({ omni, page }) => {
+    await createScript(omni, page);
+    const box = page.locator('#inspector [data-script-profile]');
+    await expect(box.locator('[data-sp="problems"]')).toHaveText('Nessun problema');
+    const ps = await parts(page), [s1, s2] = ps.filter(o => o.ptype === 'Service').map(o => o.id);
+    await page.evaluate(([s1, s2]) => {
+      const o = App.find(s2); App.checkpoint(); o.text = 'Servizio 1'; // lo stesso nome del primo
+      App.addObject(App.makeLine(Model.center(o), Model.center(App.find(s1)), s2, s1), App.host(App.diagramOf(o).id)); App.changed();
+    }, [s1, s2]);
+    await page.evaluate((id) => App.select([id]), s1); // seleziona di nuovo lo Script
+    await expect(box.locator('[data-sp="problems-head"]')).toHaveText('Problemi · 1 errori, 1 avvisi');
+    await expect(box.locator('[data-sp="problems"] li')).toHaveText(['Le chiamate girano in tondo', 'Component: «Nome» ripetuto (Servizio 1)']);
+    const stroke = (id) => page.evaluate((id) => document.querySelector(`#content [data-id="${id}"] path, #content [data-id="${id}"] rect`)?.getAttribute('stroke'), id);
+    expect(await stroke(s1)).toBe('#e5484d');
+    const back = (await parts(page)).find(o => o.type === 'line' && o.from === s2 && o.to === s1).id;
+    expect(await page.evaluate((id) => App.find(id)._pmark, back)).toBe('warning');
+    // niente segni nelle esportazioni e nel file
+    const out = await page.evaluate(async () => { const svg = Render.canvasSVG(App.canvas(), { svgText: true, clean: true, noBackground: true, zoom: 1 }); const bytes = await OgClone.write(App.doc), zip = OgClone.zipRead(bytes); const doc = new TextDecoder().decode(await OgClone.entryBytes(zip.get('document.json'))); return { svgMarked: svg.includes('#e5484d'), fileMarked: doc.includes('_pmark') }; });
+    expect(out.fileMarked).toBe(false);
+    expect(out.svgMarked).toBe(false);
+    // ⌘Z toglie il problema
+    await omni.cmd('z');
+    await expect(box.locator('[data-sp="problems"]')).toHaveText('Nessun problema');
+  });
+
+  test('11.22 un clic su un problema porta alle parti in difetto; l\'inspector di una parte mostra i suoi problemi', async ({ omni, page }) => {
+    await createScript(omni, page);
+    const s2 = (await parts(page)).filter(o => o.ptype === 'Service')[1].id;
+    await page.evaluate((id) => { const o = App.find(id); App.checkpoint(); o.pattrs = { ...o.pattrs, name: '' }; o.text = ''; o._ptext = ''; App.changed(); }, s2);
+    await page.evaluate((id) => App.select([App.diagramOf(App.find(id)).id ? App.host(App.diagramOf(App.find(id)).id).objects[0].id : id]), s2);
+    const item = page.locator('#inspector [data-script-profile] [data-sp="problems"] li button');
+    await expect(item).toHaveText('Servizio: «Nome» non ha un valore');
+    await item.click();
+    expect(await page.evaluate(() => [App.focusGroup !== null, App.selection])).toEqual([true, [s2]]);
+    await expect(page.locator('#inspector [data-pane="ptype"] .sp-problems li')).toHaveText('Servizio: «Nome» non ha un valore');
+  });
+
+  test('11.23 mentre si disegna, una regola di errore non lascia agganciare la linea e dice perché', async ({ omni, page }) => {
+    await createScript(omni, page);
+    await page.locator('#inspector [data-modern-action="diagram-edit"]').click();
+    await page.evaluate(() => App.scriptAddNode(App.paletteScript(), 'Database', { x: 760, y: 300 }));
+    const ps = await parts(page), db = ps.find(o => o.ptype === 'Database').id, s1 = ps.find(o => o.ptype === 'Service').id;
+    expect(await page.evaluate(([a, b]) => App.scriptBlocks(a, b), [db, s1])).toBe('Il profilo non ha relazioni da Database a Servizio');
+    expect(await page.evaluate(([a, b]) => App.scriptBlocks(a, b), [s1, db])).toBe('');
+    // con il mouse: la linea resta libera e il suggerimento compare accanto al cursore
+    const at = (id) => page.evaluate((id) => { const r = document.querySelector(`#content [data-id="${id}"]`).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, id);
+    await page.evaluate(() => App.setTool('line'));
+    const a = await at(db), c = await at(s1);
+    await page.mouse.move(a.x, a.y); await page.mouse.down(); await page.mouse.move((a.x + c.x) / 2, (a.y + c.y) / 2, { steps: 4 }); await page.mouse.move(c.x, c.y, { steps: 6 });
+    await expect(page.locator('#rule-tip')).toHaveText('Il profilo non ha relazioni da Database a Servizio');
+    await page.mouse.up();
+    await expect(page.locator('#rule-tip')).toBeHidden();
+    const last = (await parts(page)).filter(o => o.type === 'line').at(-1);
+    expect([last.from, last.to]).toEqual([db, null]);
+    // un vincolo di conteggio: con max_per_source 1 la seconda lettura è rifiutata
+    const h = await page.evaluate(() => App.paletteScript().id);
+    await page.evaluate(async (gid) => { const g = App.host(gid); await App.setScriptProfile(g, g.layout.profile.source.replace('max_per_source: 8', 'max_per_source: 1')); }, h);
+    await page.evaluate(() => App.scriptAddNode(App.paletteScript(), 'Database', { x: 900, y: 300 }));
+    const db2 = (await parts(page)).filter(o => o.ptype === 'Database')[1].id;
+    await page.evaluate(([a, b]) => { App.checkpoint(); App.addObject(App.makeLine(Model.center(App.find(a)), Model.center(App.find(b)), a, b), App.paletteScript()); App.changed(); }, [s1, db]);
+    expect(await page.evaluate(([a, b]) => App.scriptBlocks(a, b), [s1, db2])).toBe('Al massimo 1 «reads» dallo stesso nodo (ora 2)');
   });
 
   test('11.9 con index.html aperto come file (file://) la libreria dei profili si carica lo stesso', async ({ page }) => {
