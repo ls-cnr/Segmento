@@ -554,6 +554,7 @@ Avvisi: contorni doppi, riempimenti speciali, forme con più contorni (resta il 
 | 2026-12-10 | 1.1 (base implementata) | Lettura e scrittura in `js/ogclone.js`: `formatVersion` 1.1 solo con Computed shape; impronta cyrb53 con la lingua tra gli ingressi; `w`, `h` nella cache; riparazioni di §16.4. In memoria il risultato sta in `o.computedCache`. |
 | 2026-12-10 | 1.1 | §5.4: opacità del riempimento, `fill.opacity` (0–1, facoltativa, assente = opaco); un file che ne usa una sotto 1 è 1.1. |
 | 2026-12-10 | 1.1 | §17: oggetti complessi Script (`layout.kind` = `"script"`, `layout.profile`); un file che ne contiene uno è 1.1. |
+| 2026-12-10 | 1.1 | §17: `ptype` e `pattrs` sulle parti di uno Script. |
 
 ---
 
@@ -676,6 +677,18 @@ Uno Script è un oggetto complesso programmato da un **profilo di dominio** (`do
 **Validazione in apertura** (in aggiunta a §10): uno Script senza `profile` o con `profile.source` che non è un testo perde `kind` e `profile` e resta un oggetto complesso del layout esteso (`activity` se era `swimlane`); il resoconto lo dice. Un `profile.id` che non è un testo si scarta; una `profile.version` che non è un intero da 1 diventa 1.
 
 **Compatibilità con la 1.0.0**, verificata il 2026-12-10 con la build del tag `v1.0.0`: apre il file con l'avviso di versione più recente, mostra lo Script come oggetto complesso gerarchico con le sue parti, e salvando conserva `kind` e `profile` intatti; riaperto nella 1.1, lo Script ha lo stesso profilo.
+
+**Parti tipizzate** (fase 1, 2026-12-10). Ogni forma o linea di uno Script può avere:
+
+- **`ptype`**: il nome di un tipo di nodo (forme) o di relazione (linee) del profilo;
+- **`pattrs`**: i valori dei suoi attributi, una mappa nome → valore (testo, numero, booleano, `"#rrggbb"`, data `"aaaa-mm-gg"`, oppure una lista di mappe per gli attributi `list`).
+
+```json
+{ "id": "n1", "type": "shape", "shape": "Cylinder", "text": "orders-db", "group": "g1",
+  "ptype": "Database", "pattrs": { "name": "orders-db", "criticality": "high" } }
+```
+
+Il testo della forma o della linea è quello prodotto dal modello del tipo (`text`, `label`) e si salva come ogni testo, così la 1.0 e le esportazioni lo mostrano. In apertura un `ptype` che non è un testo non vuoto si scarta con i suoi `pattrs`; `pattrs` che non sono una mappa, o senza `ptype`, si scartano. Verificato con la 1.0.0 il 2026-12-10: li conserva entrambi salvando.
 
 **Esportazione.** Le parti di uno Script sono forme e linee normali: ogni formato le esporta come quelle degli altri oggetti complessi.
 

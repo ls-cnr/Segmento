@@ -179,5 +179,52 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       window.ModernUI?.refresh?.();
     },
   };
+  // The inspector section of a node or a relation of a Script: its type (a menu of the types the profile allows here)
+  // and its attributes, as fields from the profile's schema (lists as tables). Kept as it is while one of its fields
+  // has the focus, so that typing is never interrupted.
+  ProfileUI.inspect = function (pane, o) {
+    const box = pane.querySelector('[data-ptype]'); if (!box) return;
+    const h = App.scriptOf(o), res = h && App.scriptProfile(h), P = res && res.ok ? res.profile : null;
+    const key = JSON.stringify([o.id, I18n.lang, h && h.layout.profile.source.length, !!res, o.ptype, o.pattrs, o.from, o.to, App.isLocked(o)]);
+    if (box.dataset.key === key) return;
+    if (box.contains(document.activeElement) && document.activeElement.matches('input, select, textarea') && box.dataset.id === o.id) return;
+    box.dataset.key = key; box.dataset.id = o.id;
+    box.textContent = '';
+    if (!P) { box.append(h_(`<p class="hint">${esc(tr(res ? 'ptype.profileErrors' : 'script.reading'))}</p>`)); return; }
+    const line = o.type === 'line', table = line ? P.edges : P.nodes;
+    let names;
+    if (line) {
+      const a = App.find(o.from), b = App.find(o.to);
+      names = a && b && P.nodes[a.ptype] && P.nodes[b.ptype] ? Profile.edgesFor(P, a.ptype, b.ptype) : Object.keys(P.edges);
+    } else names = P.concrete.slice();
+    if (o.ptype && !names.includes(o.ptype)) names.push(o.ptype);
+    const label = (n) => table[n] ? (line ? n : Profile.typeLabel(table[n])) : n;
+    const row = h_(`<div class="irow"><span class="ilabel">${esc(tr('ptype.type'))}</span><span class="ictl"><select class="popup" data-ptype-select${App.isLocked(o) ? ' disabled' : ''}>` +
+      `<option value="">${esc(tr('ptype.untyped'))}</option>` + names.map(n => `<option value="${esc(n)}"${n === o.ptype ? ' selected' : ''}>${esc(label(n))}${table[n] ? '' : ' ?'}</option>`).join('') + `</select></span></div>`);
+    row.querySelector('select').addEventListener('change', (e) => App.setPType(o, e.target.value));
+    box.append(row);
+    if (line && !names.length) box.append(h_(`<p class="hint">${esc(tr('ptype.noEdgeHere'))}</p>`));
+    const T = o.ptype && table[o.ptype];
+    if (o.ptype && !T) { box.append(h_(`<p class="uml-warning">${esc(tr('ptype.unknown', { name: o.ptype }))}</p>`)); return; }
+    if (!T) return;
+    const attrs = Object.entries(T.attributes);
+    if (!attrs.length) { box.append(h_(`<p class="hint">${esc(tr('ptype.noAttributes'))}</p>`)); }
+    const simple = attrs.filter(([, a]) => a.type !== 'list').map(([name, a]) => ({ name, type: a.type === 'date' ? 'text' : a.type, label: a.label || name, min: a.min, max: a.max, values: a.values, default: a.default }));
+    if (simple.length) {
+      const get = (d) => { const v = (o.pattrs || {})[d.name]; return v !== undefined ? v : d.type === 'enum' ? undefined : ''; };
+      const form = ComputedUI.propsForm({}, { props: simple, error: null }, get, (d, v, live) => App.setPAttr(o, d.name, v, live));
+      if (App.isLocked(o)) form.querySelectorAll('input, select').forEach(x => { x.disabled = true; });
+      box.append(form);
+    }
+    for (const [name, a] of attrs.filter(([, a]) => a.type === 'list')) {
+      const cols = Object.entries(a.of || {}).map(([f, fa]) => ({ name: f, type: fa.type === 'number' || fa.type === 'integer' ? 'number' : 'text' }));
+      const rows = ((o.pattrs || {})[name] || []).map(r => cols.map(c => r[c.name] ?? null));
+      box.append(h_(`<div class="computed-sub">${esc(Profile.text(a.label) || name)}</div>`));
+      box.append(ComputedUI.dataTable({}, cols, rows, cols.length, (nc, nr) => App.setPAttr(o, name, nr.map(r => Object.fromEntries(nc.map((c, i) => [c.name, r[i]]))), false)));
+    }
+    const tpl = line ? T.label : T.text;
+    if (tpl) box.append(h_(`<p class="hint">${esc(tr(Profile.soleAttribute(tpl) && !line ? 'ptype.textFromSole' : 'ptype.textFrom', { tpl: Profile.text(tpl), name: Profile.soleAttribute(tpl) || '' }))}</p>`));
+  };
+  const h_ = h;
   window.ProfileUI = ProfileUI;
 })();

@@ -1935,3 +1935,34 @@ Nella prima esecuzione cadeva anche 3.16.1, che si aspettava sei tipi nel menu O
 | webkit | 731 | 6 | 2 | 739 |
 
 I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5.
+
+## Profilo di dominio, fase 1: tipi e attributi (2026-12-10)
+
+**Modifiche**
+- **Parti tipizzate:** le forme e le linee di uno Script hanno `ptype` (tipo del profilo) e `pattrs` (valori degli attributi). Formato §17, verificato a mano con la build `v1.0.0`, che li conserva salvando.
+- **Script nuovo:** nasce con nodi e relazioni dei tipi del profilo (Servizio 1 → Servizio 2, Coda 1 con `calls`), con la sagoma del tema.
+- **Palette:** in cima allo Stencil, la sezione «Script: <profilo>» con i tipi di nodo dello Script selezionato o in modifica; doppio clic o trascinamento aggiunge un nodo di quel tipo, numerato («Database 1»).
+- **Comandi del layout:** «+ Nodo», «+ Figlio», «+ Fratello» danno al nodo nuovo il tipo del fratello, oppure quello a cui porta la relazione del genitore.
+- **Linee:** una linea tra due nodi tipizzati prende il primo tipo di relazione che il profilo ammette tra loro; se non ce n'è nessuno resta senza tipo.
+- **Inspector (Modifica parti):** sezione **Tipo e attributi**, con il menu dei tipi ammessi (e «Non tipizzato») e i campi dello schema: testo, numeri con limiti, enum, booleani, colori, date; le liste come tabelle. Ogni modifica è un passo di annullamento.
+- **Testi:** testi ed etichette vengono dai modelli del profilo; con un modello di un solo attributo (`"{name}"`) scrivere nella forma cambia l'attributo.
+- **Correzione durante i test:** «+ Fratello» di una Coda creava un Servizio; ora il fratello ha lo stesso tipo quando il genitore può collegarsi a esso.
+
+| Caso | Esito |
+|---|---|
+| 11.13 Script nuovo con nodi e relazioni tipizzati | OK |
+| 11.14 palette dei tipi nello Stencil, doppio clic, ⌘Z | OK |
+| 11.15 inspector di un nodo: attributi, nome ↔ testo, limiti, annullamento | OK |
+| 11.16 cambio di tipo e «Non tipizzato» | OK |
+| 11.17 linee tipizzate da sole, menu dei tipi ammessi, etichetta, linea senza tipo | OK |
+| 11.18 + Figlio e + Fratello tipizzati | OK |
+| 11.19 `.oc`: salvataggio, rilettura, riparazione | OK |
+
+**Suite completa:**
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 738 | 6 | 2 | 746 |
+| webkit | 738 | 6 | 2 | 746 |
+
+I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5.

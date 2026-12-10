@@ -265,7 +265,7 @@ Fasi 2 e 4: proprietà, dati e script personali. Lo script dichiara `shape.props
 - 10.35 Converti in disegno: la curva del grafico di funzione diventa una linea dritta con molti punti (non una forma), assi e griglia linee di due punti; le linee smussate diventano linee Bézier con le maniglie, un punto per dato; senza frecce, non agganciate; in .graffle sono linee (Bézier dove serve).
 - 10.36 Converti in disegno: le aree semitrasparenti del grafico a linee diventano forme con il colore della serie e opacità 25 %, quindi l'area dietro resta visibile.
 
-### 11. Profili di dominio (fase 0) — `90-profili.spec.mjs`
+### 11. Profili di dominio (fasi 0 e 1) — `90-profili.spec.mjs`
 - 11.1 Il profilo di partenza (architettura a servizi) è valido: tipi concreti Service, Database, Queue; attributi ereditati da Component; estremi astratti espansi; ruoli, porte, regole, layout e temi letti.
 - 11.2 Errori di significato con riga, colonna e il nome più simile: chiave sconosciuta, tipo inesistente, ereditarietà circolare, valore fuori dall'elenco, modello di testo rotto, conteggio negativo, vincolo di un altro soggetto, parametro di un altro layout, colore e sagoma sbagliati.
 - 11.3 Sintassi YAML con la riga; chiavi doppie; «no» resta testo (YAML 1.2); ancore; `check` accettato con un avviso.
@@ -278,6 +278,13 @@ Fasi 2 e 4: proprietà, dati e script personali. Lo script dichiara `shape.props
 - 11.10 Inspector ▸ «Modifica profilo…»: finestra con il testo del profilo (YAML colorato) e il riepilogo di cosa definisce (layout, tipi di nodo con attributi e porte, relazioni, regole, temi); i tasti restano nell'editor.
 - 11.11 Errori mentre si scrive: elenco con riga e colonna, segno nel testo, clic che porta al punto; Annulla chiede conferma e non cambia nulla.
 - 11.12 Applica dà il testo allo Script in un passo di annullamento; un parametro di un altro layout è segnalato; con il livello bloccato l'editor è in sola lettura, senza Applica.
+- 11.13 Uno Script nuovo ha nodi e relazioni tipizzati: sagome del tema, testi ed etichette dai modelli.
+- 11.14 Stencil: in cima i tipi di nodo dello Script selezionato; il doppio clic ne aggiunge uno, ⌘Z lo toglie; senza Script la sezione non c'è.
+- 11.15 Inspector di un nodo (Modifica parti): tipo e attributi; il nome è il testo della forma e viceversa; enum, minimo di un intero; un passo di annullamento.
+- 11.16 Cambiare tipo: attributi comuni conservati, sagoma del nuovo tipo; «Non tipizzato» toglie tipo e attributi.
+- 11.17 Linee: tipo di relazione scelto da solo (reads, calls), solo i tipi ammessi nel menu, etichetta dal modello; senza relazioni ammesse la linea resta senza tipo.
+- 11.18 + Figlio e + Fratello creano nodi del tipo giusto (Coda → Servizio con consumes; fratello di una Coda è una Coda).
+- 11.19 `.oc`: `ptype` e `pattrs` salvati e riletti, nessun dato di memoria nel file; valori sbagliati riparati.
 
 ### 5. Stili — `50-stili.spec.mjs`
 - 5.1 Pulsante Stili tra Stencil e Comandi; il pannello ha Colori, Font, Sagome preferite.

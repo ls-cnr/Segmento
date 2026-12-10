@@ -1,4 +1,4 @@
-// 11. Profili di dominio, fase 0 (docs/PROFILO_LINGUAGGIO.md, docs/ANALISI_PROFILO_DOMINIO.md): il profilo YAML di un
+// 11. Profili di dominio, fasi 0 e 1 (docs/PROFILO_LINGUAGGIO.md, docs/ANALISI_PROFILO_DOMINIO.md): il profilo YAML di un
 // oggetto complesso Script si legge e si valida con riga e colonna di ogni errore; lo Script si crea dal menu Oggetto
 // con il profilo di partenza (architettura a servizi), eredita il layout che il profilo estende, mostra nell'inspector
 // lo stato del profilo; il file .oc diventa 1.1 e uno Script illeggibile si ripara.
@@ -270,6 +270,124 @@ test.describe('11. Profili di dominio (fase 0)', () => {
     await expect(pe(page, '.se-sub')).toHaveText('Lo Script è bloccato: solo lettura');
     await page.keyboard.press('Escape');
     await expect(pe(page)).toHaveCount(0);
+  });
+
+  // ---------- fase 1: tipi e attributi sugli oggetti ----------
+  const parts = (page) => page.evaluate(() => { const g = App.canvas().groups.find(g => g.layout?.kind === 'script'); return App.host(g.id).objects.map(o => ({ id: o.id, type: o.type, ptype: o.ptype ?? null, pattrs: o.pattrs ?? null, shape: o.shape, text: o.text || '', from: o.from, to: o.to })); });
+  /** Crea uno Script, entra in «Modifica parti» e seleziona la parte che soddisfa find. */
+  async function editPart(omni, page, find) {
+    await createScript(omni, page);
+    await page.locator('#inspector [data-modern-action="diagram-edit"]').click();
+    const id = (await parts(page)).find(find).id;
+    await page.evaluate((id) => App.select([id]), id);
+    await expect(page.locator('#inspector [data-pane="ptype"]')).toBeVisible();
+    return id;
+  }
+  const ptypePane = (page, sel = '') => page.locator(`#inspector [data-pane="ptype"] ${sel}`);
+  const addLine = (page, a, b) => page.evaluate(([a, b]) => { const x = App.find(a), y = App.find(b); App.checkpoint(); const l = App.makeLine(Model.center(x), Model.center(y), x.id, y.id); App.addObject(l, App.host(App.diagramOf(x).id)); App.changed(); return l.id; }, [a, b]);
+
+  test('11.13 uno Script nuovo ha nodi e relazioni dei tipi del profilo: sagome del tema, testi e etichette dai modelli', async ({ omni, page }) => {
+    await createScript(omni, page);
+    const ps = await parts(page);
+    expect(ps.filter(o => o.type !== 'line').map(o => [o.ptype, o.shape, o.text])).toEqual([['Service', 'Rectangle', 'Servizio 1'], ['Service', 'Rectangle', 'Servizio 2'], ['Queue', 'Hexagon', 'Coda 1']]);
+    expect(ps.find(o => o.ptype === 'Service').pattrs).toEqual({ name: 'Servizio 1', criticality: 'medium', replicas: 1 });
+    expect(ps.filter(o => o.type === 'line').map(o => [o.ptype, o.pattrs, o.text])).toEqual([['calls', { protocol: 'http' }, 'http'], ['calls', { protocol: 'http' }, 'http']]);
+  });
+
+  test('11.14 lo Stencil mostra i tipi di nodo dello Script selezionato; il doppio clic ne aggiunge uno', async ({ omni, page }) => {
+    await createScript(omni, page);
+    await omni.openPanel('stencil');
+    const pal = page.locator('#stencil-browser .script-palette');
+    await expect(pal.locator('header')).toContainText('Script: Architettura a servizi');
+    await expect(pal.locator('.stencil-tile')).toHaveText(['Servizio', 'Database', 'Coda']);
+    await pal.locator('.stencil-tile[data-name="Database"]').dblclick();
+    const db = (await parts(page)).find(o => o.ptype === 'Database');
+    expect(db).toMatchObject({ shape: 'Cylinder', text: 'Database 1', pattrs: { name: 'Database 1', criticality: 'medium' } });
+    expect(await page.evaluate(() => App.selection.length)).toBe(1);
+    await omni.cmd('z');
+    expect((await parts(page)).some(o => o.ptype === 'Database')).toBe(false);
+    // senza uno Script su cui lavorare la sezione non c'è
+    await page.evaluate(() => App.select([]));
+    await expect(pal).toHaveCount(0);
+  });
+
+  test('11.15 inspector di un nodo: tipo e attributi dal profilo; il nome è il testo della forma e viceversa; un passo di annullamento', async ({ omni, page }) => {
+    const id = await editPart(omni, page, o => o.ptype === 'Service');
+    await expect(page.locator('#ins-heading')).toContainText('Servizio');
+    await expect(ptypePane(page, '[data-ptype-select] option')).toHaveText(['Non tipizzato', 'Servizio', 'Database', 'Coda']);
+    await expect(ptypePane(page, '.ilabel')).toHaveText(['Tipo', 'Nome', 'Criticità', 'Repliche']);
+    await ptypePane(page, '[data-prop-input="name"]').fill('api');
+    await ptypePane(page, '[data-prop-input="name"]').press('Enter');
+    await expect.poll(() => page.evaluate((id) => App.find(id).text, id)).toBe('api');
+    await ptypePane(page, 'select[data-prop-input="criticality"]').selectOption('2');
+    await ptypePane(page, '[data-prop-input="replicas"]').fill('0');
+    await ptypePane(page, '[data-prop-input="replicas"]').press('Enter');
+    await expect.poll(() => page.evaluate((id) => App.find(id).pattrs, id)).toEqual({ name: 'api', criticality: 'high', replicas: 1 }); // min 1
+    await omni.cmd('z');
+    expect(await page.evaluate((id) => App.find(id).pattrs.criticality, id)).toBe('medium');
+    // scrivere nella forma cambia l'attributo del modello «{name}»
+    await page.evaluate((id) => { const o = App.find(id); App.checkpoint(); o.text = 'gateway'; App.changed(); }, id);
+    expect(await page.evaluate((id) => App.find(id).pattrs.name, id)).toBe('gateway');
+  });
+
+  test('11.16 cambiare tipo: gli attributi comuni restano, gli altri prendono il predefinito, la sagoma segue il tema', async ({ omni, page }) => {
+    const id = await editPart(omni, page, o => o.ptype === 'Service');
+    await ptypePane(page, '[data-ptype-select]').selectOption('Database');
+    await expect.poll(() => page.evaluate((id) => { const o = App.find(id); return [o.ptype, o.shape, o.pattrs]; }, id)).toEqual(['Database', 'Cylinder', { name: 'Servizio 1', criticality: 'medium' }]);
+    await expect(ptypePane(page, '.ilabel')).toHaveText(['Tipo', 'Nome', 'Criticità']);
+    await ptypePane(page, '[data-ptype-select]').selectOption('');
+    expect(await page.evaluate((id) => { const o = App.find(id); return [o.ptype ?? null, o.pattrs ?? null]; }, id)).toEqual([null, null]);
+    await expect(page.locator('#ins-heading')).toContainText('Non tipizzato');
+  });
+
+  test('11.17 una linea tra due nodi tipizzati prende il primo tipo di relazione ammesso; l\'inspector offre solo quelli ammessi', async ({ omni, page }) => {
+    const svc = await editPart(omni, page, o => o.ptype === 'Service');
+    await page.locator('#inspector [data-modern-action]').first(); // resta in Modifica parti
+    await page.evaluate(() => { const h = App.paletteScript(); App.scriptAddNode(h, 'Database', { x: 600, y: 300 }); });
+    const db = (await parts(page)).find(o => o.ptype === 'Database').id;
+    const reads = await addLine(page, svc, db);
+    expect((await parts(page)).find(o => o.id === reads)).toMatchObject({ ptype: 'reads', pattrs: {}, text: '' });
+    const other = (await parts(page)).filter(o => o.ptype === 'Service')[1].id;
+    const calls = await addLine(page, other, svc);
+    expect((await parts(page)).find(o => o.id === calls)).toMatchObject({ ptype: 'calls', pattrs: { protocol: 'http' }, text: 'http' });
+    await page.evaluate((id) => App.select([id]), calls);
+    await expect(ptypePane(page, '[data-ptype-select] option')).toHaveText(['Non tipizzato', 'calls']);
+    await ptypePane(page, 'select[data-prop-input="protocol"]').selectOption('1');
+    await expect.poll(() => page.evaluate((id) => App.find(id).text, calls)).toBe('grpc');
+    // tra Database e Servizio il profilo non ha relazioni: la linea resta senza tipo
+    const none = await addLine(page, db, svc);
+    expect((await parts(page)).find(o => o.id === none).ptype).toBeNull();
+    await page.evaluate((id) => App.select([id]), none);
+    await expect(ptypePane(page, '.hint').first()).toHaveText('Il profilo non ha relazioni tra questi due tipi.');
+  });
+
+  test('11.18 + Figlio crea il tipo a cui porta la relazione del genitore; + Fratello lo stesso tipo', async ({ omni, page }) => {
+    await createScript(omni, page);
+    await page.locator('#inspector [data-modern-action="diagram-edit"]').click();
+    const ps = await parts(page), q = ps.find(o => o.ptype === 'Queue').id, s1 = ps.find(o => o.ptype === 'Service').id;
+    await page.evaluate((id) => { App.select([id]); App.layoutOp('add-child'); }, q);
+    let now = await parts(page), kid = now.find(o => o.id === (now.find(l => l.type === 'line' && l.from === q)?.to));
+    expect(kid).toMatchObject({ ptype: 'Service', text: 'Servizio 3' });
+    expect(now.find(l => l.type === 'line' && l.from === q).ptype).toBe('consumes');
+    await page.evaluate((id) => { App.select([id]); App.layoutOp('add-sibling'); }, q);
+    now = await parts(page);
+    expect(now.filter(o => o.ptype === 'Queue').map(o => o.text)).toEqual(['Coda 1', 'Coda 2']);
+  });
+
+  test('11.19 nel file .oc tipi e attributi si salvano e si rileggono; valori sbagliati si riparano', async ({ omni, page }) => {
+    await createScript(omni, page);
+    const r = await page.evaluate(async () => {
+      const bytes = await OgClone.write(App.doc), zip = OgClone.zipRead(bytes), dec = new TextDecoder();
+      const man = JSON.parse(dec.decode(await OgClone.entryBytes(zip.get('manifest.json')))), doc = JSON.parse(dec.decode(await OgClone.entryBytes(zip.get('document.json'))));
+      const objs = doc.canvases[0].layers[0].objects, saved = objs.filter(o => o.ptype).map(o => o.ptype), marker = objs.some(o => '_ptext' in o);
+      objs[0].ptype = 7; objs[1].pattrs = [1, 2];
+      const bad = await OgClone.zipWrite([{ name: 'mimetype', data: new TextEncoder().encode('application/vnd.omniclone+zip'), store: true }, { name: 'manifest.json', data: new TextEncoder().encode(JSON.stringify(man)) }, { name: 'document.json', data: new TextEncoder().encode(JSON.stringify(doc)) }]);
+      await App.openBytes(bad, null, null, 'rotto.oc');
+      const g = App.canvas().groups.find(g => g.layout?.kind === 'script'), back = App.host(g.id).objects;
+      return { saved, marker, first: [back[0].ptype ?? null, back[0].pattrs ?? null], second: [back[1].ptype, back[1].pattrs ?? null] };
+    });
+    expect(r).toEqual({ saved: ['Service', 'Service', 'calls', 'Queue', 'calls'], marker: false, first: [null, null], second: ['Service', null] });
+    await expect(page.locator('.open-report')).toBeVisible();
   });
 
   test('11.9 con index.html aperto come file (file://) la libreria dei profili si carica lo stesso', async ({ page }) => {

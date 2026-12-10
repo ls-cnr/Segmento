@@ -1616,5 +1616,18 @@ SegmentoLocales.en = {
   "profile.editor.abstract": "abstract",
   "profile.editor.extends": "extends {name}",
   "profile.editor.ports": "ports {ports}",
-  "profile.editor.helpText": "The language is described in <code>docs/PROFILO_LINGUAGGIO.md</code>. Click a problem to go to its place. <b>Apply</b> (⌘S) gives the text to the Script in one undo step; with errors the Script keeps the layout of its last valid profile."
+  "profile.editor.helpText": "The language is described in <code>docs/PROFILO_LINGUAGGIO.md</code>. Click a problem to go to its place. <b>Apply</b> (⌘S) gives the text to the Script in one undo step; with errors the Script keeps the layout of its last valid profile.",
+  "pane.ptype": "Type and attributes",
+  "ptype.type": "Type",
+  "ptype.untyped": "Untyped",
+  "ptype.unknownShort": "Unknown type",
+  "ptype.unknown": "“{name}” is not a type of the profile.",
+  "ptype.nodeOf": "Node of {name}",
+  "ptype.relationOf": "Relation of {name}",
+  "ptype.profileErrors": "The profile of the Script has errors: types and attributes come back when it is valid.",
+  "ptype.noEdgeHere": "The profile has no relation between these two types.",
+  "ptype.noAttributes": "This type has no attributes.",
+  "ptype.textFrom": "The text comes from the attributes: {tpl}",
+  "ptype.textFromSole": "The text is the attribute “{name}”: typing in the shape changes it.",
+  "stencil.scriptTypes": "Script: {name}"
 };

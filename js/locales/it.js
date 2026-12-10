@@ -1616,5 +1616,18 @@ SegmentoLocales.it = {
   "profile.editor.abstract": "astratto",
   "profile.editor.extends": "estende {name}",
   "profile.editor.ports": "porte {ports}",
-  "profile.editor.helpText": "Il linguaggio è descritto in <code>docs/PROFILO_LINGUAGGIO.md</code>. Un clic su un problema porta al punto del testo. <b>Applica</b> (⌘S) dà il testo allo Script in un solo passo di annullamento; con errori lo Script tiene il layout del suo ultimo profilo valido."
+  "profile.editor.helpText": "Il linguaggio è descritto in <code>docs/PROFILO_LINGUAGGIO.md</code>. Un clic su un problema porta al punto del testo. <b>Applica</b> (⌘S) dà il testo allo Script in un solo passo di annullamento; con errori lo Script tiene il layout del suo ultimo profilo valido.",
+  "pane.ptype": "Tipo e attributi",
+  "ptype.type": "Tipo",
+  "ptype.untyped": "Non tipizzato",
+  "ptype.unknownShort": "Tipo sconosciuto",
+  "ptype.unknown": "«{name}» non è un tipo del profilo.",
+  "ptype.nodeOf": "Nodo di {name}",
+  "ptype.relationOf": "Relazione di {name}",
+  "ptype.profileErrors": "Il profilo dello Script ha errori: tipi e attributi tornano quando è valido.",
+  "ptype.noEdgeHere": "Il profilo non ha relazioni tra questi due tipi.",
+  "ptype.noAttributes": "Questo tipo non ha attributi.",
+  "ptype.textFrom": "Il testo viene dagli attributi: {tpl}",
+  "ptype.textFromSole": "Il testo è l'attributo «{name}»: scrivere nella forma lo cambia.",
+  "stencil.scriptTypes": "Script: {name}"
 };

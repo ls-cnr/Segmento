@@ -1589,7 +1589,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const openSet = new Set(prefs.openStencils || ['Basic', 'Flowchart']);
     const render = (q = '') => {
       sb.innerHTML = `<div class="stencil-top"><div class="sb-search wide">${I.search}<input type="search" placeholder="${esc(tr('stencil.search'))}" id="stencil-search" value="${esc(q)}"></div></div>` +
-        STENCILS.map(sec => {
+        scriptPalette(q) + STENCILS.map(sec => {
           const items = sec.items.filter(([n]) => !q || M.stencilName(n).toLowerCase().includes(q.toLowerCase()) || n.toLowerCase().includes(q.toLowerCase()));
           if (!items.length) return '';
           const open = q || openSet.has(sec.name);
@@ -1613,6 +1613,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     sb.addEventListener('dblclick', (e) => {
       const t = e.target.closest('.stencil-tile'); if (!t) return;
       const sc = $('#scroller').getBoundingClientRect();
+      if (t.dataset.sec === SCRIPT_SEC) { dropScriptNode(t.dataset.name, null); return; }
       dropStencil(t.dataset.sec, t.dataset.name, App.toPage({ clientX: sc.left + sc.width / 2, clientY: sc.top + sc.height / 2 }));
     });
     sb.addEventListener('dragstart', (e) => {
@@ -1621,7 +1622,40 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       e.dataTransfer.effectAllowed = 'copy';
     });
   }
+  // The palette of a Script (docs/ANALISI_PROFILO_DOMINIO.md §7): the concrete node types of the profile of the Script
+  // that is selected or being edited, first in the Stencil, each with the shape of its type. A double click adds one to
+  // that Script (beside its nodes, or where it is dropped); the layout then places it.
+  const SCRIPT_SEC = '__script';
+  let paletteKey = '';
+  function scriptPalette(q) {
+    const h = App.paletteScript && App.paletteScript(), P = h && App.scriptP(h);
+    paletteKey = P ? h.id + '|' + h.layout.profile.source.length + '|' + I18n.lang : '';
+    if (!P) return '';
+    const items = P.concrete.map(t => P.nodes[t]).filter(T => !q || Profile.typeLabel(T).toLowerCase().includes(q.toLowerCase()) || T.name.toLowerCase().includes(q.toLowerCase()));
+    if (!items.length) return '';
+    return `<div class="stencil-sec open script-palette" data-sec="${SCRIPT_SEC}"><header><span class="disc">▸</span><span class="st-folder">${I.tabStencils}</span>${esc(tr('stencil.scriptTypes', { name: Profile.text(P.name) }))}<span class="muted">${items.length}</span></header>
+      <div class="stencil-grid">${items.map(T => {
+        const look = Profile.nodeLook(P, T.name), o = Object.assign({ id: 'pal-' + T.name, type: 'shape', x: 0, y: 0, rotation: 0 }, M.defaultShapeStyle(), { w: look.size?.w || 120, h: look.size?.h || 60, text: Profile.typeLabel(T) });
+        if (look.shape && M.SHAPE_NAMES.includes(look.shape)) o.shape = look.shape; if (look.radius !== undefined) o.radius = look.radius;
+        return `<div class="stencil-tile" draggable="true" data-sec="${SCRIPT_SEC}" data-name="${esc(T.name)}" title="${esc(Profile.typeLabel(T))}"><svg viewBox="-6 -6 ${o.w + 12} ${o.h + 12}" width="54" height="40">${R.shapeSVG({ ...o, text: '' }, { pfx: 'st' })}</svg><span>${esc(Profile.typeLabel(T))}</span></div>`;
+      }).join('')}</div></div>`;
+  }
+  // The palette follows the Script being worked on.
+  function refreshScriptPalette() {
+    const h = App.paletteScript && App.paletteScript(), P = h && App.scriptP(h);
+    const key = P ? h.id + '|' + h.layout.profile.source.length + '|' + I18n.lang : '';
+    if (key !== paletteKey) $('#stencil-browser')?._render?.();
+  }
+  function dropScriptNode(type, p) {
+    const h = App.paletteScript(); if (!h) return;
+    if (!p) { // beside the nodes of the Script
+      const nodes = h.objects.filter(o => o.type !== 'line' && !o.layoutLane), b = nodes.length ? M.bbox(nodes, App.find.bind(App)) : null;
+      p = b ? { x: b.x + b.w + 90, y: b.y + 30 } : { x: 200, y: 200 };
+    }
+    App.scriptAddNode(h, type, p);
+  }
   function dropStencil(sec, name, p) {
+    if (sec === SCRIPT_SEC) { dropScriptNode(name, p); return; }
     if (!App.writableLayer()) return;
     const spec = STENCILS.find(s => s.name === sec).items.find(([n]) => n === name)[1];
     const objs = stencilObjects(spec);
@@ -2195,11 +2229,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
   function refreshAll() {
     refreshToolbar(); renderSidebar(); refreshInspector(); refreshStatus(); syncNativeMenu();
+    refreshScriptPalette();
   }
 
   /* =================== init =================== */
   window.UI = {
-    parts: { menuLabel, FONTS, SWATCHES, sidebarRevision:()=>[...collapsedGroups,'|',...collapsedCanvases,...collapsedLayers,sidebarSearch].join('|'), MENUS, STENCILS, renderSidebar, refreshInspectorValues, setSidebarTab, setInspectorTab, applyAll, applyGeo, runCmd, dropStencil, buildStencils, stencilObjects, zoomToSelection, toggleRulers, refreshAreaBar, loadSample, objName, thumb, addGuide, showPrefs },
+    parts: { refreshScriptPalette, menuLabel, FONTS, SWATCHES, sidebarRevision:()=>[...collapsedGroups,'|',...collapsedCanvases,...collapsedLayers,sidebarSearch].join('|'), MENUS, STENCILS, renderSidebar, refreshInspectorValues, setSidebarTab, setInspectorTab, applyAll, applyGeo, runCmd, dropStencil, buildStencils, stencilObjects, zoomToSelection, toggleRulers, refreshAreaBar, loadSample, objName, thumb, addGuide, showPrefs },
     handleShortcut, popupMenu, refreshAll, flash, shortcutOf, scLabel,
     init() {
       if (window.native) {

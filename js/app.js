@@ -1494,6 +1494,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       for (const l of this.diagramHosts()) { // only complex objects have an automatic layout
         if (!Layout.config(l)) { delete this._layoutSigs[l.id]; continue; }
         if (this.isClassDiagram(l)) this.umlEnforce(l);
+        if (this.isScript(l)) this.scriptEnforce(l);
         const sig = Layout.signature(l);
         if (this._layoutSigs[l.id] === sig) continue;
         Layout.apply(l);
@@ -1652,6 +1653,129 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       this.changed();
       return res;
     },
+    // The valid profile of a Script, or null (none read yet, or its text has errors: types are then left alone).
+    scriptP(h) { const r = this.scriptProfile(h); return r && r.ok ? r.profile : null; },
+    // The Script a shape or a line is part of, or null.
+    scriptOf(o) { const g = o && this.diagramOf(o), h = g && this.host(g.id); return this.isScript(h) ? h : null; },
+    // Keeps the objects of a Script in step with its profile (phase 1): texts and labels come from their templates -
+    // a template that is one attribute ("{name}") takes back what the user types in the shape - and a line drawn
+    // between two typed nodes gets the first relation type the profile allows between them.
+    scriptEnforce(h) {
+      const src = h.layout.profile.source;
+      if (!Profile.cached(src)) { // read in the background, then once more
+        if (!window.YAML || !this._profileReading) { this._profileReading = true; Profile.check(src).then(() => { this._profileReading = false; this.render(); }, () => { this._profileReading = false; }); }
+        return;
+      }
+      const P = this.scriptP(h); if (!P) return;
+      const sync = (o, T, tpl) => {
+        if (!tpl) return;
+        const want = Profile.render(tpl, o.pattrs || {});
+        if ((o.text || '') === want) return;
+        const sole = o.type !== 'line' && Profile.soleAttribute(tpl), a = sole && T.attributes[sole];
+        if (a && a.type === 'text' && o._ptext !== undefined && o._ptext !== o.text) { // the user typed in the shape
+          const v = Profile.fit(a, String(o.text || '').trim()); o.pattrs = { ...(o.pattrs || {}) };
+          if (v === undefined) delete o.pattrs[sole]; else o.pattrs[sole] = v;
+          o.text = Profile.render(tpl, o.pattrs);
+        } else o.text = want;
+        o._ptext = o.text;
+      };
+      for (const o of h.objects) {
+        if (o.type === 'line' || !o.ptype || !P.nodes[o.ptype]) continue;
+        const T = P.nodes[o.ptype];
+        if (o._ptext === undefined) o._ptext = o.text || '';
+        sync(o, T, T.text);
+      }
+      for (const l of h.objects) {
+        if (l.type !== 'line') continue;
+        const a = this.find(l.from), b = this.find(l.to);
+        if (!l.ptype && a && b && a.ptype && b.ptype && P.nodes[a.ptype] && P.nodes[b.ptype]) {
+          const t = Profile.edgesFor(P, a.ptype, b.ptype)[0];
+          if (t) { l.ptype = t; l.pattrs = Profile.defaults(P.edges[t]); }
+        }
+        const E = l.ptype && P.edges[l.ptype];
+        if (E) sync(l, E, E.label);
+      }
+    },
+    // The starting attributes of a new node: the defaults, and for the first required text attribute (else "name")
+    // the type's name and a number ("Servizio 2").
+    scriptStartAttrs(h, P, type) {
+      const T = P.nodes[type], at = Profile.defaults(T);
+      const key = Object.keys(T.attributes).find(k => T.attributes[k].type === 'text' && T.attributes[k].required) || (T.attributes.name?.type === 'text' ? 'name' : null);
+      if (key && at[key] === undefined) {
+        const base = Profile.typeLabel(T), used = new Set(h.objects.filter(o => o.pattrs).map(o => o.pattrs[key]));
+        let n = h.objects.filter(o => o.ptype === type).length + 1; while (used.has(`${base} ${n}`)) n++;
+        at[key] = `${base} ${n}`;
+      }
+      return at;
+    },
+    // Gives a shape a node type: the look of the type (shape, corners, size) and its starting attributes.
+    scriptTypeShape(h, P, o, type) {
+      const look = Profile.nodeLook(P, type);
+      if (look.shape && M.SHAPE_NAMES.includes(look.shape)) o.shape = look.shape;
+      if (look.radius !== undefined) o.radius = look.radius;
+      if (look.size) { if (look.size.w) o.w = look.size.w; if (look.size.h) o.h = look.size.h; }
+      o.pattrs = this.scriptStartAttrs(h, P, type); o.ptype = type; // numbered before it counts itself
+      const T = P.nodes[type]; if (T.text) { o.text = Profile.render(T.text, o.pattrs); o._ptext = o.text; }
+      return o;
+    },
+    // A new node of a profile type in a Script, centred at p (a click or a drop from the palette); selected.
+    scriptAddNode(h, type, p) {
+      const P = this.scriptP(h); if (!P || !P.nodes[type] || P.nodes[type].abstract || h.locked) return null;
+      this.checkpoint();
+      const o = this.scriptTypeShape(h, P, this.makeShape(0, 0, 120, 60), type);
+      o.x = Math.round(p.x - o.w / 2); o.y = Math.round(p.y - o.h / 2);
+      this.addObject(o, h);
+      this.selection = [o.id];
+      this.changed();
+      return o;
+    },
+    // A node just made by the layout's own commands (+ Node, + Child, + Sibling): the type of the node it was made from,
+    // if its parent may be linked to it (a sibling); else the type its parent's tree relation leads to; else the type
+    // of the node it was made from, or the first one of the profile.
+    scriptTypeNew(h, o, src) {
+      const P = this.isScript(h) && this.scriptP(h); if (!P || !o || o.type === 'line' || o.layoutLane) return;
+      const inLine = h.objects.find(l => l.type === 'line' && l.to === o.id), parent = inLine && this.find(inLine.from);
+      const like = src && P.nodes[src.ptype] && !P.nodes[src.ptype].abstract ? src.ptype : null;
+      let type = null;
+      if (parent && P.nodes[parent.ptype]) type = like && Profile.edgesFor(P, parent.ptype, like).length ? like : Profile.childType(P, parent.ptype);
+      if (!type) type = like;
+      if (!type) type = P.concrete[0];
+      if (type) this.scriptTypeShape(h, P, o, type);
+    },
+    // The type of a node or a relation of a Script ('' makes it untyped): attributes it keeps, defaults for the rest.
+    setPType(o, type) {
+      const h = this.scriptOf(o), P = h && this.scriptP(h); if (!P || this.isLocked(o) || (o.ptype || '') === (type || '')) return;
+      const T = type ? (o.type === 'line' ? P.edges[type] : P.nodes[type]) : null;
+      if (type && !T) return;
+      this.checkpoint();
+      if (!T) { delete o.ptype; delete o.pattrs; this.changed(); return; }
+      const old = o.pattrs || {}, at = o.type === 'line' ? Profile.defaults(T) : this.scriptStartAttrs(h, P, type);
+      for (const [k, a] of Object.entries(T.attributes)) { const v = Profile.fit(a, old[k]); if (v !== undefined) at[k] = v; }
+      o.ptype = type; o.pattrs = at;
+      if (o.type !== 'line') { const look = Profile.nodeLook(P, type); if (look.shape && M.SHAPE_NAMES.includes(look.shape)) o.shape = look.shape; if (look.radius !== undefined) o.radius = look.radius; }
+      const tpl = o.type === 'line' ? T.label : T.text; if (tpl) { o.text = Profile.render(tpl, at); o._ptext = o.text; }
+      this.changed();
+    },
+    // One attribute of a node or a relation of a Script (undefined removes it); live: a slider still moving.
+    setPAttr(o, name, value, live) {
+      const h = this.scriptOf(o), P = h && this.scriptP(h); if (!P || this.isLocked(o) || !o.ptype) return;
+      const T = o.type === 'line' ? P.edges[o.ptype] : P.nodes[o.ptype], a = T && T.attributes[name]; if (!a) return;
+      const v = Profile.fit(a, value);
+      if (v === undefined && value !== undefined && value !== null && value !== '') { this.render(); return; } // a value that does not fit: the old one stays
+      if (JSON.stringify(v) === JSON.stringify((o.pattrs || {})[name])) return;
+      if (this._pattrGesture !== o.id + name) this.checkpoint();
+      this._pattrGesture = live ? o.id + name : null;
+      o.pattrs = { ...(o.pattrs || {}) };
+      if (v === undefined) delete o.pattrs[name]; else o.pattrs[name] = v;
+      const tpl = o.type === 'line' ? T.label : T.text; if (tpl) { o.text = Profile.render(tpl, o.pattrs); o._ptext = o.text; }
+      this.changed();
+    },
+    // The Script whose node types the palette shows: the selected one, the one being edited, or the one of the selection.
+    paletteScript() {
+      const d = this.selectedDiagram && this.selectedDiagram(); if (this.isScript(d)) return d;
+      const w = this.workingLayoutLayer && this.workingLayoutLayer(); if (this.isScript(w)) return w;
+      const o = this.selectedObjects()[0]; return o ? this.scriptOf(o) : null;
+    },
     // A new complex object at p, with a few shapes to start from; it is selected.
     createDiagram(kind, p) {
       const layer = this.writableLayer(); if (!layer || !this.DIAGRAM_KINDS[kind] || !window.Layout) return null;
@@ -1672,7 +1796,16 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const put = (o) => { o.group = gid; layer.objects.push(o); return o; };
       const node = (x, y, text) => { const o = this.makeShape(p.x + x, p.y + y, 100, 50); o.text = text; return put(o); };
       const link = (a, b) => put(this.makeLine(M.center(a), M.center(b), a.id, b.id));
-      if (type === 'swimlane') {
+      const SP = kind === 'script' ? Profile.parse(L.profile.source).profile : null;
+      if (SP) { // a node of the first type that starts a tree relation, and two of the types it leads to
+        const h = this.host(gid), tree = Object.values(SP.edges).find(e => e.role === 'tree' && e.from.length && e.to.length) || Object.values(SP.edges).find(e => e.from.length && e.to.length);
+        const typed = (type, x, y) => { const o = put(this.makeShape(p.x + x, p.y + y, 120, 60)); this.scriptTypeShape(h, SP, o, type); return o; };
+        if (type === 'swimlane') for (let i = 0; i < 3; i++) { const hd = this.laneHeader(tr('diagram.lane', { n: i + 1 })); Object.assign(hd, { layoutOrder: i, x: p.x + i * 200, y: p.y, w: 200, h: 40 }); put(hd); }
+        if (tree) {
+          const r = typed(tree.from[0], 0, 0), kids = [tree.to[0], tree.to[1] || tree.to[0]];
+          kids.forEach((t, i) => { const k = typed(t, i * 160, 140), l = link(r, k); l.ptype = tree.name; l.pattrs = Profile.defaults(tree); if (tree.label) l.text = Profile.render(tree.label, l.pattrs); });
+        } else if (SP.concrete.length) typed(SP.concrete[0], 0, 0);
+      } else if (type === 'swimlane') {
         for (let i = 0; i < 3; i++) { const h = this.laneHeader(tr('diagram.lane', { n: i + 1 })); Object.assign(h, { layoutOrder: i, x: p.x + i * 200, y: p.y, w: 200, h: 40 }); put(h); }
       } else if (kind === 'class') { // an interface, a class that implements it and one associated with it
         const x = Math.round(p.x / 10) * 10, y = Math.round(p.y / 10) * 10;
@@ -1893,9 +2026,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         while (hit()) o.y += o.h + 4 * G;
         this.checkpoint(); this.addObject(o, layer);
         if (src) this.addObject(this.makeLine(M.center(src), M.center(o), src.id, o.id), layer);
+        this.scriptTypeNew(layer, o, src);
         this.selection = [o.id]; this.changed(); return;
       }
-      if (Layout.config(layer).type === 'swimlane') { this.checkpoint(); const made = this.swimOp(layer, op); if (made) this.selection = [made.id]; this.changed(); return; }
+      if (Layout.config(layer).type === 'swimlane') { this.checkpoint(); const from = this.layoutNode(), made = this.swimOp(layer, op); if (made) { this.scriptTypeNew(layer, made, from); this.selection = [made.id]; } this.changed(); return; }
       const n = this.layoutNode(), sel = this.selectedObjects();
       const like = (src) => this.makeShape(0, 0, src ? src.w : 120, src ? src.h : 60, 'shape', src ? { shape: src.shape, fill: M.clone(src.fill), stroke: M.clone(src.stroke), font: M.clone(src.font), radius: src.radius } : {});
       const at = (src) => src ? { x: src.x, y: src.y } : (() => { const b = M.bbox(Layout.graph(layer).nodes, this.find); return b ? { x: b.x + b.w + 40, y: b.y } : { x: 80, y: 80 }; })();
@@ -1952,7 +2086,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           break;
         }
       }
-      if (created) this.selection = [created.id]; // selected, not in text editing: the structure can grow at once
+      if (created) { this.scriptTypeNew(layer, created, n); this.selection = [created.id]; } // selected, not in text editing: the structure can grow at once
       this.changed();
     },
     // Drag and drop in a hierarchical layout: the node becomes a child of the target (its line from the parent moves).

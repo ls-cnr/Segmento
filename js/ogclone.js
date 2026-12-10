@@ -24,7 +24,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // The version a document needs: 1.1 only with Computed shapes (§16) or see-through fills (fill.opacity below 1,
   // §5.3), so that files without them still open in 1.0 without the "newer version" notice. 1.0 opens see-through
   // fills too, and draws them opaque.
-  // or Script complex objects (layout.kind "script", §17).
+  // or Script complex objects (layout.kind "script", §17; their parts may have ptype and pattrs).
   const needsVersion = (d) => (d.canvases || []).some(c => (c.groups || []).some(g => g && g.layout && g.layout.kind === 'script') ||
     (c.layers || []).some(l => (l.objects || []).some(o => o && ((o.shape === 'Computed' && o.computed) || (o.fill && typeof o.fill.opacity === 'number' && o.fill.opacity < 1))))) ? '1.1' : '1.0';
   const enc = new TextEncoder(), dec = new TextDecoder();
@@ -169,6 +169,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       for (const l of c.layers || []) for (const o of l.objects || []) {
         const cache = {};
         for (const k of CACHE_KEYS) if (o[k] !== undefined) { cache[k] = o[k]; delete o[k]; }
+        delete o._ptext; // the text a Script last wrote from a template (js/app.js scriptEnforce): memory only
         // the result of a Computed shape's script (§16.3): o.computedCache in memory
         if (o.computedCache !== undefined) { if (o.shape === 'Computed' && o.computed) cache.computed = o.computedCache; delete o.computedCache; }
         if (Object.keys(cache).length) o.cache = { ...(o.cache || {}), ...cache };
@@ -368,6 +369,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           if (o.type === 'line') { for (const k of ['lineType', 'head', 'tail']) if (o[k] === undefined) o[k] = base[k]; }
           else { if (typeof o.shape !== 'string') o.shape = 'Rectangle'; if (typeof o.text !== 'string') o.text = ''; for (const k of ['textAlign', 'vAlign']) if (o[k] === undefined) o[k] = base[k]; }
           if (o.type === 'shape') computedRepair(o);
+          // the type and attributes of a node or a relation of a Script (§17): a name, and a map of values
+          if (o.ptype !== undefined && (typeof o.ptype !== 'string' || !o.ptype)) { delete o.ptype; delete o.pattrs; tally('value'); }
+          if (o.pattrs !== undefined && (!o.pattrs || typeof o.pattrs !== 'object' || Array.isArray(o.pattrs) || !o.ptype)) { delete o.pattrs; tally('value'); }
           for (const k of ['fill', 'stroke', 'font', 'shadow', 'innerShadow']) color(o[k], 'color', k === 'fill' ? '#ffffff' : '#000000');
           color(o.fill, 'color2', '#ffffff');
           if (o.stroke) num(o.stroke, 'width', 1, 0);

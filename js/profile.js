@@ -666,7 +666,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (!cache.has(key)) { if (cache.size > 50) cache.clear(); cache.set(key, parse(source)); }
     return cache.get(key);
   }
-  const cached = (source) => cache.get(I18n.lang + '\u0000' + source) || null;
+  // The result for a text already read - or read now, if the library is already loaded (it is synchronous then).
+  function cached(source) {
+    const key = I18n.lang + '\u0000' + source;
+    if (!cache.has(key) && window.YAML) { if (cache.size > 50) cache.clear(); cache.set(key, parse(source)); }
+    return cache.get(key) || null;
+  }
   // A translated text of a profile (`{ en, it }` or a plain text) in the language of the interface.
   const text = (t) => t && typeof t === 'object' ? (t[I18n.lang] ?? t.en ?? t.it ?? Object.values(t)[0] ?? '') : (t ?? '');
 
@@ -832,5 +837,84 @@ themes:
   };
   const template = () => TEMPLATE[I18n.lang] || TEMPLATE.en;
 
-  window.Profile = { load, parse, check, cached, text, template, BASES };
+  /* ---------- using a valid profile (phase 1: types and attributes on the objects of a Script) ---------- */
+  // An attribute "has a value" for {?name: …}: not missing, not empty, not false, not an empty list.
+  const hasValue = (v) => !(v === undefined || v === null || v === '' || v === false || (Array.isArray(v) && !v.length));
+  const show = (v) => Array.isArray(v) ? String(v.length) : typeof v === 'number' ? String(+v.toFixed(6)) : String(v ?? '');
+  // The text of a template (§4.3 of the language) with these attribute values; get(name) may read "from.x" too.
+  function render(tpl, get) {
+    tpl = text(tpl);
+    if (!tpl) return '';
+    const val = typeof get === 'function' ? get : (k) => (get || {})[k];
+    function run(i, nested) {
+      let out = '';
+      while (i < tpl.length) {
+        const c = tpl[i];
+        if (c === '{' && tpl[i + 1] === '{') { out += '{'; i += 2; continue; }
+        if (c === '}' && tpl[i + 1] === '}' && !nested) { out += '}'; i += 2; continue; }
+        if (c === '}' && nested) return [out, i + 1];
+        if (c === '{' && tpl[i + 1] === '?') {
+          const colon = tpl.indexOf(':', i + 2), name = tpl.slice(i + 2, colon).trim();
+          const [inner, next] = run(colon + 1, true);
+          if (hasValue(val(name))) out += inner; // the space after the colon is part of it: "{event}{?guard: [{guard}]}" → "click [ok]"
+          i = next; continue;
+        }
+        if (c === '{') { const end = tpl.indexOf('}', i + 1); out += show(val(tpl.slice(i + 1, end).trim())); i = end + 1; continue; }
+        out += c; i++;
+      }
+      return [out, i];
+    }
+    return run(0, false)[0];
+  }
+  // The single attribute a template shows by itself ("{name}"), or null: editing the text then edits that attribute.
+  const soleAttribute = (tpl) => { const m = /^\{([A-Za-z_][\w-]*)\}$/.exec(String(text(tpl) || '').trim()); return m ? m[1] : null; };
+  // The starting values of a type's attributes: their defaults (a copy).
+  function defaults(type) {
+    const out = {};
+    for (const [k, a] of Object.entries((type && type.attributes) || {})) if (a.default !== undefined) out[k] = JSON.parse(JSON.stringify(a.default));
+    return out;
+  }
+  // A value fitted to an attribute: undefined when it does not fit (and the attribute keeps no value).
+  function fit(a, v) {
+    if (v === undefined || v === null || v === '') return undefined;
+    switch (a.type) {
+      case 'text': return String(v);
+      case 'number': case 'integer': {
+        let n = typeof v === 'number' ? v : Number(String(v).replace(',', '.'));
+        if (!Number.isFinite(n)) return undefined;
+        if (a.type === 'integer') n = Math.round(n);
+        if (a.min !== undefined) n = Math.max(a.min, n);
+        if (a.max !== undefined) n = Math.min(a.max, n);
+        return n;
+      }
+      case 'boolean': return v === true || v === 'true';
+      case 'enum': return (a.values || []).find(x => String(x) === String(v));
+      case 'color': return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v) ? String(v) : undefined;
+      case 'date': { const s = String(v); if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return undefined; const d = new Date(s + 'T00:00:00Z'); return !isNaN(d) && d.toISOString().slice(0, 10) === s ? s : undefined; }
+      case 'list': return Array.isArray(v) ? v.filter(r => r && typeof r === 'object').map(r => { const o = {}; for (const [f, fa] of Object.entries(a.of || {})) { const x = fit(fa, r[f]); if (x !== undefined) o[f] = x; } return o; }) : undefined;
+    }
+    return undefined;
+  }
+  // The relation types a line from a node of type a to one of type b may have, in the order of the profile.
+  const edgesFor = (P, a, b) => Object.values(P.edges).filter(e => e.from.includes(a) && e.to.includes(b)).map(e => e.name);
+  // The type a node made from one of type a gets: the first concrete target of a tree relation from a (then of any).
+  function childType(P, a) {
+    for (const role of ['tree', null]) for (const e of Object.values(P.edges)) if (e.from.includes(a) && (!role || e.role === role) && e.to.length) return e.to[0];
+    return null;
+  }
+  // The name of a type, in the language of the interface: its label, or its name.
+  const typeLabel = (t) => t ? (t.label ? text(t.label) : t.name) : '';
+
+  // The look of a node type in the profile's first theme (`default` if there is one), with what themes and types
+  // inherit: { shape, radius, size: { w, h } } so far (phase 1; the rest of the themes is phase 3).
+  function nodeLook(P, type) {
+    const names = Object.keys(P.themes || {}), first = P.themes.default ? 'default' : names[0], chain = [];
+    for (let t = first, n = 0; t && P.themes[t] && n < 20; t = P.themes[t].extends, n++) chain.unshift(P.themes[t]);
+    const T = P.nodes[type], kinds = T ? [...T.ancestors].reverse().concat(type) : [];
+    const out = {};
+    for (const th of chain) for (const k of kinds) { const st = th.nodes && th.nodes[k]; if (st) for (const key of ['shape', 'radius', 'size']) if (st[key] !== undefined) out[key] = st[key]; }
+    return out;
+  }
+
+  window.Profile = { load, parse, check, cached, text, template, BASES, nodeLook, render, soleAttribute, defaults, fit, hasValue, edgesFor, childType, typeLabel };
 })();

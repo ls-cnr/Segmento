@@ -405,7 +405,7 @@ L'editor del profilo usa CodeMirror con il modo YAML, che sta nello stesso pacch
 | Fase | Contenuto | Prova |
 |---|---|---|
 | 0. Linguaggio ✅ (2026-12-10) | Specifica del linguaggio; libreria `yaml`; validazione con riga e colonna; oggetto complesso Script nel `.oc` (§17 del formato); verifica con la 1.0.0 | profili d'esempio validi e sbagliati |
-| 1. Schema | `ptype`, `pattrs`; Stencil e inspector dello Script; palette dei tipi; attributi (anche liste e calcolati); testo ed etichette dagli attributi | architettura a servizi |
+| 1. Schema ✅ (2026-12-10) | `ptype`, `pattrs`; Stencil e inspector dello Script; palette dei tipi; attributi (anche liste e calcolati); testo ed etichette dagli attributi | architettura a servizi |
 | 2. Regole | Catalogo §3.3 e §4.6; scelta automatica del tipo; blocco mentre si disegna; segni e riquadro Problemi | casi per ogni regola, sui cinque profili |
 | 3. Temi | Stili per tipo, ereditarietà, `when`, più temi, scomparti, Computed shape come sagoma, punte della zampa di gallina | cambio di tema senza cambiare le regole; ER |
 | 4. Layout | Ruoli `tree`/`cross-link`/`ignore` nel gerarchico e nel radiale; porte; giunzioni AND/OR; `order_by`, `rank_by`, `lane_by` | servizi con cross-link; goal model |
@@ -414,6 +414,8 @@ L'editor del profilo usa CodeMirror con il modo YAML, che sta nello stesso pacch
 | 7. Lua | `check:` per le regole fuori catalogo | regola personalizzata |
 
 **Fase 0 fatta (2026-12-10).** Linguaggio in `docs/PROFILO_LINGUAGGIO.md`; lettura e validazione in `js/profile.js` (libreria `yaml` 2.9.1 in `js/vendor/yaml`, caricata alla prima lettura, anche da `file://`), con riga, colonna e il nome più simile; oggetto complesso Script nel menu Oggetto, creato con il profilo dell'architettura a servizi; nell'inspector nome, versione, stato ed errori del profilo; `App.setScriptProfile` cambia profilo in un passo di annullamento; formato `.oc` §17, verificato con la 1.0.0. Su richiesta dell'utente è stato anticipato dalla fase 6 l'**editor del profilo** (Inspector ▸ «Modifica profilo…», `js/profile-ui.js`): testo YAML con CodeMirror, problemi con riga e colonna, riepilogo di cosa il profilo definisce, Applica in un passo di annullamento. Della fase 6 restano `.ocprofile`, la libreria e l'aggiornamento del profilo. Tipi e regole entrano nel disegno nelle fasi 1 e 2. Test: sezione 11 del PIANO.
+
+**Fase 1 fatta (2026-12-10).** Le parti di uno Script hanno `ptype` e `pattrs` (§17 del formato). Uno Script nuovo nasce con nodi e relazioni tipizzati; lo Stencil mostra in cima i tipi di nodo dello Script selezionato o in modifica (doppio clic o trascinamento li aggiunge); «+ Nodo», «+ Figlio», «+ Fratello» danno al nodo il tipo del fratello o quello a cui porta la relazione del genitore; una linea disegnata tra due nodi tipizzati prende il primo tipo di relazione ammesso, altrimenti resta senza tipo. In «Modifica parti» l'inspector ha la sezione **Tipo e attributi**: il menu dei tipi ammessi e i campi dello schema (le liste come tabelle). Testi ed etichette vengono dai modelli; se il modello è un solo attributo (`"{name}"`), scrivere nella forma cambia l'attributo. Dal tema per ora si prendono solo sagoma, angoli e misura (il resto è la fase 3). Non fatti: attributi `compute` (calcolati) e le regole, che sono la fase 2.
 
 Ogni fase ha i suoi test GUI, come per la Computed shape. L'ordine dei profili di prova segue la decisione P5: architettura a servizi, poi statechart.
 
