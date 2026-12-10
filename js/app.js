@@ -1698,6 +1698,18 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       }
       // the theme (phase 3): the style of every typed part, except what the user changed by hand
       for (const o of h.objects) if (o.ptype && (o.type === 'line' ? P.edges[o.ptype] : P.nodes[o.ptype])) this.scriptStyle(h, P, o);
+      // the layout (phase 4): what the relation types and the theme tell the inherited layout
+      const theme = this.scriptTheme(h, P);
+      for (const l of h.objects) {
+        if (l.type !== 'line') continue;
+        const E = l.ptype && P.edges[l.ptype], a = this.find(l.from), b = this.find(l.to);
+        if (E && E.role !== 'tree') l.layoutRole = E.role === 'ignore' ? 'ignore' : 'cross'; else delete l.layoutRole;
+        const side = (n, port) => port && n && P.nodes[n.ptype] ? Profile.portSides(P, theme, n.ptype)[port] : undefined;
+        const sides = E ? { from: side(a, E.ports.from), to: side(b, E.ports.to) } : {};
+        if (sides.from || sides.to) l.layoutSides = Object.fromEntries(Object.entries(sides).filter(([, v]) => v)); else delete l.layoutSides;
+        const join = E && Profile.look(P, theme, 'edge', l.ptype, l.pattrs || {}).join;
+        if (join && l.to) l.layoutJoin = l.to + '|' + l.ptype; else delete l.layoutJoin;
+      }
       // the rules (phase 2): nothing is changed, the parts in fault are marked and the Script lists them
       const list = Profile.problems(P, this.scriptGraph(h));
       (this._scriptProblems = this._scriptProblems || new Map()).set(h.id, list);
@@ -1745,7 +1757,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // for the theme's style again.
     scriptStyle(h, P, o) {
       const kind = o.type === 'line' ? 'edge' : 'node';
-      const keys = Profile.themedKeys(P, kind); if (!keys.size) return;
+      const keys = Profile.themedKeys(P, kind); if (!keys.size && !(kind === 'edge' && P.edges[o.ptype]?.ports && Object.keys(P.edges[o.ptype].ports).length)) return;
       const lk = Profile.look(P, this.scriptTheme(h, P), kind, o.ptype, o.pattrs || {});
       const base = kind === 'edge' ? M.defaultLineStyle() : M.defaultShapeStyle();
       const want = {};
@@ -1756,10 +1768,20 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         let v = k.startsWith('font.') ? lk.font?.[k.slice(5)] : lk[k];
         if (k === 'shape' && drawn) continue;
         if (k === 'shape' && v !== undefined && !M.SHAPE_NAMES.includes(v)) v = undefined;
-        if (k === 'size' || k === 'computed' || k === 'compartments') continue;
+        if (k === 'size' || k === 'computed' || k === 'compartments' || k === 'join') continue;
         if (v === undefined) v = k === 'shape' ? 'Rectangle' : this.styleGet(base, k);
         if (['fill', 'stroke', 'font.color'].includes(k)) v = this.themeColor(v);
         if (v !== undefined) want[k] = v;
+      }
+      if (kind === 'edge') { // the magnets of the theme's ports, where the layout leaves the ends to the magnets
+        const E = P.edges[o.ptype], base = h.layout.type, theme = this.scriptTheme(h, P);
+        if (E.ports && (E.ports.from || E.ports.to) && !['orthogonal', 'swimlane'].includes(base)) {
+          const SIDE = { top: 0, right: 1, bottom: 2, left: 3 };
+          const idx = (n, port) => { if (!port || !n || !P.nodes[n.ptype]) return undefined; const s = Profile.portSides(P, theme, n.ptype)[port];
+            const four = n.shape === 'Computed' ? n.computed?.preset === 'compartments' : M.MAGNET_SETS && (n.magnets == null || String(n.magnets) === '4'); return s && four ? SIDE[s] : undefined; };
+          const f = idx(this.find(o.from), E.ports.from), t = idx(this.find(o.to), E.ports.to);
+          if (f !== undefined) want.fromMagnet = f; if (t !== undefined) want.toMagnet = t;
+        }
       }
       const own = new Set(o.pown || []), last = o._plook || {};
       for (const [k, v] of Object.entries(want)) {

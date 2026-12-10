@@ -691,6 +691,8 @@ Uno Script è un oggetto complesso programmato da un **profilo di dominio** (`do
 
 - **`pown`** (fase 3): le chiavi di stile del tema che l'utente ha cambiato a mano su quella parte (es. `["fill"]`), che il tema non tocca più; le altre seguono il tema. In apertura una `pown` che non è una lista di testi si scarta.
 
+Ruoli, lati delle porte e giunzioni di una linea vengono dal profilo a ogni apertura e non si salvano; i punti di giunzione di uno Script gerarchico stanno, come quelli dell'ortogonale, in `cache.junctions` (§7).
+
 Il tema scelto per lo Script sta in `layout.theme` (il nome di un tema del profilo; senza, `default`). Un nodo che il tema disegna con scomparti o con `computed` è salvato come Computed shape (§16) con `ptype` e `pattrs`.
 
 Il testo della forma o della linea è quello prodotto dal modello del tipo (`text`, `label`) e si salva come ogni testo, così la 1.0 e le esportazioni lo mostrano. In apertura un `ptype` che non è un testo non vuoto si scarta con i suoi `pattrs`; `pattrs` che non sono una mappa, o senza `ptype`, si scartano. Verificato con la 1.0.0 il 2026-12-10: li conserva entrambi salvando.

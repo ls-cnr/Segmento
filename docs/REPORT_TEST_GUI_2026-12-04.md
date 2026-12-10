@@ -2027,3 +2027,29 @@ I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5
 | webkit | 746 | 7 | 2 | 755 |
 
 Il DIFETTO in più era 3.3.arrows-1, che contava 11 punte invece di 15. Dopo averlo aggiornato ho rieseguito la sezione (`31-inspector-linea`) nei due browser: 82 OK su 82. Restano quindi i 6 DIFETTO già noti: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5.
+
+## Profilo di dominio, fase 4: layout (2026-12-10)
+
+**Modifiche**
+- **Ruoli delle relazioni nel motore dei layout:** nel gerarchico e nel radiale una relazione `cross-link` non fa livelli né albero (vale anche per «+ Figlio», «Comprimi» e simili) e va diritta da nodo a nodo dopo il layout. Una relazione `ignore` resta fuori dal layout. Nell'ortogonale e nelle corsie le relazioni `cross-link` si instradano come prima.
+- **Porte del tema:** nel gerarchico e nel radiale diventano i magneti dei lati; un magnete cambiato a mano resta dell'utente. Nell'ortogonale fissano il lato da cui l'estremo esce o entra.
+- **Giunzioni:** lo stile `join: true` unisce le relazioni verso lo stesso nodo in un punto con un pallino, per i raffinamenti AND del goal model. I punti finiscono nella cache del `.oc`; ruoli, lati e giunzioni non si salvano sulle linee.
+- **Correzione della fase 2:** il verso di `when: leaf`/`root` era invertito rispetto alla specifica. Ora una foglia è un nodo senza relazioni `tree` in arrivo.
+- **Profilo di prova:** `docs/profili/goal-model.yaml`.
+
+| Caso | Esito |
+|---|---|
+| 11.29 `cross-link` fuori dai livelli e dall'albero, `ignore` fermo | OK |
+| 11.30 porte come magneti nel gerarchico; magnete a mano | OK |
+| 11.31 porte che fissano il lato nell'ortogonale | OK |
+| 11.32 goal model: giunzione AND, OR senza, regole | OK |
+| 11.33 `.oc`: niente dati derivati sulle linee, giunzioni in cache | OK |
+
+**Suite completa:**
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 752 | 6 | 2 | 760 |
+| webkit | 752 | 6 | 2 | 760 |
+
+I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5.

@@ -715,7 +715,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // Collapsed nodes of an automatic layout: a badge with the number of hidden nodes; a click expands the node.
   // Junction dots of an orthogonal layout (part of the drawing: exported too), where lines of the same source part.
   function layoutJunctions(l) {
-    if (!l.layout || !l.layout.junctions || !window.Layout || !Layout.config(l) || Layout.config(l).type !== 'orthogonal') return '';
+    if (!l.layout || !l.layout.junctions || !window.Layout || !Layout.config(l) || !['orthogonal', 'hierarchical'].includes(Layout.config(l).type)) return '';
     const line = l.objects.find(o => o.type === 'line' && o.fromPort && !o.layoutHidden), col = line?.stroke?.color || '#000', w = Math.max(1, line?.stroke?.width || 1);
     return `<g class="layout-junctions" pointer-events="none">${l.layout.junctions.map(p => `<circle cx="${p.x}" cy="${p.y}" r="${2 + w * 1.5}" fill="${col}"/>`).join('')}</g>`;
   }

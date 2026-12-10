@@ -1,0 +1,45 @@
+# Profilo di prova: goal model (estende il gerarchico). I raffinamenti AND verso lo stesso goal si uniscono in un
+# punto; contributi e responsabilità non contano nei livelli.
+# Si applica a uno Script con «Modifica profilo…»: incolla questo testo e premi Applica.
+id: goal-model
+name: { en: Goal model, it: Goal model }
+extends: hierarchical
+layout: { direction: BT, rankSep: 60 }
+nodes:
+  Intentional: { abstract: true, text: "{name}", attributes: { name: { type: text, required: true, label: { en: Name, it: Nome } } } }
+  Goal: { extends: Intentional, label: { en: Goal, it: Goal } }
+  Softgoal: { extends: Intentional, label: { en: Softgoal, it: Softgoal } }
+  Task: { extends: Intentional, label: { en: Task, it: Compito } }
+  Agent: { label: { en: Agent, it: Attore }, text: "{name}", attributes: { name: text } }
+edges:
+  refines:
+    from: [Goal, Task]
+    to: [Goal]
+    attributes: { mode: { type: enum, values: [and, or], default: and } }
+  contributes:
+    from: [Intentional]
+    to: [Softgoal]
+    role: cross-link
+    label: "{weight}"
+    attributes: { weight: { type: enum, values: ["++", "+", "-", "--"], default: "+" } }
+  responsible:
+    from: [Agent]
+    to: [Goal, Task]
+    role: cross-link
+rules:
+  - { edge: refines, same_attribute: mode, per: target, message: { en: "Refinements of a goal are all AND or all OR", it: "I raffinamenti di un goal sono tutti AND o tutti OR" } }
+  - { node: Goal, when: leaf, min_incoming: { edge: responsible, count: 1 }, severity: warning, message: { en: "Leaf goal without an agent", it: "Goal foglia senza responsabile" } }
+themes:
+  default:
+    nodes:
+      Goal: { shape: Rectangle, radius: 14, fill: "#e8f0fe", stroke: "#3a5a8c" }
+      Softgoal: { shape: Cloud, fill: "#fff6d6", stroke: "#8a6d00" }
+      Task: { shape: Hexagon, fill: "#e3f5e6", stroke: "#2d6a3a" }
+      Agent: { shape: Circle, fill: "#f2e8fb", stroke: "#6a3a8c", size: { w: 70, h: 70 } }
+    edges:
+      refines:
+        head: filledArrow
+        when:
+          - { if: { mode: and }, join: true }
+      contributes: { head: openArrow, pattern: dash }
+      responsible: { head: none, pattern: dot }

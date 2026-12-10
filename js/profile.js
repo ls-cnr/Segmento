@@ -56,7 +56,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const UNITS = ['day', 'week', 'month'];
   const THEME_KEYS = ['extends', 'nodes', 'edges', 'ports'];
   const NODE_STYLE = ['shape', 'radius', 'fill', 'stroke', 'width', 'pattern', 'font', 'size', 'compartments', 'computed', 'when'];
-  const EDGE_STYLE = ['stroke', 'width', 'pattern', 'head', 'tail', 'headScale', 'tailScale', 'lineType', 'font', 'when'];
+  const EDGE_STYLE = ['stroke', 'width', 'pattern', 'head', 'tail', 'headScale', 'tailScale', 'lineType', 'font', 'join', 'when'];
   const FONT_KEYS = ['family', 'size', 'bold', 'italic', 'color'];
   const PATTERNS = ['solid', 'dash', 'dot', 'dashdot', 'longdash', 'fine'];
   const HEADS = ['none', 'filledArrow', 'sharpArrow', 'openArrow', 'hollowArrow', 'filledDiamond', 'openDiamond', 'filledCircle', 'openCircle', 'bar', 'crowFoot', 'one', 'zeroOrOne', 'oneOrMany', 'zeroOrMany'];
@@ -565,6 +565,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           else if (k === 'pattern') enumOf(V, PATTERNS, k);
           else if (k === 'head' || k === 'tail') enumOf(V, HEADS, k);
           else if (k === 'lineType') enumOf(V, LINE_TYPES, k);
+          else if (k === 'join') expect(V, bool, k, 'boolean');
           else if (k === 'size') {
             if (!isMap(V)) { err(V.at, 'badType', { key: k, expected: word('map') }); continue; }
             keys(V, ['w', 'h'], k); for (const d of ['w', 'h']) { const X = get(V, d); if (X && !(num(X) && X.v > 0)) err(X.at, 'badCount', { key: d }); }
@@ -1054,7 +1055,7 @@ themes:
       } else if (r.node) {
         const kinds = concrete(r.node), t = P.nodes[r.node];
         const ns = G.nodes.filter(n => kinds.includes(n.ptype) && (r.list || matches(attrsOf(n), r.where))
-          && (r.when !== 'leaf' || !treeOut.get(n.id)) && (r.when !== 'root' || !treeIn.get(n.id)));
+          && (r.when !== 'leaf' || !treeIn.get(n.id)) && (r.when !== 'root' || !treeOut.get(n.id))); // §6.3: a leaf has no tree relation coming in (from its children), a root none going out (to a parent)
         const name = label(t), self = (n) => ({ self: attrsOf(n) });
         if (r.max_count !== undefined && ns.length > r.max_count) add(ns.map(n => n.id), sev, 'max_count', { type: name, n: r.max_count, count: ns.length }, r, self(ns[0]));
         if (r.min_count !== undefined && ns.length < r.min_count) add([], sev, 'min_count', { type: name, n: r.min_count, count: ns.length }, r, { self: {} });

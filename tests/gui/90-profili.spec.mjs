@@ -1,4 +1,4 @@
-// 11. Profili di dominio, fasi 0–3 (docs/PROFILO_LINGUAGGIO.md, docs/ANALISI_PROFILO_DOMINIO.md): il profilo YAML di un
+// 11. Profili di dominio, fasi 0–4 (docs/PROFILO_LINGUAGGIO.md, docs/ANALISI_PROFILO_DOMINIO.md): il profilo YAML di un
 // oggetto complesso Script si legge e si valida con riga e colonna di ogni errore; lo Script si crea dal menu Oggetto
 // con il profilo di partenza (architettura a servizi), eredita il layout che il profilo estende, mostra nell'inspector
 // lo stato del profilo; il file .oc diventa 1.1 e uno Script illeggibile si ripara.
@@ -6,6 +6,7 @@ import { test, expect, MOD } from './support/omni.mjs';
 import fs from 'node:fs';
 
 const ER = fs.readFileSync(new URL('../../docs/profili/er.yaml', import.meta.url), 'utf8');
+const GOALS = fs.readFileSync(new URL('../../docs/profili/goal-model.yaml', import.meta.url), 'utf8');
 
 const check = (page, src) => page.evaluate(async (src) => {
   const r = await Profile.check(src);
@@ -21,7 +22,7 @@ async function createScript(omni, page) {
   return scriptGroup(page);
 }
 
-test.describe('11. Profili di dominio (fasi 0–3)', () => {
+test.describe('11. Profili di dominio (fasi 0–4)', () => {
   test('11.1 il profilo di partenza è valido: tipi concreti, attributi ereditati, estremi astratti espansi, layout e temi letti', async ({ page }) => {
     const r = await page.evaluate(async () => {
       const res = await Profile.check(Profile.template()), P = res.profile;
@@ -450,7 +451,7 @@ test.describe('11. Profili di dominio (fasi 0–3)', () => {
       'e unique_attr [A,B] Base: «name» ripetuto (A)',
       'e list_min [B] «cols»: almeno 1 righe (ora 0)',
       'e list_min [C] «cols»: almeno 1 righe (ora 0)',
-      'w min_outgoing [E] Almeno 1 «uses» in uscita (ora 0)', // B e C non sono foglie: hanno «gen» (tree) in uscita
+      'w min_outgoing [E] Almeno 1 «uses» in uscita (ora 0)', // A, B e C non sono foglie: hanno «gen» (tree) in arrivo
     ]);
   });
 
@@ -646,6 +647,111 @@ test.describe('11. Profili di dominio (fasi 0–3)', () => {
     ].join('\n'));
     expect(r.ok).toBe(false);
     expect(r.errors.map(e => e.split(' ')[0])).toEqual(['13:21', '14:13', '15:13', '17:18']);
+  });
+
+  // ---------- fase 4: layout ----------
+  /** Uno Script con il profilo src: tolte le parti di partenza, i nodi { chiave: [tipo, nome] } e le linee [da, a]. */
+  async function build(omni, page, src, nodes, lines) {
+    const g = await createScript(omni, page);
+    await page.locator('#inspector [data-modern-action="diagram-edit"]').click();
+    return page.evaluate(async ({ gid, src, nodes, lines }) => {
+      const h = App.host(gid); const res = await App.setScriptProfile(h, src); if (!res.ok) return res.errors;
+      const keep = h.objects.find(o => o.type !== 'line'), ids = {};
+      App.select(h.objects.filter(o => o !== keep).map(o => o.id)); App.deleteSelection();
+      let first = true;
+      for (const [k, [type, name]] of Object.entries(nodes)) {
+        let o;
+        if (first) { App.setPType(App.find(keep.id), type); o = App.find(keep.id); first = false; } else o = App.scriptAddNode(App.host(gid), type, { x: 400, y: 400 });
+        App.checkpoint(); o.pattrs = { ...o.pattrs, name }; App.changed(); ids[k] = o.id;
+      }
+      App.checkpoint();
+      for (const [a, b] of lines) { const x = App.find(ids[a]), y = App.find(ids[b]); App.addObject(App.makeLine(Model.center(x), Model.center(y), x.id, y.id), App.host(gid)); }
+      App.changed(); await Computed.settle();
+      return { gid, ids };
+    }, { gid: g.id, src, nodes, lines });
+  }
+  const lineOf = (page, from, to) => page.evaluate(([a, b]) => { const l = App.canvas().layers.flatMap(x => x.objects).find(o => o.type === 'line' && o.from === a && o.to === b); return JSON.parse(JSON.stringify(l)); }, [from, to]);
+
+  test('11.29 ruoli: una relazione cross-link non fa i livelli del gerarchico e va diritta da nodo a nodo; ignore resta fuori dal layout', async ({ omni, page }) => {
+    await createScript(omni, page);
+    const gid = (await scriptGroup(page)).id;
+    const r = await page.evaluate((gid) => {
+      const h = App.host(gid), [s1] = h.objects.filter(o => o.ptype === 'Service');
+      const db = App.scriptAddNode(h, 'Database', { x: 700, y: 400 });
+      App.checkpoint(); App.addObject(App.makeLine(Model.center(s1), Model.center(db), s1.id, db.id), h); App.changed();
+      const l = h.objects.find(o => o.to === db.id);
+      return { s1: s1.id, db: db.id, rootY: s1.y, dbY: App.find(db.id).y, role: l.layoutRole, pts: l.points.length, kids: Layout.children(h, s1.id).map(o => o.ptype) };
+    }, gid);
+    expect(r.role).toBe('cross');
+    expect(r.pts).toBe(2);
+    expect(r.dbY).toBe(r.rootY);                 // nessun livello sotto il servizio: il Database è una radice
+    expect(r.kids).toEqual(['Service', 'Queue']); // e non è un figlio
+    // role: ignore: la linea resta com'è anche quando il layout si rifà
+    await page.evaluate(async (gid) => { const h = App.host(gid); await App.setScriptProfile(h, h.layout.profile.source.replace('    role: cross-link\n', '    role: ignore\n')); }, gid);
+    const before = await lineOf(page, r.s1, r.db);
+    expect(before.layoutRole).toBe('ignore');
+    await page.evaluate((gid) => { const h = App.host(gid); App.checkpoint(); h.layout.rankSep = 120; App.changed(); }, gid);
+    expect((await lineOf(page, r.s1, r.db)).points).toEqual(before.points);
+  });
+
+  test('11.30 porte: nel gerarchico le porte del tema diventano i magneti degli estremi; un magnete cambiato a mano resta', async ({ omni, page }) => {
+    await createScript(omni, page);
+    const gid = (await scriptGroup(page)).id;
+    const ids = await page.evaluate((gid) => {
+      const h = App.host(gid), [s1] = h.objects.filter(o => o.ptype === 'Service'), db = App.scriptAddNode(h, 'Database', { x: 700, y: 400 });
+      App.checkpoint(); App.addObject(App.makeLine(Model.center(s1), Model.center(db), s1.id, db.id), h); App.changed(); return { s1: s1.id, db: db.id };
+    }, gid);
+    let l = await lineOf(page, ids.s1, ids.db);
+    expect([l.fromMagnet, l.toMagnet, l.layoutSides]).toEqual([2, 0, { from: 'bottom', to: 'top' }]); // out: bottom, storage: top
+    expect((await lineOf(page, (await parts(page)).filter(o => o.ptype === 'Service')[0].id, (await parts(page)).filter(o => o.ptype === 'Service')[1].id)).fromMagnet ?? null).toBeNull(); // calls non ha porte
+    await page.evaluate((id) => { const o = App.canvas().layers.flatMap(x => x.objects).find(o => o.id === id); App.checkpoint(); o.fromMagnet = 1; App.changed(); }, l.id);
+    l = await lineOf(page, ids.s1, ids.db);
+    expect([l.fromMagnet, l.pown]).toEqual([1, ['fromMagnet']]);
+  });
+
+  test('11.31 porte: nell\'ortogonale un estremo con una porta del tema esce dal lato indicato', async ({ omni, page }) => {
+    const src = ['id: p', 'extends: orthogonal', 'nodes:', '  Box: { ports: [n, e], text: "{name}", attributes: { name: text } }', 'edges:', '  link: { from: Box, to: Box, ports: { from: e, to: n } }',
+      'themes:', '  default:', '    ports:', '      Box: { n: top, e: right }'].join('\n');
+    const r = await build(omni, page, src, { a: ['Box', 'A'], b: ['Box', 'B'] }, [['a', 'b']]);
+    // B sotto A: senza porte la linea uscirebbe dal basso; con la porta esce da destra ed entra dall'alto
+    await page.evaluate(({ ids }) => { App.checkpoint(); const b = App.find(ids.b), a = App.find(ids.a); b.x = a.x; b.y = a.y + 200; App.changed(); }, r);
+    const l = await lineOf(page, r.ids.a, r.ids.b);
+    expect(l.layoutSides).toEqual({ from: 'right', to: 'top' });
+    expect([l.fromPort.fx, l.toPort.fy]).toEqual([1, 0]);
+  });
+
+  test('11.32 goal model: i raffinamenti AND si uniscono in un punto prima del goal, gli OR no; regole su AND/OR e goal foglia', async ({ omni, page }) => {
+    const r = await build(omni, page, GOALS,
+      { top: ['Goal', 'Cliente soddisfatto'], a: ['Goal', 'Ordine gestito'], b: ['Goal', 'Pagamento ricevuto'], t: ['Task', 'Spedisci'], s: ['Softgoal', 'Rapidità'], ag: ['Agent', 'Magazzino'] },
+      [['a', 'top'], ['b', 'top'], ['t', 'a'], ['t', 's'], ['ag', 't']]);
+    const info = await page.evaluate(({ gid, ids }) => {
+      const h = App.host(gid), g = App.canvas().groups.find(x => x.id === gid), y = (k) => App.find(ids[k]).y;
+      return { j: g.layout.junctions, top: y('top'), a: y('a'), t: y('t'), problems: App.scriptProblems(h).map(p => [p.message, p.ids.map(i => App.find(i).pattrs?.name).filter(Boolean)]) };
+    }, r);
+    expect(info.top).toBeLessThan(info.a); // BT: il goal sopra, i sottogoal sotto
+    expect(info.a).toBeLessThan(info.t);
+    expect(info.j).toHaveLength(1);
+    const la = await lineOf(page, r.ids.a, r.ids.top), lb = await lineOf(page, r.ids.b, r.ids.top);
+    expect(la.points).toHaveLength(3);
+    expect(la.points[1]).toEqual(info.j[0]); expect(lb.points[1]).toEqual(info.j[0]);
+    await expect(page.locator('#content .layout-junctions circle')).toHaveCount(1);
+    expect((await lineOf(page, r.ids.t, r.ids.s)).layoutRole).toBe('cross');
+    expect(info.problems).toEqual([['Goal foglia senza responsabile', ['Pagamento ricevuto']]]);
+    // un raffinamento OR: niente giunzione per quella linea, e la regola AND/OR lo segnala
+    await page.evaluate((id) => App.setPAttr(App.canvas().layers.flatMap(x => x.objects).find(o => o.id === id), 'mode', 'or'), lb.id);
+    expect((await lineOf(page, r.ids.b, r.ids.top)).points).toHaveLength(2);
+    expect(await page.evaluate((gid) => App.canvas().groups.find(x => x.id === gid).layout.junctions ?? null, r.gid)).toBeNull();
+    expect(await page.evaluate((gid) => App.scriptProblems(App.host(gid)).map(p => p.message), r.gid)).toContain('I raffinamenti di un goal sono tutti AND o tutti OR');
+  });
+
+  test('11.33 nel file: ruoli, lati e giunzioni non si salvano sulle linee (vengono dal profilo); i punti di giunzione stanno nella cache', async ({ omni, page }) => {
+    const r = await build(omni, page, GOALS, { top: ['Goal', 'G'], a: ['Goal', 'A'], b: ['Goal', 'B'] }, [['a', 'top'], ['b', 'top']]);
+    const f = await page.evaluate(async (gid) => {
+      const zip = OgClone.zipRead(await OgClone.write(App.doc)); const doc = JSON.parse(new TextDecoder().decode(await OgClone.entryBytes(zip.get('document.json'))));
+      const lines = doc.canvases[0].layers.flatMap(l => l.objects).filter(o => o.type === 'line'), g = doc.canvases[0].groups.find(x => x.id === gid);
+      return { derived: lines.some(l => 'layoutRole' in l || 'layoutSides' in l || 'layoutJoin' in l), cached: !!(g.cache && g.cache.junctions), inLayout: 'junctions' in g.layout };
+    }, r.gid);
+    expect(f).toEqual({ derived: false, cached: true, inLayout: false });
   });
 
   test('11.9 con index.html aperto come file (file://) la libreria dei profili si carica lo stesso', async ({ page }) => {

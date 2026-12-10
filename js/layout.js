@@ -77,11 +77,40 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const swim = layer.layout && layer.layout.type === 'swimlane';
     const nodes = own(layer).filter(o => o.type !== 'line' && !o.locked && (!o.isText || joined.has(o.id)) && (swim || !isHeader(o)));
     const ids = new Set(nodes.map(n => n.id));
-    const edges = lines.filter(l => l.from && l.to && l.from !== l.to && ids.has(l.from) && ids.has(l.to));
+    // the role of a relation of a domain profile (js/app.js scriptEnforce): 'ignore' is out of the layout; 'cross' does
+    // not make the tree of the hierarchical and radial styles, it is drawn after them from node to node
+    const tree = !layer.layout || ['hierarchical', 'radial'].includes(layer.layout.type);
+    const joins = lines.filter(l => l.from && l.to && l.from !== l.to && ids.has(l.from) && ids.has(l.to) && l.layoutRole !== 'ignore');
+    const edges = joins.filter(l => !(tree && l.layoutRole === 'cross')), cross = joins.filter(l => tree && l.layoutRole === 'cross');
     const out = {}, inc = {};
     nodes.forEach(n => { out[n.id] = []; inc[n.id] = []; });
     edges.forEach(e => { out[e.from].push(e.to); inc[e.to].push(e.from); });
-    return { nodes, edges, ids, out, inc, byId: Object.fromEntries(nodes.map(n => [n.id, n])) };
+    return { nodes, edges, cross, ids, out, inc, byId: Object.fromEntries(nodes.map(n => [n.id, n])) };
+  }
+  // Joined lines (layoutJoin, from a domain profile's theme: e.g. the AND refinements of a goal): the lines with the
+  // same key meet in one point, half a level before their common end, marked with a dot, then go on together.
+  function joinLines(layer, L, edges, byId) {
+    const groups = new Map(), dots = [];
+    for (const e of edges) if (e.layoutJoin) { if (!groups.has(e.layoutJoin)) groups.set(e.layoutJoin, []); groups.get(e.layoutJoin).push(e); }
+    for (const list of groups.values()) {
+      const b = byId[list[0].to]; if (list.length < 2 || !b || list.some(e => e.to !== b.id)) continue;
+      const c = M.center(b), vert = vertical(L);
+      const src = list.map(e => M.center(byId[e.from])), avg = src.reduce((t, p) => ({ x: t.x + p.x / src.length, y: t.y + p.y / src.length }), { x: 0, y: 0 });
+      const J = vert ? { x: c.x, y: avg.y > c.y ? b.y + b.h + L.rankSep / 2 : b.y - L.rankSep / 2 } : { x: avg.x > c.x ? b.x + b.w + L.rankSep / 2 : b.x - L.rankSep / 2, y: c.y };
+      J.x = Math.round(J.x * 100) / 100; J.y = Math.round(J.y * 100) / 100;
+      for (const e of list) { const p = e.points; e.points = [...p.slice(0, -1), { ...J }, p[p.length - 1]]; e.lineType = 'straight'; }
+      dots.push(J);
+    }
+    if (dots.length) layer.layout.junctions = dots; else delete layer.layout.junctions;
+  }
+  // Cross-links after the nodes are placed: straight from node to node (a hidden end hides the line).
+  function routeCross(g) {
+    for (const e of g.cross) {
+      const a = g.byId[e.from], b = g.byId[e.to];
+      if (a.layoutHidden || b.layoutHidden) { e.layoutHidden = true; continue; }
+      delete e.layoutHidden;
+      e.points = [M.center(a), M.center(b)]; if (e.lineType === 'bezier') e.lineType = 'curved';
+    }
   }
 
   const vertical = (L) => L.direction === 'TB' || L.direction === 'BT';
@@ -376,6 +405,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       e.points = [a, ...pts.map(p => ({ x: p.x, y: p.y })), b];
       if (e.lineType === 'bezier') e.lineType = 'curved';
     });
+    joinLines(layer, L, edges, g.byId);
+    routeCross(g);
     void width;
     return true;
   }
@@ -483,6 +514,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const o = layer.layout.origin;
     nodes.forEach(n => { n.x = Math.round((o.x + centre[n.id].x - n.w / 2 - minX) * 100) / 100; n.y = Math.round((o.y + centre[n.id].y - n.h / 2 - minY) * 100) / 100; });
     edges.forEach(e => { e.points = [M.center(byId[e.from]), M.center(byId[e.to])]; if (e.lineType === 'bezier') e.lineType = 'curved'; });
+    routeCross(g);
     return true;
   }
 
@@ -520,10 +552,13 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const v = Math.round((start + len * t) / g) * g;
       return v > start + 1 && v < start + len - 1 ? (v - start) / len : t;
     };
+    // a port of a domain profile's theme fixes the side of that end (e.layoutSides, js/app.js scriptEnforce)
+    const fixed = (end) => end.e.layoutSides && end.e.layoutSides[end.which];
     for (const n of nodes) {
-      const list = ends.get(n.id); if (!list.length) continue;
+      const all = ends.get(n.id); if (!all.length) continue;
+      const list = all.filter(end => !fixed(end));
       const put = (end, side, t) => { const q = sidePoint(n, side, t); ports.set(end.e.id + ':' + end.which, { p: q, side, fx: (q.x - n.x) / n.w, fy: (q.y - n.y) / n.h }); };
-      if (L.ports === 'perimeter') {
+      if (L.ports === 'perimeter' && list.length) {
         // evenly round the box, in the order of the directions of the other ends, starting where the first one points
         const ang = (o) => Math.atan2(o.y + o.h / 2 - n.y - n.h / 2, o.x + o.w / 2 - n.x - n.w / 2);
         const sorted = list.slice().sort((a, b) => ang(a.other) - ang(b.other) || (a.e.id < b.e.id ? -1 : 1));
@@ -546,10 +581,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           const len = side === 'top' || side === 'bottom' ? n.w : n.h, m = Math.min(.45, corner / len);
           put(end, side, Math.max(m, Math.min(1 - m, t)));
         });
-        continue;
+        if (list.length === all.length) continue; // the fixed ends go on their sides below
       }
       const bySide = { top: [], bottom: [], left: [], right: [] };
-      list.forEach(end => { bySide[L.ports === 'sides' ? facing(n, end.other) : end.out ? outSide : inSide].push(end); });
+      all.filter(fixed).forEach(end => bySide[fixed(end)].push(end));
+      if (L.ports !== 'perimeter') list.forEach(end => { bySide[L.ports === 'sides' ? facing(n, end.other) : end.out ? outSide : inSide].push(end); });
       for (const [side, arr] of Object.entries(bySide)) {
         if (!arr.length) continue;
         arr.sort((a, b) => along(side, a.other) - along(side, b.other) || (a.e.id < b.e.id ? -1 : 1));
@@ -969,7 +1005,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const g = graph(layer);
     const lane = (n) => L.type === 'swimlane' ? [n.layoutLane, n.layoutPool, n.layoutLaneSize, n.layoutLaneInset, n.layoutLaneId, isHeader(n) ? [n.text, n.font && n.font.size] : 0] : 0;
     const msg = (e) => L.type === 'swimlane' ? [e.fromMagnet, e.toMagnet, e.layoutMsgAt] : 0;
-    return JSON.stringify([L, g.nodes.map(n => [n.id, n.x, n.y, n.w, n.h, n.rotation, n.layoutOrder, n.layoutCollapsed, lane(n)]), g.edges.map(e => [e.id, e.from, e.to, e.layoutSegs, msg(e)])]);
+    return JSON.stringify([L, g.nodes.map(n => [n.id, n.x, n.y, n.w, n.h, n.rotation, n.layoutOrder, n.layoutCollapsed, lane(n)]), g.edges.map(e => [e.id, e.from, e.to, e.layoutSegs, msg(e), e.layoutSides, e.layoutJoin]), g.cross.map(e => [e.id, e.from, e.to])]);
   }
 
   window.Layout = { inDiagram: null, DEFAULTS, RADIAL, ORTHO, SWIM, isHeader, laneList, laneSiblings, lanes, laneAt, compact, stats, clear, TYPES, READY, BADGE_R, defaultsFor, config, graph, children, parents, siblings, hiddenBelow, badgeCenter, badgeAt, apply, signature, bounds, fit, rootOf, angleOf, unrotate };

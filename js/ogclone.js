@@ -169,7 +169,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       for (const l of c.layers || []) for (const o of l.objects || []) {
         const cache = {};
         for (const k of CACHE_KEYS) if (o[k] !== undefined) { cache[k] = o[k]; delete o[k]; }
-        delete o._ptext; delete o._pmark; delete o._plook; // what a Script keeps of its template and rules (js/app.js scriptEnforce): memory only
+        delete o._ptext; delete o._pmark; delete o._plook; delete o.layoutRole; delete o.layoutSides; delete o.layoutJoin; // derived from the profile // what a Script keeps of its template and rules (js/app.js scriptEnforce): memory only
         // the result of a Computed shape's script (§16.3): o.computedCache in memory
         if (o.computedCache !== undefined) { if (o.shape === 'Computed' && o.computed) cache.computed = o.computedCache; delete o.computedCache; }
         if (Object.keys(cache).length) o.cache = { ...(o.cache || {}), ...cache };

@@ -172,7 +172,7 @@ Un vincolo che non vale per il soggetto (es. `max_count` su una relazione) è un
 - **Controlli impliciti**, oltre a quelli scritti: un nodo o una linea senza tipo (avviso); un tipo che il profilo non ha, o astratto; un attributo `required` senza valore; una relazione che parte o arriva su un tipo non ammesso, o con un estremo libero.
 - **Mentre si disegna una linea**, un estremo che farebbe nascere un errore non si aggancia, e il motivo compare accanto al cursore. Il controllo usa il tipo che la linea prenderebbe (il primo ammesso tra i due nodi, §5).
 - **In ogni altro caso** nulla viene impedito: le parti in difetto hanno il contorno rosso (errore) o arancione (avviso), solo a schermo e mai nelle esportazioni o nel file, e l'inspector dello Script le elenca.
-- **`when`** si basa sulle relazioni con ruolo `tree` (il ruolo predefinito).
+- **`when`** si basa sulle relazioni con ruolo `tree` (il ruolo predefinito): `leaf` è un nodo senza relazioni `tree` in arrivo, `root` un nodo senza relazioni `tree` in uscita.
 
 ---
 
@@ -226,7 +226,14 @@ Il nodo diventa una Computed shape con lo script interno `compartments`: la misu
 - Il tema di uno Script si sceglie nel suo inspector (menu **Tema**, se il profilo ne ha più di uno; si salva in `layout.theme`). Senza scelta vale `default`, oppure il primo.
 - Lo stile che ne risulta si scrive sugli oggetti come stile normale: esportazioni, `.graffle` e la 1.0 vedono un diagramma qualunque.
 - L'app tiene in linea solo le chiavi che qualche tema del profilo imposta (un profilo senza temi non tocca lo stile delle parti). Una chiave cambiata a mano su una parte è dell'utente (`pown` nel file) finché non si sceglie **Stile del tema**, nell'inspector della parte o dello Script.
-- Una parte senza tipo non ha stile dal tema. `size` vale solo quando il nodo nasce. Le porte (`ports`) si leggono ma non diventano ancora magneti (fase 4).
+- Una parte senza tipo non ha stile dal tema. `size` vale solo quando il nodo nasce.
+
+**Stile di una relazione, in più:** `join: true` (di solito in un `when`): nel gerarchico le relazioni di quel tipo verso lo stesso nodo si uniscono in un punto, mezzo livello prima, segnato con un pallino (i raffinamenti AND di un goal model).
+
+### 8.2 Ruoli e porte nel layout (fase 4)
+
+- **`role`** di una relazione (§5): `tree` fa i livelli e l'albero del gerarchico e del radiale (anche per «+ Figlio», «Comprimi», il trascinamento); `cross-link` no: va diritta da nodo a nodo dopo che i nodi sono a posto (nell'ortogonale e nelle corsie si instrada come le altre); `ignore` resta fuori dal layout, dove l'utente la mette.
+- **Porte:** una relazione con `ports: { from, to }` attacca i suoi estremi al lato che il tema dà a quella porta (`themes.*.ports`). Nel gerarchico e nel radiale diventano i magneti dei lati (alto, destra, basso, sinistra), e un magnete cambiato a mano resta dell'utente come uno stile (§8.1); nell'ortogonale fissano il lato da cui la linea esce o entra.
 
 ---
 
