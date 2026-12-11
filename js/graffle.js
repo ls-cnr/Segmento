@@ -1066,6 +1066,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     async sheet(c, index) {
       const original = c.layers.flatMap(l => l.objects);
       c = await this.expandComputed(c);
+      // custom shapes (docs/FORMATO_OGCLONE.md §19): references are written as the shapes and groups they are made of
+      { const n = c.layers.reduce((k, l) => k + l.objects.filter(o => o.sagoma).length, 0) + (c.groups || []).filter(g => g.sagoma).length;
+        if (n) this.warn(tr('og.w.sagoma'), n); }
       const all = c.layers.flatMap(l => l.objects);
       // the Computed shapes stay findable, so that the lines connected to them keep their route
       const byId = new Map([...original, ...all].map(o => [o.id, o])), find = (id) => byId.get(id);

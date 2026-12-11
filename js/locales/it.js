@@ -1775,5 +1775,6 @@ SegmentoLocales.it = {
   "shp.lost.lines": "le linee",
   "shp.lost.computed": "le Computed shape",
   "ins.sagomaSubtitle": "Sagoma personale · riferimento · {n} parti",
-  "shp.refNoteGroup": "Riferimento a «{name}»: le parti vengono dalla sagoma e non si modificano."
+  "shp.refNoteGroup": "Riferimento a «{name}»: le parti vengono dalla sagoma e non si modificano.",
+  "og.w.sagoma": "Sagome personali: i riferimenti sono diventati forme e gruppi normali; il collegamento alla sagoma non è nel file .graffle."
 };

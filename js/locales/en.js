@@ -1775,5 +1775,6 @@ SegmentoLocales.en = {
   "shp.lost.lines": "the lines",
   "shp.lost.computed": "the Computed shapes",
   "ins.sagomaSubtitle": "Custom shape · reference · {n} parts",
-  "shp.refNoteGroup": "Reference to «{name}»: its parts come from the custom shape and cannot be edited."
+  "shp.refNoteGroup": "Reference to «{name}»: its parts come from the custom shape and cannot be edited.",
+  "og.w.sagoma": "Custom shapes: references were written as ordinary shapes and groups; the link to the custom shape is not in the .graffle file."
 };

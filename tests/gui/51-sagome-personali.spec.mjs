@@ -1,6 +1,7 @@
 // 5. Stili, sagome personali (fasi 3–5 di docs/ANALISI_PANNELLO_STILI.md): «Salva come sagoma», selettore Forma,
 // importazione da SVG e .ocshapes, esportazione, sagome nel documento (.oc 1.1) e nello stile (.ocstyle versione 2);
-// inserimento come copia o riferimento con il popup in alto (fase 4); sagome a più parti da un gruppo (fase 5).
+// inserimento come copia o riferimento con il popup in alto (fase 4); sagome a più parti da un gruppo (fase 5);
+// esportazioni (fase 6).
 import { test, expect } from './support/omni.mjs';
 
 const panel = (page) => page.locator('#style-panel');
@@ -447,5 +448,50 @@ test.describe('5 Stili — sagome personali', () => {
     await openShapes(omni);
     await panel(page).locator('[data-sk-shapes-file]').setInputFiles({ name: 'lib.ocshapes', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(json)) });
     expect((await defs(page)).find(d => d.id === 'semaforo').parts[3].style.fill.color).toBe('#34c759');
+  });
+  /* ---------- fase 6: esportazioni ---------- */
+  test('5.37 Esportazioni: SVG, PDF ed EPS disegnano le sagome; .graffle le scrive come forme e gruppi normali, con un avviso', async ({ omni, page }) => {
+    await semaforo(page); await saveGroup(omni, 'Semaforo');
+    await omni.clickEmpty();
+    await page.evaluate(() => localStorage.setItem('segmento.sagoma.mode', 'ref'));
+    await panel(page).locator('[data-sk-shape="sagoma:semaforo"]').dblclick();
+    await omni.clickEmpty();
+    // una cornice con il foro come sagoma semplice, inserita come riferimento
+    await page.evaluate(() => {
+      App.checkpoint();
+      const o = App.makeShape(350, 120, 160, 80, 'shape', { shape: 'Compound', polygons: [[[[0, 0], [1, 0], [1, 1], [0, 1]], [[.2, .2], [.2, .8], [.8, .8], [.8, .2]]]] });
+      o.fill = { ...o.fill, type: 'solid', color: '#2266cc' }; App.addObject(o); App.selection = [o.id]; App.changed();
+    });
+    const f = panel(page).locator('[data-sk-shape-name]');
+    await panel(page).locator('[data-sk-action="save-shape"]').click(); await f.fill('Cornice'); await f.press('Enter');
+    await omni.clickEmpty();
+    await panel(page).locator('[data-sk-shape="sagoma:cornice"]').dblclick();
+    await omni.clickEmpty();
+    const ex = (format) => page.evaluate(async (format) => {
+      const [file] = await Exporter.generate({ format, area: 'document', transparent: false, includeNonPrinting: false, resolution: 72, resUnit: 'in', quality: 0.8, notes: false, pretty: false, sizes: [{ scale: 100, suffix: '' }] });
+      const d = file.data instanceof Blob ? new Uint8Array(await file.data.arrayBuffer()) : typeof file.data === 'string' ? new TextEncoder().encode(file.data) : file.data;
+      return { text: new TextDecoder('latin1').decode(d), b64: btoa(Array.from(d, c => String.fromCharCode(c)).join('')), warnings: file.warnings || [] };
+    }, format);
+    const svg = (await ex('svg')).text;
+    for (const c of ['#555555', '#ff3b30', '#ffcc00', '#34c759', '#2266cc']) expect(svg, `SVG: ${c}`).toContain(c);
+    expect(svg, 'SVG: il testo della parte').toContain('Stop');
+    expect(svg, 'SVG: la cornice ha il foro').toMatch(/d="M[^"]*Z M[^"]*Z"/);
+    const pdf = (await ex('pdf')).text;
+    expect(pdf.startsWith('%PDF')).toBe(true);
+    expect(pdf, 'PDF: il rosso della luce').toMatch(/1 0\.231 0\.188 rg/);
+    const eps = (await ex('eps')).text;
+    expect(eps, 'EPS: il blu della cornice').toContain('0.133 0.4 0.8 setrgbcolor');
+    // .graffle: gruppi e forme normali, con l'avviso; riletto in Segmento il semaforo è un gruppo di 4 forme senza collegamento
+    const g = await ex('graffle');
+    expect(g.warnings.join(' ')).toContain('Sagome personali: i riferimenti sono diventati forme e gruppi normali');
+    const back = await page.evaluate(async (b) => {
+      const r = await Graffle.read(Uint8Array.from(atob(b), c => c.charCodeAt(0))), c = r.doc.canvases[0];
+      return { groups: (c.groups || []).map(x => ({ name: x.name, sagoma: x.sagoma, fills: Model.groupObjects(c, x.id).map(o => o.fill.color) })), sagome: c.layers.flatMap(l => l.objects).filter(o => o.sagoma).length };
+    }, g.b64);
+    expect(back.groups.find(x => x.name === 'Semaforo')).toMatchObject({ fills: ['#555555', '#ff3b30', '#ffcc00', '#34c759'] });
+    expect(back.groups.every(x => x.sagoma === undefined)).toBe(true);
+    expect(back.sagome).toBe(0);
+    // il documento non cambia
+    expect(await page.evaluate(() => App.canvas().groups.filter(x => x.sagoma).length)).toBe(1);
   });
 });

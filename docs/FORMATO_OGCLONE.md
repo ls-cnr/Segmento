@@ -716,7 +716,7 @@ Una connessione multipart unisce due o più forme da un **nodo centrale**: è fa
 - **Riparazioni in apertura:** un `multipart` che non è un oggetto, o su una linea, si toglie; un `head` che non è un testo si toglie; un `branch` diverso da `"source"`, o su una forma, si toglie.
 - Un documento con almeno un nodo centrale è in formato 1.1.
 
-## 19. Versione 1.1: sagome personali (fasi 3–5 del pannello Stili, 2026-12-11)
+## 19. Versione 1.1: sagome personali (fasi 3–6 del pannello Stili, 2026-12-11)
 
 Una sagoma personale è una definizione nostra, nel riquadro 0..1 (docs/ANALISI_PANNELLO_STILI.md §3). Il documento conserva le definizioni che usa; le forme che la usano tengono comunque il loro contorno, così si disegnano senza la definizione e nella 1.0.
 
@@ -733,6 +733,8 @@ Una sagoma personale è una definizione nostra, nel riquadro 0..1 (docs/ANALISI_
 - **Riparazioni in apertura:** una definizione illeggibile (o con un `id` già usato) si toglie; una forma con `sagoma` che non corrisponde a una definizione (o su una linea) perde il collegamento e tiene il contorno; un gruppo con `sagoma` che non corrisponde a una sagoma a più parti (o che è un oggetto complesso) torna un gruppo normale. Il resoconto d'apertura lo dice.
 - Un documento con `doc.shapes`, con almeno una forma con `sagoma` o con almeno un gruppo con `sagoma` è in formato 1.1.
 - **Segmento 1.0.0** (verificato il 2026-12-11 con la build del tag `v1.0.0`): apre il file con l'avviso di versione più recente, disegna il contorno e, salvando, conserva `doc.shapes` e `sagoma`; toglie però `"sagoma:<id>"` dall'elenco dello stile, perché la sua lettura dello stile tiene solo le sagome incluse. Riaperta nella 1.1 la sagoma è ancora nel documento e si rimette nello stile con «+». Un riferimento a più parti, nella 1.0, è un gruppo normale: si apre e si salva con `group.sagoma` (verificato), ma lì si può entrare nelle parti e modificarle.
+
+**Esportazioni** (fase 6): copie e riferimenti sono forme e gruppi normali, quindi SVG, PDF, EPS e le immagini li disegnano come ogni altra forma. In `.graffle` diventano forme e gruppi di OmniGraffle senza collegamento alla sagoma; il resoconto dell'esportazione lo dice. Come per ogni forma `Compound`, in `.graffle` resta solo il contorno principale (i fori si perdono, con il loro avviso).
 
 **File collegati:**
 - **`.ocshapes`:** JSON `{ "format": "segmento-shapes", "version": 1, "shapes": [definizioni] }`.

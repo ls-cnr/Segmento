@@ -368,3 +368,5 @@ Fasi 2 e 4: proprietà, dati e script personali. Lo script dichiara `shape.props
   - 5.34 Copia: gruppo normale (stesso passo di ⌘Z), ci si entra e lo si ricolora; «Rendi copia» apre un riferimento (un ⌘Z).
   - 5.35 Sostituisci con un gruppo rifà i riferimenti al loro posto, non le copie; un ⌘Z; una forma sola non sostituisce una sagoma a più parti.
   - 5.36 `.oc` 1.1 con un riferimento a più parti, riapertura; riferimento a una sagoma mancante riparato; `.ocshapes` esportato e reimportato a più parti.
+  - Fase 6, esportazioni:
+  - 5.37 SVG, PDF ed EPS disegnano un riferimento a più parti (colori e testo) e una sagoma semplice con il foro; `.graffle` li scrive come gruppi e forme normali con l'avviso, e riletti non hanno collegamento; il documento non cambia.

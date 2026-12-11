@@ -2273,3 +2273,24 @@ Riferimento: docs/ANALISI_PANNELLO_STILI.md §3.3, §6 e §11; docs/FORMATO_OGCL
 | webkit | 805 | 6 | 2 | 813 |
 
 I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1, 7.5.
+
+## Esportazioni delle sagome personali, fase 6 del pannello Stili (2026-12-11)
+
+Riferimento: docs/ANALISI_PANNELLO_STILI.md §12; docs/FORMATO_OGCLONE.md §19.
+
+**Modifiche**
+- **Verifica:** SVG, PDF, EPS e PNG disegnano già correttamente copie e riferimenti (sono forme e gruppi normali), fori compresi.
+- **`.graffle`:** i riferimenti diventano forme e gruppi normali; nuovo avviso nel resoconto dell'esportazione. Il limite già noto delle forme `Compound` (in `.graffle` resta il contorno principale) vale anche per le sagome.
+
+| Caso | Esito |
+|---|---|
+| 5.37 SVG, PDF, EPS, `.graffle` con un riferimento a più parti e una sagoma semplice con il foro | OK |
+
+**Suite completa:**
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 806 | 6 | 2 | 814 |
+| webkit | 806 | 6 | 2 | 814 |
+
+I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1, 7.5.
