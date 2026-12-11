@@ -363,6 +363,33 @@ local function json(v)
   end
   return "null"
 end
+-- The rules in Lua of a domain profile (check:, docs/PROFILO_LINGUAGGIO.md §6.6): the chunk defines check(graph), which
+-- returns a list of problems. The graph is a copy: changing it changes nothing in the diagram.
+function __check(src, graph)
+  local env = loaded(src, 1)
+  if type(env.check) ~= "function" then sethook(); error("@nocheck", 0) end
+  local by = {}
+  for _, n in ipairs(graph.nodes or {}) do by[n.id] = n end
+  for _, e in ipairs(graph.edges or {}) do by[e.id] = e end
+  graph.byId = by
+  local ok, r = pcall(env.check, graph)
+  sethook()
+  if not ok then error(r, 0) end
+  if r == nil then return "[]" end
+  if type(r) ~= "table" then error("@notable", 0) end
+  local out = {}
+  for _, p in ipairs(r) do
+    if type(p) == "string" then out[#out + 1] = { message = p, severity = "error", ids = {} }
+    elseif type(p) == "table" then
+      local ids = {}
+      if type(p.ids) == "table" then for _, i in ipairs(p.ids) do if type(i) == "string" then ids[#ids + 1] = i end end end
+      if type(p.id) == "string" then ids[#ids + 1] = p.id end
+      out[#out + 1] = { message = tostring(p.message or "?"), severity = p.severity == "warning" and "warning" or "error", ids = ids }
+    end
+    if #out >= 500 then break end
+  end
+  return json(out)
+end
 -- What the script declares: its name, its properties, the columns of its data.
 function __schema(src)
   local env = loaded(src, 1)
@@ -1074,7 +1101,7 @@ end
       e.global.set('__measure', (t, s) => window.Render ? Render.measureText(String(t), { ...font, size: font.size * (+s || 1) }).width : String(t).length * font.size * 0.55 * (+s || 1));
       e.global.set('__expired', () => now() > deadline);
       e.doStringSync(PRELUDE);
-      return { e, run: e.global.get('__run'), schema: e.global.get('__schema') };
+      return { e, run: e.global.get('__run'), schema: e.global.get('__schema'), check: e.global.get('__check') };
     })().catch((err) => { enginePromise = null; throw err; });
     return enginePromise;
   }
@@ -1083,6 +1110,7 @@ end
     const m = String(err && err.message || err || '');
     if (m.includes('@timeout')) return tr('computed.err.timeout', { ms: LIMITS.ms });
     if (m.includes('@norender')) return tr('computed.err.noRender');
+    if (m.includes('@nocheck')) return tr('profile.lua.noCheck');
     if (m.includes('@notable')) return tr('computed.err.notTable');
     if (m.includes('@toomany')) return tr('computed.err.tooMany', { n: LIMITS.primitives });
     if (/not enough memory/i.test(m)) return tr('computed.err.memory', { mb: LIMITS.memory / 1048576 });
@@ -1113,6 +1141,26 @@ end
     try {
       const out = eng.run(src, round(o.w), round(o.h), plain(c.props || {}), rowsOf(c.data), seed, lang(), font.size, LIMITS.primitives, columnsOf(c.data));
       return { result: decode(out) };
+    } catch (err) {
+      return { error: message(err) };
+    } finally {
+      deadline = Infinity; g.setMemoryMax(undefined);
+    }
+  }
+
+  // The rules in Lua of a domain profile: { problems: [{ message, severity, ids }] } or { error }. Same limits as a
+  // Computed shape (time, memory, nothing outside math, string, table and utf8).
+  async function checkProfile(src, graph) {
+    if (typeof src !== 'string' || !src.trim()) return { problems: [] };
+    if (src.length > LIMITS.source) return { error: tr('computed.err.tooLong', { kb: LIMITS.source / 1024 }) };
+    let eng;
+    try { eng = await engine(); } catch (err) { return { error: tr('computed.err.engine') }; }
+    const g = eng.e.global;
+    deadline = now() + LIMITS.ms;
+    g.setMemoryMax(g.getMemoryUsed() + LIMITS.memory);
+    try {
+      const out = JSON.parse(eng.check(src, plain(graph)));
+      return { problems: Array.isArray(out) ? out : [] };
     } catch (err) {
       return { error: message(err) };
     } finally {
@@ -1556,7 +1604,7 @@ end
     return localText(sc?.name) || tr('computed.userScript');
   };
 
-  window.Computed = { API, ENGINE, LIMITS, PRESETS, starter, isComputed, hashOf, view, svg, magnets, refresh, settle, create, status, presetName, decode, series,
+  window.Computed = { checkProfile, hashText: (s) => cyrb53(String(s)).toString(36), API, ENGINE, LIMITS, PRESETS, starter, isComputed, hashOf, view, svg, magnets, refresh, settle, create, status, presetName, decode, series,
     template, toDrawing, asDrawing, sourceOf, schema, schemaFor, validValue, propValue, propLabel, valueLabel, columnLabel, execute, body, engine,
     // for the tests
     _memo: memo, _errors: errors, run: async (o) => execute(o), engineLoaded: () => !!window.wasmoon };

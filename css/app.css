@@ -550,3 +550,17 @@ body.is-app .toolbar button, body.is-app .toolbar .tool-palette, body.is-app .to
 #overlay .focus-frame { stroke: #8a8a93; }
 #overlay .group-frame { stroke: #2f7cf6; }
 #overlay .label-anchor { cursor: grab; }
+
+/* a short notice (App.toast) */
+.app-toast { position: fixed; left: 50%; bottom: 56px; transform: translate(-50%, 8px); max-width: 520px; padding: 8px 14px; border-radius: 8px; background: rgba(30, 30, 32, .92); color: #fff; font: 12px/1.4 -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif; box-shadow: 0 4px 16px rgba(0, 0, 0, .2); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 10000; }
+.app-toast.on { opacity: 1; transform: translate(-50%, 0); }
+/* the library of profiles in the Stencil */
+.stencil-sec.profile-lib header { position: relative; }
+.stencil-sec.profile-lib .plib-import { margin-left: 6px; font-size: 11px; padding: 1px 8px; border-radius: 5px; border: .5px solid rgba(0, 0, 0, .2); background: #fff; color: #333; cursor: pointer; }
+.stencil-sec.profile-lib .stencil-tile { position: relative; }
+.stencil-sec.profile-lib .plib-remove { position: absolute; top: 2px; right: 2px; width: 16px; height: 16px; line-height: 14px; padding: 0; border: 0; border-radius: 8px; background: rgba(0, 0, 0, .08); color: #555; font-size: 12px; cursor: pointer; display: none; }
+.stencil-sec.profile-lib .stencil-tile:hover .plib-remove { display: block; }
+.script-profile .sp-update { margin: 6px 0; padding: 6px 8px; border-radius: 6px; background: #fff6d6; font-size: 11px; display: flex; align-items: center; gap: 8px; }
+.script-profile .sp-update button { margin-left: auto; }
+.script-profile .sp-lib { display: flex; align-items: center; gap: 6px; margin: 6px 0; font-size: 11px; }
+.script-profile .sp-lib select { flex: 1; min-width: 0; }

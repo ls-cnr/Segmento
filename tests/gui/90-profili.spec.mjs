@@ -80,10 +80,10 @@ test.describe('11. Profili di dominio (fasi 0–5)', () => {
     ]);
   });
 
-  test('11.3 sintassi YAML: errori con la riga, chiavi doppie, «no» resta testo, ancore e testi su più righe; check è rimandato', async ({ page }) => {
+  test('11.3 sintassi YAML: errori con la riga, chiavi doppie, «no» resta testo, ancore e testi su più righe; check (Lua) è un testo', async ({ page }) => {
     expect((await check(page, 'nodes:\n  A: { ports: [in\n  B: 1\n')).errors[0]).toMatch(/^3:3 Sintassi YAML: /);
     expect((await check(page, 'id: a\nid: b\nnodes: { A: }\n')).errors).toEqual(['2:1 Questa chiave compare due volte nella stessa mappa.']);
-    // YAML 1.2: «no» è un valore di un enum, non falso; un'ancora si riusa; «check» (Lua) è accettato con un avviso
+    // YAML 1.2: «no» è un valore di un enum, non falso; un'ancora si riusa; «check» (Lua) è accettato (le sue righe partono dalla 8)
     const r = await check(page, [
       'id: a',
       'nodes:',
@@ -94,7 +94,9 @@ test.describe('11. Profili di dominio (fasi 0–5)', () => {
       'check: |',
       '  function check(g) return {} end',
     ].join('\n'));
-    expect(r).toEqual({ ok: true, errors: [], warnings: ['7:1 «check» (regole in Lua) non è ancora usato: arriverà in una versione successiva.'] });
+    expect(r).toEqual({ ok: true, errors: [], warnings: [] });
+    expect(await page.evaluate(async () => { const P = (await Profile.check('id: a\nnodes: { A: {} }\ncheck: |\n  function check(g) return {} end\n')).profile; return [P.check, P.checkLine]; })).toEqual(['function check(g) return {} end\n', 4]);
+    expect((await check(page, 'id: a\nnodes: { A: {} }\ncheck: 3\n')).errors[0]).toMatch(/^3:8 «check»/);
     const p = await page.evaluate(async () => { const P = (await Profile.check('id: a\nnodes:\n  A: { attributes: { answer: { type: enum, values: [yes, no], default: no } } }\n')).profile; return P.nodes.A.attributes.answer; });
     expect(p).toEqual({ type: 'enum', values: ['yes', 'no'], default: 'no' });
   });

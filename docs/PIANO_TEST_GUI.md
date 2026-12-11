@@ -275,7 +275,7 @@ Fasi 2 e 4: proprietà, dati e script personali. Lo script dichiara `shape.props
 - 10.35 Converti in disegno: la curva del grafico di funzione diventa una linea dritta con molti punti (non una forma), assi e griglia linee di due punti; le linee smussate diventano linee Bézier con le maniglie, un punto per dato; senza frecce, non agganciate; in .graffle sono linee (Bézier dove serve).
 - 10.36 Converti in disegno: le aree semitrasparenti del grafico a linee diventano forme con il colore della serie e opacità 25 %, quindi l'area dietro resta visibile.
 
-### 11. Profili di dominio (fasi 0–4) — `90-profili.spec.mjs`
+### 11. Profili di dominio (fasi 0–7) — `90-profili.spec.mjs`, `91-profili-libreria.spec.mjs`
 - 11.1 Il profilo di partenza (architettura a servizi) è valido: tipi concreti Service, Database, Queue; attributi ereditati da Component; estremi astratti espansi; ruoli, porte, regole, layout e temi letti.
 - 11.2 Errori di significato con riga, colonna e il nome più simile: chiave sconosciuta, tipo inesistente, ereditarietà circolare, valore fuori dall'elenco, modello di testo rotto, conteggio negativo, vincolo di un altro soggetto, parametro di un altro layout, colore e sagoma sbagliati.
 - 11.3 Sintassi YAML con la riga; chiavi doppie; «no» resta testo (YAML 1.2); ancore; `check` accettato con un avviso.
@@ -323,6 +323,15 @@ Fasi 2 e 4: proprietà, dati e script personali. Lo script dichiara `shape.props
 - 11.45 Goal model: una linea da goal a sottogoal crea la decomposizione multipart AND, la seconda entra nella stessa; OR dall'inspector vale per tutti i figli.
 - 11.46 Goal model: impatto dei softgoal con l'etichetta; task senza goal segnalato; un profilo senza decomposizione toglie il tipo al nodo centrale.
 - 11.47 `.oc`: il nodo centrale tipizzato si salva e si rilegge con tipo, attributi e rami.
+- 11.48–11.55 — `91-profili-libreria.spec.mjs` (fasi 6 e 7):
+  - 11.48 Stencil ▸ Profili di Script: i cinque inclusi e «Profilo personale»; un doppio clic crea lo Script con quel profilo; «Profilo personale» apre l'editor.
+  - 11.49 «Salva nella libreria»: il profilo dell'utente prende il posto di quello incluso con lo stesso id; con errori non si salva; × lo toglie.
+  - 11.50 Versione più nuova nella libreria: l'avviso nell'inspector, «Aggiorna», ⌘Z.
+  - 11.51 Menu *Profilo*: un altro profilo con conferma (rifiutata: nulla cambia); i tipi che non ha si azzerano.
+  - 11.52 `.ocprofile`: «Esporta…» scarica `<id>.ocprofile` con il testo; «Importa…» nello Script e nella libreria; un file non valido dà il messaggio con la riga e non cambia nulla; «Importa…» dello Stencil solo nella libreria.
+  - 11.53 Regole in Lua: avvisi ed errori con le parti segnate e nell'elenco dei problemi; si ricalcolano cambiando un attributo.
+  - 11.54 Regole in Lua sbagliate: errore con la riga del profilo, ciclo infinito fermato a 200 ms, `check` mancante, niente `os`; le regole del catalogo valgono comunque.
+  - 11.55 `js/profile-builtin.js` è aggiornato rispetto a `docs/profili/`, e i cinque profili inclusi sono validi.
 
 ### 5. Stili — `50-stili.spec.mjs`
 - 5.1 Pulsante Stili tra Stencil e Comandi; il pannello ha Colori, Font, Sagome preferite.

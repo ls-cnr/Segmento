@@ -2122,3 +2122,33 @@ I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5
 | webkit | 774 | 6 | 2 | 782 |
 
 La suite aveva trovato 11.2 (il messaggio diceva «orthogonal, graph»); dopo la correzione la sezione 11 dà 47 OK su 47 per browser. I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5.
+
+## Profilo di dominio, fasi 6 e 7: libreria dei profili e regole in Lua (2026-12-11)
+
+**Modifiche**
+- **Libreria dei profili:** i cinque profili inclusi (architettura a servizi, statechart, ER, Gantt, goal model; `js/profile-builtin.js` generato da `docs/profili/` con `scripts/build-profiles.mjs`) e quelli dell'utente, salvati nel browser o nell'app.
+- **Stencil ▸ Profili di Script:** uno Script nuovo per ogni profilo, «Profilo personale» (profilo di partenza nell'editor), «Importa…», × per togliere un profilo dell'utente.
+- **Inspector dello Script:** menu *Profilo* (un altro profilo della libreria, con conferma), avviso di versione più nuova con «Aggiorna», «Salva nella libreria», «Esporta…» e «Importa…» (file `.ocprofile`, il testo YAML).
+- **Regole in Lua (`check:`):** una funzione `check(graph)` nel motore delle Computed shape, con gli stessi limiti; gira in sottofondo e i suoi problemi entrano nell'elenco; gli errori dicono la riga del profilo. Tolto l'avviso «check non ancora usato».
+- **Avvisi brevi** in basso nella finestra (`App.toast`) per salvataggio e importazione.
+- 11.3 aggiornato (check accettato senza avviso, riga di partenza); 1.3.1 e 1.3.2 prendono una forma di base, perché la prima sezione dello Stencil ora è quella dei profili.
+
+| Caso | Esito |
+|---|---|
+| 11.48 Stencil: profili inclusi, Script da un profilo, «Profilo personale» | OK |
+| 11.49 «Salva nella libreria», profilo con errori, × | OK |
+| 11.50 versione più nuova e «Aggiorna», ⌘Z | OK |
+| 11.51 menu *Profilo* con conferma | OK |
+| 11.52 `.ocprofile`: esporta, importa, file non valido | OK |
+| 11.53 regole in Lua: avvisi, errori, parti segnate, ricalcolo | OK |
+| 11.54 regole in Lua sbagliate: riga, tempo, funzione mancante, niente `os` | OK |
+| 11.55 profili inclusi aggiornati e validi | OK |
+
+**Suite completa:**
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 782 | 6 | 2 | 790 |
+| webkit | 782 | 6 | 2 | 790 |
+
+La suite aveva trovato 1.3.2 (trascinava la prima tessera, ora un profilo); corretto il test, la sezione 1.3 dà 4 OK su 4 per browser. I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5.

@@ -644,7 +644,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     }
 
     const check = get(root, 'check');
-    if (check) { warn(keyAt(root, 'check'), 'checkLater'); if (str(check)) out.check = check.v; }
+    if (check && expect(check, str, 'check', 'text')) { // Lua: its lines count from the line after `check: |`
+      out.check = check.v;
+      const l = String(ctx.source || '').split('\n')[check.at.line - 1] || '', rest = l.slice(check.at.col - 1).trim();
+      out.checkLine = /^[|>]/.test(rest) ? check.at.line + 1 : check.at.line;
+    }
     return out;
   }
 
@@ -662,7 +666,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     }
     let profile = null;
     if (!errors.length) {
-      const ctx = { doc, lc,
+      const ctx = { doc, lc, source: String(source ?? ''),
         err: (at, code, p) => errors.push({ line: at.line, col: at.col, code, message: tr('profile.e.' + code, p || {}) }),
         warn: (at, code, p) => warnings.push({ line: at.line, col: at.col, code, message: tr('profile.e.' + code, p || {}) }) };
       const root = doc.contents ? wrap(doc.contents, ctx) : { t: 'null', v: null, at: { line: 1, col: 1 } };
@@ -850,6 +854,20 @@ themes:
 `,
   };
   const template = () => TEMPLATE[I18n.lang] || TEMPLATE.en;
+  // id, version and name of a profile from its top lines, without the YAML library (the Stencil lists the library with
+  // it). A profile is read in full when it is used.
+  function header(src) {
+    const s = String(src || ''), line = (k) => { const m = s.match(new RegExp('^' + k + ':[ \\t]*(.*?)[ \\t]*(?:#.*)?$', 'm')); return m ? m[1] : null; };
+    const unq = (v) => v.replace(/^(["'])(.*)\1$/, '$2');
+    const id = line('id'), v = line('version'), n = line('name');
+    let name = null;
+    if (n) {
+      const m = n.match(/^\{(.*)\}$/);
+      if (m) { const parts = Object.fromEntries(m[1].split(',').map(x => x.split(':')).filter(x => x.length >= 2).map(([k, ...r]) => [k.trim(), unq(r.join(':').trim())])); name = parts[I18n.lang] || parts.en || Object.values(parts)[0] || null; }
+      else name = unq(n);
+    }
+    return { id: id ? unq(id) : null, version: v && /^\d+$/.test(v) ? +v : 1, name: name || (id ? unq(id) : null) };
+  }
 
   /* ---------- using a valid profile (phase 1: types and attributes on the objects of a Script) ---------- */
   // An attribute "has a value" for {?name: …}: not missing, not empty, not false, not an empty list.
@@ -1095,5 +1113,5 @@ themes:
     return fresh ? fresh.message : '';
   }
 
-  window.Profile = { load, parse, check, cached, text, template, BASES, problems, blocks, look, themedKeys, portSides, themeChain, nodeLook, render, soleAttribute, defaults, fit, hasValue, edgesFor, childType, typeLabel };
+  window.Profile = { load, parse, check, cached, text, template, header, BASES, problems, blocks, look, themedKeys, portSides, themeChain, nodeLook, render, soleAttribute, defaults, fit, hasValue, edgesFor, childType, typeLabel };
 })();

@@ -93,7 +93,7 @@ test.describe('1 Creazione', () => {
   test.describe('1.3 Stencil', () => {
     test('1.3.1 doppio clic su uno stencil lo inserisce al centro e lo seleziona', async ({ omni, page }) => {
       await omni.openPanel('stencil');
-      const tile = page.locator('#stencil-browser .stencil-tile').first();
+      const tile = page.locator('#stencil-browser .stencil-sec[data-sec="Basic"] .stencil-tile').first(); // una forma di base (prima ci sono i profili di Script)
       await expect(tile).toBeVisible();
       await tile.dblclick();
       expect(await omni.count('all')).toBeGreaterThan(0);
@@ -101,7 +101,7 @@ test.describe('1 Creazione', () => {
     });
     test('1.3.2 trascinare uno stencil sul canvas crea l\'oggetto nel punto di rilascio', async ({ omni, page }) => {
       await omni.openPanel('stencil');
-      const tile = page.locator('#stencil-browser .stencil-tile').first();
+      const tile = page.locator('#stencil-browser .stencil-sec[data-sec="Basic"] .stencil-tile').first(); // una forma di base (prima ci sono i profili di Script)
       const target = await omni.pt(300, 300);
       await tile.dragTo(page.locator('#paper'), { targetPosition: { x: target.x - (await omni.paper()).x, y: target.y - (await omni.paper()).y } });
       const objs = await omni.objects();

@@ -30,7 +30,7 @@ Un profilo è un documento **YAML 1.2** (schema core: `yes`, `no`, `on`, `off` s
 | `rules` | regole (§6) | facoltativo |
 | `layout` | parametri del layout (§7) | facoltativo |
 | `themes` | temi (§8) | facoltativo |
-| `check` | funzione Lua per le regole fuori catalogo | riservato alla fase 7: accettato con un avviso |
+| `check` | testo Lua con una funzione `check(graph)`, per le regole fuori catalogo (§6.6) | facoltativo |
 
 `extends` sceglie l'algoritmo del layout ereditato: Gerarchia, Radiale, Ortogonale, Attività (corsie). `graph` è un grafo semplice: i nodi stanno dove li mette l'utente e le linee sono dritte (l'Ortogonale con `routing: straight`, senza griglia né instradamento).
 
@@ -177,6 +177,28 @@ Un vincolo che non vale per il soggetto (es. `max_count` su una relazione) è un
 
 ---
 
+### 6.6 Regole in Lua (`check`, fase 7, 2026-12-11)
+
+Le regole che il catalogo non esprime si scrivono in Lua, in un testo a blocco:
+
+```yaml
+check: |
+  function check(graph)
+    local out = {}
+    for _, n in ipairs(graph.nodes) do
+      if n.type == "Service" and (n.attrs.replicas or 1) < 2 then
+        out[#out + 1] = { message = "Una sola replica: " .. n.attrs.name, id = n.id, severity = "warning" }
+      end
+    end
+    return out
+  end
+```
+
+- **Il grafo** è una copia (cambiarlo non cambia il diagramma): `graph.nodes` (`id`, `type`, `attrs`, `parent`), `graph.edges` (`id`, `type`, `attrs`, `from`, `to`; un ramo di una connessione multipart è una relazione dall'origine al suo nodo), `graph.byId[id]`, `graph.lang` (`en` o `it`).
+- **Il risultato** è una lista di problemi: un testo, oppure `{ message, id | ids, severity }` con `severity` `"error"` (predefinita) o `"warning"`. Al massimo 500. Le parti indicate sono segnate come per le regole del catalogo e i problemi stanno nello stesso elenco.
+- **Come gira:** nel motore delle Computed shape, con gli stessi limiti (200 ms, 32 MB, niente fuori da `math`, `string`, `table`, `utf8`) e le librerie `chart` e `geom`. Gira in sottofondo, solo quando cambiano il profilo o il grafo; fino alla fine si vedono i problemi della volta prima.
+- **Errori:** un errore, un tempo superato o una funzione `check` mancante diventano un solo problema «Regole in Lua: …», con la riga **del profilo** (le righe di `check` contano dalla riga dopo `check: |`). Le regole del catalogo valgono comunque.
+
 ## 7. Layout (`layout`)
 
 Una mappa con:
@@ -269,6 +291,15 @@ Ogni messaggio ha la riga e la colonna del valore sbagliato (o della chiave, se 
 
 ---
 
-## 10. Esempio completo
+## 10. Libreria e file `.ocprofile` (fase 6, 2026-12-11)
+
+- **Profili inclusi:** l'architettura a servizi (il profilo di partenza) e i file di `docs/profili/` (statechart, ER, Gantt, goal model), copiati in `js/profile-builtin.js` da `node scripts/build-profiles.mjs` (`--check` dice se è aggiornato).
+- **Profili dell'utente:** si salvano dallo Script («Salva nella libreria», solo profili validi con un `id`) o si importano; stanno nel browser o nell'app (per utente). Uno dell'utente con l'`id` di uno incluso ne prende il posto nell'elenco.
+- **File `.ocprofile`:** il testo YAML del profilo, in UTF-8, così com'è. «Esporta…» lo salva con il nome `<id>.ocprofile`; «Importa…» lo controlla prima (un file non valido non cambia nulla).
+- **Stencil ▸ Profili di Script:** uno Script nuovo per ogni profilo della libreria, e «Profilo personale» (il profilo di partenza, nell'editor). «Importa…» aggiunge un file alla libreria; × toglie un profilo dell'utente.
+- **Inspector dello Script:** il menu *Profilo* dà allo Script un altro profilo della libreria (con conferma; i tipi che non ha si azzerano). Se la libreria ha una `version` più alta dello stesso `id`, l'inspector lo dice e «Aggiorna» dà il profilo nuovo allo Script (un passo di annullamento): non cambia altro da solo, i problemi nuovi compaiono nell'elenco.
+- Lo Script tiene sempre la **sua copia** del profilo (§17 del formato): togliere un profilo dalla libreria non cambia gli Script che lo usano.
+
+## 11. Esempio completo
 
 L'architettura a servizi, primo profilo di prova (`ANALISI_PROFILO_DOMINIO.md` §4.1), è il profilo di partenza di un nuovo Script (`Profile.template()` in `js/profile.js`).

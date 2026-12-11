@@ -1589,7 +1589,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const openSet = new Set(prefs.openStencils || ['Basic', 'Flowchart']);
     const render = (q = '') => {
       sb.innerHTML = `<div class="stencil-top"><div class="sb-search wide">${I.search}<input type="search" placeholder="${esc(tr('stencil.search'))}" id="stencil-search" value="${esc(q)}"></div></div>` +
-        scriptPalette(q) + STENCILS.map(sec => {
+        scriptPalette(q) + profilePalette(q, openSet) + STENCILS.map(sec => {
           const items = sec.items.filter(([n]) => !q || M.stencilName(n).toLowerCase().includes(q.toLowerCase()) || n.toLowerCase().includes(q.toLowerCase()));
           if (!items.length) return '';
           const open = q || openSet.has(sec.name);
@@ -1607,6 +1607,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     render();
     sb._render = () => render($('#stencil-search')?.value || ''); // again on a language change
     sb.addEventListener('click', (e) => {
+      const rm = e.target.closest('[data-profile-remove]');
+      if (rm) { e.stopPropagation(); const id = rm.dataset.profileRemove; if (confirm(tr('plib.removeConfirm', { name: rm.dataset.label }))) window.ProfileLib?.remove(id); return; }
+      const im = e.target.closest('[data-profile-import]');
+      if (im) { e.stopPropagation(); importProfile(); return; }
       const h = e.target.closest('.stencil-sec > header');
       if (h) { const s = h.parentElement; s.classList.toggle('open'); s.classList.contains('open') ? openSet.add(s.dataset.sec) : openSet.delete(s.dataset.sec); prefs.openStencils = [...openSet]; savePrefs(); return; }
     });
@@ -1614,10 +1618,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const t = e.target.closest('.stencil-tile'); if (!t) return;
       const sc = $('#scroller').getBoundingClientRect();
       if (t.dataset.sec === SCRIPT_SEC) { dropScriptNode(t.dataset.name, null); return; }
+      if (t.dataset.sec === PROFILE_SEC) { dropProfile(t.dataset.name, App.toPage({ clientX: sc.left + sc.width / 2 - 120, clientY: sc.top + sc.height / 2 - 100 })); return; }
       dropStencil(t.dataset.sec, t.dataset.name, App.toPage({ clientX: sc.left + sc.width / 2, clientY: sc.top + sc.height / 2 }));
     });
     sb.addEventListener('dragstart', (e) => {
       const t = e.target.closest('.stencil-tile'); if (!t) return;
+      if (e.target.closest('[data-profile-remove]')) { e.preventDefault(); return; }
       e.dataTransfer.setData('application/x-omniclone-stencil', JSON.stringify({ sec: t.dataset.sec, name: t.dataset.name }));
       e.dataTransfer.effectAllowed = 'copy';
     });
@@ -1626,6 +1632,40 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // that is selected or being edited, first in the Stencil, each with the shape of its type. A double click adds one to
   // that Script (beside its nodes, or where it is dropped); the layout then places it.
   const SCRIPT_SEC = '__script';
+  // The library of profiles (phase 6): a Script for every profile included or saved by the user, and «Custom profile»,
+  // which starts from the commented starter profile in the profile editor. The user's profiles can be removed here;
+  // «Import…» in the header adds an .ocprofile file.
+  const PROFILE_SEC = '__profiles', CUSTOM_PROFILE = '__custom';
+  const PROFILE_ICON = `<svg viewBox="0 0 54 40" width="54" height="40"><g fill="#eef3fb" stroke="#5b7bb0" stroke-width="1.2"><rect x="19" y="3" width="16" height="10" rx="2"/><rect x="4" y="27" width="16" height="10" rx="2"/><rect x="34" y="27" width="16" height="10" rx="2"/></g><path d="M27 13 L12 27 M27 13 L42 27" stroke="#5b7bb0" stroke-width="1.2" fill="none"/></svg>`;
+  const CUSTOM_ICON = `<svg viewBox="0 0 54 40" width="54" height="40"><rect x="9" y="4" width="36" height="32" rx="3" fill="#fff" stroke="#8a8a8a"/><path d="M15 12h18M15 18h24M15 24h14M15 30h20" stroke="#5b7bb0" stroke-width="1.6"/></svg>`;
+  function profilePalette(q, openSet) {
+    if (!window.ProfileLib) return '';
+    const ql = q.toLowerCase(), match = (s) => !q || String(s || '').toLowerCase().includes(ql);
+    const items = ProfileLib.list().filter(e => e.id && (match(e.name) || match(e.id))).map(e => ({ key: e.id, label: e.name || e.id, icon: PROFILE_ICON, user: !e.builtin }));
+    const custom = tr('plib.custom');
+    if (match(custom) || match('script')) items.push({ key: CUSTOM_PROFILE, label: custom, icon: CUSTOM_ICON });
+    if (!items.length) return '';
+    const open = q || openSet.has(PROFILE_SEC);
+    return `<div class="stencil-sec profile-lib${open ? ' open' : ''}" data-sec="${PROFILE_SEC}"><header><span class="disc">▸</span><span class="st-folder">${I.tabStencils}</span>${esc(tr('plib.section'))}<span class="muted">${items.length}</span><button class="plib-import" data-profile-import title="${esc(tr('plib.importTitle'))}">${esc(tr('plib.import'))}</button></header>
+      <div class="stencil-grid">${items.map(it => `<div class="stencil-tile${it.user ? ' user' : ''}" draggable="true" data-sec="${PROFILE_SEC}" data-name="${esc(it.key)}" title="${esc(it.label)}">${it.icon}<span>${esc(it.label)}</span>${it.user ? `<button class="plib-remove" data-profile-remove="${esc(it.key)}" data-label="${esc(it.label)}" title="${esc(tr('plib.remove'))}">×</button>` : ''}</div>`).join('')}</div></div>`;
+  }
+  // A new Script with a profile of the library (or the starter one, in the editor).
+  async function dropProfile(key, p) {
+    if (!App.writableLayer()) return;
+    try { await Profile.load(); } catch (e) { (App.toast || alert)(e.message); return; }
+    const custom = key === CUSTOM_PROFILE, e = custom ? null : ProfileLib.find(key);
+    if (!custom && !e) return;
+    const gid = App.createDiagram('script', { x: p.x, y: p.y, source: custom ? Profile.template() : e.source });
+    if (gid && custom && window.ProfileUI) ProfileUI.open(gid);
+  }
+  // «Import…»: an .ocprofile file into the library.
+  async function importProfile() {
+    const file = await ProfileLib.pick(); if (!file) return;
+    const r = await ProfileLib.readFile(file);
+    if (!r.ok) { (App.toast || alert)(r.message); return; }
+    const s = await ProfileLib.save(r.source); (App.toast || alert)(s.message);
+  }
+  window.SegmentoStencil = Object.assign(window.SegmentoStencil || {}, { dropProfile, importProfile });
   let paletteKey = '';
   function scriptPalette(q) {
     const h = App.paletteScript && App.paletteScript(), P = h && App.scriptP(h);
@@ -1656,6 +1696,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   }
   function dropStencil(sec, name, p) {
     if (sec === SCRIPT_SEC) { dropScriptNode(name, p); return; }
+    if (sec === PROFILE_SEC) { dropProfile(name, p); return; }
     if (!App.writableLayer()) return;
     const spec = STENCILS.find(s => s.name === sec).items.find(([n]) => n === name)[1];
     const objs = stencilObjects(spec);

@@ -1879,11 +1879,37 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         if (join && l.to) l.layoutJoin = l.to + '|' + l.ptype; else delete l.layoutJoin;
       }
       // the rules (phase 2): nothing is changed, the parts in fault are marked and the Script lists them
-      const list = Profile.problems(P, this.scriptGraph(h));
+      const graph = this.scriptGraph(h), list = Profile.problems(P, graph);
+      if (P.check) list.push(...this.scriptCheck(h, P, graph));
       (this._scriptProblems = this._scriptProblems || new Map()).set(h.id, list);
       const mark = new Map();
       for (const pr of list) for (const id of pr.ids) if (mark.get(id) !== 'error') mark.set(id, pr.severity);
       for (const o of h.objects) { const m = mark.get(o.id); if (m) o._pmark = m; else delete o._pmark; }
+    },
+    /* ----- phase 7: the rules in Lua of a profile (check:) -----
+       They run in the engine of the Computed shapes, in the background: the problems of the last run are shown until the
+       next one ends, and a run happens only when the profile or the graph changed. */
+    scriptCheck(h, P, graph) {
+      const cache = this._luaChecks || (this._luaChecks = new Map());
+      const sig = (window.Computed ? Computed.hashText(P.check + '\u0000' + JSON.stringify(graph) + '\u0000' + I18n.lang) : '');
+      let c = cache.get(h.id);
+      if (!c || c.sig !== sig) {
+        if (!c || c.pending !== sig) {
+          c = { ...(c || { problems: [] }), pending: sig }; cache.set(h.id, c);
+          const lua = { nodes: graph.nodes.map(n => ({ id: n.id, type: n.ptype, attrs: n.pattrs || {}, parent: n.parent })),
+            edges: graph.edges.map(e => ({ id: e.id, type: e.ptype, attrs: e.pattrs || {}, from: e.from, to: e.to })), lang: I18n.lang };
+          Computed.checkProfile(P.check, lua).then((r) => {
+            const now = cache.get(h.id); if (!now || now.pending !== sig) return; // a newer run is on its way
+            const line = (m) => String(m).replace(/^script:(\d+):\s*/, (_, n) => tr('profile.lua.line', { line: P.checkLine + +n - 1 }) + ' ');
+            const problems = r.error ? [{ code: 'lua', severity: 'error', ids: [], message: tr('profile.lua.failed', { msg: line(r.error) }) }]
+              : r.problems.map(p => ({ code: 'lua', severity: p.severity, ids: p.ids.filter(id => this.find(id)), message: p.message }));
+            cache.set(h.id, { sig, problems });
+            this.runLayerLayouts(); this.render(); window.ModernUI?.refresh?.();
+          });
+        }
+        return c.problems || [];
+      }
+      return c.problems;
     },
     /* ----- phase 5: containment and placement from the data ----- */
     // Nodes whose type is a `container` hold the nodes drawn inside them (pparent, saved): a node dropped inside one
@@ -2234,7 +2260,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       let type = kind === 'activity' || kind === 'sequence' ? 'swimlane' : kind === 'class' ? 'orthogonal' : kind;
       let L;
       if (kind === 'script') {
-        const source = Profile.template(), res = Profile.parse(source);
+        const source = typeof p.source === 'string' ? p.source : Profile.template(), res = Profile.parse(source);
         L = { ...this.scriptLayout(null, res, source), origin: { x: Math.round(p.x), y: Math.round(p.y) } };
         type = L.type;
       } else L = { ...Layout.defaultsFor(type), type, origin: { x: Math.round(p.x), y: Math.round(p.y) } };
@@ -2760,6 +2786,13 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         if (e.name !== 'AbortError') alert(tr('file.saveFailed', { message: e.message }));
         return false;
       }
+    },
+    // A short notice at the bottom of the window (it goes by itself; a new one replaces it).
+    toast(msg) {
+      let t = document.querySelector('.app-toast');
+      if (!t) { t = document.createElement('div'); t.className = 'app-toast'; t.setAttribute('role', 'status'); document.body.append(t); }
+      t.textContent = String(msg || ''); t.classList.add('on'); clearTimeout(this._toastT);
+      this._toastT = setTimeout(() => t.classList.remove('on'), 3500);
     },
     download(name, data, type) {
       const a = document.createElement('a');

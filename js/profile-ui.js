@@ -235,4 +235,62 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   };
   const h_ = h;
   window.ProfileUI = ProfileUI;
+
+  /* ----- phase 6: the library of profiles -----
+     The profiles included (the service architecture and docs/profili/*.yaml, through js/profile-builtin.js) and the
+     user's own, kept per user in this browser or app (localStorage) and moved around as .ocprofile files (the YAML text,
+     UTF-8). A profile of the user with the id of an included one takes its place in the list. */
+  const KEY = 'segmento.profiles';
+  const ProfileLib = {
+    user() {
+      try { const v = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(v) ? v.filter(s => typeof s === 'string') : []; } catch (e) { return []; }
+    },
+    write(list) { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { /* storage unavailable: this session only */ } this.changed(); },
+    entry(source, builtin) { const hd = Profile.header(source); return { id: hd.id, version: hd.version, name: hd.name, source, builtin }; },
+    list() {
+      const user = this.user().map(s => this.entry(s, false)), ids = new Set(user.map(e => e.id));
+      const inc = [Profile.template(), ...(window.PROFILE_BUILTIN || []).map(b => b.source)].map(s => this.entry(s, true)).filter(e => !ids.has(e.id));
+      return [...inc, ...user];
+    },
+    find(id) { return id ? this.list().find(e => e.id === id) || null : null; },
+    // A newer version of the profile of this Script, if the library has one.
+    newer(h) {
+      const L = h && h.layout && h.layout.profile, e = L && this.find(L.id);
+      return e && e.version > (+L.version || 1) && e.source !== L.source ? e : null;
+    },
+    // Saves a valid profile with an id (it replaces the user's profile with that id): { ok, message }.
+    async save(source) {
+      const res = await Profile.check(source);
+      if (!res.ok) return { ok: false, message: tr('plib.invalid', { n: res.errors.length }) };
+      const id = res.profile.id;
+      if (!id) return { ok: false, message: tr('plib.noId') };
+      const list = this.user().filter(s => Profile.header(s).id !== id); list.push(source); this.write(list);
+      return { ok: true, message: tr('plib.saved', { name: Profile.text(res.profile.name) || id }) };
+    },
+    remove(id) { this.write(this.user().filter(s => Profile.header(s).id !== id)); },
+    fileName(source) { const hd = Profile.header(source); return `${String(hd.id || hd.name || 'profile').replace(/[\\/:*?"<>|]+/g, '-')}.ocprofile`; },
+    async exportFile(source) {
+      const name = this.fileName(source);
+      if (window.native?.exportFile) return !!(await native.exportFile({ name, data: source, filterName: tr('plib.fileType'), ext: 'ocprofile' }));
+      App.download(name, source, 'text/yaml'); return true;
+    },
+    // Reads an .ocprofile file: { ok, source, res, message }.
+    async readFile(file) {
+      let source;
+      try { source = new TextDecoder('utf-8', { fatal: true }).decode(new Uint8Array(await file.arrayBuffer())); } catch (e) { return { ok: false, message: tr('plib.notText', { name: file.name }) }; }
+      source = source.replace(/^\uFEFF/, '');
+      const res = await Profile.check(source);
+      return res.ok ? { ok: true, source, res } : { ok: false, source, res, message: tr('plib.badFile', { name: file.name, n: res.errors.length, first: res.errors[0] ? tr('script.at', { line: res.errors[0].line, col: res.errors[0].col }) + ' ' + res.errors[0].message : '' }) };
+    },
+    pick() {
+      return new Promise((resolve) => {
+        const inp = document.createElement('input'); inp.type = 'file'; inp.hidden = true; inp.dataset.profileFile = ''; // no accept: Safari greys out unknown extensions
+        inp.onchange = () => { resolve(inp.files && inp.files[0] || null); inp.remove(); };
+        inp.addEventListener('cancel', () => { resolve(null); inp.remove(); });
+        document.body.append(inp); inp.click();
+      });
+    },
+    changed() { document.querySelector('#stencil-browser')?._render?.(); window.ModernUI?.refresh?.(); },
+  };
+  window.ProfileLib = ProfileLib;
 })();
