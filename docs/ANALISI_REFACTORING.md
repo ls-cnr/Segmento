@@ -1,6 +1,6 @@
 # Analisi per il refactoring di Segmento
 
-Data: 2026-12-11. Stato: **analisi, nessuna modifica al codice**. Le proposte vanno discusse e decise prima di iniziare (§9).
+Data: 2026-12-11. Stato: **analisi chiusa, decisioni prese (§9), piano completo (§10)**. Nessuna modifica al codice finora.
 
 L'app è cresciuta per fasi successive: disegno libero, layout automatici, UML, Computed shape, profili di dominio, connessioni multipart, sagome personali. Ogni fase ha funzionato e ha i suoi test (812 casi per browser, nessun DIFETTO), ma ha aggiunto codice *accanto* a quello che c'era invece di *dentro* un'architettura comune. Questo documento fotografa lo stato, indica dove si vede la crescita a toppe e propone una riorganizzazione a passi, ciascuno rilasciabile.
 
@@ -313,7 +313,9 @@ C'è una tensione tra la tua idea (⌥ = ignora le regole) e le convenzioni del 
 | **⌘** | **ignora le regole** | niente aggancio, niente guide, **niente magneti** (spostato qui da ⌥), niente «diventa figlio» al rilascio |
 | **⇧⌥** | **azione speciale** | copia su griglia; linea dritta fino al contorno incrociato |
 
-L'unico cambiamento di abitudine: per **lasciare un estremo di linea libero sul contorno** si userebbe ⌘ invece di ⌥. Il resto resta com'è oggi, ma con una regola che si può scrivere in una riga e insegnare nel manuale.
+L'unico cambiamento di abitudine: per **lasciare un estremo di linea libero sul contorno** si userebbe ⌘ invece di ⌥.
+
+**Deciso:** grammatica adottata. Per aiutare l'utente, la barra dei Comandi ha una **seconda riga di suggerimenti** che dice, per lo strumento o la selezione di ora, cosa fanno ⇧, ⌥, ⌘ e ⇧⌥ (es. con una forma selezionata: «⇧ trascina lungo un asse · ⌥ duplica · ⇧⌥ copia su griglia · ⌘ senza aggancio»). Prende il posto dei suggerimenti che oggi stanno in fondo all'inspector (`ins.shapeKeys`) e nella barra di stato. Mentre si trascina, il tasto premuto si evidenzia nella riga. Il resto resta com'è oggi, ma con una regola che si può scrivere in una riga e insegnare nel manuale.
 
 L'alternativa fedele alla tua proposta (⌥ = ignora le regole) richiede di spostare il duplica su un altro tasto (⌘⌥?) e il «dal centro» su ⇧⌥, rompendo le convenzioni del Mac e l'abitudine di chi viene da OmniGraffle. Non la consiglio, ma è una scelta tua (§9, R4).
 
@@ -330,9 +332,11 @@ Estenderlo al disegno libero è possibile, ma la sovrapposizione è normale nel 
 
 «Metti dentro» (contenimento nel disegno libero) significherebbe creare un gruppo in cui la forma sotto fa da contenitore: si sposta con il contenuto. È la stessa idea degli stati composti dello statechart.
 
+**Deciso: C, niente.** Il «lascia sopra» resta solo nei layout (figlio/fratello, contenitori dello statechart, forma libera su un nodo della gerarchia).
+
 ---
 
-## 9. Piano proposto e decisioni da prendere
+## 9. Piano proposto e decisioni
 
 Il refactoring si fa **a passi**, ciascuno con la suite completa verde (812 casi) prima del commit. I test usano molti selettori dell'interfaccia (`data-rail-…`, `data-modern-action`…): ogni passo che sposta comandi aggiorna anche i test, come già fatto finora.
 
@@ -346,11 +350,106 @@ Il refactoring si fa **a passi**, ciascuno con la suite completa verde (812 casi
 | **R6** | Rimozione del percorso `ui.js` legacy; `app.js` diviso | medio | no |
 | (R7) | Trascinare su una forma nel disegno libero (§8.3) | basso | sì |
 
-**Decisioni che servono prima di partire:**
+**Decisioni prese (2026-12-11):**
 
-- **R1 – Ruoli delle zone** (§6.2): confermi la tabella? In particolare: Linee guida nella barra di Visualizzazione in basso; la barra dei Comandi sempre presente con una selezione, in alto, al posto della barra del layout attuale (che ne diventa un caso).
-- **R2 – Barra dei Comandi**: posizione fissa in alto (come la barra del layout di oggi) oppure vicino all'oggetto (la barra contestuale spenta)? Consiglio **in alto, fissa**: non copre il disegno e non si sposta.
-- **R3 – Inspector senza pulsanti d'azione**: va bene che «Modifica script…», «Modifica profilo…», «Converti in disegno», «Rendi copia» stiano solo nella barra dei Comandi? (Consiglio di sì, con la scorciatoia nel menu.)
-- **R4 – Modificatori** (§8.2): grammatica consigliata (⇧ vincola, ⌥ variante, ⌘ ignora le regole, ⇧⌥ speciale) oppure la tua (⌥ ignora le regole)?
-- **R5 – Trascinare su una forma** nel disegno libero (§8.3): A (sosta), B (tasto) o C (niente)?
-- **R6 – Ordine**: partire dall'interfaccia (R1–R3, visibile subito) o dal codice (R5–R6, invisibile ma rende più facile il resto)? Consiglio **interfaccia prima**: chiarisce quali comandi servono, e il registro dei comandi è comunque il primo mattone del refactoring del codice.
+| | Decisione |
+|---|---|
+| **R1 – Ruoli delle zone** | confermata la tabella del §6.2: Strumenti statici, barra dei Comandi per ogni selezione (la barra del layout ne diventa un caso), inspector solo proprietà, Linee guida nella barra di Visualizzazione. In più: **la connessione multipart entra negli Strumenti sotto Linea** (Linea ▸ Linea / Multipart), come strumento di creazione, invece di essere solo il comando «Collega (multipart)» |
+| **R2 – Barra dei Comandi** | **in alto, fissa**. Due righe: comandi della selezione; **suggerimenti dei tasti speciali** (§8.2) |
+| **R3 – Inspector senza pulsanti d'azione** | sì: «Modifica script…», «Modifica profilo…», «Converti in disegno», «Rendi copia» e simili solo nella barra dei Comandi (e nel menu) |
+| **R4 – Modificatori** | grammatica del §8.2: ⇧ vincola, ⌥ variante, ⌘ ignora le regole, ⇧⌥ speciale; con la riga dei suggerimenti |
+| **R5 – Forma su forma nel disegno libero** | **C, niente** |
+| **R6 – Ordine** | **prima il refactoring del codice**, poi l'interfaccia |
+
+Il piano del §10 segue queste decisioni: le fasi C1–C6 rifanno l'interno senza cambiare nulla di visibile (la suite deve restare identica), le fasi U1–U4 cambiano l'interfaccia sopra il codice nuovo.
+
+---
+
+## 10. Piano completo
+
+### 10.1 Regole valide per tutte le fasi
+- **Una fase = un commit** (o pochi, uno per argomento), con suite completa verde in Chromium e WebKit, REPORT e PIANO aggiornati, push.
+- **Fasi C (codice): nessun cambiamento visibile.** Gli 812 casi devono passare *senza modificare i test*. Se un test va toccato, è il segnale che la fase ha cambiato un comportamento: si ferma e si discute.
+- **Fasi U (interfaccia): i test si aggiornano** insieme al codice, e si aggiungono casi per il comportamento nuovo.
+- **Niente big bang:** in ogni fase il vecchio e il nuovo convivono finché l'ultimo uso del vecchio non è migrato; poi il vecchio si toglie nella stessa fase.
+- **I formati non cambiano** (`.oc`, `.ocstyle`, `.ocshapes`, `.ocprofile`, `.graffle`): il refactoring non tocca ciò che si salva.
+- **Misura di riuscita** riportata nel REPORT a ogni fase: righe di `app.js`, `ui.js`, `modern.js`; occorrenze dei controlli sparsi (§4.3).
+
+### 10.2 Le fasi
+
+```mermaid
+flowchart LR
+  C1[C1 Registro tipi] --> C2[C2 Registro comandi]
+  C2 --> C3[C3 Catalogo campi]
+  C3 --> C4[C4 Inspector descritto]
+  C1 --> C5[C5 Interazione a gestori]
+  C4 --> C6[C6 Una sola interfaccia]
+  C5 --> C6
+  C6 --> U1[U1 Barra dei Comandi]
+  U1 --> U2[U2 Strumenti statici]
+  U1 --> U3[U3 Inspector solo proprietà]
+  C5 --> U4[U4 Grammatica modificatori]
+  U1 --> U4
+```
+
+#### C1 – Registro dei tipi
+- **Obiettivo:** un modulo `js/kinds.js` dove ogni tipo si dichiara una volta (§7.1): come si riconosce, se si modifica il testo, i punti, se si entra nelle parti, se è bloccato dalla sagoma, come si esporta.
+- **Tipi:** forma, testo, immagine (come aspetto di una forma), tracciato, sagoma riferita, Computed shape, linea, centro multipart, gruppo, gruppo-riferimento, oggetto complesso (uno per layout), Script, nodo/relazione di profilo, classe/relazione UML.
+- **Lavoro:** i controlli sparsi del §4.3 diventano domande al registro (`Kinds.of(o).editable.text`…). Si parte da quelli che hanno già causato errori: modifica del testo, Editor punti, entrata nelle parti, operazioni sulle forme, esportazione.
+- **Fatto quando:** `shape === 'Computed'`, `.sagoma`, `isHub(` compaiono solo in `kinds.js` e nei moduli del loro dominio; suite invariata.
+
+#### C2 – Registro dei comandi
+- **Obiettivo:** `js/commands.js` estende `MENUS`: ogni comando ha id, etichetta, icona, scorciatoia, `applies(selezione)`, `enabled`, `run`, e un **gruppo** (modifica, disponi, struttura, dominio).
+- **Lavoro:** i pulsanti d'azione dell'inspector (`data-modern-action`, `data-cmd`), della barra a sinistra (`data-rail-…`) e della barra del layout (`data-layout-op`, `op(…)`) chiamano il comando del registro invece del loro codice. I moduli di dominio (Computed, Script, UML, multipart, sagome) registrano i propri comandi.
+- **Fatto quando:** ogni azione dell'interfaccia passa da `Commands.run(id)`; i comandi del dominio non sono più in `ui.js`/`modern.js`; suite invariata.
+
+#### C3 – Catalogo dei campi
+- **Obiettivo:** `js/fields.js` con un solo componente per tipo: colore (pozzetto + campioni + selettore), numero con unità, cursore, angolo, menu, casella, testo, data, tabella. Valore misto per selezioni multiple; un passo di ⌘Z per trascinamento.
+- **Lavoro:** il campo colore chiede i campioni allo stile (fine del ritocco di `stylekit.js`); `ComputedUI.propsForm` e `dataTable` diventano usi del catalogo; i tre selettori di colore diventano uno.
+- **Fatto quando:** un solo `<input type="color">`/selettore nel codice; `SWATCHES.map` non più ricopiato; suite invariata.
+
+#### C4 – Inspector descritto
+- **Obiettivo:** ogni sezione è una descrizione (titolo, quando compare, campi del catalogo); `INSPECTOR_LAYOUT` passa nel registro dei tipi.
+- **Lavoro:** prima le sezioni base (Geometria, Riempimento, Tratto, Testo, Tipografia, Ombra…), poi quelle generate: proprietà delle Computed shape da `shape.props`, attributi dei profili, multipart, UML.
+- **Fatto quando:** l'inspector si costruisce solo dalle descrizioni; le sezioni speciali non hanno più codice di disegno a sé; suite invariata.
+
+#### C5 – Interazione a gestori
+- **Obiettivo:** il grande `switch` del puntatore in `app.js` diventa `js/interact/*.js`, un gestore per tipo di trascinamento (`start / move / end`).
+- **Lavoro:** i modificatori si leggono in un punto e diventano intenzioni (`constrain`, `alternate`, `free`, `special`) **con la mappa di oggi** (nessun cambiamento visibile). Ogni gestore dichiara anche il testo dei suggerimenti per ogni intenzione (servirà in U1).
+- **Fatto quando:** `onPointerDown/Move/Up` in `app.js` solo smistano ai gestori; suite invariata.
+
+#### C6 – Una sola interfaccia e `app.js` diviso
+- **Obiettivo:** togliere il percorso legacy di `ui.js` (`ModernUI.legacy`, `callLegacy`, le intercettazioni) e dividere `app.js`.
+- **Lavoro:** `ui.js` resta con menu nativo, finestre e scorciatoie; inspector, barra a sinistra, pannelli in moduli propri; da `app.js` escono documento/selezione/annulla, collante dei layout, regole UML, Script, multipart, sagome (ciascuno nel suo modulo di dominio).
+- **Fatto quando:** nessun `ModernUI.legacy`; nessun file sopra ~1500 righe; suite invariata.
+
+#### U1 – Barra dei Comandi
+- **Obiettivo:** la barra in alto compare per **ogni** selezione (e per lo strumento attivo), composta dal registro dei comandi; la barra del layout ne diventa la sezione «oggetto complesso».
+- **Due righe:** 1) comandi in vista + «Altro ▾»; 2) **suggerimenti dei tasti speciali** per lo strumento o la selezione (dai gestori di C5); il tasto premuto si evidenzia durante il trascinamento.
+- **Lavoro:** contenuti come nella tabella del §6.2; la barra contestuale spenta (`#object-contextbar`) si toglie; i suggerimenti in fondo all'inspector (`ins.shapeKeys`) e nella barra di stato passano qui.
+- **Test:** nuovi casi per la barra con ogni tipo di selezione; aggiornati quelli che cliccavano i pulsanti spostati.
+
+#### U2 – Strumenti statici
+- **Obiettivo:** la barra di sinistra non cambia con la selezione.
+- **Lavoro:** escono Editor punti, Primo piano, Sfondo, Oggetti simili, Oggetti connessi (→ barra dei Comandi) e Linee guida (→ barra di Visualizzazione in basso). **Linea** diventa un gruppo con **Linea** e **Multipart**: lo strumento Multipart crea la connessione cliccando l'origine e poi le destinazioni; «Collega (multipart)» resta come comando per le forme già selezionate.
+- **Test:** aggiornati i casi della barra di sinistra; nuovi casi per lo strumento Multipart e per le Linee guida in basso.
+
+#### U3 – Inspector solo proprietà
+- **Obiettivo:** nessun pulsante d'azione nell'inspector (restano solo quelli legati a un campo: scambia colori, ripristina al tema).
+- **Lavoro:** tolti Raggruppa/Separa, Unione/Intersezione/Sottrai, Contorno, Converti in disegno, Modifica script…, Modifica profilo…, Aggiorna profilo, Salva/Importa/Esporta profilo, Rendi copia, Inverti relazione, + Ramo, Stacca: sono già nella barra dei Comandi da U1.
+- **Test:** aggiornati i casi che usavano quei pulsanti.
+
+#### U4 – Grammatica dei modificatori
+- **Obiettivo:** ⇧ vincola, ⌥ variante, ⌘ ignora le regole, ⇧⌥ speciale (§8.2).
+- **Lavoro:** nella mappa delle intenzioni di C5, «estremo di linea libero sul contorno / senza magnete» passa da ⌥ a ⌘; ⌘ toglie anche il «diventa figlio» al rilascio nei layout; i suggerimenti della barra si aggiornano da soli. Manuale e finestra delle scorciatoie aggiornati.
+- **Test:** aggiornati i casi delle linee con ⌥; nuovi casi per ⌘ sugli estremi e per la riga dei suggerimenti.
+
+### 10.3 Rischi e come si contengono
+
+| Rischio | Contenimento |
+|---|---|
+| C5 tocca il cuore dell'interazione | si migra un gestore alla volta, il resto passa ancora dal vecchio `switch`; suite completa dopo ogni gruppo di gestori |
+| Le fasi C cambiano un comportamento senza volerlo | regola «test invariati»: un test da toccare ferma la fase |
+| Molti test dipendono dai selettori dell'interfaccia | i selettori cambiano solo nelle fasi U, insieme ai test |
+| Lavoro lungo prima di vedere differenze | C1 e C2 già tolgono le cause degli errori ricorrenti; dopo C6 ogni fase U è breve |
+| L'app desktop (Tauri) usa menu nativi | il menu nativo legge lo stesso registro dei comandi da C2; verifica a mano nell'app desktop dopo C2, C6 e U1 |
