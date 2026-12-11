@@ -418,7 +418,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     pointTarget() {
       if (this.selection.length !== 1) return null;
       const o = this.find(this.selection[0]);
-      return o && o.type !== 'line' && !o.isText && !this.isLocked(o) && !o.sagoma && !window.ShapeLib?.refGroup(o) ? o : null; // a referenced custom shape keeps its outline
+      return o && Kinds.can(o, 'pointEdit') ? o : null; // not lines, texts, locked objects or the outline of a custom shape
     },
     togglePointEdit(on = !this.pointEdit) {
       if (on && !this.pointTarget()) on = false;
@@ -563,7 +563,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // Selected shapes, back to front (layer order, then order in the layer); null unless every selected object can take part.
     shapeOpTargets() {
       const sel = this.selectedObjects();
-      if (sel.length < 2 || !sel.every(o => M.canOperate(o) && !this.isLocked(o) && !window.ShapeLib?.refGroup(o))) return null; // not the parts of a closed reference
+      if (sel.length < 2 || !sel.every(o => Kinds.can(o, 'operand') && Kinds.can(o, 'modify'))) return null; // shapes, not locked, not the parts of a closed reference
       const order = new Map(); let k = 0;
       this.canvas().layers.forEach(l => l.objects.forEach(o => order.set(o.id, k++)));
       return [...sel].sort((a, b) => order.get(a.id) - order.get(b.id));
@@ -864,7 +864,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       return u.length === 1 && M.isGroupId(this.canvas(), u[0]) && M.groupObjects(this.canvas(), u[0]).length === this.selection.length ? u[0] : null;
     },
     enterFocus(gid, o) {
-      if (M.groupById(this.canvas(), gid)?.sagoma) return; // a reference to a custom shape is closed: its parts come from the shape
+      { const g = M.groupById(this.canvas(), gid); if (g && !Kinds.canGroup(g, 'enter')) return; } // a reference to a custom shape is closed: its parts come from the shape
       this.focusGroup = gid;
       this.select(o ? o.id : [], false);
       this.render(); this.listeners.forEach(fn => fn({ selection: true }));
@@ -982,7 +982,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // A multipart connection is a centre node (a small shape with `multipart`, drawn as a dark dot, or as a pill with
     // its label) and branches: ordinary lines from it to the shapes it joins. One branch may be the source
     // (`branch: 'source'`, no head); the others take the head of the connection (multipart.head).
-    isHub(o) { return !!(o && o.type !== 'line' && o.multipart); },
+    isHub(o) { return Kinds.is(o, 'hub'); },
     // In a Script, a relation is a line or the centre of a multipart connection (its type is a `multipart` relation).
     isRel(o) { return !!o && (o.type === 'line' || this.isHub(o)); },
     // The two nodes a relation joins: a line's ends; for a multipart centre, its source and its first target.
@@ -1409,8 +1409,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (!o || this.isLocked(o)) return;
       this.commitTextEdit();
       if (o.uml) return this.beginUmlEdit(o, field || 'name');
-      if (o.shape === 'Computed') return; // its text comes from its script
-      if (window.ShapeLib?.refGroup(o)) return; // a part of a referenced custom shape
+      if (!Kinds.can(o, 'textEdit')) return; // the text of a Computed shape comes from its script; a part of a referenced custom shape is closed
       this.editingId = o.id;
       this._editStart = o.text || '';
       this.render();
@@ -2585,7 +2584,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     },
     // A free shape (in no group) dragged over a node of a tree-shaped complex object: that object and node, or null.
     freeDropTarget(o, p) {
-      if (!o || o.type === 'line' || o.isText || o.group || o.shape === 'Computed' || this.isLocked(o)) return null;
+      if (!o || !Kinds.can(o, 'adopt')) return null; // a free shape: not a line, a text, a Computed shape, locked or in a group
       for (const h of [...this.diagramHosts()].reverse()) {
         if (h.locked || !h.layer || h.layer.locked || h.layer.hidden || !['hierarchical', 'radial'].includes(Layout.config(h).type)) continue;
         const n = Layout.graph(h).nodes.find(x => x !== o && !x.layoutHidden && p.x >= x.x && p.x <= x.x + x.w && p.y >= x.y && p.y <= x.y + x.h);
@@ -3978,4 +3977,17 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   App.startGuideDrag = (d) => { drag = d; };
   App.runAction = runAction;
   App.diagramChild = diagramChild;
+
+  // Kinds that this file still owns (js/kinds.js; phase C6 moves them to their own modules). The order is the one
+  // the inspector has always followed: a multipart centre, then a Computed shape (js/computed.js), a UML class, a part
+  // of a Script, a UML relation; a part of a Script that is also a multipart centre or a Computed shape is a part first.
+  const inScript = (o) => !o.isText && !o.layoutLane && !!App.scriptOf(o);
+  Kinds.trait('hub', { match: o => o.type !== 'line' && !!o.multipart })
+    .trait('uml', { match: o => !!o.uml })
+    .kind('hub', { order: 90, match: o => Kinds.is(o, 'hub') && !(o.ptype && App.scriptOf(o)) })
+    .kind('umlclass', { order: 70, match: o => !!o.uml })
+    .kind('phub', { order: 60, match: o => Kinds.is(o, 'hub') && inScript(o) })
+    .kind('pline', { order: 60, match: o => o.type === 'line' && inScript(o) })
+    .kind('pnode', { order: 59, match: o => inScript(o) })
+    .kind('umlline', { order: 50, match: o => o.type === 'line' && !!o.umlRel && !!App.classDiagramOf(o) });
 })();

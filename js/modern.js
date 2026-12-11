@@ -398,7 +398,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         const layer=this.selectedLayer();title=this.layerName(layer);subtitle=tr('ins.layerSubtitle',{area:M.displayName(A.canvas().name),n:layer.objects.length});glyph='layers';base=['layer-props'];
       }else if(this.entity==='area'){
         title=M.displayName(A.canvas().name);subtitle=tr('ins.areaSubtitle',{n:A.canvas().layers.length});glyph='description';base=['csize','units','grid','cfill','bgimage','cdata','inheritance'];
-      }else if(this.stencilSelection&&sel.length&&!(sel.length===1&&sel[0].shape==='Computed'&&sel[0].computed)){
+      }else if(this.stencilSelection&&sel.length&&!(sel.length===1&&Kinds.is(sel[0],'computed')&&sel[0].computed)){
         title=M.stencilName(this.stencilSelection.name);subtitle=tr('ins.stencilSubtitle',{section:M.stencilSection(this.stencilSelection.sec)});glyph='category';
         base=['geometry','fill','stroke','font','connections'];optional=['shadow','image','magnets','data'];
       }else if(!sel.length&&!creating){
@@ -408,18 +408,19 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       }else if(sel.length===1){
         const o=sel[0],kind=this.kind(o);title=kind==='line'?tr('ins.connector'):P().objName(o);subtitle=kind==='line'?tr('ins.lineSubtitle',{from:tr(o.from?'ins.attached':'ins.free'),to:tr(o.to?'ins.attached':'ins.free')}):kind==='text'?tr('ins.textSubtitle'):tr('ins.shapeSubtitle',{shape:(o.sagoma&&window.ShapeLib?.find(o.sagoma)?.name)||M.shapeLabel(o.shape)});glyph=kind==='line'?'conversion_path':kind==='text'?'title':'crop_square';
         layout=kind;
-        if(A.isHub(o)&&!(o.ptype&&A.scriptOf(o))){title=tr('pane.multipart');subtitle=tr('ins.multipartSubtitle',{n:A.hubBranches(o).length});glyph='hub';layout='hub';}
-        else if(o.shape==='Computed'&&o.computed&&window.Computed&&!(o.ptype&&A.scriptOf(o))){title=Computed.presetName(o);subtitle=tr('ins.computedSubtitle');glyph='dashboard';layout='computed';}
-        else if(o.uml){title=o.uml.name||tr('uml.kinds.class');subtitle=tr('ins.umlClassSubtitle',{kind:tr('uml.kinds.'+(M.UML_KINDS[o.uml.kind]?o.uml.kind:'class'))});glyph='schema';layout='umlclass';}
-        else if(!o.isText&&!o.layoutLane&&A.scriptOf(o)){const rel=A.isRel(o),P=A.scriptP(A.scriptOf(o)),T=P&&o.ptype&&(rel?P.edges[o.ptype]:P.nodes[o.ptype]);title=T?(rel?T.name:Profile.typeLabel(T)):tr(o.ptype?'ptype.unknownShort':'ptype.untyped');subtitle=tr(rel?'ptype.relationOf':'ptype.nodeOf',{name:P?Profile.text(P.name):'Script'});glyph=A.isHub(o)?'hub':'schema';layout=A.isHub(o)?'phub':o.type==='line'?'pline':'pnode';}
-        else if(o.type==='line'&&o.umlRel&&A.classDiagramOf(o)){title=tr('pane.umlrel');subtitle=(M.UML_RELS[o.umlRel]?tr('uml.rels.'+o.umlRel):'')+(o.umlInvalid?tr('ins.umlNotAllowed'):'');glyph='conversion_path';layout='umlline';}
+        const K=Kinds.of(o)?.name;
+        if(K==='hub'){title=tr('pane.multipart');subtitle=tr('ins.multipartSubtitle',{n:A.hubBranches(o).length});glyph='hub';layout='hub';}
+        else if(K==='computed'&&window.Computed){title=Computed.presetName(o);subtitle=tr('ins.computedSubtitle');glyph='dashboard';layout='computed';}
+        else if(K==='umlclass'){title=o.uml.name||tr('uml.kinds.class');subtitle=tr('ins.umlClassSubtitle',{kind:tr('uml.kinds.'+(M.UML_KINDS[o.uml.kind]?o.uml.kind:'class'))});glyph='schema';layout='umlclass';}
+        else if(K==='pnode'||K==='pline'||K==='phub'){const rel=A.isRel(o),P=A.scriptP(A.scriptOf(o)),T=P&&o.ptype&&(rel?P.edges[o.ptype]:P.nodes[o.ptype]);title=T?(rel?T.name:Profile.typeLabel(T)):tr(o.ptype?'ptype.unknownShort':'ptype.untyped');subtitle=tr(rel?'ptype.relationOf':'ptype.nodeOf',{name:P?Profile.text(P.name):'Script'});glyph=A.isHub(o)?'hub':'schema';layout=K;}
+        else if(K==='umlline'){title=tr('pane.umlrel');subtitle=(M.UML_RELS[o.umlRel]?tr('uml.rels.'+o.umlRel):'')+(o.umlInvalid?tr('ins.umlNotAllowed'):'');glyph='conversion_path';layout='umlline';}
       }else{
         title=tr('ins.nObjects',{n:sel.length});subtitle=tr('ins.commonProperties');glyph='select_all';layout='multi';
       }
-      if(sel.length===1&&sel[0].combined){const c=sel[0].combined,opName=tr({union:'group.union',intersection:'group.intersection',difference:'ins.subtraction'}[c.op]||'ins.operation');title=tr('pane.compound');subtitle=tr('ins.compoundSubtitle',{op:opName,n:c.originals.length});glyph='shape_line';layout='compound';}
+      if(sel.length===1&&Kinds.of(sel[0])?.name==='compound'){const c=sel[0].combined,opName=tr({union:'group.union',intersection:'group.intersection',difference:'ins.subtraction'}[c.op]||'ins.operation');title=tr('pane.compound');subtitle=tr('ins.compoundSubtitle',{op:opName,n:c.originals.length});glyph='shape_line';layout='compound';}
       const selGroup=sel.length>1?A.selectedGroup():null;
       if(selGroup){const kids=M.groupChildren(A.canvas(),selGroup).length;title=M.groupById(A.canvas(),selGroup)?.name||tr('pane.group');subtitle=tr('ins.groupSubtitle',{kids,n:sel.length});glyph='select_all';layout='group';}
-      const selRef=selGroup&&M.groupById(A.canvas(),selGroup)?.sagoma?window.ShapeLib?.find(M.groupById(A.canvas(),selGroup).sagoma):null;
+      const selG=selGroup&&M.groupById(A.canvas(),selGroup),selRef=selG&&Kinds.ofGroup(selG)?.name==='sagomaRef'?window.ShapeLib?.find(selG.sagoma):null;
       if(selRef){title=selRef.name;subtitle=tr('ins.sagomaSubtitle',{n:selRef.parts.length});glyph='category';layout='sagoma';}
       const selDiagram=selGroup?A.selectedDiagram():null;
       if(selDiagram){const kind=A.diagramKind(selDiagram.layout);title=tr('ins.diagramTitle',{kind:A.diagramLabel(kind)});subtitle=tr('ins.diagramSubtitle',{name:selDiagram.diagram.name,n:sel.length});glyph='schema';layout='diagram';}
@@ -485,7 +486,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           const g=selGroup&&M.groupById(c,selGroup),d=g&&g.sagoma&&window.ShapeLib?.find(g.sagoma);box.hidden=!d;
           if(d){$('.sagoma-ref-t',box).textContent=tr('shp.refNoteGroup',{name:d.name});const b=$('[data-sagoma-unlink]',box);b.textContent=tr('shp.unlink');b.title=tr('shp.unlinkHint');b.disabled=sel.every(o=>A.isLocked(o));}}}
       {const gp=paneMap.get('group'),box=$('[data-shape-ops]',gp),st=A.shapeOpState();
-        box.hidden=!sel.length||sel.length<2||!A.selectedObjects().some(o=>M.canOperate(o))||A.selectedObjects().some(o=>window.ShapeLib?.refGroup(o)); // the parts of a closed reference do not change
+        box.hidden=!sel.length||sel.length<2||!A.selectedObjects().some(o=>Kinds.can(o,'operand'))||A.selectedObjects().some(o=>Kinds.is(o,'sagomaPart')); // the parts of a closed reference do not change
         for(const op of ['union','intersection','difference']){const b=$(`[data-modern-action="op-${op}"]`,gp);b.disabled=!st||!st[op].ok;}
         const why=!st?tr('group.opsOnlyShapes'):!st.union.ok?tr('group.opsUnavailable',{reason:st.union.reason}):!st.intersection.ok?tr('group.intersectionUnavailable',{reason:st.intersection.reason.toLowerCase()}):tr('group.opsResult');
         $('[data-shape-ops-hint]',gp).textContent=why;}

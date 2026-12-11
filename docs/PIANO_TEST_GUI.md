@@ -370,3 +370,11 @@ Fasi 2 e 4: proprietà, dati e script personali. Lo script dichiara `shape.props
   - 5.36 `.oc` 1.1 con un riferimento a più parti, riapertura; riferimento a una sagoma mancante riparato; `.ocshapes` esportato e reimportato a più parti.
   - Fase 6, esportazioni:
   - 5.37 SVG, PDF ed EPS disegnano un riferimento a più parti (colori e testo) e una sagoma semplice con il foro; `.graffle` li scrive come gruppi e forme normali con l'avviso, e riletti non hanno collegamento; il documento non cambia.
+
+## 12. Refactoring (branch `refactoring`, docs/ANALISI_REFACTORING.md §10)
+
+Le fasi C (codice) non cambiano comportamenti: i casi delle sezioni 0–11 devono passare **senza modifiche**. Ogni fase aggiunge qui i casi dei suoi registri.
+
+- 12.1–12.2 — `95-refactoring-registri.spec.mjs` (fase C1, registro dei tipi `js/kinds.js`):
+  - 12.1 tipi, tratti e gruppi dichiarati dai moduli (kinds, computed, shapelib, app); tipo di forma, testo, linea, Computed shape, centro multipart, classe UML; capacità tolte dai tratti (testo, linea, Computed shape, sagoma); `why`; tipi di gruppo e `enter`.
+  - 12.2 un oggetto bloccato perde modifica, testo ed Editor punti (`why` = `locked`).

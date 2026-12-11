@@ -1,0 +1,33 @@
+# Diagrammi del refactoring
+
+Diagrammi UML che documentano, fase per fase, il refactoring descritto in [ANALISI_REFACTORING.md](../ANALISI_REFACTORING.md) §10. Il lavoro si svolge sul branch `refactoring`.
+
+Ogni diagramma esiste in due forme:
+- **`.oc`**: documento di Segmento, da aprire e modificare nell'app;
+- **`.svg`**: la stessa immagine, da leggere qui su GitHub.
+
+I diagrammi si generano con Segmento stesso, a partire dalle descrizioni in [diagrammi.mjs](diagrammi.mjs):
+
+```bash
+node scripts/refactoring-diagrams.mjs C1
+```
+
+Senza argomento li rigenera tutti; con un prefisso (`C1`, `C2`…) solo quelli della fase.
+
+---
+
+## C1 – Registro dei tipi
+
+Il registro (`js/kinds.js`) dice cosa è un oggetto e cosa ci si può fare. I moduli vi scrivono all'avvio; il resto dell'app gli fa domande invece di controllare i campi degli oggetti.
+
+**Chi scrive e chi legge** — [C1-registro-classi.oc](C1-registro-classi.oc)
+
+![C1 – registro](C1-registro-classi.svg)
+
+**Tratti e capacità** — [C1-tratti-capacita.oc](C1-tratti-capacita.oc). Un oggetto ha un solo *tipo* (il primo che corrisponde, dal più specifico: decide le sezioni dell'inspector) e più *tratti* (linea, testo, bloccato, parte di una sagoma…). Una capacità vale se nessuno dei suoi tratti la toglie.
+
+![C1 – tratti](C1-tratti-capacita.svg)
+
+**Un esempio di domanda al registro** — [C1-sequenza-testo.oc](C1-sequenza-testo.oc)
+
+![C1 – sequenza](C1-sequenza-testo.svg)

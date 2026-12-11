@@ -317,11 +317,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         const c = app.canvas(), g = M.groupById(c, gid);
         if (!g || g.layout) return null;
         const objs = M.groupObjects(c, gid);
-        return objs.some(o => o.type !== 'line' && o.shape !== 'Computed') ? { gid, objs, name: g.sagoma ? (window.ShapeLib.find(g.sagoma)?.name || g.name) : g.name } : null;
+        return objs.some(o => Kinds.can(o, 'asSagomaPart')) ? { gid, objs, name: g.sagoma ? (window.ShapeLib.find(g.sagoma)?.name || g.name) : g.name } : null;
       }
       if (sel.length !== 1) return null;
       const o = app.find(sel[0]);
-      return o && o.type !== 'line' && !o.isText && o.shape !== 'Computed' ? o : null;
+      return o && Kinds.can(o, 'asSagoma') ? o : null;
     },
     saveShapePop() {
       const v = this.ui.shapeName, same = (window.ShapeLib?.defs() || []).find(d => d.name.toLowerCase() === v.trim().toLowerCase());

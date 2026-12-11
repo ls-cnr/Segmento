@@ -398,6 +398,12 @@ flowchart LR
 - **Lavoro:** i controlli sparsi del §4.3 diventano domande al registro (`Kinds.of(o).editable.text`…). Si parte da quelli che hanno già causato errori: modifica del testo, Editor punti, entrata nelle parti, operazioni sulle forme, esportazione.
 - **Fatto quando:** `shape === 'Computed'`, `.sagoma`, `isHub(` compaiono solo in `kinds.js` e nei moduli del loro dominio; suite invariata.
 
+- **Stato (2026-12-11): fatto** sul branch `refactoring`. Diagrammi in [refactoring/](refactoring/README.md#c1--registro-dei-tipi).
+  - Il registro distingue il **tipo** (uno per oggetto, decide l'inspector) dai **tratti** (più d'uno, tolgono capacità): un'entità ER è insieme nodo di Script e Computed shape, e un solo tipo non bastava.
+  - Migrati: modifica del testo, Editor punti, operazioni con le forme, entrata nei gruppi, forma libera su un nodo, cosa si può modificare dall'inspector, Salva come sagoma, scelta delle sezioni dell'inspector, disegno e magneti delle Computed shape.
+  - Restano nei moduli del loro dominio, come previsto: i controlli dentro Computed, sagome, multipart, UML e Script (in `app.js` fino a C6) e quelli dei formati di file (`ogclone.js`, `graffle.js`), che non devono dipendere dall'interfaccia.
+  - **Emerso dalla tabella delle capacità** (comportamento invariato, da decidere): l'Editor punti è disponibile anche su una Computed shape, su una classe UML e sul centro di una multipart, perché nessun controllo lo escludeva.
+
 #### C2 – Registro dei comandi
 - **Obiettivo:** `js/commands.js` estende `MENUS`: ogni comando ha id, etichetta, icona, scorciatoia, `applies(selezione)`, `enabled`, `run`, e un **gruppo** (modifica, disponi, struttura, dominio).
 - **Lavoro:** i pulsanti d'azione dell'inspector (`data-modern-action`, `data-cmd`), della barra a sinistra (`data-rail-…`) e della barra del layout (`data-layout-op`, `op(…)`) chiamano il comando del registro invece del loro codice. I moduli di dominio (Computed, Script, UML, multipart, sagome) registrano i propri comandi.

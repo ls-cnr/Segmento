@@ -2318,3 +2318,29 @@ I sei casi DIFETTO che la suite si portava dietro (tabella della sezione «Local
 | webkit | 812 | 0 | 2 | 814 |
 
 Nessun DIFETTO. I 2 NON IMPL per browser sono casi dichiarati non ancora realizzati, non difetti.
+
+## Refactoring C1 – Registro dei tipi (2026-12-11, branch `refactoring`)
+
+Nuovo modulo `js/kinds.js` (docs/ANALISI_REFACTORING.md §7.1 e §10, diagrammi in `docs/refactoring/`). Ogni oggetto ha un **tipo** (uno, decide le sezioni dell'inspector) e dei **tratti** (più d'uno, tolgono capacità). I moduli li dichiarano all'avvio: `kinds.js` (linea, testo, forma, compound, bloccato, in un gruppo), `computed.js` (Computed shape), `shapelib.js` (sagome), `app.js` (multipart, UML, parti di Script, fino a C6).
+
+Controlli migrati al registro: modifica del testo, Editor punti, operazioni con le forme, entrata nei gruppi, forma libera su un nodo, cosa l'inspector può modificare, Salva come sagoma, scelta delle sezioni dell'inspector, disegno e magneti delle Computed shape.
+
+| Controllo sparso | Prima | Dopo |
+|---|---|---|
+| `shape === 'Computed'` | 18 in 8 file | 12 in 4 file (modulo Computed, formati, tema degli Script) |
+| `refGroup(` | 8 in 5 file | 4 in 2 file (modulo sagome) |
+| `canOperate(` | 2 in 2 file | 0 (capacità `operand`) |
+
+Emerso dalla tabella delle capacità, comportamento invariato e da decidere: l'Editor punti è disponibile anche su Computed shape, classi UML e centri multipart.
+
+| Caso | Chromium | WebKit |
+|---|---|---|
+| 12.1 tipi, tratti, capacità, gruppi | OK | OK |
+| 12.2 oggetto bloccato | OK | OK |
+
+**Suite completa** (prima dei casi 12.x), con i test delle sezioni 0–11 **non modificati**:
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 812 | 0 | 2 | 814 |
+| webkit | 812 | 0 | 2 | 814 |

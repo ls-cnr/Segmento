@@ -238,7 +238,7 @@
   /* ---------- making a definition ---------- */
   // From a shape of the drawing (its outline, unrotated; flips are applied to Custom and Compound outlines).
   function fromObject(o, name) {
-    if (!o || o.type === 'line' || o.shape === 'Computed') return null;
+    if (!o || !Kinds.can(o, 'asSagomaPart')) return null; // not a line, not a Computed shape
     let g;
     const fx = (x) => o.flipH ? 1 - x : x, fy = (y) => o.flipV ? 1 - y : y;
     if (o.shape === 'Custom') g = { shape: 'Custom', points: (o.points || []).map(p => [fx(p[0]), fy(p[1]), p[2] ? 1 : 0]), closed: o.closed !== false };
@@ -252,8 +252,8 @@
   function fromGroup(objs, name) {
     const lost = new Set(), keep = [];
     for (const o of objs) {
-      if (o.type === 'line') { lost.add('lines'); continue; }
-      if (o.shape === 'Computed') { lost.add('computed'); continue; }
+      if (Kinds.is(o, 'line')) { lost.add('lines'); continue; }
+      if (Kinds.is(o, 'computed')) { lost.add('computed'); continue; }
       if (o.image) lost.add('image');
       keep.push(o);
     }
@@ -392,5 +392,10 @@
     return `<svg viewBox="-2 -2 24 20" width="${size}" height="${Math.round(size * 20 / 24)}"><g fill="none" stroke="currentColor" stroke-width="${simple(def) ? 1.3 : 1}" fill-rule="evenodd">${paths}</g></svg>`;
   }
 
+  // Custom shapes in the registry of kinds (js/kinds.js): a shape linked to a definition keeps its outline; the parts
+  // of a reference to a definition with several parts change neither outline, look nor text; that group is closed.
+  window.Kinds?.trait('sagoma', { match: o => o.type !== 'line' && !!o.sagoma, caps: { pointEdit: false } })
+    .trait('sagomaPart', { match: o => !!refGroup(o), caps: { textEdit: false, pointEdit: false, modify: false } })
+    .group('sagomaRef', { order: 90, match: g => !!g.sagoma, caps: { enter: false } });
   window.ShapeLib = { FORMAT, VERSION, clean, cleanGeometry, cleanStyle, simple, multi, find, defs, users, groupUsers, usedBy, refGroup, rebuildGroup, fromGroup, apply, applySelection, insert, unlink, mode, setMode, closeChoice: close, fromObject, fromSVG, readFile, merge, serialize, icon, slug, uniqueId };
 })();
