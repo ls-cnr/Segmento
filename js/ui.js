@@ -60,7 +60,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       } else {
         el.addEventListener('mouseenter', () => $$('.popup-menu.sub').forEach(s => { if (+s.dataset.depth > (opts.depth || 0)) s.remove(); }));
       }
-      if (!disabled && it.action) el.addEventListener('click', (e) => { e.stopPropagation(); closeMenus(); it.action(); });
+      if (!disabled && it.action) el.addEventListener('click', (e) => { e.stopPropagation(); closeMenus(); if (it.id) Commands.run(it.id); else it.action(); });
       m.appendChild(el);
     });
     document.body.appendChild(m);
@@ -259,6 +259,19 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       { label: 'menu.help.quickTour', action: () => about() },
     ] },
   ];
+  // The menu items are the commands of js/commands.js: MENUS is only the menus' layout from now on (phase C2).
+  Commands.adoptMenus(MENUS);
+  // The inspector's generic buttons (data-cmd): commands too. Their code stays in runCmd until phase C6.
+  const INSPECTOR_COMMANDS = {
+    swapFill: 'fill.swapColors', swapLineEnds: 'line.swapEnds', reverseLine: 'line.reverse', flipH: 'shape.flipH', flipV: 'shape.flipV',
+    setImage: 'image.set', removeImage: 'image.remove', setBg: 'canvas.setBackground', removeBg: 'canvas.removeBackground',
+    setDefaults: 'style.setDefaults', restoreDefaults: 'style.restoreDefaults', removePoint: 'points.remove', editLabel: 'line.editLabel',
+    retractHandles: 'points.retractHandles', pointCorner: 'points.corner', straighten: 'points.straighten', addData: 'data.add', combine: 'shape.combine',
+  };
+  for (const [name, id] of Object.entries(INSPECTOR_COMMANDS)) Commands.define(id, { group: 'inspector', run: () => runCmd(name) });
+  // The rail's modes.
+  Commands.define('edit.pointEditor', { label: 'rail.points', icon: 'polyline', group: 'edit', run: () => App.togglePointEdit() });
+  Commands.define('view.guideMode', { label: 'rail.guides', icon: 'straighten', group: 'view', run: () => App.toggleGuideMode() });
   const ALL_SHORTCUTS = [];
   (function collect(items) { items.forEach(it => { if (it && it.sc && it.action && !(it.appOnly && !window.native)) ALL_SHORTCUTS.push(it); if (it && Array.isArray(it.sub)) collect(it.sub); }); })(MENUS.flatMap(m => m.items));
 
@@ -288,7 +301,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const it = ALL_SHORTCUTS.find(i => normalize(i.sc) === combo || (i.scWeb && normalize(i.scWeb) === combo));
     if (!it) return false;
     const disabled = typeof it.enabled === 'function' ? !it.enabled() : it.enabled === false;
-    if (!disabled) it.action();
+    if (it.id) Commands.run(it.id); else if (!disabled) it.action();
     return true;
   }
 
@@ -338,7 +351,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (it.edit && isEditable(document.activeElement)) { native.editCommand(it.edit); return; }
     if (window.ScriptEditor?.isOpen() || window.ProfileUI?.isOpen()) return; // the script and profile editors cover the drawing: its commands wait
     const disabled = typeof it.enabled === 'function' ? !it.enabled() : it.enabled === false;
-    if (!disabled && it.action) it.action();
+    if (it.id) Commands.run(it.id); else if (!disabled && it.action) it.action();
   }
 
   /* =================== toolbar =================== */
@@ -1162,7 +1175,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const al = e.target.closest('[data-align]');
       if (al) { App.align(al.dataset.align, prefs.alignTo === 'canvas'); return; }
       const cmd = e.target.closest('[data-cmd]');
-      if (cmd) runCmd(cmd.dataset.cmd);
+      if (cmd) { const id = INSPECTOR_COMMANDS[cmd.dataset.cmd]; if (id) Commands.run(id); else runCmd(cmd.dataset.cmd); }
     });
     // Commit direct numeric entries on focus exit too (including scripted/accessibility input).
     ins.addEventListener('focusout',e=>{
@@ -2038,7 +2051,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       { label: 'Remove All Points', enabled: n > 2, action: () => App.straightenLine(o) },
       { label: 'Line Type', sub: LINE_TYPES.map(([v, l]) => ({ label: l, checked: o.lineType === v, action: () => App.setLineType(v, [o]) })) },
       { label: 'Head', sub: [['none', 'None'], ['filledArrow', 'Filled Arrow'], ['openArrow', 'Open Arrow'], ['hollowArrow', 'Hollow Arrow'], ['filledDiamond', 'Filled Diamond'], ['filledCircle', 'Filled Ball'], ['crowFoot', 'Crow’s Foot']].map(([v, l]) => ({ label: l, checked: o.head === v, action: () => applyAll('head', v) })) },
-      { label: 'Reverse Direction', action: () => runCmd('reverseLine') },
+      { label: 'Reverse Direction', action: () => Commands.run('line.reverse') },
       { label: 'Detach Ends', enabled: !!(o.from || o.to) && !App.laidOut(o), action: () => { App.checkpoint(); if (o.from) App.detachEnd(o, 0); if (o.to) App.detachEnd(o, 1); App.changed(); } },
       '-',
       { label: o.text ? 'Edit Label' : 'Add Label', action: () => App.beginTextEdit(o) },
@@ -2149,7 +2162,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (!App.selection.includes(id)) App.select(id);
     return [
       { label: 'Rename', action: () => startRename(`.obj-row[data-obj="${id}"] [data-rename]`) },
-      { label: 'Zoom to Object', action: () => { const run = MENUS.find(m => m.label === 'menu.view').items.find(x => x.label === 'menu.view.zoomToSelection'); run.action(); } },
+      { label: 'Zoom to Object', action: () => Commands.run('view.zoomToSelection') },
       '-', ...editItems(), '-', ...arrangeItems(), lockItem(),
     ];
   }
@@ -2279,7 +2292,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
   /* =================== init =================== */
   window.UI = {
-    parts: { refreshScriptPalette, menuLabel, FONTS, SWATCHES, sidebarRevision:()=>[...collapsedGroups,'|',...collapsedCanvases,...collapsedLayers,sidebarSearch].join('|'), MENUS, STENCILS, renderSidebar, refreshInspectorValues, setSidebarTab, setInspectorTab, applyAll, applyGeo, runCmd, dropStencil, buildStencils, stencilObjects, zoomToSelection, toggleRulers, refreshAreaBar, loadSample, objName, thumb, addGuide, showPrefs },
+    parts: { INSPECTOR_COMMANDS, refreshScriptPalette, menuLabel, FONTS, SWATCHES, sidebarRevision:()=>[...collapsedGroups,'|',...collapsedCanvases,...collapsedLayers,sidebarSearch].join('|'), MENUS, STENCILS, renderSidebar, refreshInspectorValues, setSidebarTab, setInspectorTab, applyAll, applyGeo, runCmd, dropStencil, buildStencils, stencilObjects, zoomToSelection, toggleRulers, refreshAreaBar, loadSample, objName, thumb, addGuide, showPrefs },
     handleShortcut, popupMenu, refreshAll, flash, shortcutOf, scLabel,
     init() {
       if (window.native) {

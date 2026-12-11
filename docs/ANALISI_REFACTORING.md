@@ -409,6 +409,12 @@ flowchart LR
 - **Lavoro:** i pulsanti d'azione dell'inspector (`data-modern-action`, `data-cmd`), della barra a sinistra (`data-rail-…`) e della barra del layout (`data-layout-op`, `op(…)`) chiamano il comando del registro invece del loro codice. I moduli di dominio (Computed, Script, UML, multipart, sagome) registrano i propri comandi.
 - **Fatto quando:** ogni azione dell'interfaccia passa da `Commands.run(id)`; i comandi del dominio non sono più in `ui.js`/`modern.js`; suite invariata.
 
+- **Stato (2026-12-11): fatto** sul branch `refactoring`. Diagrammi in [refactoring/](refactoring/README.md#c2--registro-dei-comandi).
+  - Le voci di `MENUS` sono registrate così come sono (`Commands.adoptMenus`): id = chiave senza `menu.` (`menu.edit.copy` → `edit.copy`). Scorciatoie, menu nativo e menu a comparsa le eseguono con `Commands.run`.
+  - Passano dal registro: i pulsanti `data-modern-action` (27) e `data-cmd` (18) dell'inspector, Editor punti, Linee guida, Primo piano/Sfondo e Oggetti simili/connessi della barra a sinistra, le operazioni e i parametri della barra del layout, le righe del pannello Comandi.
+  - Chi scrive: `ui.js` (menu e pulsanti generici dell'inspector), `computed-ui.js` (Computed shape), `profile-ui.js` (Script), `app.js` fino a C6 (gruppi, operazioni con le forme, multipart, oggetti complessi, layout), `modern.js` (livelli, barra laterale, ereditarietà).
+  - Non ancora: il codice dei pulsanti generici resta in `runCmd` (il comando lo chiama) e il passo di ⌘Z lo apre ancora ogni comando da sé; si spostano in C6. Restano fuori, perché sono proprietà e non comandi, i campi dell'inspector (colori, forme, frecce, allineamento del testo).
+
 #### C3 – Catalogo dei campi
 - **Obiettivo:** `js/fields.js` con un solo componente per tipo: colore (pozzetto + campioni + selettore), numero con unità, cursore, angolo, menu, casella, testo, data, tabella. Valore misto per selezioni multiple; un passo di ⌘Z per trascinamento.
 - **Lavoro:** il campo colore chiede i campioni allo stile (fine del ritocco di `stylekit.js`); `ComputedUI.propsForm` e `dataTable` diventano usi del catalogo; i tre selettori di colore diventano uno.

@@ -3992,4 +3992,20 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     .kind('pline', { order: 60, match: o => o.type === 'line' && inScript(o) })
     .kind('pnode', { order: 59, match: o => inScript(o) })
     .kind('umlline', { order: 50, match: o => o.type === 'line' && !!o.umlRel && !!App.classDiagramOf(o) });
+
+  // Commands of the objects whose code lives here until phase C6 (js/commands.js).
+  const detach = (which) => () => { const field = which ? 'to' : 'from', lines = App.selectedObjects().filter(o => o.type === 'line' && !App.isLocked(o) && !App.laidOut(o) && o[field]); if (!lines.length) return; App.checkpoint(); for (const line of lines) App.detachEnd(line, which); App.changed(); };
+  Commands.define('line.detachFrom', { label: 'line.detachFrom', group: 'edit', run: detach(0) });
+  Commands.define('line.detachTo', { label: 'line.detachTo', group: 'edit', run: detach(1) });
+  Commands.define('multipart.addBranch', { label: 'multipart.add', group: 'structure', applies: (sel) => sel.length === 1 && App.isHub(sel[0]), run: (sel) => App.multipartAdd(sel[0]) });
+  Commands.define('multipart.join', { label: 'multipart.join', group: 'structure', run: () => App.multipartJoin() });
+  for (const op of ['union', 'difference', 'intersection']) Commands.define('shape.' + op, { label: 'shapeop.' + op, group: 'structure', run: () => App.combineShapes(op) });
+  Commands.define('shape.restore', { label: 'compound.restore', group: 'structure', run: () => App.restoreShapes() });
+  Commands.define('diagram.editParts', { label: 'diagram.editParts', group: 'structure', applies: () => !!App.selectedDiagram(), run: () => App.enterFocus(App.selectedDiagram().id) });
+  Commands.define('diagram.exitParts', { label: 'diagram.exitParts', group: 'structure', run: () => App.exitFocus() });
+  // The layout bar's operations and parameters.
+  for (const op of ['add-child', 'add-node', 'add-sibling', 'branch-axis', 'collapse', 'compact', 'focus', 'reset', 'root-auto', 'lane-add', 'lane-detach', 'pool-add', 'pool-remove'])
+    Commands.define('layout.' + op, { label: 'lb.op.' + op, group: 'structure', run: () => App.layoutOp(op) });
+  Commands.define('layout.set', { label: 'layout.set', group: 'structure', run: (sel, k, v) => App.setLayoutParam(App.workingLayoutLayer(), k, v) });
+  Commands.define('diagram.convert', { label: 'diagram.convert', group: 'structure', applies: () => !!App.selectedDiagram(), run: () => App.convertDiagram(App.selectedDiagram()) });
 })();

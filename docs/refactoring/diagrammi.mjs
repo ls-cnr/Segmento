@@ -80,4 +80,57 @@ export const diagrams = [
       { from: 'App', to: 'Utente', text: 'niente modifica del testo', reply: true },
     ],
   },
+
+  /* ---------------- C2 — Registro dei comandi ---------------- */
+  {
+    name: 'C2-registro-comandi', kind: 'class',
+    title: 'C2 · Registro dei comandi: chi scrive e chi legge',
+    note: 'Giallo: il registro. Blu: i moduli che dichiarano i comandi all\'avvio. Verde: le parti dell\'interfaccia che li eseguono con Commands.run(id) invece di chiamare il codice direttamente.',
+    classes: [
+      { name: 'Commands', x: 330, y: 150, color: REG, stereotype: 'registro (js/commands.js)',
+        attrs: ['- all: Map<id, Command>'],
+        ops: ['+ define(id, spec)', '+ adoptMenus(MENUS)', '+ get(id) / has(id)', '+ applies(id, sel)', '+ enabled(id, sel)', '+ run(id, ...args): boolean', '+ list({ group, applies })'] },
+      { name: 'Command', x: 720, y: 150, color: REG,
+        attrs: ['+ id  (es. computed.convert)', '+ label: chiave di lingua', '+ icon, sc, scWeb', '+ group: file · edit · arrange · domain …', '+ applies(sel)', '+ enabled(sel)', '+ run(sel, ...args)'] },
+
+      { name: 'ui.js', x: 0, y: 0, stereotype: 'modulo', color: MOD, ops: ['le voci dei menu (adoptMenus)', 'i pulsanti data-cmd dell\'inspector', 'Editor punti, Linee guida'] },
+      { name: 'computed-ui.js', x: 0, y: 150, stereotype: 'modulo', color: MOD, ops: ['computed.editScript', 'computed.convert'] },
+      { name: 'profile-ui.js', x: 0, y: 270, stereotype: 'modulo', color: MOD, ops: ['script.editProfile, updateProfile', 'saveToLibrary, export/importProfile', 'script.restyle'] },
+      { name: 'app.js', x: 0, y: 420, stereotype: 'modulo (fino a C6)', color: MOD, ops: ['line.detachFrom/To', 'multipart.addBranch, join', 'shape.union …, diagram.*'] },
+      { name: 'modern.js', x: 0, y: 560, stereotype: 'modulo', color: MOD, ops: ['layer.*, sidebar.*', 'inheritance.*, document.newTab'] },
+
+      { name: 'Barra dei menu', x: 300, y: 520, stereotype: 'web e nativa', color: USE, ops: ['voci = comandi', 'scorciatoie da tastiera'] },
+      { name: 'Inspector', x: 510, y: 520, color: USE, ops: ['data-modern-action → id', 'data-cmd → id'] },
+      { name: 'Barra Strumenti', x: 710, y: 520, color: USE, ops: ['Editor punti, Primo piano', 'Oggetti simili/connessi'] },
+      { name: 'Pannello Comandi', x: 920, y: 520, color: USE, ops: ['righe = comandi', 'enabled dal registro'] },
+    ],
+    relations: [
+      { from: 'Commands', to: 'Command', type: 'composition' },
+      { from: 'ui.js', to: 'Commands', type: 'dependency' },
+      { from: 'computed-ui.js', to: 'Commands', type: 'dependency' },
+      { from: 'profile-ui.js', to: 'Commands', type: 'dependency' },
+      { from: 'app.js', to: 'Commands', type: 'dependency' },
+      { from: 'modern.js', to: 'Commands', type: 'dependency' },
+      { from: 'Barra dei menu', to: 'Commands', type: 'dependency' },
+      { from: 'Inspector', to: 'Commands', type: 'dependency' },
+      { from: 'Barra Strumenti', to: 'Commands', type: 'dependency' },
+      { from: 'Pannello Comandi', to: 'Commands', type: 'dependency' },
+    ],
+  },
+  {
+    name: 'C2-sequenza-converti', kind: 'sequence',
+    title: 'C2 · Clic su «Converti in disegno»',
+    note: 'Prima: una catena di if in modern.js chiamava App.convertComputed. Ora il pulsante dice solo quale comando eseguire; il registro controlla se riguarda la selezione e se si può eseguire.',
+    lifelines: ['Utente', 'Inspector', 'Commands', 'computed.convert', 'App'],
+    laneSize: 190,
+    messages: [
+      { from: 'Utente', to: 'Inspector', text: 'clic su «Converti in disegno»' },
+      { from: 'Inspector', to: 'Commands', text: 'run(\'computed.convert\')' },
+      { from: 'Commands', to: 'computed.convert', text: 'applies(sel) · enabled(sel)' },
+      { from: 'computed.convert', to: 'Commands', text: 'sì', reply: true },
+      { from: 'Commands', to: 'computed.convert', text: 'run(sel)' },
+      { from: 'computed.convert', to: 'App', text: 'convertComputed(o)' },
+      { from: 'App', to: 'Utente', text: 'gruppo di forme, un passo di ⌘Z', reply: true },
+    ],
+  },
 ];

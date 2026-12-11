@@ -31,3 +31,15 @@ Il registro (`js/kinds.js`) dice cosa è un oggetto e cosa ci si può fare. I mo
 **Un esempio di domanda al registro** — [C1-sequenza-testo.oc](C1-sequenza-testo.oc)
 
 ![C1 – sequenza](C1-sequenza-testo.svg)
+
+## C2 – Registro dei comandi
+
+Il registro (`js/commands.js`) raccoglie ogni azione dell'interfaccia con un id (`computed.convert`, `arrange.group`, `layout.add-child`…). Menu, scorciatoie, inspector, barra Strumenti, barra del layout e pannello Comandi la eseguono con `Commands.run(id)`, che prima chiede al comando se riguarda la selezione (`applies`) e se si può eseguire (`enabled`).
+
+**Chi scrive e chi legge** — [C2-registro-comandi.oc](C2-registro-comandi.oc). Le voci dei menu sono già comandi: `Commands.adoptMenus(MENUS)` le registra così come sono (lo stesso oggetto), e `MENUS` resta solo la disposizione dei menu.
+
+![C2 – registro](C2-registro-comandi.svg)
+
+**Un esempio: il pulsante «Converti in disegno»** — [C2-sequenza-converti.oc](C2-sequenza-converti.oc)
+
+![C2 – sequenza](C2-sequenza-converti.svg)

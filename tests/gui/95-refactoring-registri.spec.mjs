@@ -78,4 +78,60 @@ test.describe('12 Refactoring – registri', () => {
       await omni.clickEmpty();
     }
   });
+
+  test('12.4 registro dei comandi: le voci dei menu sono comandi; run controlla applies ed enabled', async ({ omni, page }) => {
+    const r = await page.evaluate(() => {
+      const keys = []; const walk = (items) => items.forEach(it => { if (!it || typeof it !== 'object') return; if (it.sub) walk(it.sub); else if (typeof it.label === 'string' && it.label.startsWith('menu.') && it.action) keys.push(it.label); });
+      UI.parts.MENUS.forEach(m => walk(m.items));
+      const missing = keys.filter(k => Commands.get(k.slice(5)) == null);
+      const a = App.makeShape(100, 100, 80, 50), b = App.makeShape(300, 100, 80, 50); App.addObject(a); App.addObject(b);
+      App.select([a.id]);
+      const groupOne = Commands.run('arrange.group'), enabledOne = Commands.enabled('arrange.group');
+      App.select([a.id, b.id]);
+      const groupTwo = Commands.run('arrange.group'), grouped = !!a.group && a.group === b.group;
+      const unknown = Commands.run('nessuno.comando');
+      const appliesComputed = Commands.applies('computed.convert');
+      return { keys: keys.length, missing, groupOne, enabledOne, groupTwo, grouped, unknown, appliesComputed, menuItemIsCommand: Commands.get('edit.copy') === UI.parts.MENUS.find(m => m.label === 'menu.edit').items.find(i => i && i.label === 'menu.edit.copy') };
+    });
+    expect(r.keys).toBeGreaterThan(90);
+    expect(r.missing).toEqual([]);
+    expect(r.menuItemIsCommand, 'la voce del menu è lo stesso oggetto del comando').toBe(true);
+    expect([r.groupOne, r.enabledOne]).toEqual([false, false]);
+    expect([r.groupTwo, r.grouped]).toEqual([true, true]);
+    expect(r.unknown).toBe(false);
+    expect(r.appliesComputed, 'Converti in disegno non riguarda due forme normali').toBe(false);
+  });
+
+  test('12.5 ogni pulsante d\'azione dell\'inspector, della barra Strumenti e del pannello Comandi passa dal registro', async ({ omni, page }) => {
+    const r = await page.evaluate(() => {
+      const actions = [...new Set([...document.querySelectorAll('[data-modern-action]')].map(b => b.dataset.modernAction))].filter(a => !a.startsWith('op-'));
+      const cmds = [...new Set([...document.querySelectorAll('[data-cmd]')].map(b => b.dataset.cmd))];
+      return {
+        actions: actions.length, cmds: cmds.length,
+        noAction: actions.filter(a => !Commands.has(ModernUI.actions[a])),
+        noCmd: cmds.filter(c => !Commands.has(UI.parts.INSPECTOR_COMMANDS[c])),
+        ops: ['union', 'difference', 'intersection'].filter(o => !Commands.has('shape.' + o)),
+        layoutOps: ['add-child', 'add-node', 'add-sibling', 'collapse', 'compact', 'focus', 'root-auto', 'lane-add', 'lane-detach', 'pool-add', 'pool-remove'].filter(o => !Commands.has('layout.' + o)),
+      };
+    });
+    expect(r.actions).toBeGreaterThan(15); expect(r.cmds).toBeGreaterThan(10);
+    expect(r.noAction).toEqual([]); expect(r.noCmd).toEqual([]); expect(r.ops).toEqual([]); expect(r.layoutOps).toEqual([]);
+    // Un clic su «Converti in disegno» diventa Commands.run('computed.convert')
+    await omni.openPanel('stencil');
+    await page.locator('#stencil-browser .stencil-tile[data-name="Pie Chart"]').dblclick();
+    const pie = await omni.last();
+    await expect(omni.svg(pie.id)).toHaveAttribute('data-computed-state', 'ok', { timeout: 10000 });
+    await page.evaluate((id) => {
+      App.select([id]);
+      window.__ran = []; const run = Commands.run; Commands.run = (cid, ...a) => { window.__ran.push(cid); return run(cid, ...a); };
+    }, pie.id);
+    await page.locator('[data-modern-action="computed-convert"]').click();
+    expect(await page.evaluate(() => window.__ran)).toContain('computed.convert');
+    expect(await page.evaluate(() => App.selectedObjects().some(o => o.shape === 'Computed'))).toBe(false);
+    // Il pannello Comandi legge il registro: Seleziona ▸ Tutto seleziona tutto
+    await page.evaluate(() => { window.__ran = []; App.select([]); ModernUI.panel('commands'); });
+    await page.locator('#command-list [data-command-index]', { hasText: 'Tutto' }).first().click();
+    expect(await page.evaluate(() => window.__ran)).toContain('edit.selectAll');
+    expect(await page.evaluate(() => App.selection.length)).toBeGreaterThan(0);
+  });
 });

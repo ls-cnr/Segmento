@@ -2360,3 +2360,19 @@ La tabella delle capacità di C1 ha mostrato che l'Editor punti si apriva anche 
 |---|---:|---:|---:|---:|
 | chromium | 815 | 0 | 2 | 817 |
 | webkit | 815 | 0 | 2 | 817 |
+
+## Refactoring C2: registro dei comandi (2026-12-11, branch `refactoring`)
+
+`js/commands.js`: ogni azione dell'interfaccia ha un id ed è eseguita con `Commands.run(id)`, che controlla `applies` ed `enabled`. Le voci di `MENUS` sono registrate così come sono (`Commands.adoptMenus`); passano dal registro scorciatoie, menu nativo, menu a comparsa, i 27 pulsanti `data-modern-action` e i 18 `data-cmd` dell'inspector, i pulsanti della barra a sinistra, la barra del layout e il pannello Comandi. I comandi di dominio li dichiarano i loro moduli (`computed-ui.js`, `profile-ui.js`; `app.js` fino a C6). Diagrammi: `docs/refactoring/C2-*`.
+
+| Caso | Chromium | WebKit |
+|---|---|---|
+| 12.4 le voci dei menu sono comandi; `run` rifiuta sconosciuti e non abilitati | OK | OK |
+| 12.5 ogni pulsante d'azione ha il suo comando; «Converti in disegno» e il pannello Comandi passano dal registro | OK | OK |
+
+**Suite completa** (test delle sezioni 0–11 non modificati): un primo giro, a metà del lavoro, 1634 OK su 1634. Il giro finale sul codice completo: 1633 OK e un fallimento in Chromium, 6.5 (timeout di 30 s in attesa della finestra di scelta del file). Rieseguito da solo tre volte e con i file 00 e 60 insieme a 8 processi: sempre OK; in WebKit è passato. Lo considero un caso intermittente sotto carico, non legato a C2 (6.5 apre un file senza passare dai comandi).
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 816 (+1 intermittente, poi OK) | 0 | 2 | 819 |
+| webkit | 817 | 0 | 2 | 819 |

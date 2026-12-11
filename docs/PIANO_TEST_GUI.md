@@ -379,3 +379,5 @@ Le fasi C (codice) non cambiano comportamenti: i casi delle sezioni 0–11 devon
   - 12.1 tipi, tratti e gruppi dichiarati dai moduli (kinds, computed, shapelib, app); tipo di forma, testo, linea, Computed shape, centro multipart, classe UML; capacità tolte dai tratti (testo, linea, Computed shape, sagoma); `why`; tipi di gruppo e `enter`.
   - 12.2 un oggetto bloccato perde modifica, testo ed Editor punti (`why` = `locked`).
   - 12.3 Editor punti non disponibile (né pulsante, né scorciatoia F) su Computed shape, classe UML (dentro le parti) e centro di una multipart; la sagoma resta com'era; su una forma normale sì.
+  - 12.4 registro dei comandi: ogni voce dei menu con una chiave è un comando (lo stesso oggetto); `run` rifiuta un comando sconosciuto o non abilitato (Raggruppa con una forma sola) ed esegue quello abilitato; `applies` di Converti in disegno è falso su due forme normali.
+  - 12.5 ogni `data-modern-action`, `data-cmd`, operazione con le forme e operazione del layout ha il suo comando; il clic su «Converti in disegno» diventa `Commands.run('computed.convert')`; Seleziona ▸ Tutto del pannello Comandi passa dal registro.

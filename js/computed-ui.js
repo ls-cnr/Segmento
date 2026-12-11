@@ -394,4 +394,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
   window.ComputedUI = { propsForm, dataTable, inspect, aligned, columnsOf, parseNum };
   window.ScriptEditor = ScriptEditor;
+
+  // The Computed shape's commands (js/commands.js).
+  const oneComputed = (sel) => sel.length === 1 && Kinds.is(sel[0], 'computed') && !!sel[0].computed;
+  Commands.define('computed.editScript', { label: 'computed.editScript', icon: 'code', group: 'domain', applies: oneComputed, run: (sel) => ScriptEditor.open(sel[0]) });
+  Commands.define('computed.convert', { label: 'computed.convert', icon: 'transform', group: 'domain', applies: oneComputed, run: (sel) => App.convertComputed(sel[0]) });
 })();
