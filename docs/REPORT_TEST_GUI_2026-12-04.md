@@ -2152,3 +2152,36 @@ La suite aveva trovato 11.2 (il messaggio diceva «orthogonal, graph»); dopo la
 | webkit | 782 | 6 | 2 | 790 |
 
 La suite aveva trovato 1.3.2 (trascinava la prima tessera, ora un profilo); corretto il test, la sezione 1.3 dà 4 OK su 4 per browser. I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1 e 7.5.
+
+## Pannello Stili riorganizzato, fasi 1 e 2 (2026-12-11)
+
+Riferimento: docs/ANALISI_PANNELLO_STILI.md §2 e il mockup «Turno 7 · pannello Stili» (schede 7a–7e).
+
+**Modifiche**
+- **Scheda dello stile** in cima: nome e «Stile predefinito» / «Stile di questo documento»; il menu elenca Predefinito, gli stili inclusi (Blueprint, Pastello, Monocromo) e i recenti, poi Rinomina…, Salva su file…, Carica da file…, Ripristina lo stile predefinito. Un clic altrove lo chiude.
+- **Sezioni richiudibili** Colori, Font, Sagome preferite, con riepilogo da chiuse (pallini e «+N», nomi dei font, icone); lo stato si ricorda.
+- **Colori:** interruttore «Colori diversi per riempimento, tratto e testo» con le schede Riempimento/Tratto/Testo; colore selezionato con nome, codice, cestino, «Usato da N oggetti» e Seleziona; il nome compare anche nei campioni dell'inspector. «+» apre «Nuovo colore»: colori standard, quadrato saturazione/luminosità, tinta, codice, «Selettore di sistema…».
+- **Font:** elenco con «in uso», × al passaggio, «Aggiungi font» con ricerca tra i font installati e «già presente».
+- **Sagome:** griglia con × e «+» dalla libreria; «Importa sagome…» resta disattivato (fase 3).
+- **Riordino** di colori, font e sagome trascinandoli; l'inspector segue l'ordine (anche le sagome del selettore Forma).
+- Ogni modifica è un passo di ⌘Z; aprire e chiudere sezioni e menu non lo è.
+- I casi 5.1–5.13 sono stati riscritti sui comandi nuovi.
+
+| Caso | Esito |
+|---|---|
+| 5.1–5.13 casi esistenti sul pannello nuovo | OK |
+| 5.14 menu dello stile: inclusi, recenti, ⌘Z, clic altrove | OK |
+| 5.15 colore selezionato: uso, Seleziona, nome e codice | OK |
+| 5.16 Nuovo colore: standard, selettore, Aggiungi, Annulla | OK |
+| 5.17 riordino di colori, font e sagome e ordine nell'inspector | OK |
+| 5.18 sezioni richiudibili con riepilogo, ricordate | OK |
+| 5.19 Aggiungi font: ricerca, «già presente», nome scritto, Esc | OK |
+
+**Suite completa:**
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 788 | 6 | 2 | 796 |
+| webkit | 788 | 6 | 2 | 796 |
+
+I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1, 7.5.

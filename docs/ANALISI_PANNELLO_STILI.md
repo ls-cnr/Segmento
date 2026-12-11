@@ -1,6 +1,6 @@
 # Pannello Stili riorganizzato e sagome personali — analisi
 
-Stato: analisi e decisioni (2026-12-11); fase 1 in corso. Riferimento visivo: il mockup «Turno 7 · pannello Stili» (schede 7a–7e).
+Stato: analisi e decisioni (2026-12-11); fasi 1 e 2 fatte (2026-12-11). Riferimento visivo: il mockup «Turno 7 · pannello Stili» (schede 7a–7e).
 
 ## 1. Cosa c'è oggi
 
@@ -111,9 +111,21 @@ Si possono avere entrambi. Quando si inserisce una sagoma personale, in alto com
 
 | Fase | Cosa | Prova |
 |---|---|---|
-| 1 | Pannello riorganizzato: sezioni richiudibili, menu dello stile, colori (selezione, uso, selettore, riordino), font (in uso, ricerca, riordino), sagome (riordino, ×, +) | i test della sezione Stili rifatti sul pannello nuovo |
-| 2 | Stili inclusi e recenti nel menu | cambio di stile con ⌘Z |
+| 1 ✓ | Pannello riorganizzato: sezioni richiudibili, menu dello stile, colori (selezione, uso, selettore, riordino), font (in uso, ricerca, riordino), sagome (riordino, ×, +) | i test della sezione Stili rifatti sul pannello nuovo |
+| 2 ✓ | Stili inclusi e recenti nel menu | cambio di stile con ⌘Z |
 | 3 | Sagome personali semplici: definizione, «Salva come sagoma», `.ocshapes`, importazione SVG, `doc.shapes` nel `.oc` 1.1, `.ocstyle` versione 2 | una sagoma da una forma e da un SVG, salvata e riaperta; prova con la 1.0.0 |
 | 4 | Copia o riferimento: popup che ricorda l'ultima scelta, riferimento come oggetto chiuso, sostituzione di una sagoma | sostituire una sagoma aggiorna le forme riferite e non le copie |
 | 5 | Sagome a più parti (gruppi): copia come gruppo, riferimento come oggetto chiuso | un semaforo come sagoma, copia modificabile, riferimento no |
 | 6 | Esportazioni: SVG, PDF, OmniGraffle (forme collegate come tracciati o gruppi normali) | `.graffle` riaperto |
+
+## 8. Note di realizzazione (fasi 1 e 2)
+
+- Il pannello è in `js/stylekit.js` (`render`, `menu`, `newColorPop`, `fontPop` e gli eventi); lo stile grafico in `css/modern.css` (regole `.sk-*`).
+- Colori: un clic seleziona; il riquadro sotto mostra nome (facoltativo, salvato in `styleKit.names`, compare anche nei campioni dell'inspector), codice, cestino e «Usato da N oggetti» con Seleziona (oggetti dell'area corrente). Cambiare il codice non ricolora gli oggetti che usano quello vecchio.
+- L'interruttore «Colori diversi…» acceso copia la palette unica nelle tre; spento tiene quella di Riempimento.
+- Nuovo colore: 32 colori standard, quadrato saturazione/luminosità, tinta, codice; «Selettore di sistema…» apre quello del sistema operativo. Un codice scritto o un colore standard entrano esatti.
+- Font: la ricerca prova un elenco di circa 80 font comuni e tiene quelli installati (il browser non dà l'elenco dei font); un nome non trovato si può comunque aggiungere scrivendolo per intero. «in uso» = usato da un oggetto del documento.
+- Sagome: + apre le sagome della libreria non ancora scelte; l'inspector le mostra nell'ordine del pannello. «Importa sagome…» resta disattivato fino alla fase 3.
+- Le sezioni aperte e chiuse si ricordano su questo computer (`segmento.styles.open`); gli stili recenti (al massimo 6) in `segmento.styles.recent`. Entrano tra i recenti lo stile caricato da file, quello salvato su file e quello lasciato scegliendone un altro.
+- Stili inclusi: Blueprint, Pastello, Monocromo (tabella `INCLUDED`); se ne aggiungono altri lì.
+

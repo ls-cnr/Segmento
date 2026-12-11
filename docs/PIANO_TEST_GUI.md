@@ -341,3 +341,10 @@ Fasi 2 e 4: proprietà, dati e script personali. Lo script dichiara `shape.props
 - 5.6–5.8 Salva su file (.omnistyle) e Carica da file; un file non valido viene rifiutato senza cambiare lo stile.
 - 5.9 Lo stile è salvato nel documento, si annulla/ripete, ogni scheda ha il suo; un documento nuovo usa il predefinito; Ripristina toglie lo stile dal documento.
 - 5.9b Aprire un documento con uno stile lo applica. 5.10 Resta sempre almeno un colore, un font e una sagoma.
+- Dal 2026-12-11 il pannello è quello di docs/ANALISI_PANNELLO_STILI.md §2: i casi 5.1–5.13 usano la scheda con il menu dello stile (Rinomina, Salva, Carica, Ripristina), il cestino del colore selezionato, il selettore «Nuovo colore», la × di font e sagome.
+- 5.14 Menu dello stile: Predefinito, Blueprint, Pastello, Monocromo; scegliere uno stile è un passo di ⌘Z; uno stile caricato da file entra tra i recenti e resta in un documento nuovo; un clic altrove chiude il menu.
+- 5.15 Colore selezionato: «Usato da N oggetti» e Seleziona; nome e codice si modificano, il nome segue il codice e compare nei campioni dell'inspector.
+- 5.16 Nuovo colore: 32 colori standard, quadrato saturazione/luminosità e tinta, codice; Aggiungi lo seleziona, Annulla e un clic altrove chiudono senza aggiungere.
+- 5.17 Trascinare riordina colori, font e sagome (ogni spostamento un passo di ⌘Z) e l'inspector li mostra in quell'ordine.
+- 5.18 Le sezioni si chiudono su un riepilogo (pallini e «+N», nomi dei font, icone delle sagome) e il pannello lo ricorda; aprirle non è una modifica.
+- 5.19 Aggiungi font: ricerca tra i font installati, «già presente» per quelli dello stile, un nome scritto per intero si aggiunge con Invio, Esc chiude.
