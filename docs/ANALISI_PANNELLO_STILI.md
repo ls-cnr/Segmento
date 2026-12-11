@@ -1,0 +1,123 @@
+# Pannello Stili riorganizzato e sagome personali — analisi
+
+Stato: analisi (2026-12-11), nessun codice. Riferimento visivo: il mockup «Turno 7 · pannello Stili» (schede 7a–7e).
+
+## 1. Cosa c'è oggi
+
+- Lo **stile** appartiene al documento (`doc.styleKit`, salvato e annullabile con lui) e si scambia come file **`.ocstyle`**: JSON con `format: "segmento-style"`, `version: 1`, nome, colori (un solo insieme o tre per riempimento, tratto e testo), font e l'elenco delle sagome che l'inspector propone (`js/stylekit.js`).
+- Le **sagome** sono solo quelle incluse nell'app (`Model.SHAPE_NAMES`). Il pulsante «Importa sagome…» c'è ma è disattivato.
+- Il modello sa già descrivere forme libere: `Custom` (un tracciato normalizzato nel riquadro 0..1, con curve) e `Compound` (più contorni).
+- Il pannello è un'unica colonna sempre aperta: testo introduttivo, nome, colori, 16 caselle di font tutte spuntate, griglia delle sagome tutte azzurre, Salva e Carica in fondo, fuori vista.
+
+## 2. Il pannello nuovo (mockup)
+
+Stesse dimensioni (264 px, altezza della finestra). Il pannello definisce le scelte che l'inspector propone: colori, font e sagome. Le tre parti diventano **sezioni richiudibili come nell'inspector**, con un riepilogo quando sono chiuse, e nome, file e ripristino stanno in un solo menu in cima.
+
+- **Testata (7e):** una scheda «Aa · Predefinito · Stile di questo documento» con la freccia. Apre il menu dello stile:
+  - **Stili recenti:** gli stili inclusi e gli ultimi usati (§5.3), con la spunta su quello attuale;
+  - **Rinomina…**, **Salva su file…**, **Carica da file…**, **Ripristina lo stile predefinito**.
+- **Colori (7a, 7a1, 7b):**
+  - chiusa: i primi colori come pallini e «+N»; aperta: la palette (16 colori);
+  - un interruttore «Colori diversi per riempimento, tratto e testo». Acceso, mostra tre palette con le schede Riempimento / Tratto / Testo; spegnendolo restano i colori di Riempimento;
+  - un clic su un colore lo seleziona: nome, valore esadecimale, «Usato da N oggetti» e **Seleziona** (seleziona quegli oggetti), il cestino per toglierlo;
+  - **+** apre il selettore del nuovo colore: colori standard, selettore classico, codice esadecimale, Annulla / Aggiungi; «Selettore di sistema…» apre quello del sistema;
+  - i colori si riordinano trascinandoli;
+  - suggerimento: «Ogni palette compare solo nella sezione corrispondente dell'inspector».
+- **Font (7c):**
+  - chiusa: «Helvetica, Arial +14»; aperta: l'elenco ordinato dei font del selettore, ognuno scritto nel suo carattere;
+  - «in uso» accanto a quelli usati nel documento; × al passaggio del mouse per toglierlo;
+  - **+ Aggiungi font** apre una ricerca tra i font installati: Invio aggiunge, «già presente» per quelli che ci sono;
+  - ordine modificabile trascinando.
+- **Sagome (7d):**
+  - chiusa: le prime sagome e «+N»; aperta: la griglia delle sagome del selettore Forma;
+  - si riordinano trascinando, × al passaggio del mouse le toglie, **+** ne aggiunge dalla libreria;
+  - **Importa…** (nel mockup «Importa SVG…»: diventa più ampio, §3).
+- **Ogni modifica**, compreso il caricamento di uno stile, è **un passo di ⌘Z**: non serve chiedere conferma nel pannello.
+
+## 3. Sagome personali: le decisioni
+
+### 3.1 La definizione di una sagoma (formato nostro, non SVG)
+
+SVG descrive un disegno ma non quello che serve a una sagoma di Segmento: dove si agganciano le linee, dove va il testo, quale parte prende il riempimento, se le proporzioni sono fisse. Può anche contenere ciò che Segmento non usa (sfumature complesse, trasformazioni, testi, immagini, script). Quindi la sagoma ha una **definizione nostra**, e SVG è solo una porta d'ingresso.
+
+```json
+{
+  "id": "valvola",
+  "name": "Valvola",
+  "keepAspect": false,
+  "parts": [
+    { "id": "corpo", "box": [0, 0, 1, 1], "geometry": { "shape": "Custom", "points": [[0, 0, 0], [1, 1, 0]], "closed": true },
+      "role": "body", "style": null, "text": null }
+  ],
+  "magnets": [[0.5, 0], [1, 0.5], [0.5, 1], [0, 0.5]],
+  "textBox": [0.1, 0.1, 0.8, 0.8]
+}
+```
+
+- **Coordinate** tutte nel riquadro 0..1: la sagoma si adatta alla misura della forma (o tiene le proporzioni con `keepAspect`).
+- **`parts`:** una o più parti. `geometry` è una sagoma inclusa (`"Circle"`, …), `Custom` o `Compound`. `role`: `body` (riempimento e tratto) o `detail` (solo tratto, es. l'ellisse in cima al cilindro).
+- **`style`:** `null` in una sagoma semplice (prende lo stile dall'inspector); in una sagoma **a più parti** (§3.3) ogni parte tiene il suo stile (riempimento, tratto, testo) e il suo `text`.
+- **`magnets`** e **`textBox`** facoltativi: senza, i quattro punti medi dei lati e il riquadro intero.
+
+### 3.2 Il file `.ocshapes` — deciso
+
+Un file JSON con una o più sagome, una piccola libreria: `{ "format": "segmento-shapes", "version": 1, "shapes": [ … ] }`.
+
+- **Importa…** (sezione Sagome) accetta `.ocshapes`, `.ocstyle` (ne prende le sagome personali) e `.svg`, convertito in una sagoma con un resoconto di ciò che si perde (testi, immagini, sfumature).
+- **Esporta…** salva in `.ocshapes` le sagome personali scelte.
+- **Salva come sagoma**, dalla selezione (menu contestuale e sezione Sagome): una forma diventa una sagoma semplice, un gruppo una sagoma a più parti (§3.3).
+
+### 3.3 Un gruppo diventa una sagoma a più parti — deciso
+
+Un gruppo con più colori **resta un gruppo**: inserito come sagoma, è un gruppo di cui l'utente può ispezionare e modificare le singole parti, con i loro colori. Una forma singola dà invece una sagoma semplice, che prende riempimento e tratto dall'inspector come Rettangolo o Stella.
+
+### 3.4 Riferimento o copia, scelti all'inserimento — deciso
+
+Si possono avere entrambi. Quando si inserisce una sagoma personale, in alto compare un popup con le due opzioni:
+
+- **Collegata (riferimento):** la definizione sta una volta nel documento e la forma la richiama per `id`. Correggere la sagoma (es. spostare un magnete) aggiorna tutte le forme collegate.
+- **Copia indipendente:** la forma riceve una copia della geometria (`Custom`, o un gruppo normale per una sagoma a più parti) e non ha più legami con la definizione.
+
+**Nel file `.oc` (formato 1.1):**
+- le definizioni usate stanno in `doc.shapes`;
+- una forma collegata ha `sagoma: "<id>"` e tiene anche il suo contorno come `Custom`, così la Segmento 1.0 la disegna comunque (conserva il campo sconosciuto e lo riscrive salvando);
+- una sagoma collegata a più parti è un **gruppo** con `sagoma: "<id>"` e le parti come forme normali: la 1.0 vede il gruppo così com'è.
+- `.ocstyle` passa alla **versione 2**: porta con sé le definizioni delle sagome personali del suo elenco, così uno stile è completo da solo.
+
+## 4. Lo stile intero: `.ocstyle` resta, versione 2
+
+- JSON, come oggi: è leggibile, piccolo e non contiene dati binari.
+- **I font non si incorporano** (licenze e peso): sono nomi. Caricando uno stile con un font che manca sul computer, la sezione Font lo segna «non installato» e il testo usa il font di riserva.
+- **Novità della versione 2:** le sagome personali (§3.1) e l'ordine di font e sagome. La 1.0 legge una versione 2 ignorando ciò che non conosce (da verificare con la build della 1.0.0).
+- Un contenitore ZIP (come `.oc`) servirà solo se un giorno si incorporeranno font o immagini.
+
+## 5. Decisioni prese (2026-12-11)
+
+1. Sagome personali condivise come file **`.ocshapes`**.
+2. Inserendo una sagoma personale si sceglie **collegata o copia**, con un popup.
+3. Un **gruppo** diventa una sagoma **a più parti** che resta un gruppo ispezionabile, con i colori delle parti.
+4. Menu dello stile: **stili inclusi + recenti**. Gli inclusi (Blueprint, Pastello, Monocromo) arrivano con l'app; i recenti sono gli ultimi stili usati o caricati, ricordati nel browser o nell'app come la libreria dei profili. Un clic dà quello stile al documento (un passo di ⌘Z).
+
+## 6. Punti ancora aperti, con la proposta
+
+- **S1. Il popup «collegata o copia».**
+  - *Proposta:* compare per qualche secondo dopo l'inserimento, in alto al centro del disegno, con «Collegata» già scelta; un clic su «Copia indipendente» cambia l'inserimento appena fatto (sempre un solo ⌘Z). «Non chiederlo più» rende fissa la scelta, che si cambia nelle Impostazioni.
+  - In più l'inspector di una forma collegata mostra «Collegata a «Valvola»» con **Scollega**, che la rende una copia indipendente anche dopo.
+- **S2. Cosa si può cambiare in una sagoma a più parti *collegata*.**
+  - *Proposta:* le parti si selezionano e se ne cambiano **lo stile e il testo** (le modifiche restano su quella forma, anche quando la definizione cambia). Posizione e forma delle parti vengono dalla definizione: per spostare o deformare una parte si fa **Scollega** (o si modifica la definizione).
+  - Alternativa: le parti si possono anche spostare, e la forma resta collegata solo finché non si tocca la geometria.
+- **S3. Dove si modifica una definizione.**
+  - *Proposta:* «Modifica sagoma» apre la sagoma come un gruppo temporaneo in una vista a parte, con «Fine» per salvare. Magneti e riquadro del testo si spostano con l'Editor punti. Le forme collegate si aggiornano alla fine.
+- **S4. Stili inclusi.**
+  - *Proposta:* Blueprint (blu e bianco, tratti sottili, font monospazio), Pastello (colori tenui, angoli arrotondati tra le sagome proposte), Monocromo (scala di grigi, adatto alla stampa in bianco e nero).
+
+## 7. Fasi
+
+| Fase | Cosa | Prova |
+|---|---|---|
+| 1 | Pannello riorganizzato: sezioni richiudibili, menu dello stile, colori (selezione, uso, selettore, riordino), font (in uso, ricerca, riordino), sagome (riordino, ×, +) | i test della sezione Stili rifatti sul pannello nuovo |
+| 2 | Stili inclusi e recenti nel menu | cambio di stile con ⌘Z |
+| 3 | Sagome personali semplici: definizione, «Salva come sagoma», `.ocshapes`, importazione SVG, `doc.shapes` nel `.oc` 1.1, `.ocstyle` versione 2 | una sagoma da una forma e da un SVG, salvata e riaperta; prova con la 1.0.0 |
+| 4 | Collegata o copia: popup, Scollega, aggiornamento delle forme collegate | correggere una sagoma aggiorna le forme collegate e non le copie |
+| 5 | Sagome a più parti (gruppi) e modifica della definizione | un semaforo come sagoma, parti ispezionabili |
+| 6 | Esportazioni: SVG, PDF, OmniGraffle (forme collegate come tracciati o gruppi normali) | `.graffle` riaperto |
