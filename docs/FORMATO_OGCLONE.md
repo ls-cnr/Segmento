@@ -386,7 +386,7 @@ Le riparazioni vengono raccolte e, se ce ne sono, mostrate in un riepilogo dopo 
 ## 11. Anteprima (`preview.png`)
 
 - **Contenuto:** la prima area, disegnata come nell'esportazione PNG, senza griglia né interruzioni di pagina.
-- **Misura:** lato lungo di 512 px, sfondo dell'area.
+- **Misura:** lato lungo di 1024 px (512 px fino al 2026-12-07), sfondo dell'area.
 - **Uso:** elenco dei documenti recenti e, in futuro, l'anteprima di Quick Look nel Finder (estensione Tauri o plugin macOS).
 - È facoltativa: se manca, chi la usa mostra l'icona del documento.
 

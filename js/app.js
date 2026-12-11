@@ -958,7 +958,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           const p = o.type === 'line' ? { x: (o.points[0].x + o.points.at(-1).x) / 2, y: (o.points[0].y + o.points.at(-1).y) / 2 } : M.center(o);
           const inside = box && p.x >= box.x - margin && p.x <= box.x + box.w + margin && p.y >= box.y - margin && p.y <= box.y + box.h + margin;
           if (inside) gid = fd.id;
-          else this.focusGroup = null;
+          else { this.focusGroup = null; if (!this._quietOutside) this.toast(tr('diagram.outsideFrame', { name: fd.diagram?.name || tr('pane.group') })); }
         }
         if (o.type === 'line' && o.from && o.to) { const a = this.diagramOf(this.find(o.from)), b = this.diagramOf(this.find(o.to)); if (a && a === b) gid = a.id; }
       }
@@ -2583,6 +2583,29 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const g = Layout.graph(layer); if (g.inc[o.id].includes(parent.id)) return '';
       return this.scriptBlocks(parent.id, o.id);
     },
+    // A free shape (in no group) dragged over a node of a tree-shaped complex object: that object and node, or null.
+    freeDropTarget(o, p) {
+      if (!o || o.type === 'line' || o.isText || o.group || o.shape === 'Computed' || this.isLocked(o)) return null;
+      for (const h of [...this.diagramHosts()].reverse()) {
+        if (h.locked || !h.layer || h.layer.locked || h.layer.hidden || !['hierarchical', 'radial'].includes(Layout.config(h).type)) continue;
+        const n = Layout.graph(h).nodes.find(x => x !== o && !x.layoutHidden && p.x >= x.x && p.x <= x.x + x.w && p.y >= x.y && p.y <= x.y + x.h);
+        if (n) return { host: h, node: n };
+      }
+      return null;
+    },
+    // The free shape joins the complex object as the last child of the node (inside the undo step already open).
+    adoptChild(o, h, node) {
+      const from = this.canvas().layers.find(l => l.objects.includes(o)); if (!from) return false;
+      const kids = Layout.children(h, node.id);
+      from.objects.splice(from.objects.indexOf(o), 1);
+      this.addObject(o, h);
+      this.addObject(this.makeLine(M.center(node), M.center(o), node.id, o.id), h);
+      o.layoutOrder = Math.max(-1, ...kids.map(k => k.layoutOrder ?? 0)) + 1;
+      delete node.layoutCollapsed;
+      this.scriptTypeNew(h, o, node);
+      this.selection = [o.id];
+      return true;
+    },
     // asSibling (⌥ held while dragging): the node joins the target's parent, right after the target; with a root target it becomes a root
     layoutReparent(o, target, asSibling = false) {
       const layer = this.autoLayer(o); if (!layer || !target || layer.locked) return false;
@@ -3204,6 +3227,15 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         drag.applied=desired;
         if (drag.orthoG) { App._freezeCanvas = true; App.runLayerLayouts(); App.render(); }
         else App.renderTranslation(drag.objs);
+        // one free shape over a node of a tree: it will become its child
+        if (drag.objs.length === 1 && !drag.dup) {
+          const t = App.freeDropTarget(drag.objs[0], p), had = !!drag.adopt; drag.adopt = t;
+          if (t) {
+            const z = App.zoom, n = t.node, word = tr('layout.dropChild').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+            App.ghost = `<rect x="${n.x - 4 / z}" y="${n.y - 4 / z}" width="${n.w + 8 / z}" height="${n.h + 8 / z}" rx="${4 / z}" fill="none" stroke="#7a4dd8" stroke-width="${2.5 / z}" pointer-events="none"/><text x="${n.x + n.w / 2}" y="${n.y - 9 / z}" text-anchor="middle" font-size="${11 / z}" font-family="-apple-system, Helvetica, sans-serif" fill="#7a4dd8" pointer-events="none">${word}</text>`;
+            App.renderOverlay();
+          } else if (had) { App.ghost = ''; App.renderOverlay(); }
+        }
         break;
       }
       case 'multi-resize': {
@@ -3538,6 +3570,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       case 'bz':
       case 'pull':
         if(d.kind==='point'&&d.moved)App.ensureSelfLoop(d.o);
+        if (d.kind === 'move' && d.adopt) { App.ghost = ''; if (d.moved) App.adoptChild(d.objs[0], d.adopt.host, d.adopt.node); }
         if (d.moved || d.inserted) App.changed(); else { if (!['move','label'].includes(d.kind)) M.History.undo.pop(); App.renderOverlay(); }
         if (d.kind === 'move' && !d.moved && d.focusOn) App.enterFocus(d.focusOn.unit, d.focusOn.o);
         if (d.kind === 'move' && d.moved && d.dup && d.origIds && (d.multi || (e.shiftKey && e.altKey))) App.openGridCopy(d.origIds, d.objs.map(o => o.id), d.applied.x, d.applied.y);

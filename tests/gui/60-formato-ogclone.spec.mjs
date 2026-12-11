@@ -68,9 +68,9 @@ test.describe('6. File .oc', () => {
     expect(z.doc.canvases[0].background.src).toBe(`asset:${asset.slice(7)}`);
     expect(JSON.stringify(z.doc)).not.toContain('data:image');
     expect(z.doc.format).toBeUndefined(); expect(z.doc.version).toBeUndefined();
-    // anteprima: la prima area, lato lungo 512 px
+    // anteprima: la prima area, lato lungo 1024 px (prima 512; portata a 1024 il 2026-12-07)
     const c = await page.evaluate(() => [App.canvas().width, App.canvas().height]);
-    expect(Math.max(z.preview.w, z.preview.h)).toBe(512);
+    expect(Math.max(z.preview.w, z.preview.h)).toBe(1024);
     expect(z.preview.w / z.preview.h).toBeCloseTo(c[0] / c[1], 1);
     // il documento salvato non è più modificato; il titolo viene dal file
     expect(await page.evaluate(() => App.dirty)).toBe(false);

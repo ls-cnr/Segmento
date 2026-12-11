@@ -2294,3 +2294,27 @@ Riferimento: docs/ANALISI_PANNELLO_STILI.md §12; docs/FORMATO_OGCLONE.md §19.
 | webkit | 806 | 6 | 2 | 814 |
 
 I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1, 7.5.
+
+## Eliminazione dei 6 difetti noti (2026-12-11)
+
+I sei casi DIFETTO che la suite si portava dietro (tabella della sezione «Localizzazione») sono stati analizzati uno per uno. Cinque erano test rimasti indietro rispetto a modifiche volute dell'app; uno era una funzione mancante.
+
+| Caso | Causa | Soluzione |
+|---|---|---|
+| 6.1 anteprima del `.oc` | dal 2026-12-07 l'anteprima è di 1024 px; il test e la specifica (§11) dicevano 512 | test e `FORMATO_OGCLONE.md` §11 portati a 1024 px |
+| 7.5 Esporta ▸ .graffle | l'interfaccia mostra «Documento .graffle», il test cercava un vecchio nome | testo atteso aggiornato |
+| 3.17.7 forma nel diagramma delle classi | il test disegnava fuori dalla cornice (una forma fuori resta libera, 3.16.8) | il test disegna dentro la cornice |
+| 3.14.4 forma nuova nel layout ortogonale | stessa causa: forma a x 817, cornice fino a x 700 | la forma è dentro la cornice; il resto del caso passa invariato |
+| 3.16.7 linea instradata nell'oggetto ortogonale | la cornice d'esempio è alta quanto i nodi, quindi basta un tratto orizzontale; il test voleva più di due punti | il test accetta un tratto ortogonale e poi sposta la forma per verificare la linea piegata ad angolo retto |
+| 3.11.17 forma libera su un nodo | **funzione mancante**: una forma fuori dall'oggetto lasciata su un nodo restava sovrapposta | **nuova funzione**: mentre la si trascina compare «diventa figlio»; lasciata, entra nell'oggetto come ultima figlia del nodo, con la linea e il layout rifatto, in un solo passo di ⌘Z (gerarchico e radiale; in uno Script il nodo prende il tipo dal profilo) |
+
+**Miglioramento** (richiesto insieme): mentre si disegna dentro un oggetto complesso, la cornice si evidenzia (tratto pieno di colore, fondo leggero) con la scritta «Disegna dentro la cornice per aggiungere a «…»». Una forma creata fuori resta libera, come prima, e un avviso lo dice. Verificato in 3.16.8.
+
+**Suite completa:**
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 812 | 0 | 2 | 814 |
+| webkit | 812 | 0 | 2 | 814 |
+
+Nessun DIFETTO. I 2 NON IMPL per browser sono casi dichiarati non ancora realizzati, non difetti.

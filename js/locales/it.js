@@ -1776,5 +1776,7 @@ SegmentoLocales.it = {
   "shp.lost.computed": "le Computed shape",
   "ins.sagomaSubtitle": "Sagoma personale · riferimento · {n} parti",
   "shp.refNoteGroup": "Riferimento a «{name}»: le parti vengono dalla sagoma e non si modificano.",
-  "og.w.sagoma": "Sagome personali: i riferimenti sono diventati forme e gruppi normali; il collegamento alla sagoma non è nel file .graffle."
+  "og.w.sagoma": "Sagome personali: i riferimenti sono diventati forme e gruppi normali; il collegamento alla sagoma non è nel file .graffle.",
+  "diagram.outsideFrame": "La forma è fuori dalla cornice di «{name}»: resta una forma libera, non una parte dell’oggetto.",
+  "render.drawInside": "Disegna dentro la cornice per aggiungere a «{name}»"
 };

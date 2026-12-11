@@ -113,12 +113,12 @@ test.describe('3.14 Layout ortogonale (grafo libero)', () => {
   test('3.14.4 forme e collegamenti nuovi: aggancio alla griglia e linea ortogonale; ＋ Nodo accanto alla forma selezionata, collegato', async ({ page }) => {
     const ids = await ortho(page);
     const made = await page.evaluate(([a]) => {
-      const o = App.makeShape(817, 333, 87, 43); o.text = 'Tesi'; App.addObject(o);
+      const o = App.makeShape(527, 363, 87, 43); o.text = 'Tesi'; App.addObject(o); // dentro la cornice (fuori resterebbe libera)
       const A = App.find(a), l = App.makeLine(Model.center(A), Model.center(o), A.id, o.id); App.addObject(l);
       App.changed(); return { o: o.id, l: l.id };
     }, [ids.Studente]);
     let g = await geo(page);
-    expect(g.nodes[made.o]).toEqual({ x: 820, y: 330, w: 90, h: 40 });
+    expect(g.nodes[made.o]).toEqual({ x: 530, y: 360, w: 90, h: 40 });
     expect(g.lines[made.l].pts.length).toBeGreaterThan(2);
     checkRoutes(g);
     await page.evaluate((id) => { App.select([id]); App.render(); }, ids.Aula);

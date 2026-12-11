@@ -153,8 +153,8 @@ test.describe('3.17 Classi UML', () => {
     const r = await rels(page);
     expect(r.find(x => x.from === 'Cliente' && x.to === 'IPagabile')).toMatchObject({ rel: 'realization', head: 'hollowArrow', pattern: 'dash' });
     expect(r.find(x => x.from === 'Ordine' && x.to === 'Cliente')).toMatchObject({ rel: 'association', head: 'none' });
-    // una forma disegnata dentro l'oggetto diventa una classe
-    await omni.drawShape(100, 420, 100, 50);
+    // una forma disegnata dentro la cornice dell'oggetto diventa una classe (fuori resterebbe libera, 3.16.8)
+    await omni.drawShape(80, 140, 100, 50);
     expect(Object.keys(await ids(page))).toHaveLength(4);
   });
 

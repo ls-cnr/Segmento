@@ -141,7 +141,7 @@ test.describe('7. .graffle', () => {
     await expect(page.locator('.ex-fmt[data-fmt="graffle"]')).toHaveClass(/on/);
     await expect(page.locator('.ex-area')).toHaveValue('document');   // si sceglie cosa esportare, come negli altri formati
     await expect(page.locator('.ex-area option[value="canvasFull"]')).toHaveCount(0);
-    await expect(page.locator('.ex-left')).toContainText('Graffle (.graffle)');
+    await expect(page.locator('.ex-left')).toContainText('Documento .graffle');
     await expect(page.locator('.ex-preview img')).toBeVisible();   // l'anteprima è la preview.jpeg del file
     await expect(page.locator('.ex-warnings')).toHaveText('Immagini di sfondo delle aree: non sono state esportate.');   // ciò che non passa è detto
     await page.locator('.ex-cancel').click();

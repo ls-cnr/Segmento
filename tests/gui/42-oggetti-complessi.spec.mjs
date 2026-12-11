@@ -238,9 +238,16 @@ test.describe('3.16 Oggetti complessi', () => {
     expect(s.group).toBe(gid);
     const l = await omni.drawLine(a.id, s.id);
     expect(l.group).toBe(gid);
-    const pts = await page.evaluate((id) => Model.routePoints(App.find(id), App.find), l.id);
-    expect(pts.length).toBeGreaterThan(2);
-    for (let i = 1; i < pts.length; i++) expect(Math.abs(pts[i].x - pts[i - 1].x) < .01 || Math.abs(pts[i].y - pts[i - 1].y) < .01).toBe(true);
+    // la cornice d'esempio è alta quanto i nodi: la forma resta in linea e basta un tratto, ma ortogonale
+    const route = () => page.evaluate((id) => Model.routePoints(App.find(id), App.find), l.id);
+    const orto = (pts) => { for (let i = 1; i < pts.length; i++) expect(Math.abs(pts[i].x - pts[i - 1].x) < .01 || Math.abs(pts[i].y - pts[i - 1].y) < .01).toBe(true); };
+    let pts = await route();
+    expect(pts.length).toBeGreaterThanOrEqual(2); orto(pts);
+    // spostata più in alto, la linea si piega ad angolo retto
+    await page.evaluate((id) => { App.checkpoint(); App.find(id).y -= 80; App.changed(); }, s.id);
+    pts = await route();
+    expect(pts.length).toBeGreaterThan(2); orto(pts);
+    await omni.cmd('z');
     // la forma nuova sta sulla griglia dell'oggetto
     const sh = await page.evaluate((id) => App.find(id), s.id);
     expect(sh.x % 10).toBe(0); expect(sh.y % 10).toBe(0);
@@ -250,9 +257,15 @@ test.describe('3.16 Oggetti complessi', () => {
     const d = await diagram(page, gid), root = nodes(d).find(n => n.text === 'Radice');
     await omni.clickAt(root.x + root.w / 2, root.y + root.h / 2);
     expect(await page.evaluate(() => App.focusGroup)).toBe(gid);
+    // con uno strumento di disegno attivo la cornice si evidenzia e dice cosa succede
+    await page.evaluate(() => App.setTool('shape'));
+    await expect(page.locator('#overlay .layout-frame.drawing')).toHaveCount(1);
+    await expect(page.locator('#overlay .layout-frame-hint')).toContainText('Disegna dentro la cornice per aggiungere a «Gerarchia»');
     const s = await omni.drawShape(60, 440, 80, 50);
     expect(s.group).toBeFalsy();
     expect(await page.evaluate(() => App.focusGroup)).toBeFalsy();
+    await expect(page.locator('.app-toast'), 'un avviso dice che resta libera').toContainText('fuori dalla cornice di «Gerarchia»');
+    await expect(page.locator('#overlay .layout-frame-hint')).toHaveCount(0);
     expect((await diagram(page, gid)).members.length).toBe(d.members.length);
     await omni.cmd('z');
     expect(await omni.obj(s.id)).toBeUndefined();

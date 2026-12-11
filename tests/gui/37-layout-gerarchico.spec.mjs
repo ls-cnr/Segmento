@@ -345,9 +345,21 @@ test.describe('3.11 Layout gerarchico', () => {
     expect(await page.evaluate((id) => App.canvas().layers.flatMap(l => l.objects).find(o => o.type === 'line' && o.to === id).from, ids.D)).toBe(ids.B);
     // una radice trascinata su un nodo riceve una nuova linea
     const root = await page.evaluate(() => { const o = App.makeShape(700, 60, 100, 50); o.text = 'R'; App.addObject(o); App.changed(); return o.id; });
-    await omni.dragScreen(await omni.center(root), await omni.center(ids.D));
+    // una forma libera (fuori dall'oggetto) lasciata su un nodo entra nell'oggetto come sua figlia; mentre la si trascina compare «diventa figlio»
+    const steps = await page.evaluate(() => Model.History.undo.length);
+    const rc = await omni.center(root), dc = await omni.center(ids.D);
+    await page.mouse.move(rc.x, rc.y); await page.mouse.down();
+    await page.mouse.move(dc.x, dc.y, { steps: 8 });
+    await expect(page.locator('#overlay text').filter({ hasText: 'diventa figlio' })).toHaveCount(1);
+    await page.mouse.up();
+    await expect(page.locator('#overlay text').filter({ hasText: 'diventa figlio' })).toHaveCount(0);
     expect(await lineOf(page, ids.D, root)).toBeTruthy();
+    expect(await page.evaluate((id) => App.find(id).group, root)).toBe(await page.evaluate(() => T().id));
     expect(ranksOf(await boxes(page, { ...ids, R: root })).R).toBe(3);
+    expect(await page.evaluate(() => Model.History.undo.length), 'un solo passo di Annulla').toBe(steps + 1);
+    await omni.cmd('z');
+    expect(await lineOf(page, ids.D, root)).toBeFalsy();
+    expect(await page.evaluate((id) => App.find(id).group, root)).toBeFalsy();
   });
 
   test('3.11.18 le frecce del layout si selezionano ma non si scollegano', async ({ omni, page }) => {

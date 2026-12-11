@@ -1776,5 +1776,7 @@ SegmentoLocales.en = {
   "shp.lost.computed": "the Computed shapes",
   "ins.sagomaSubtitle": "Custom shape · reference · {n} parts",
   "shp.refNoteGroup": "Reference to «{name}»: its parts come from the custom shape and cannot be edited.",
-  "og.w.sagoma": "Custom shapes: references were written as ordinary shapes and groups; the link to the custom shape is not in the .graffle file."
+  "og.w.sagoma": "Custom shapes: references were written as ordinary shapes and groups; the link to the custom shape is not in the .graffle file.",
+  "diagram.outsideFrame": "The shape is outside the frame of «{name}»: it stays a free shape, not a part of the object.",
+  "render.drawInside": "Draw inside the frame to add to «{name}»"
 };
