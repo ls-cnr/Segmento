@@ -43,3 +43,11 @@ Il registro (`js/commands.js`) raccoglie ogni azione dell'interfaccia con un id 
 **Un esempio: il pulsante «Converti in disegno»** — [C2-sequenza-converti.oc](C2-sequenza-converti.oc)
 
 ![C2 – sequenza](C2-sequenza-converti.svg)
+
+## C3 – Catalogo dei campi
+
+Il catalogo (`js/fields.js`) costruisce i campi ripetuti: il selettore di colore (`colorInput`, l'unico dell'app), il pozzetto dell'inspector, i campioni della tavolozza, numero, lunghezza, cursore, quadrante, menu, casella, e due campi composti: il modulo delle proprietà dichiarate (`form`) e la tabella dei dati (`table`), usati sia dalle Computed shape sia dagli attributi dei profili degli Script.
+
+**Chi usa il catalogo** — [C3-catalogo-campi.oc](C3-catalogo-campi.oc)
+
+![C3 – catalogo](C3-catalogo-campi.svg)

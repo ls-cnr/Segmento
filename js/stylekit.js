@@ -31,7 +31,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const parts = () => window.UI.parts;
   const baseFonts = () => parts().FONTS;
   function defaults() {
-    const colors = [...parts().SWATCHES];
+    const colors = [...Fields.PALETTE];
     return { format: FORMAT, version: 1, name: tr('sk.defaultName'),
       colors: { mode: 'shared', shared: [...colors], fill: [...colors], stroke: [...colors], text: [...colors] },
       names: {}, fonts: [...baseFonts()], shapes: [...M.SHAPE_NAMES] };
@@ -166,7 +166,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         row.insertAdjacentHTML('afterend', '<div class="irow font-swatches"><span class="ilabel"></span><span class="ictl"><span class="swatches" data-swatch="font.color"></span></span></div>');
       });
       for (const [role, path] of [...Object.entries(SWATCH_PATH), ['fill', 'fill.color2']]) // the gradient's second colour uses the fill colours too
-        each(`.swatches[data-swatch="${path}"]`, s => { s.innerHTML = this.colorsFor(role).map(c => `<i style="background:${c}" data-c="${c}" title="${esc(this.colorLabel(c))}"></i>`).join(''); });
+        each(`.swatches[data-swatch="${path}"]`, s => { s.innerHTML = Fields.swatchItems(this.colorsFor(role), c => this.colorLabel(c)); });
       each('.shape-picker', p => {
         if (!p.nextElementSibling?.matches('.sagoma-ref')) p.insertAdjacentHTML('afterend', '<div class="sagoma-ref" hidden><span class="sagoma-ref-t"></span><button type="button" class="push" data-sagoma-unlink></button></div>');
         $$('[data-sagoma]', p).forEach(b => b.remove());
@@ -406,7 +406,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     newColorPop() {
       const nc = this.ui.nc || (this.ui.nc = { h: 199, s: 0.94, v: 0.91 }), hex = this.ncHex();
       return `<div class="sk-pop sk-color-pop" role="dialog" aria-label="${esc(tr('sk.newColor'))}">
-        <div class="sk-pop-head"><strong>${esc(tr('sk.newColor'))}</strong><button type="button" class="sk-link" data-sk-action="system-color">${esc(tr('sk.systemPicker'))}</button><input type="color" data-sk-system-color value="${hex}" hidden></div>
+        <div class="sk-pop-head"><strong>${esc(tr('sk.newColor'))}</strong><button type="button" class="sk-link" data-sk-action="system-color">${esc(tr('sk.systemPicker'))}</button>${Fields.colorInput(' data-sk-system-color hidden', hex)}</div>
         <div class="sk-pop-label">${esc(tr('sk.standardColors'))}</div>
         <div class="sk-std">${STANDARD.map(x => `<button type="button" data-sk-std="${x}" style="background:${x}" title="${x.toUpperCase()}" aria-label="${x.toUpperCase()}"></button>`).join('')}</div>
         <div class="sk-pop-label">${esc(tr('sk.picker'))}</div>

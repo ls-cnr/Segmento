@@ -420,6 +420,12 @@ flowchart LR
 - **Lavoro:** il campo colore chiede i campioni allo stile (fine del ritocco di `stylekit.js`); `ComputedUI.propsForm` e `dataTable` diventano usi del catalogo; i tre selettori di colore diventano uno.
 - **Fatto quando:** un solo `<input type="color">`/selettore nel codice; `SWATCHES.map` non più ricopiato; suite invariata.
 
+- **Stato (2026-12-11): fatto** sul branch `refactoring`. Diagramma in [refactoring/](refactoring/README.md#c3--catalogo-dei-campi).
+  - Prima: il selettore di colore era scritto in quattro punti di tre file (inspector, linee guida, proprietà delle Computed shape, pannello Stili), i campioni della tavolozza in sei, il cursore in nove. Ora ognuno ha un solo costruttore in `js/fields.js`; il test 12.6 conta le copie nei sorgenti.
+  - `ComputedUI.propsForm` e `dataTable` sono diventati `Fields.form` e `Fields.table`; il profilo degli Script li usa direttamente. I vecchi nomi restano come alias.
+  - Il campo colore chiede i campioni allo stile come prima (`StyleKit.applyInspector` usa `Fields.swatchItems`); i colori di partenza di uno stile sono `Fields.PALETTE`.
+  - Non ancora: le etichette e la validazione di una proprietà dichiarata restano in `js/computed.js` (`propLabel`, `validValue`…), perché leggono le dichiarazioni degli script; il pannello Stili tiene il suo selettore a quadrato e tinta, che non è un campo dell'inspector ma un editor di colori.
+
 #### C4 – Inspector descritto
 - **Obiettivo:** ogni sezione è una descrizione (titolo, quando compare, campi del catalogo); `INSPECTOR_LAYOUT` passa nel registro dei tipi.
 - **Lavoro:** prima le sezioni base (Geometria, Riempimento, Tratto, Testo, Tipografia, Ombra…), poi quelle generate: proprietà delle Computed shape da `shape.props`, attributi dei profili, multipart, UML.

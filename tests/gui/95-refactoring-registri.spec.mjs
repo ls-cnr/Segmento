@@ -134,4 +134,33 @@ test.describe('12 Refactoring – registri', () => {
     expect(await page.evaluate(() => window.__ran)).toContain('edit.selectAll');
     expect(await page.evaluate(() => App.selection.length)).toBeGreaterThan(0);
   });
+
+  test('12.6 catalogo dei campi: un solo costruttore del selettore di colore e della tavolozza; i campi dell\'inspector e delle forme descritte vengono da Fields', async ({ omni, page }) => {
+    const r = await page.evaluate(async () => {
+      const src = await Promise.all(['js/ui.js', 'js/modern.js', 'js/stylekit.js', 'js/computed-ui.js', 'js/profile-ui.js', 'js/fields.js'].map(f => fetch(f).then(x => x.text()).then(t => [f, t])));
+      const count = (re) => Object.fromEntries(src.map(([f, t]) => [f, (t.match(re) || []).length]).filter(([, n]) => n));
+      return {
+        colorInputs: count(/<input type="color"/g),
+        paletteCopies: count(/\.map\(c => `<i style="background/g),
+        sliders: count(/<span class="slider-wrap"><input type="range"/g),
+        api: ['colorInput', 'well', 'miniWell', 'swatches', 'num', 'len', 'range', 'popup', 'check', 'dial', 'form', 'table'].filter(k => typeof Fields[k] !== 'function'),
+        sameForm: ComputedUI.propsForm === Fields.form && ComputedUI.dataTable === Fields.table,
+        palette: JSON.stringify(UI.parts.SWATCHES) === JSON.stringify(Fields.PALETTE),
+        wells: document.querySelectorAll('#inspector label.well input[type=color], #property-store label.well input[type=color]').length,
+      };
+    });
+    expect(r.colorInputs, 'solo fields.js scrive <input type="color">').toEqual({ 'js/fields.js': 1 });
+    expect(r.paletteCopies, 'solo fields.js disegna i campioni').toEqual({ 'js/fields.js': 1 });
+    expect(r.sliders).toEqual({ 'js/fields.js': 1 });
+    expect(r.api).toEqual([]);
+    expect(r.sameForm).toBe(true); expect(r.palette).toBe(true);
+    expect(r.wells).toBeGreaterThan(5);
+    // il campo colore di una proprietà dichiarata è quello del catalogo e funziona
+    await omni.openPanel('stencil');
+    await page.locator('#stencil-browser .stencil-tile[data-name="Pie Chart"]').dblclick();
+    const pie = await omni.last();
+    await expect(omni.svg(pie.id)).toHaveAttribute('data-computed-state', 'ok', { timeout: 10000 });
+    const wellOk = await page.evaluate(() => { const w = Fields.well('fill.color'); return /^<label class="well"><input type="color" data-k="fill.color"><span><\/span><\/label>$/.test(w); });
+    expect(wellOk).toBe(true);
+  });
 });

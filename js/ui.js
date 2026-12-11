@@ -643,7 +643,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           <span class="guide-glyph ${x.axis || 'a'}"${x.axis ? '' : ` style="--guide-angle:${x.angle}deg"`}></span>
           <span class="row-name">${esc(tr(x.axis === 'h' ? 'sb.guideH' : x.axis === 'v' ? 'sb.guideV' : 'sb.guideAngled'))}</span>
           ${x.axis ? `<input class="guide-pos" type="number" step="1" value="${fmt(x.pos / u.f)}"><span class="unit">${u.abbr}</span>` : `<input class="guide-pos" data-guide-k="angle" type="number" step="1" value="${fmt(x.angle)}"><span class="unit">°</span>`}
-          <label class="mini-well"><input type="color" value="${x.color || App.GUIDE_COLOR}"></label>
+          ${Fields.miniWell(x.color || App.GUIDE_COLOR)}
           <button class="icon-btn guide-del" title="${esc(tr('common.delete'))}">${I.trash}</button>
         </div>`).join('') : `<div class="sb-empty">${esc(tr('sb.guidesEmpty'))}</div>`);
     } else if (sidebarTab === 'outline') {
@@ -791,20 +791,13 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
   // ---- control builders ----
   // Labels given as keys of js/locales become data-i18n attributes, filled by I18n.apply (and on every language change).
-  const lab = (l) => I18n.has(l) ? ` data-i18n="${l}">${esc(tr(l))}` : `>${l}`;
-  const opt = (list) => list.map(([v, l]) => l === '-' ? '<option disabled>──────────</option>' : `<option value="${v}"${lab(l)}</option>`).join('');
-  const popup = (k, list, attr = 'k', cls = '') => `<select class="popup ${cls}" data-${attr}="${k}">${opt(list)}</select>`;
-  const well = (k, attr = 'k') => `<label class="well"><input type="color" data-${attr}="${k}"><span></span></label>`;
-  // a length of the drawing: shown and typed in the area's unit (data-len), stored in points
-  const len = (k, attr = 'k', extra = '', pre = '') => num(k, '<i data-len-unit>pt</i>', attr, `data-len ${extra}`, pre);
-  const num = (k, unit = 'pt', attr = 'k', extra = '', pre = '') => `<span class="num">${pre ? `<b class="axis">${pre}</b>` : ''}<input type="number" step="any" data-${attr}="${k}" ${extra}><span class="unit">${unit}</span><span class="stepper"><button data-step="1" tabindex="-1">▴</button><button data-step="-1" tabindex="-1">▾</button></span></span>`;
-  const check = (k, label, attr = 'k') => `<label class="check"><input type="checkbox" data-${attr}="${k}"><span${lab(label)}</span></label>`;
+  // The fields come from the catalogue (js/fields.js); seg stays here because it draws the app's icons.
+  const { lab, opt, popup, well, len, num, check, dial, swatches } = Fields;
   const seg = (k, items, attr = 'k') => `<span class="seg" data-seg-${attr}="${k}">${items.map(([v, icon, t]) => `<button data-v="${v}"${I18n.has(t) ? ta('title', t) : ` title="${t}"`}>${I[icon] || icon}</button>`).join('')}</span>`;
-  const dial = (k, attr = 'k') => `<span class="dial" data-dial-${attr}="${k}"><i></i></span>`;
   // the controls of a shadow (outer or inner): colour, opacity, radius, distance, angle of the light, intensity
   const shadowRows = (k, name, cls) => {
     const what = tr(name === 'esterna' ? 'ins.shadowOuter' : 'ins.shadowInner'), aria = (k2) => `aria-label="${esc(tr(k2, { what }))}"`;
-    const range = (key, min, max, step, label) => `<span class="slider-wrap"><input type="range" min="${min}" max="${max}" step="${step}" data-k="${k}.${key}" ${aria(label)}></span>`;
+    const range = (key, min, max, step, label) => Fields.range(`${k}.${key}`, min, max, step, 'k', aria(label));
     return row('ins.color', `${well(`${k}.color`)}${swatches(`${k}.color`)}`, cls) +
       row('ins.opacity', `${range('opacity', 0, 1, 0.01, 'ins.aria.shadowOpacity')}<output class="range-out" data-pct></output>`, cls) +
       row('ins.radius', `${range('blur', 0, 40, 0.5, 'ins.aria.shadowRadius')}${num(`${k}.blur`, 'pt', 'k', `min="0" ${aria('ins.aria.shadowRadiusPt')}`)}`, cls) +
@@ -812,8 +805,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       row('ins.angle', `${dial(`${k}.angle`)}${num(`${k}.angle`, '°', 'k', `${aria('ins.aria.shadowAngle')} title="${esc(tr('ins.shadowAngleTitle'))}"`)}`, cls) +
       row('ins.intensity', `${range('spread', 0, 1, 0.01, 'ins.aria.shadowIntensity')}<output class="range-out" data-pct></output>`, cls);
   };
-  // the colour palette next to a colour well, as for fill and stroke
-  const swatches = (key) => `<span class="swatches" data-swatch="${key}">${SWATCHES.map(c => `<i style="background:${c}" data-c="${c}"></i>`).join('')}</span>`;
   const row = (label, html, cls = '') => `<div class="irow ${cls}"><span class="ilabel"${lab(label)}</span><span class="ictl">${html}</span></div>`;
   const pane = (id, title, icon, body, forWhat = 'any') =>
     `<section class="pane${collapsedPanes.has(id) ? ' collapsed' : ''}" data-pane="${id}" data-for="${forWhat}">
@@ -825,7 +816,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const PATTERNS = [['solid', '────────'], ['dash', '─ ─ ─ ─ ─'], ['longdash', '── ── ──'], ['dot', '· · · · · · ·'], ['dashdot', '─ · ─ · ─'], ['fine', '- - - - - - -']];
   const HEADS = [['none', 'None'], ['filledArrow', 'Filled Arrow'], ['openArrow', 'Open Arrow'], ['sharpArrow', 'Sharp Arrow'], ['hollowArrow', 'Hollow Arrow'], ['filledDiamond', 'Filled Diamond'], ['openDiamond', 'Open Diamond'], ['filledCircle', 'Filled Ball'], ['openCircle', 'Open Ball'], ['bar', 'Bar'], ['crowFoot', 'Crow’s Foot'], ['one', 'One'], ['zeroOrOne', 'Zero or one'], ['oneOrMany', 'One or many'], ['zeroOrMany', 'Zero or many']];
   const FONTS = ['Helvetica', 'Helvetica Neue', 'Arial', 'Avenir Next', 'Futura', 'Gill Sans', 'Georgia', 'Times New Roman', 'Palatino', 'Menlo', 'Courier New', 'American Typewriter', 'Marker Felt', 'Chalkboard SE', 'Optima', 'Verdana'];
-  const SWATCHES = ['#000000', '#434343', '#7f7f7f', '#b7b7b7', '#e0e0e0', '#ffffff', '#ff3b30', '#ff9500', '#ffcc00', '#34c759', '#00c7be', '#007aff', '#5856d6', '#af52de', '#ff2d55', '#a2845e'];
+  const SWATCHES = Fields.PALETTE; // kept in UI.parts for older callers
 
   function buildInspector() {
     const ins = $('#inspector');
@@ -834,21 +825,21 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const objectTab = [
       pane('fill', 'ins.fill', 'pFill',
         row('', popup('fill.type', FILL_TYPES)) +
-        row('ins.color', `${well('fill.color')}<span class="swatches" data-swatch="fill.color">${SWATCHES.map(c => `<i style="background:${c}" data-c="${c}"></i>`).join('')}</span>`, 'fill-color') +
-        row('ins.second', `<span class="well-stack">${well('fill.color2')}<button class="mini-btn" data-cmd="swapFill" data-i18n-title="ins.swapColors">${I.swap}</button></span><span class="swatches" data-swatch="fill.color2">${SWATCHES.map(c => `<i style="background:${c}" data-c="${c}"></i>`).join('')}</span>`, 'when-gradient') +
+        row('ins.color', `${well('fill.color')}${swatches('fill.color')}`, 'fill-color') +
+        row('ins.second', `<span class="well-stack">${well('fill.color2')}<button class="mini-btn" data-cmd="swapFill" data-i18n-title="ins.swapColors">${I.swap}</button></span>${swatches('fill.color2')}`, 'when-gradient') +
         row('ins.angle', `${dial('fill.angle')}${num('fill.angle', '°')}`, 'when-angle') +
-        row('ins.opacity', `<span class="slider-wrap"><input type="range" min="0" max="1" step="0.05" data-k="fill.opacity" data-i18n-aria-label="ins.aria.fillOpacity"></span><output class="range-out" data-pct></output>`, 'when-fill'), 'shape'),
+        row('ins.opacity', `${Fields.range('fill.opacity', 0, 1, 0.05, 'k', 'data-i18n-aria-label="ins.aria.fillOpacity"')}<output class="range-out" data-pct></output>`, 'when-fill'), 'shape'),
       pane('stroke', 'ins.stroke', 'pStroke',
         row('', popup('stroke.type', STROKE_TYPES)) +
-        row('ins.color', `${well('stroke.color')}<span class="swatches" data-swatch="stroke.color">${SWATCHES.map(c => `<i style="background:${c}" data-c="${c}"></i>`).join('')}</span>`) +
-        row('ins.width', `<span class="slider-wrap"><input type="range" min="0" max="20" step="0.1" data-k="stroke.width" data-i18n-aria-label="ins.strokeWidth"></span>${num('stroke.width', 'pt', 'k', 'min="0" data-i18n-aria-label="ins.strokeWidthInPoints"')}`) +
+        row('ins.color', `${well('stroke.color')}${swatches('stroke.color')}`) +
+        row('ins.width', `${Fields.range('stroke.width', 0, 20, 0.1, 'k', 'data-i18n-aria-label="ins.strokeWidth"')}${num('stroke.width', 'pt', 'k', 'min="0" data-i18n-aria-label="ins.strokeWidthInPoints"')}`) +
         row('ins.pattern', popup('stroke.pattern', PATTERNS, 'k', 'mono')) +
         row('ins.joins', seg('stroke.join', [['miter', '<svg viewBox="0 0 20 20" width="18" height="18"><path d="M4 16 V4 H16" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="miter"/></svg>', 'ins.miter'], ['round', '<svg viewBox="0 0 20 20" width="18" height="18"><path d="M4 16 V4 H16" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></svg>', 'ins.round'], ['bevel', '<svg viewBox="0 0 20 20" width="18" height="18"><path d="M4 16 V4 H16" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="bevel"/></svg>', 'ins.bevel']]) +
           seg('stroke.cap', [['butt', '<svg viewBox="0 0 20 20" width="18" height="18"><path d="M4 10 H14" stroke="currentColor" stroke-width="5" stroke-linecap="butt"/></svg>', 'ins.buttCap'], ['round', '<svg viewBox="0 0 20 20" width="18" height="18"><path d="M4 10 H14" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>', 'ins.roundCap'], ['square', '<svg viewBox="0 0 20 20" width="18" height="18"><path d="M4 10 H14" stroke="currentColor" stroke-width="5" stroke-linecap="square"/></svg>', 'ins.squareCap']])), 'shape line'),
       pane('textshadow', 'ins.textShadow', 'pShadow',
         row('', popup('textShadow.type', [['none', 'ins.none'], ['drop', 'ins.underTheText']])) +
         row('ins.color', `${well('textShadow.color')}${swatches('textShadow.color')}`, 'when-text-shadow') +
-        row('ins.opacity', `<span class="slider-wrap"><input type="range" min="0" max="1" step="0.05" data-k="textShadow.opacity" data-i18n-aria-label="ins.aria.textShadowOpacity"></span><output class="range-out" data-pct></output>`, 'when-text-shadow') +
+        row('ins.opacity', `${Fields.range('textShadow.opacity', 0, 1, 0.05, 'k', 'data-i18n-aria-label="ins.aria.textShadowOpacity"')}<output class="range-out" data-pct></output>`, 'when-text-shadow') +
         row('ins.blur', num('textShadow.blur', 'pt', 'k', 'min="0" data-i18n-aria-label="ins.aria.textShadowBlur"'), 'when-text-shadow') +
         row('ins.offset', `${num('textShadow.dx', 'pt', 'k', 'data-i18n-aria-label="ins.aria.textShadowDx"', 'X')}${num('textShadow.dy', 'pt', 'k', 'data-i18n-aria-label="ins.aria.textShadowDy"', 'Y')}`, 'when-text-shadow'), 'shape'),
       pane('shadow', 'ins.shadow', 'pShadow',
@@ -868,7 +859,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         row('ins.head', `${popup('head', HEADS)}`) +
         row('', `<button class="push" data-cmd="reverseLine">${I.swap} Reverse</button>`) +
         row('', `<button class="push" data-cmd="editLabel" data-i18n="ins.addEditLabel"></button>`, 'single-line') +
-        row('ins.headSize', `<span class="slider-wrap"><input type="range" min="0.5" max="3" step="0.1" data-k="headScale"></span>`) +
+        row('ins.headSize', `${Fields.range('headScale', 0.5, 3, 0.1, 'k')}`) +
         row('ins.cornerRadius', len('radius', 'k', 'min="0"'), 'when-ortho') +
         row('ins.points', `<span class="point-info muted"></span>`, 'single-line') +
         row('', `<button class="push" data-cmd="removePoint" data-i18n="ins.removePoint"></button><button class="push" data-cmd="pointCorner" data-i18n="ins.makeSharp"></button><button class="push" data-cmd="straighten" data-i18n="ins.removeAll"></button>`, 'single-line') +
@@ -877,8 +868,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       pane('image', 'ins.image', 'pImage',
         row('', `<button class="push" data-cmd="setImage" data-i18n="ins.setImage"></button><button class="push" data-cmd="removeImage" data-i18n="ins.remove"></button>`) +
         row('ins.placement', seg('image.placement', [['natural', '<svg viewBox="0 0 20 20" width="18" height="18"><rect x="2" y="2" width="16" height="16" fill="none" stroke="currentColor"/><rect x="6" y="6" width="8" height="8" fill="currentColor"/></svg>', 'ins.naturalSize'], ['stretch', '<svg viewBox="0 0 20 20" width="18" height="18"><rect x="2" y="2" width="16" height="16" fill="currentColor"/></svg>', 'ins.stretch'], ['tile', '<svg viewBox="0 0 20 20" width="18" height="18"><rect x="2" y="2" width="7" height="7" fill="currentColor"/><rect x="11" y="2" width="7" height="7" fill="currentColor"/><rect x="2" y="11" width="7" height="7" fill="currentColor"/><rect x="11" y="11" width="7" height="7" fill="currentColor"/></svg>', 'ins.tile']])) +
-        row('ins.opacity', `<span class="slider-wrap"><input type="range" min="0" max="1" step="0.05" data-k="image.opacity"></span><output class="range-out" data-pct></output>`) +
-        row('ins.zoom', `<span class="slider-wrap"><input type="range" min="0.1" max="3" step="0.05" data-k="image.scale"></span><output class="range-out" data-pct></output>`), 'shape'),
+        row('ins.opacity', `${Fields.range('image.opacity', 0, 1, 0.05, 'k')}<output class="range-out" data-pct></output>`) +
+        row('ins.zoom', `${Fields.range('image.scale', 0.1, 3, 0.05, 'k')}<output class="range-out" data-pct></output>`), 'shape'),
       pane('font', 'ins.text', 'pFont',
         row('', `<select class="popup" data-k="font.family">${FONTS.map(f => `<option value="${f}" style="font-family:'${f}'">${f}</option>`).join('')}</select>`) +
         row('', `${num('font.size', 'pt', 'k', 'min="1"')}${well('font.color')}` +
@@ -891,7 +882,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         row('', check('wrap', 'ins.wrapToShape')) +
         row('ins.innerMargins', `<span class="pad-pair"><span class="pad-l" data-i18n-title="ins.horizontalMarginLeftAndRight">↔</span>${num('textPaddingX', 'pt', 'k', 'min="0" step="1" placeholder="4" data-i18n-aria-label="ins.horizontalInnerMargin"')}<span class="pad-l" data-i18n-title="ins.verticalMarginTopAndBottom">↕</span>${num('textPaddingY', 'pt', 'k', 'min="0" step="1" placeholder="4" data-i18n-aria-label="ins.verticalInnerMargin"')}</span>`, 'label-above'), 'shape'),
       pane('typo', 'ins.typography', 'pFont',
-        row('ins.spacingTracking', `<span class="slider-wrap"><input type="range" min="-200" max="500" step="5" data-k="font.tracking" data-i18n-aria-label="ins.tracking"></span>${num('font.tracking', '‰', 'k', 'step="5" data-i18n-aria-label="ins.trackingInThousandthsOfAnEm"')}`, 'label-above') +
+        row('ins.spacingTracking', `${Fields.range('font.tracking', -200, 500, 5, 'k', 'data-i18n-aria-label="ins.tracking"')}${num('font.tracking', '‰', 'k', 'step="5" data-i18n-aria-label="ins.trackingInThousandthsOfAnEm"')}`, 'label-above') +
         row('', check('font.kerning', 'ins.fontKerningAutomatic')) +
         row('ins.pairKerning', `<div class="kern-pairs" data-kern-list></div>`, 'label-above') +
         row('', `<input class="kern-new" data-kern-new maxlength="2" placeholder="AV" data-i18n-aria-label="ins.letterPair"><span class="num"><input type="number" step="5" data-kern-val value="-50" data-i18n-aria-label="ins.kerningInThousandthsOfAnEm"><span class="unit">‰</span></span><button class="push" data-kern-add data-i18n="ins.add"></button>`) +
@@ -937,10 +928,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         `<p class="hint when-flexible" data-i18n="ins.aFlexibleAreaIsASingle"></p>`, 'canvas'),
       pane('cfill', 'ins.background', 'pBackground',
         row('', popup('fill.type', [['solid', 'ins.solid'], ['none', 'ins.transparent']], 'ck')) +
-        row('ins.color', `${well('fill.color', 'ck')}<span class="swatches" data-swatch-c="fill.color">${['#ffffff', '#f7f3e8', '#eef4fb', '#f1f8ee', '#2b2f36'].map(c => `<i style="background:${c}" data-c="${c}"></i>`).join('')}</span>`), 'canvas'),
+        row('ins.color', `${well('fill.color', 'ck')}${swatches('fill.color', Fields.CANVAS_PALETTE, 'swatch-c')}`), 'canvas'),
       pane('bgimage', 'ins.backgroundImage', 'pImage',
         row('', `<button class="push" data-cmd="setBg" data-i18n="ins.setImage"></button><button class="push" data-cmd="removeBg" data-i18n="ins.remove"></button>`) +
-        row('ins.opacity', `<span class="slider-wrap"><input type="range" min="0" max="1" step="0.05" data-ck="background.opacity"></span><output class="range-out" data-pct></output>`), 'canvas'),
+        row('ins.opacity', `${Fields.range('background.opacity', 0, 1, 0.05, 'ck')}<output class="range-out" data-pct></output>`), 'canvas'),
       pane('units', 'ins.units', 'pUnits',
         row('ins.rulerUnits', popup('units', Object.entries(M.UNITS).map(([k, u]) => [k, `${u.label} (${u.abbr})`]), 'ck')) +
         row('ins.scale', `<span class="scale-eq">1 <i data-len-unit>pt</i> =</span>${num('scale', 'px', 'ck', 'min="0.001" data-i18n-aria-label="ins.pixelsPerUnit"')}`) +

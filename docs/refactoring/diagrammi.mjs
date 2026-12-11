@@ -133,4 +133,29 @@ export const diagrams = [
       { from: 'App', to: 'Utente', text: 'gruppo di forme, un passo di ⌘Z', reply: true },
     ],
   },
+
+  /* ---------------- C3 — Catalogo dei campi ---------------- */
+  {
+    name: 'C3-catalogo-campi', kind: 'class',
+    title: 'C3 · Catalogo dei campi: un costruttore per tipo di campo',
+    note: 'Giallo: il catalogo (js/fields.js). Verde: chi costruisce i campi chiedendoli al catalogo invece di ricopiarne il markup. Prima: il selettore di colore scritto in quattro punti di tre file, i campioni della tavolozza in sei, il cursore in nove.',
+    classes: [
+      { name: 'Fields', x: 380, y: 140, color: REG, stereotype: 'catalogo (js/fields.js)',
+        attrs: ['+ PALETTE, CANVAS_PALETTE'],
+        ops: ['colore: colorInput, well, miniWell', 'tavolozza: swatches, swatchItems', 'numeri: num, len, range, dial', 'scelte: popup, check', 'moduli: form(o, schema, get, set)', 'tabelle: table(o, cols, rows, …)', 'valori: parseNum, showNum'] },
+      { name: 'Computed', x: 760, y: 160, stereotype: 'js/computed.js', color: MOD, ops: ['propLabel, valueLabel', 'validValue, columnLabel'] },
+
+      { name: 'Inspector', x: 0, y: 60, stereotype: 'ui.js', color: USE, ops: ['Riempimento, Tratto, Ombra', 'Testo, Immagine, Area', 'Linee guida (miniWell)'] },
+      { name: 'Pannello Stili', x: 0, y: 260, stereotype: 'stylekit.js', color: USE, ops: ['campioni con il nome del colore', 'selettore di sistema', 'colori di partenza (PALETTE)'] },
+      { name: 'Computed shape', x: 260, y: 470, stereotype: 'computed-ui.js', color: USE, ops: ['proprietà dichiarate (form)', 'tabella dei dati (table)'] },
+      { name: 'Profilo di uno Script', x: 560, y: 470, stereotype: 'profile-ui.js', color: USE, ops: ['attributi del nodo (form)', 'liste (table)'] },
+    ],
+    relations: [
+      { from: 'Inspector', to: 'Fields', type: 'dependency' },
+      { from: 'Pannello Stili', to: 'Fields', type: 'dependency' },
+      { from: 'Computed shape', to: 'Fields', type: 'dependency' },
+      { from: 'Profilo di uno Script', to: 'Fields', type: 'dependency' },
+      { from: 'Fields', to: 'Computed', type: 'dependency' },
+    ],
+  },
 ];

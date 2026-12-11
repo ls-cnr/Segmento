@@ -213,7 +213,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const simple = attrs.filter(([, a]) => a.type !== 'list').map(([name, a]) => ({ name, type: a.type === 'date' ? 'text' : a.type, label: a.label || name, min: a.min, max: a.max, values: a.values, default: a.default }));
     if (simple.length) {
       const get = (d) => { const v = (o.pattrs || {})[d.name]; return v !== undefined ? v : d.type === 'enum' ? undefined : ''; };
-      const form = ComputedUI.propsForm({}, { props: simple, error: null }, get, (d, v, live) => App.setPAttr(o, d.name, v, live));
+      const form = Fields.form({}, { props: simple, error: null }, get, (d, v, live) => App.setPAttr(o, d.name, v, live));
       if (App.isLocked(o)) form.querySelectorAll('input, select').forEach(x => { x.disabled = true; });
       box.append(form);
     }
@@ -221,7 +221,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const cols = Object.entries(a.of || {}).map(([f, fa]) => ({ name: f, type: fa.type === 'number' || fa.type === 'integer' ? 'number' : 'text' }));
       const rows = ((o.pattrs || {})[name] || []).map(r => cols.map(c => r[c.name] ?? null));
       box.append(h_(`<div class="computed-sub">${esc(Profile.text(a.label) || name)}</div>`));
-      box.append(ComputedUI.dataTable({}, cols, rows, cols.length, (nc, nr) => App.setPAttr(o, name, nr.map(r => Object.fromEntries(nc.map((c, i) => [c.name, r[i]]))), false)));
+      box.append(Fields.table({}, cols, rows, cols.length, (nc, nr) => App.setPAttr(o, name, nr.map(r => Object.fromEntries(nc.map((c, i) => [c.name, r[i]]))), false)));
     }
     const tpl = line ? T.label : T.text;
     if (o.pown && o.pown.length) { // style the user changed by hand: back to the theme

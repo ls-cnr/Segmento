@@ -2376,3 +2376,18 @@ La tabella delle capacità di C1 ha mostrato che l'Editor punti si apriva anche 
 |---|---:|---:|---:|---:|
 | chromium | 816 (+1 intermittente, poi OK) | 0 | 2 | 819 |
 | webkit | 817 | 0 | 2 | 819 |
+
+## Refactoring C3: catalogo dei campi (2026-12-11, branch `refactoring`)
+
+`js/fields.js`: un solo costruttore per ogni campo ripetuto. Il selettore di colore (prima in quattro punti di tre file), i campioni della tavolozza (prima in sei) e il cursore (prima in nove) sono ora scritti solo lì; numero, lunghezza, quadrante, menu e casella sono passati da `ui.js` al catalogo. Il modulo delle proprietà dichiarate e la tabella dei dati (`Fields.form`, `Fields.table`, prima `ComputedUI.propsForm`/`dataTable`) servono le Computed shape e gli attributi dei profili. Diagramma: `docs/refactoring/C3-catalogo-campi`.
+
+| Caso | Chromium | WebKit |
+|---|---|---|
+| 12.6 un solo costruttore di selettore di colore, tavolozza e cursore; le API del catalogo; gli alias di ComputedUI; il markup del pozzetto | OK | OK |
+
+**Suite completa**, test delle sezioni 0–11 non modificati:
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 818 | 0 | 2 | 820 |
+| webkit | 818 | 0 | 2 | 820 |
