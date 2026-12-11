@@ -2391,3 +2391,18 @@ La tabella delle capacità di C1 ha mostrato che l'Editor punti si apriva anche 
 |---|---:|---:|---:|---:|
 | chromium | 818 | 0 | 2 | 820 |
 | webkit | 818 | 0 | 2 | 820 |
+
+## Refactoring C4: inspector descritto (2026-12-11, branch `refactoring`)
+
+Ogni sezione dell'inspector è una descrizione nel registro `js/inspector.js` (titolo, campi, `update`, eventi propri); le quattro pagine classiche si costruiscono dal registro. Le disposizioni (quali sezioni, in che ordine, con quale intestazione) sono nel registro dei tipi (`Kinds.layout`): `INSPECTOR_LAYOUT` è sparito e `modern.js` (da 656 a 484 righe) non conosce più nessun tipo di oggetto. Le sezioni speciali stanno nei moduli che le portano: `computed-ui.js`, `profile-ui.js`, e `inspector-sections.js` per i domini ancora in `app.js` (fino a C6).
+
+| Caso | Chromium | WebKit |
+|---|---|---|
+| 12.7 ogni sezione è descritta, ogni tipo ha disposizione e intestazione, niente markup speciale in `modern.js`/`ui.js`; torta → `computed`, gruppo → `group` | OK | OK |
+
+**Suite completa**, test delle sezioni 0–11 non modificati:
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 819 | 0 | 2 | 821 |
+| webkit | 819 | 0 | 2 | 821 |

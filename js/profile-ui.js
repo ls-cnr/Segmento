@@ -234,6 +234,56 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (tpl) box.append(h_(`<p class="hint">${esc(tr(Profile.soleAttribute(tpl) && !line ? 'ptype.textFromSole' : 'ptype.textFrom', { tpl: Profile.text(tpl), name: Profile.soleAttribute(tpl) || '' }))}</p>`));
   };
   const h_ = h;
+  const $q = (sel, r = document) => r.querySelector(sel);
+  // The problems of a Script (or of one of its parts) as a list: a click selects the objects a problem is about,
+  // inside the Script ("Modifica parti").
+  ProfileUI.problemList = (ul, list, h, head) => {
+    if (!ul) return;
+    const A = window.App, P = A.scriptP(h), e = list.filter(p => p.severity === 'error').length, w = list.length - e;
+    if (head) head.textContent = P ? tr('script.problems') + (list.length ? ' · ' + tr('script.problemCount', { e, w }) : '') : '';
+    if (!P) { ul.innerHTML = ''; return; }
+    const key = JSON.stringify(list); if (ul.dataset.key === key) return; ul.dataset.key = key;
+    ul.innerHTML = list.length ? list.slice(0, 30).map((p, i) => `<li class="${p.severity}"><button type="button" data-problem="${i}">${esc(p.message)}${p.ids.length ? '' : ` <span class="pe-dim">(${esc(tr('script.diagramWide'))})</span>`}</button></li>`).join('') + (list.length > 30 ? `<li class="more">${esc(tr('script.more', { n: list.length - 30 }))}</li>` : '') : `<li class="none">${esc(tr('script.noProblems'))}</li>`;
+    ul.onclick = (ev) => { const b = ev.target.closest('[data-problem]'); if (!b) return; const p = list[+b.dataset.problem]; if (!p || !p.ids.length) return; if (A.focusGroup !== h.id) A.enterFocus(h.id); A.select(p.ids.filter(id => A.find(id))); refresh(); };
+  };
+  // The profile of a Script complex object in its inspector (section «diagram», js/inspector-sections.js): name, id
+  // and version, and whether it is valid, with the first mistakes at their line and column. A profile not read yet is
+  // read in the background, then shown.
+  ProfileUI.profilePane = (dp, h) => {
+    const box = $q('[data-script-profile]', dp); if (!box) return;
+    const A = window.App, on = A.isScript(h); box.hidden = !on; if (!on) return;
+    const src = h.layout.profile.source, res = A.scriptProfile(h), sp = (k) => $q(`[data-sp="${k}"]`, box);
+    if (!res) { sp('state').textContent = tr('script.reading'); sp('errors').innerHTML = ''; if (box._reading !== src) { box._reading = src; Profile.check(src).then(() => { if (box._reading === src) refresh(); }, () => {}); } return; }
+    const P = res.profile, L = h.layout.profile;
+    sp('name').textContent = P ? Profile.text(P.name) : (L.id || tr('script.unnamed'));
+    sp('id').textContent = L.id ? `${L.id} · v${L.version || 1}` : '';
+    const st = sp('state'); st.className = 'sp-state ' + (res.ok ? (res.warnings.length ? 'warn' : 'ok') : 'bad');
+    st.textContent = res.ok ? (res.warnings.length ? tr('script.validWarnings', { n: res.warnings.length }) : tr('script.valid')) : tr(res.errors.length === 1 ? 'script.error1' : 'script.errors', { n: res.errors.length });
+    ProfileUI.problemList(sp('problems'), A.scriptProblems(h), h, sp('problems-head'));
+    // the theme: a menu when the profile has more than one; «Stile del tema» when parts have hand-made styles
+    const names = P ? Object.keys(P.themes || {}) : [], row = sp('theme-row'), sel = sp('theme'); row.hidden = names.length < 2;
+    if (names.length > 1) { const key = names.join('|') + '/' + A.scriptTheme(h, P); if (sel.dataset.key !== key) { sel.dataset.key = key; sel.innerHTML = names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join(''); sel.value = A.scriptTheme(h, P); sel.onchange = () => A.setScriptTheme(h, sel.value); } sel.disabled = !!h.locked; }
+    const rs = $q('[data-modern-action="script-restyle"]', box); rs.hidden = !h.objects.some(o => o.pown && o.pown.length); rs.disabled = !!h.locked;
+    // the library (phase 6): a newer version of this profile, another profile, save, export, import
+    if (window.ProfileLib) {
+      const nw = ProfileLib.newer(h), up = sp('update'); up.hidden = !nw; if (nw) { sp('update-text').textContent = tr('plib.newer', { v: nw.version, cur: L.version || 1 }); $q('[data-modern-action="script-update"]', box).disabled = !!h.locked; }
+      const lib = ProfileLib.list().filter(e => e.id), ls = sp('lib'), cur = lib.some(e => e.id === L.id) ? L.id : '', key = lib.map(e => e.id + ':' + e.version + ':' + e.name).join('|') + '/' + cur + '/' + I18n.lang;
+      if (ls.dataset.key !== key) {
+        ls.dataset.key = key; ls.innerHTML = (cur ? '' : `<option value="">${esc(L.id || tr('script.unnamed'))}</option>`) + lib.map(e => `<option value="${esc(e.id)}">${esc(e.name || e.id)}${e.builtin ? '' : ' ★'}</option>`).join(''); ls.value = cur;
+        ls.onchange = () => { const e = ProfileLib.find(ls.value); if (!e || e.id === h.layout.profile.id && e.source === h.layout.profile.source) return; if (!confirm(tr('plib.replaceConfirm', { name: e.name || e.id }))) { ls.value = cur; return; } A.setScriptProfile(h, e.source).then(() => refresh()); };
+      }
+      ls.disabled = !!h.locked;
+      $q('[data-modern-action="script-lib-save"]', box).disabled = !res.ok || !(P && P.id);
+      $q('[data-modern-action="script-import"]', box).disabled = !!h.locked;
+    }
+    const list = [...res.errors, ...res.warnings].slice(0, 6);
+    sp('errors').innerHTML = list.map(e => `<li class="${res.errors.includes(e) ? 'bad' : 'warn'}"><span class="sp-at">${esc(tr('script.at', { line: e.line, col: e.col }))}</span> ${esc(e.message)}</li>`).join('') + (res.errors.length + res.warnings.length > list.length ? `<li class="more">${esc(tr('script.more', { n: res.errors.length + res.warnings.length - list.length }))}</li>` : '');
+  };
+  // The type and the attributes of a part of a Script, in the inspector (phase C4).
+  Inspector.section('ptype', {
+    body: () => '<div data-ptype></div>',
+    update(pp, ctx) { const o = ctx.o; if (o && window.App.scriptOf(o)) ProfileUI.inspect(pp, o); },
+  });
   window.ProfileUI = ProfileUI;
 
   /* ----- phase 6: the library of profiles -----

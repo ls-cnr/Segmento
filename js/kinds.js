@@ -18,6 +18,12 @@
  *       Kinds.group('sagomaRef', { order: 50, match: g => !!g.sagoma, caps: { enter: false } })
  *       Kinds.ofGroup(g), Kinds.canGroup(g, 'enter')
  *
+ *   - LAYOUTS of the inspector (phase C4): which sections a kind of selection shows, in order, and its heading.
+ *     A kind names its layout (`layout`, its own name unless said otherwise); the module that brings it declares it.
+ *       Kinds.layout('computed', { sections: [['computed','open'], …], heading: ctx => ({ title, subtitle, glyph }) })
+ *       Kinds.layoutOf('computed') → { name, sections: [...], heading }   (sections may be a function of the others)
+ *     The sections themselves are described in js/inspector.js.
+ *
  * Capabilities (the names the app asks for):
  *   textEdit    the object's text is typed into the drawing (double click, Return)
  *   pointEdit   the Point editor may open on it
@@ -33,7 +39,7 @@
  */
 (function () {
   'use strict';
-  const kinds = [], traits = new Map(), groups = [];
+  const kinds = [], traits = new Map(), groups = [], layouts = new Map();
   const byOrder = (list) => list.sort((a, b) => b.order - a.order);
   const test = (fn, x) => { try { return !!fn(x); } catch (e) { return false; } };
 
@@ -72,11 +78,18 @@
     // Why a capability is withdrawn: the names of the traits that withdraw it (for the diagrams and the tests).
     why(o, cap) { return [...traits.values()].filter(t => cap in t.caps && test(t.match, o) && (t.caps[cap] === false || (typeof t.caps[cap] === 'function' && !t.caps[cap](o)))).map(t => t.name); },
 
+    // A layout of the inspector. spec: { sections: rows | (() => rows), heading?(ctx) }.
+    layout(name, spec) { layouts.set(name, { name, ...spec }); return Kinds; },
+    layoutOf(name) {
+      const L = layouts.get(name); if (!L) return null;
+      return { ...L, sections: typeof L.sections === 'function' ? L.sections() : (L.sections || []) };
+    },
+
     ofGroup(g) { if (!g) return null; for (const k of groups) if (test(k.match, g)) return k; return null; },
     canGroup(g, cap) { const k = Kinds.ofGroup(g); if (!k) return false; const v = k.caps[cap]; return !(v === false || (typeof v === 'function' && !v(g))); },
 
     // What is registered (for the documentation and the tests).
-    list() { return { kinds: kinds.map(k => ({ name: k.name, order: k.order, layout: k.layout })), traits: [...traits.values()].map(t => ({ name: t.name, caps: Object.keys(t.caps) })), groups: groups.map(g => ({ name: g.name, order: g.order, caps: Object.keys(g.caps) })) }; },
+    list() { return { kinds: kinds.map(k => ({ name: k.name, order: k.order, layout: k.layout })), traits: [...traits.values()].map(t => ({ name: t.name, caps: Object.keys(t.caps) })), groups: groups.map(g => ({ name: g.name, order: g.order, caps: Object.keys(g.caps) })), layouts: [...layouts.keys()].map(n => ({ name: n, sections: Kinds.layoutOf(n).sections.map(r => r[0]) })) }; },
   };
 
   /* ----- the basic kinds and traits ----- */

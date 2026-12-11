@@ -818,42 +818,47 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const FONTS = ['Helvetica', 'Helvetica Neue', 'Arial', 'Avenir Next', 'Futura', 'Gill Sans', 'Georgia', 'Times New Roman', 'Palatino', 'Menlo', 'Courier New', 'American Typewriter', 'Marker Felt', 'Chalkboard SE', 'Optima', 'Verdana'];
   const SWATCHES = Fields.PALETTE; // kept in UI.parts for older callers
 
+  // The classic panes are descriptions in the registry of sections (js/inspector.js, phase C4): each page of the
+  // inspector is built from the sections described for it, in order.
+  const sec = (id, title, icon, body, forWhat = 'any') => ({ id, title, icon, body, for: forWhat });
+  const describePage = (page, list) => { for (const d of list) Inspector.section(d.id, { page, title: d.title, icon: d.icon, for: d.for, body: () => d.body }); };
+
   function buildInspector() {
     const ins = $('#inspector');
     const unit = '<span class="geo-unit">pt</span>';
     void unit;
-    const objectTab = [
-      pane('fill', 'ins.fill', 'pFill',
+    describePage('object', [
+      sec('fill', 'ins.fill', 'pFill',
         row('', popup('fill.type', FILL_TYPES)) +
         row('ins.color', `${well('fill.color')}${swatches('fill.color')}`, 'fill-color') +
         row('ins.second', `<span class="well-stack">${well('fill.color2')}<button class="mini-btn" data-cmd="swapFill" data-i18n-title="ins.swapColors">${I.swap}</button></span>${swatches('fill.color2')}`, 'when-gradient') +
         row('ins.angle', `${dial('fill.angle')}${num('fill.angle', '°')}`, 'when-angle') +
         row('ins.opacity', `${Fields.range('fill.opacity', 0, 1, 0.05, 'k', 'data-i18n-aria-label="ins.aria.fillOpacity"')}<output class="range-out" data-pct></output>`, 'when-fill'), 'shape'),
-      pane('stroke', 'ins.stroke', 'pStroke',
+      sec('stroke', 'ins.stroke', 'pStroke',
         row('', popup('stroke.type', STROKE_TYPES)) +
         row('ins.color', `${well('stroke.color')}${swatches('stroke.color')}`) +
         row('ins.width', `${Fields.range('stroke.width', 0, 20, 0.1, 'k', 'data-i18n-aria-label="ins.strokeWidth"')}${num('stroke.width', 'pt', 'k', 'min="0" data-i18n-aria-label="ins.strokeWidthInPoints"')}`) +
         row('ins.pattern', popup('stroke.pattern', PATTERNS, 'k', 'mono')) +
         row('ins.joins', seg('stroke.join', [['miter', '<svg viewBox="0 0 20 20" width="18" height="18"><path d="M4 16 V4 H16" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="miter"/></svg>', 'ins.miter'], ['round', '<svg viewBox="0 0 20 20" width="18" height="18"><path d="M4 16 V4 H16" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></svg>', 'ins.round'], ['bevel', '<svg viewBox="0 0 20 20" width="18" height="18"><path d="M4 16 V4 H16" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="bevel"/></svg>', 'ins.bevel']]) +
           seg('stroke.cap', [['butt', '<svg viewBox="0 0 20 20" width="18" height="18"><path d="M4 10 H14" stroke="currentColor" stroke-width="5" stroke-linecap="butt"/></svg>', 'ins.buttCap'], ['round', '<svg viewBox="0 0 20 20" width="18" height="18"><path d="M4 10 H14" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>', 'ins.roundCap'], ['square', '<svg viewBox="0 0 20 20" width="18" height="18"><path d="M4 10 H14" stroke="currentColor" stroke-width="5" stroke-linecap="square"/></svg>', 'ins.squareCap']])), 'shape line'),
-      pane('textshadow', 'ins.textShadow', 'pShadow',
+      sec('textshadow', 'ins.textShadow', 'pShadow',
         row('', popup('textShadow.type', [['none', 'ins.none'], ['drop', 'ins.underTheText']])) +
         row('ins.color', `${well('textShadow.color')}${swatches('textShadow.color')}`, 'when-text-shadow') +
         row('ins.opacity', `${Fields.range('textShadow.opacity', 0, 1, 0.05, 'k', 'data-i18n-aria-label="ins.aria.textShadowOpacity"')}<output class="range-out" data-pct></output>`, 'when-text-shadow') +
         row('ins.blur', num('textShadow.blur', 'pt', 'k', 'min="0" data-i18n-aria-label="ins.aria.textShadowBlur"'), 'when-text-shadow') +
         row('ins.offset', `${num('textShadow.dx', 'pt', 'k', 'data-i18n-aria-label="ins.aria.textShadowDx"', 'X')}${num('textShadow.dy', 'pt', 'k', 'data-i18n-aria-label="ins.aria.textShadowDy"', 'Y')}`, 'when-text-shadow'), 'shape'),
-      pane('shadow', 'ins.shadow', 'pShadow',
+      sec('shadow', 'ins.shadow', 'pShadow',
         `<div class="sh-title" data-i18n="ins.outer"></div>` +
         row('', popup('shadow.type', [['none', 'ins.none'], ['drop', 'ins.behindTheObjects'], ['front', 'ins.inFrontOfTheObjects']]).replace('<select', '<select data-i18n-aria-label="ins.outerShadow"')) +
         shadowRows('shadow', 'esterna', 'when-shadow') +
         `<div class="sh-title shape-only" data-i18n="ins.inner"></div>` +
         row('', popup('innerShadow.type', [['none', 'ins.none'], ['inner', 'ins.insideTheShapeMultiply']]).replace('<select', '<select data-i18n-aria-label="ins.innerShadow"'), 'shape-only') +
         shadowRows('innerShadow', 'interna', 'when-inner-shadow'), 'shape line'),
-      pane('shape', 'ins.shape', 'pShape',
+      sec('shape', 'ins.shape', 'pShape',
         `<div class="shape-picker">${M.SHAPE_NAMES.map(n => `<button data-shape="${n}" title="${M.SHAPE_LABELS[n] || n}"><svg viewBox="-2 -2 24 20" width="26" height="22"><path d="${M.SHAPES[n](20, 16, n === 'Rectangle' ? 0 : 0)}" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button>`).join('')}</div>` +
         row('ins.cornerRounding', len('radius', 'k', 'min="0" data-i18n-aria-label="ins.cornerRounding2"'), 'when-corners label-above') +
         `<div class="irow multi-only"><span class="ilabel"></span><span class="ictl"><button class="push" data-cmd="combine" data-i18n="ins.combineShapes"></button></span></div>`, 'shape'),
-      pane('line', 'ins.line', 'pLine',
+      sec('line', 'ins.line', 'pLine',
         row('ins.type', popup('lineType', [['straight', 'ins.straight'], ['curved', 'ins.curved'], ['orthogonal', 'ins.orthogonal'], ['bezier', 'ins.bezier']])) +
         row('ins.tail', `${popup('tail', HEADS)}`) +
         row('ins.head', `${popup('head', HEADS)}`) +
@@ -865,78 +870,78 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         row('', `<button class="push" data-cmd="removePoint" data-i18n="ins.removePoint"></button><button class="push" data-cmd="pointCorner" data-i18n="ins.makeSharp"></button><button class="push" data-cmd="straighten" data-i18n="ins.removeAll"></button>`, 'single-line') +
         row('', `<button class="push" data-cmd="retractHandles" data-i18n-title="ins.selectAPointOfTheLine" data-i18n="ins.retractPointHandles"></button>`, 'single-line') +
         `<p class="hint single-line" data-i18n="ins.clickASelectedLineToAdd"></p>`, 'line'),
-      pane('image', 'ins.image', 'pImage',
+      sec('image', 'ins.image', 'pImage',
         row('', `<button class="push" data-cmd="setImage" data-i18n="ins.setImage"></button><button class="push" data-cmd="removeImage" data-i18n="ins.remove"></button>`) +
         row('ins.placement', seg('image.placement', [['natural', '<svg viewBox="0 0 20 20" width="18" height="18"><rect x="2" y="2" width="16" height="16" fill="none" stroke="currentColor"/><rect x="6" y="6" width="8" height="8" fill="currentColor"/></svg>', 'ins.naturalSize'], ['stretch', '<svg viewBox="0 0 20 20" width="18" height="18"><rect x="2" y="2" width="16" height="16" fill="currentColor"/></svg>', 'ins.stretch'], ['tile', '<svg viewBox="0 0 20 20" width="18" height="18"><rect x="2" y="2" width="7" height="7" fill="currentColor"/><rect x="11" y="2" width="7" height="7" fill="currentColor"/><rect x="2" y="11" width="7" height="7" fill="currentColor"/><rect x="11" y="11" width="7" height="7" fill="currentColor"/></svg>', 'ins.tile']])) +
         row('ins.opacity', `${Fields.range('image.opacity', 0, 1, 0.05, 'k')}<output class="range-out" data-pct></output>`) +
         row('ins.zoom', `${Fields.range('image.scale', 0.1, 3, 0.05, 'k')}<output class="range-out" data-pct></output>`), 'shape'),
-      pane('font', 'ins.text', 'pFont',
+      sec('font', 'ins.text', 'pFont',
         row('', `<select class="popup" data-k="font.family">${FONTS.map(f => `<option value="${f}" style="font-family:'${f}'">${f}</option>`).join('')}</select>`) +
         row('', `${num('font.size', 'pt', 'k', 'min="1"')}${well('font.color')}` +
           `<span class="seg toggles"><button data-toggle="font.bold" data-i18n-title="ins.bold"><b>B</b></button><button data-toggle="font.italic" data-i18n-title="ins.italic"><i style="font-family:Georgia">I</i></button><button data-toggle="font.underline" data-i18n-title="ins.underline"><u>U</u></button></span>`) +
         row('', check('textEnvelope', 'ins.envelopeDistortionTheTextFillsThe'), 'when-not-line'), 'shape line'),
-      pane('textpos', 'ins.textPosition', 'pTextPos',
+      sec('textpos', 'ins.textPosition', 'pTextPos',
         row('ins.alignment', seg('textAlign', [['left', 'tLeft', 'ins.left'], ['center', 'tCenter', 'ins.center'], ['right', 'tRight', 'ins.right'], ['justify', 'tJustify', 'ins.justified']])) +
         row('ins.vertical', seg('vAlign', [['top', 'vTop', 'ins.top'], ['middle', 'vMiddle', 'ins.middle'], ['bottom', 'vBottom', 'ins.bottom']])) +
         row('ins.text', popup('textFit', [['overflow', 'ins.overflow'], ['crop', 'ins.clipToShape'], ['resize', 'ins.resizeShapeToFit']])) +
         row('', check('wrap', 'ins.wrapToShape')) +
         row('ins.innerMargins', `<span class="pad-pair"><span class="pad-l" data-i18n-title="ins.horizontalMarginLeftAndRight">↔</span>${num('textPaddingX', 'pt', 'k', 'min="0" step="1" placeholder="4" data-i18n-aria-label="ins.horizontalInnerMargin"')}<span class="pad-l" data-i18n-title="ins.verticalMarginTopAndBottom">↕</span>${num('textPaddingY', 'pt', 'k', 'min="0" step="1" placeholder="4" data-i18n-aria-label="ins.verticalInnerMargin"')}</span>`, 'label-above'), 'shape'),
-      pane('typo', 'ins.typography', 'pFont',
+      sec('typo', 'ins.typography', 'pFont',
         row('ins.spacingTracking', `${Fields.range('font.tracking', -200, 500, 5, 'k', 'data-i18n-aria-label="ins.tracking"')}${num('font.tracking', '‰', 'k', 'step="5" data-i18n-aria-label="ins.trackingInThousandthsOfAnEm"')}`, 'label-above') +
         row('', check('font.kerning', 'ins.fontKerningAutomatic')) +
         row('ins.pairKerning', `<div class="kern-pairs" data-kern-list></div>`, 'label-above') +
         row('', `<input class="kern-new" data-kern-new maxlength="2" placeholder="AV" data-i18n-aria-label="ins.letterPair"><span class="num"><input type="number" step="5" data-kern-val value="-50" data-i18n-aria-label="ins.kerningInThousandthsOfAnEm"><span class="unit">‰</span></span><button class="push" data-kern-add data-i18n="ins.add"></button>`) +
         `<p class="hint" data-i18n="ins.whileEditingTheTextAndBetween"></p>`, 'shape'),
-      pane('geometry', 'ins.geometry', 'pGeometry',
+      sec('geometry', 'ins.geometry', 'pGeometry',
         row('ins.position', `${num('x', '<i data-len-unit>pt</i>', 'geo', '', 'X')}${num('y', '<i data-len-unit>pt</i>', 'geo', '', 'Y')}`) +
         row('ins.size', `${num('w', '<i data-len-unit>pt</i>', 'geo', '', 'W')}${num('h', '<i data-len-unit>pt</i>', 'geo', '', 'H')}`, 'shape-only') +
         row('', check('keepAspect', 'ins.maintainAspectRatio'), 'shape-only not-diagram') +
         row('ins.rotation', `${dial('rotation')}${num('rotation', '°')}`, 'shape-only not-diagram') +
         row('ins.flip', `<span class="seg"><button data-cmd="flipH" data-i18n-title="ins.flipHorizontal">${I.flipH}</button><button data-cmd="flipV" data-i18n-title="ins.flipVertical">${I.flipV}</button></span>`, 'shape-only not-diagram'), 'any'),
-      pane('align', 'ins.alignment', 'pAlign',
+      sec('align', 'ins.alignment', 'pAlign',
         row('ins.alignTo', popup('alignTo', [['shape', 'ins.firstSelectedObject'], ['canvas', 'ins.area']], 'pref')) +
         `<div class="align-grid">
           <button data-align="left" data-i18n-title="ins.alignLeftEdges">${I.alLeft}</button><button data-align="hcenter" data-i18n-title="ins.alignHorizontalCenters">${I.alHCenter}</button><button data-align="right" data-i18n-title="ins.alignRightEdges">${I.alRight}</button>
           <button data-align="spreadH" data-i18n-title="ins.spreadHorizontally">${I.spreadH}</button>
           <button data-align="top" data-i18n-title="ins.alignTopEdges">${I.alTop}</button><button data-align="vcenter" data-i18n-title="ins.alignVerticalCenters">${I.alVCenter}</button><button data-align="bottom" data-i18n-title="ins.alignBottomEdges">${I.alBottom}</button>
           <button data-align="spreadV" data-i18n-title="ins.spreadVertically">${I.spreadV}</button></div>`, 'selected'),
-    ].join('');
+    ]);
 
-    const propertiesTab = [
-      pane('connections', 'ins.connections', 'pConnect',
+    describePage('properties', [
+      sec('connections', 'ins.connections', 'pConnect',
         row('', check('allowConnections', 'ins.allowConnectionsFromLines')) +
         row('', check('labelLines', 'ins.allowShapesToBecomeLabels')) +
         row('ins.magnets', popup('magnets', [['0', 'ins.noMagnets'], ['4', 'ins.fourSides'], ['corners', 'ins.fourCorners'], ['8', 'ins.eightAround'], ['12', 'ins.twelveAround'], ['16', 'ins.sixteenAround'], ['vertices', 'ins.shapeVertices'], ['vertices-sides', 'ins.verticesAndSides'], ['lr', 'ins.leftAndRightDense'], ['tb', 'ins.topAndBottomDense']])), 'shape'),
-      pane('action', 'ins.linksAndActions', 'pAction',
+      sec('action', 'ins.linksAndActions', 'pAction',
         row('ins.onClick', popup('action.type', [['none', 'ins.doesNothing'], ['url', 'ins.opensAURL'], ['canvas', 'ins.jumpsToArea'], ['next', 'ins.jumpsToNextArea'], ['prev', 'ins.jumpsToPreviousArea'], ['layer', 'ins.showsOrHidesALayer']])) +
         row('ins.url', `<input class="field" type="text" placeholder="https://" data-k="action.url">`, 'when-url') +
         row('ins.area', `<select class="popup" data-k="action.canvas" data-choices="canvases"></select>`, 'when-canvas') +
         row('ins.layer', `<select class="popup" data-k="action.layer" data-choices="layers"></select>`, 'when-layer') +
         `<p class="hint" data-i18n="ins.tryTheActionsWithTheBrowse"></p>`, 'selected'),
-      pane('note', 'ins.notes', 'pNote', `<textarea class="field area" data-k="notes" data-i18n-placeholder="ins.aNoteAboutThisObject"></textarea>`, 'selected'),
-      pane('data', 'ins.objectData', 'pData',
+      sec('note', 'ins.notes', 'pNote', `<textarea class="field area" data-k="notes" data-i18n-placeholder="ins.aNoteAboutThisObject"></textarea>`, 'selected'),
+      sec('data', 'ins.objectData', 'pData',
         row('ins.name', `<input class="field" type="text" data-k="name" data-i18n-placeholder="ins.objectName">`) +
         `<div class="kv" id="kv"></div><div class="kv-btns"><button class="mini-btn" data-cmd="addData">${I.plus}</button></div>`, 'selected'),
-    ].join('');
+    ]);
 
-    const canvasTab = [
-      pane('csize', 'ins.size', 'pCanvasSize',
+    describePage('canvas', [
+      sec('csize', 'ins.size', 'pCanvasSize',
         row('ins.mode', popup('mode', [['flexible', 'ins.flexible'], ['fixed', 'ins.fixed']], 'ck')) +
         row('ins.pages', `${num('pagesX', '↔', 'ck', 'min="1" step="1"')}${num('pagesY', '↕', 'ck', 'min="1" step="1"')}`, 'when-fixed') +
         row('ins.size', `<span class="readout" id="canvas-size-readout"></span>`) +
         row('', check('showPageBreaks', 'ins.showPageBreaks', 'ck'), 'when-fixed') +
         `<p class="hint when-flexible" data-i18n="ins.aFlexibleAreaIsASingle"></p>`, 'canvas'),
-      pane('cfill', 'ins.background', 'pBackground',
+      sec('cfill', 'ins.background', 'pBackground',
         row('', popup('fill.type', [['solid', 'ins.solid'], ['none', 'ins.transparent']], 'ck')) +
         row('ins.color', `${well('fill.color', 'ck')}${swatches('fill.color', Fields.CANVAS_PALETTE, 'swatch-c')}`), 'canvas'),
-      pane('bgimage', 'ins.backgroundImage', 'pImage',
+      sec('bgimage', 'ins.backgroundImage', 'pImage',
         row('', `<button class="push" data-cmd="setBg" data-i18n="ins.setImage"></button><button class="push" data-cmd="removeBg" data-i18n="ins.remove"></button>`) +
         row('ins.opacity', `${Fields.range('background.opacity', 0, 1, 0.05, 'ck')}<output class="range-out" data-pct></output>`), 'canvas'),
-      pane('units', 'ins.units', 'pUnits',
+      sec('units', 'ins.units', 'pUnits',
         row('ins.rulerUnits', popup('units', Object.entries(M.UNITS).map(([k, u]) => [k, `${u.label} (${u.abbr})`]), 'ck')) +
         row('ins.scale', `<span class="scale-eq">1 <i data-len-unit>pt</i> =</span>${num('scale', 'px', 'ck', 'min="0.001" data-i18n-aria-label="ins.pixelsPerUnit"')}`) +
         `<p class="hint" data-i18n="ins.howManyDrawingPixelsAt100"></p>`, 'canvas'),
-      pane('grid', 'ins.grid', 'pGrid',
+      sec('grid', 'ins.grid', 'pGrid',
         row('ins.majorSpacing', len('grid.major', 'ck', 'min="0.01"')) +
         row('ins.minorSteps', num('grid.minor', '', 'ck', 'min="1" step="1"')) +
         row('', check('grid.show', 'ins.showGridLines', 'ck')) +
@@ -944,30 +949,30 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         row('', check('grid.snap', 'ins.snapToGrid', 'ck')) +
         row('', check('grid.front', 'ins.gridInFront', 'ck')) +
         row('', check('grid.print', 'ins.printGrid', 'ck')), 'canvas'),
-      pane('cdata', 'ins.areaData', 'pData',
+      sec('cdata', 'ins.areaData', 'pData',
         row('ins.name', `<input class="field" type="text" data-ck="name">`) +
         `<textarea class="field area" data-ck="notes" data-i18n-placeholder="ins.areaNote"></textarea>`, 'canvas'),
-    ].join('');
+    ]);
 
-    const documentTab = [
+    describePage('document', [
 
-      pane('margins', 'ins.margins', 'pMargins',
+      sec('margins', 'ins.margins', 'pMargins',
         row('', check('margins.usePrinter', 'ins.usePrinterMargins', 'dk')) +
         row('ins.topBottom', `${len('margins.top', 'dk')}${len('margins.bottom', 'dk')}`) +
         row('ins.leftRight', `${len('margins.left', 'dk')}${len('margins.right', 'dk')}`), 'document'),
-      pane('defaults', 'ins.defaultSettings', 'gear',
+      sec('defaults', 'ins.defaultSettings', 'gear',
         `<p class="hint" style="margin-top:4px" data-i18n="ins.newDocumentsStartAsABlank"></p>` +
         row('', `<button class="push primary" data-cmd="setDefaults" data-i18n="ins.setCurrentAsDefault"></button>`) +
         row('', `<button class="push" data-cmd="restoreDefaults" data-i18n="ins.restoreFactoryDefaults"></button>`) +
         `<p class="hint defaults-info"></p>`, 'document'),
-      pane('docdata', 'ins.documentData', 'pDocData',
+      sec('docdata', 'ins.documentData', 'pDocData',
         row('ins.title', `<input class="field" type="text" data-dk="title">`) +
         row('ins.subject', `<input class="field" type="text" data-dk="info.subject">`) +
         row('ins.authors', `<input class="field" type="text" data-dk="info.authors">`) +
         row('ins.version', `<input class="field" type="text" data-dk="info.version">`) +
         row('ins.copyright', `<input class="field" type="text" data-dk="info.copyright">`) +
         `<textarea class="field area" data-dk="info.description" data-i18n-placeholder="ins.description"></textarea>`, 'document'),
-    ].join('');
+    ]);
 
     ins.innerHTML = `
       <div class="ins-tabs">
@@ -979,10 +984,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       </div>
       <div class="ins-heading" id="ins-heading"></div>
       <div class="ins-scroll">
-        <div class="ins-page" data-page="object">${objectTab}</div>
-        <div class="ins-page" data-page="properties">${propertiesTab}</div>
-        <div class="ins-page" data-page="canvas">${canvasTab}</div>
-        <div class="ins-page" data-page="document">${documentTab}</div>
+        <div class="ins-page" data-page="object">${Inspector.html('object', pane)}</div>
+        <div class="ins-page" data-page="properties">${Inspector.html('properties', pane)}</div>
+        <div class="ins-page" data-page="canvas">${Inspector.html('canvas', pane)}</div>
+        <div class="ins-page" data-page="document">${Inspector.html('document', pane)}</div>
         <div class="ins-page" data-page="stencils" id="stencil-browser"></div>
       </div>
       <div class="style-tray" id="style-tray"></div>`;

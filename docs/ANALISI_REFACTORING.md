@@ -431,6 +431,12 @@ flowchart LR
 - **Lavoro:** prima le sezioni base (Geometria, Riempimento, Tratto, Testo, Tipografia, Ombra…), poi quelle generate: proprietà delle Computed shape da `shape.props`, attributi dei profili, multipart, UML.
 - **Fatto quando:** l'inspector si costruisce solo dalle descrizioni; le sezioni speciali non hanno più codice di disegno a sé; suite invariata.
 
+- **Stato (2026-12-11): fatto** sul branch `refactoring`. Diagrammi in [refactoring/](refactoring/README.md#c4--inspector-descritto).
+  - Le **sezioni** sono descrizioni nel registro `js/inspector.js` (titolo, campi, `update`, eventi propri). Le scrivono: `inspector.js` (sezioni di base), `ui.js` (i pannelli classici: le quattro pagine si costruiscono dal registro), `computed-ui.js` (Computed shape), `profile-ui.js` (tipo e attributi delle parti, profilo di uno Script), `inspector-sections.js` (UML, multipart, gruppi, oggetti complessi: i domini ancora in `app.js`, fino a C6).
+  - Le **disposizioni** (quali sezioni, in che ordine, con quale intestazione) sono nel registro dei tipi: `Kinds.layout(nome, { sections, heading })`. `INSPECTOR_LAYOUT` non c'è più; `modern.js` non conosce più nessun tipo di oggetto: chiede `Inspector.context(sel)`, l'intestazione e le sezioni, poi `Inspector.update`.
+  - `problemList` e `scriptProfilePane` sono passati da `modern.js` a `ProfileUI`.
+  - **Rimandato a C6:** lo spostamento di alcune righe dei pannelli classici nelle sezioni Frecce, Etichetta e Magneti si fa ancora all'avvio di `modern.js`, perché è legato al percorso legacy di `ui.js` che C6 toglie.
+
 #### C5 – Interazione a gestori
 - **Obiettivo:** il grande `switch` del puntatore in `app.js` diventa `js/interact/*.js`, un gestore per tipo di trascinamento (`start / move / end`).
 - **Lavoro:** i modificatori si leggono in un punto e diventano intenzioni (`constrain`, `alternate`, `free`, `special`) **con la mappa di oggi** (nessun cambiamento visibile). Ogni gestore dichiara anche il testo dei suggerimenti per ogni intenzione (servirà in U1).

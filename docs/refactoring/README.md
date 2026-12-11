@@ -51,3 +51,15 @@ Il catalogo (`js/fields.js`) costruisce i campi ripetuti: il selettore di colore
 **Chi usa il catalogo** — [C3-catalogo-campi.oc](C3-catalogo-campi.oc)
 
 ![C3 – catalogo](C3-catalogo-campi.svg)
+
+## C4 – Inspector descritto
+
+Ogni sezione dell'inspector è una descrizione nel registro `js/inspector.js`: titolo, campi (dal catalogo di C3), come mostra la selezione (`update`) e i suoi eventi. Quali sezioni mostra un tipo di selezione, in che ordine e con quale intestazione è la sua **disposizione**, nel registro dei tipi (`Kinds.layout`). L'inspector (`modern.js`) chiede ai due registri e non conosce più nessun tipo di oggetto.
+
+**Sezioni e disposizioni** — [C4-inspector-descritto.oc](C4-inspector-descritto.oc)
+
+![C4 – inspector descritto](C4-inspector-descritto.svg)
+
+**Selezionare una torta** — [C4-sequenza-selezione.oc](C4-sequenza-selezione.oc)
+
+![C4 – selezione di una torta](C4-sequenza-selezione.svg)

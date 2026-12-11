@@ -163,4 +163,50 @@ test.describe('12 Refactoring – registri', () => {
     const wellOk = await page.evaluate(() => { const w = Fields.well('fill.color'); return /^<label class="well"><input type="color" data-k="fill.color"><span><\/span><\/label>$/.test(w); });
     expect(wellOk).toBe(true);
   });
+
+  test('12.7 inspector descritto: ogni sezione è una descrizione, ogni tipo ha la sua disposizione, le sezioni speciali stanno nei loro moduli', async ({ omni, page }) => {
+    const r = await page.evaluate(async () => {
+      const L = Kinds.list(), composite = ['text-group', 'outline-group'];
+      const layouts = Object.fromEntries(L.layouts.map(l => [l.name, l.sections]));
+      const missing = L.layouts.flatMap(l => l.sections.filter(id => !Inspector.has(id) && !composite.includes(id)).map(id => l.name + ':' + id));
+      const noLayout = L.kinds.filter(k => !Kinds.layoutOf(k.layout)).map(k => k.name);
+      const noHeading = L.layouts.filter(l => !Kinds.layoutOf(l.name).heading).map(l => l.name);
+      const noPane = Inspector.list().filter(s => !document.querySelector(`#inspector [data-pane="${s.id}"]`)).map(s => s.id);
+      const src = await Promise.all(['js/modern.js', 'js/ui.js'].map(f => fetch(f).then(x => x.text()).then(t => [f, t])));
+      const leftovers = src.flatMap(([f, t]) => ['INSPECTOR_LAYOUT', 'data-uml="', 'data-hub="', 'data-computed="', 'data-sp="', 'addPane(', 'scriptProfilePane'].filter(k => t.includes(k)).map(k => f + ':' + k));
+      return {
+        layouts, missing, noLayout, noHeading, noPane, leftovers,
+        pages: ['object', 'properties', 'canvas', 'document'].map(p => Inspector.list({ page: p }).length),
+        modernOnly: Inspector.list({ page: null }).map(s => s.id),
+        api: ['section', 'get', 'has', 'list', 'html', 'context', 'heading', 'build', 'update', 'dispatch'].filter(k => typeof Inspector[k] !== 'function'),
+      };
+    });
+    expect(r.api).toEqual([]);
+    // ogni sezione nominata da una disposizione è descritta; ogni tipo ha disposizione e intestazione
+    expect(r.missing).toEqual([]); expect(r.noLayout).toEqual([]); expect(r.noHeading).toEqual([]);
+    for (const n of ['shape', 'line', 'text', 'multi', 'group', 'sagoma', 'diagram', 'compound', 'computed', 'hub', 'umlclass', 'umlline', 'pnode', 'pline', 'phub']) expect(Object.keys(r.layouts)).toContain(n);
+    // pnode e pline: il tipo del profilo, poi le sezioni di forma e linea
+    expect(r.layouts.pnode).toEqual(['ptype', ...r.layouts.shape]); expect(r.layouts.pline).toEqual(['ptype', ...r.layouts.line]);
+    // ogni descrizione ha il suo pannello; le pagine classiche vengono dal registro
+    expect(r.noPane).toEqual([]);
+    expect(r.pages.every(n => n > 0)).toBe(true);
+    for (const id of ['computed', 'ptype', 'umlclass', 'umlrel', 'multipart', 'diagram', 'group', 'compound', 'line-connections', 'layer-props']) expect(r.modernOnly).toContain(id);
+    // modern.js e ui.js non disegnano più le sezioni speciali
+    expect(r.leftovers).toEqual([]);
+    // la disposizione e l'intestazione della selezione: una torta, un gruppo
+    await omni.openPanel('stencil');
+    await page.locator('#stencil-browser .stencil-tile[data-name="Pie Chart"]').dblclick();
+    const pie = await omni.last();
+    await expect(omni.svg(pie.id)).toHaveAttribute('data-computed-state', 'ok', { timeout: 10000 });
+    const one = await page.evaluate(() => { const ctx = Inspector.context(App.selectedObjects(), ModernUI); return { layout: ctx.layout, heading: Inspector.heading(ctx), title: document.querySelector('#ins-heading strong')?.textContent, shown: [...document.querySelectorAll('#inspector .ins-scroll > .pane')].map(p => p.dataset.pane) }; });
+    expect(one.layout).toBe('computed'); expect(one.heading.glyph).toBe('dashboard'); expect(one.title).toBe(one.heading.title);
+    expect(one.shown[0]).toBe('computed');
+    const grp = await page.evaluate(() => {
+      const a = App.makeShape(40, 300, 60, 40), b = App.makeShape(140, 300, 60, 40); App.addObject(a); App.addObject(b);
+      App.select([a.id, b.id]); Commands.run('arrange.group'); ModernUI.refresh();
+      const ctx = Inspector.context(App.selectedObjects(), ModernUI);
+      return { layout: ctx.layout, title: document.querySelector('#ins-heading strong')?.textContent, heading: Inspector.heading(ctx).title, shown: [...document.querySelectorAll('#inspector .ins-scroll > .pane')].map(p => p.dataset.pane) };
+    });
+    expect(grp.layout).toBe('group'); expect(grp.title).toBe(grp.heading); expect(grp.shown.slice(0, 3)).toEqual(['group', 'fill', 'stroke']);
+  });
 });

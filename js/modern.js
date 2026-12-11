@@ -16,33 +16,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const esc=R.esc,icon=n=>`<span class="ms" aria-hidden="true">${n}</span>`;
   const P=()=>UI.parts;
   const tr=I18n.t,tx=I18n.text,ta=I18n.attr;
-  const headKindsAll=['none','filledArrow','openArrow','sharpArrow','hollowArrow','filledDiamond','openDiamond','filledCircle','openCircle','bar','crowFoot','one','zeroOrOne','oneOrMany','zeroOrMany'];
+  const headKindsAll=Inspector.HEADS;
   // Optional properties made of several sections: "+ Testo" on a shape, "+ Sagoma" (outline, fill, stroke) on a text.
   const paneGroups={'text-group':{panes:['font','textpos'],after:'stroke'},'outline-group':{panes:['shape','fill','stroke'],after:'geometry'}};
-  /* Sections of the inspector for each kind of selection: [section, 'open' | 'closed' | 'opt', condition].
-   * open/closed: shown, and open or closed the first time (then each kind remembers its own choice);
-   * opt: missing until added with its "+" button (or until the object uses it); the condition says when the button exists. */
-  const INSPECTOR_LAYOUT={
-    shape:[['geometry','closed'],['shape','open'],['fill','opt'],['stroke','open'],['text-group','opt'],['typo','opt','text'],['textshadow','opt','text'],['shadow','opt'],['image','opt'],['magnets','opt'],['connections','closed'],['action','opt'],['data','opt'],['note','opt']],
-    line:[['stroke','open'],['line','open'],['arrows','opt'],['label','opt'],['shadow','opt'],['hops','opt'],['line-connections','closed'],['data','opt'],['note','opt']],
-    text:[['geometry','closed'],['font','open'],['typo','opt'],['textpos','open'],['outline-group','opt'],['shadow','opt','outline'],['textshadow','opt'],['action','opt'],['data','opt'],['note','opt']],
-    multi:[['geometry','closed','nonLine'],['align','open','nonLine'],['group','open'],['fill','closed','nonLine'],['shadow','closed'],['stroke','closed'],['font','closed','nonLine'],['textpos','closed','nonLine'],['typo','closed','nonLine'],['textshadow','closed','anyText'],['arrows','closed','allLines'],['line','closed','allLines'],['hops','closed','anyLine'],['label','closed','anyLine'],['line-connections','closed','allLines']],
-    group:[['group','open'],['fill','open'],['stroke','open']],
-    sagoma:[['group','open']], // a reference to a custom shape with several parts: closed, its parts come from the shape
-    diagram:[['diagram','open'],['geometry','open'],['stroke','closed'],['fill','closed'],['font','closed'],['shadow','closed']],
-    // a class of a UML class diagram, and a relation between two classes (its look follows from its kind)
-    umlclass:[['umlclass','open'],['geometry','closed'],['fill','closed'],['stroke','closed'],['font','closed'],['shadow','opt'],['connections','closed'],['data','opt'],['note','opt']],
-    umlline:[['umlrel','open'],['stroke','closed'],['line','closed'],['label','opt'],['line-connections','closed'],['data','opt'],['note','opt']],
-    compound:[['compound','open'],['fill','open'],['stroke','open']],
-    // a Computed shape (js/computed.js): fill, stroke and font give the colours and the font its script draws with
-    // a node and a relation of a Script complex object: its type and attributes from the profile first
-    get pnode(){return [['ptype','open'],...this.shape];},
-    get pline(){return [['ptype','open'],...this.line];},
-    phub:[['ptype','open'],['multipart','open'],['stroke','closed'],['data','opt'],['note','opt']],
-    // the centre node of a multipart connection: its label, the heads of its branches, new branches
-    hub:[['multipart','open'],['fill','closed'],['stroke','closed'],['font','closed'],['data','opt'],['note','opt']],
-    computed:[['computed','open'],['geometry','closed'],['fill','closed'],['stroke','closed'],['font','closed'],['connections','closed'],['action','opt'],['data','opt'],['note','opt']],
-  };
+  // The sections each kind of selection shows, in order, are its layout in the registry of kinds (Kinds.layout,
+  // phase C4); the sections themselves are descriptions in js/inspector.js.
   // Inspector section titles: js/locales, keys pane.<section id>.
   const paneKey=id=>'pane.'+(id==='layer-props'?'layer':id),paneName=id=>I18n.has(paneKey(id))?tr(paneKey(id)):id;
   /* Open/closed inspector sections, remembered across sessions for each kind of selection:
@@ -70,39 +48,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       for(const pane of $$('.pane',ins)){paneMap.set(pane.dataset.pane,pane);pool.append(pane);const title=$('.pane-title',pane);if(I18n.has(paneKey(pane.dataset.pane))){title.dataset.i18n=paneKey(pane.dataset.pane);title.textContent=paneName(pane.dataset.pane);}}
       scroll.replaceChildren();ins.append(pool);
       $$('[data-cmd="combine"]',ins).forEach(b=>{b.disabled=true;b.title=tr('group.combineSoon');});
-      const opIcon=(op)=>{const a='<rect x="2" y="2" width="10" height="10" rx="1"',b='<circle cx="12" cy="12" r="5.5"';const clip=`<defs><clipPath id="op-${op}-a"><rect x="2" y="2" width="10" height="10" rx="1"/></clipPath></defs>`;
-        return `<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">${clip}${op==='union'?`${a} fill="currentColor"/>${b} fill="currentColor"/>`:op==='intersection'?`${a} fill="none" stroke="currentColor"/>${b} fill="none" stroke="currentColor"/><circle cx="12" cy="12" r="5.5" fill="currentColor" clip-path="url(#op-${op}-a)"/>`:`${a} fill="currentColor"/>${b} fill="#fff" stroke="currentColor"/>`}</svg>`;};
-      const addPane=(id,title,html)=>{const s=document.createElement('section');s.className='pane collapsed';s.dataset.pane=id;s.innerHTML=`<header><span class="disc">▸</span><span class="pane-title"${tx(title)}</span><span class="pane-summary"></span></header><div class="pane-body">${html}</div>`;pool.append(s);paneMap.set(id,s);return s;};
-      addPane('umlclass','pane.umlclass',`<div class="irow"><span class="ilabel"${tx('uml.kind')}</span><span class="ictl"><select class="popup" data-uml="kind"${ta('aria-label','uml.kindAria')}>${Object.keys(M.UML_KINDS).map(k=>`<option value="${k}"${tx('uml.kinds.'+k)}</option>`).join('')}</select></span></div>`+
-        `<div class="irow"><span class="ilabel"${tx('common.name')}</span><span class="ictl"><input class="field" type="text" data-uml="name"${ta('aria-label','uml.nameAria')}></span></div>`+
-        `<div class="irow"><span class="ilabel"${tx('uml.stereotype')}</span><span class="ictl"><input class="field" type="text" data-uml="stereotype"${ta('placeholder','uml.stereotypeNone')}${ta('aria-label','uml.stereotype')}></span></div>`+
-        `<div class="irow uml-attrs"><span class="ilabel" data-uml-attrs-label${tx('uml.attributes')}</span><span class="ictl"><textarea class="field area uml-members" data-uml="attrs" rows="3" spellcheck="false"${ta('aria-label','uml.attributes')}></textarea></span></div>`+
-        `<div class="irow uml-show-attrs"><span class="ilabel"></span><span class="ictl"><label class="check"><input type="checkbox" data-uml="showAttrs"><span${tx('uml.showAttributes')}</span></label></span></div>`+
-        `<div class="irow uml-ops"><span class="ilabel"${tx('uml.operations')}</span><span class="ictl"><textarea class="field area uml-members" data-uml="ops" rows="3" spellcheck="false"${ta('aria-label','uml.operations')}></textarea></span></div>`+
-        `<p class="hint" data-uml-hint></p>`);
-      addPane('computed','pane.computed',`<div class="irow"><span class="ilabel"${tx('computed.preset')}</span><span class="ictl"><span class="computed-value" data-computed="preset"></span></span></div>`+
-        `<div class="irow"><span class="ilabel"${tx('computed.state')}</span><span class="ictl"><span class="computed-value" data-computed="state"></span></span></div>`+
-        `<p class="uml-warning" data-computed="error" hidden></p><div data-computed="props"></div><div data-computed="data"></div>`+
-        `<div class="computed-actions"><button type="button" class="push" data-modern-action="computed-convert"${ta('title','computed.convertTitle')}${tx('diagram.convert')}</button><button type="button" class="push" data-modern-action="computed-edit"${tx('computed.editScript')}</button></div>`);
-      addPane('umlrel','pane.umlrel',`<div class="uml-rels" role="group"${ta('aria-label','uml.relKind')}>${Object.keys(M.UML_RELS).map(k=>`<button type="button" class="uml-rel" data-uml-rel="${k}"><svg viewBox="0 0 28 18" width="34" height="20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true">${({association:'<path d="M3 9h22"/>',aggregation:'<path d="M3 9h12"/><path d="M15 9l5-4 5 4-5 4z" fill="#fff"/>',composition:'<path d="M3 9h12"/><path d="M15 9l5-4 5 4-5 4z" fill="currentColor"/>',generalization:'<path d="M3 9h14"/><path d="M17 4l8 5-8 5z" fill="#fff"/>',realization:'<path d="M3 9h14" stroke-dasharray="3 2"/><path d="M17 4l8 5-8 5z" fill="#fff"/>',dependency:'<path d="M3 9h21" stroke-dasharray="3 2"/><path d="M19 4l6 5-6 5" fill="none"/>'})[k]}</svg><span${tx('uml.rels.'+k)}</span></button>`).join('')}</div>`+
-        `<p class="hint" data-uml-rel-hint></p><p class="uml-warning" data-uml-warning hidden></p>`+
-        `<div class="uml-ends"><datalist id="uml-mults">${M.UML_MULTS.map(m=>`<option value="${m}">`).join('')}</datalist>`+
-        `<div class="irow"><span class="ilabel" data-uml-end-label="from"${tx('uml.source')}</span><span class="ictl uml-end-pair"><input class="field" type="text" list="uml-mults" data-uml-end="from" data-uml-end-k="mult"${ta('placeholder','uml.multShort')}${ta('aria-label','uml.sourceMult')}><input class="field" type="text" data-uml-end="from" data-uml-end-k="role"${ta('placeholder','uml.roleShort')}${ta('aria-label','uml.sourceRole')}></span></div>`+
-        `<div class="irow"><span class="ilabel" data-uml-end-label="to"${tx('uml.target')}</span><span class="ictl uml-end-pair"><input class="field" type="text" list="uml-mults" data-uml-end="to" data-uml-end-k="mult"${ta('placeholder','uml.multShort')}${ta('aria-label','uml.targetMult')}><input class="field" type="text" data-uml-end="to" data-uml-end-k="role"${ta('placeholder','uml.roleShort')}${ta('aria-label','uml.targetRole')}></span></div>`+
-        `<p class="hint"${tx('uml.endsHint')}</p></div>`+
-        `<div class="group-actions"><button class="push" data-modern-action="uml-reverse"${ta('title','uml.reverseTitle')}${tx('uml.reverse')}</button></div>`);
-      addPane('ptype','pane.ptype','<div data-ptype></div>');
-      addPane('diagram','pane.diagram',`<div class="script-profile" data-script-profile hidden><div class="sp-head"><span class="sp-label"${tx('script.profile')}</span> <strong data-sp="name"></strong> <span class="sp-id" data-sp="id"></span></div><div class="sp-state" data-sp="state"></div><ul class="sp-errors" data-sp="errors"></ul><label class="sp-theme" data-sp="theme-row" hidden><span${tx('script.theme')}</span> <select data-sp="theme"></select></label><div class="sp-problems-head" data-sp="problems-head"></div><ul class="sp-problems" data-sp="problems"></ul><div class="sp-update" data-sp="update" hidden><span data-sp="update-text"></span><button class="push" data-modern-action="script-update"${tx('plib.update')}</button></div><label class="sp-lib"><span${tx('plib.fromLibrary')}</span> <select data-sp="lib"></select></label><div class="computed-actions"><button class="push" data-modern-action="script-profile"${tx('script.editProfile')}</button><button class="push" data-modern-action="script-restyle" hidden${ta('title','script.restyleTitle')}${tx('script.restyle')}</button></div><div class="computed-actions"><button class="push" data-modern-action="script-lib-save"${ta('title','plib.saveTitle')}${tx('plib.save')}</button><button class="push" data-modern-action="script-export"${ta('title','plib.exportTitle')}${tx('plib.export')}</button><button class="push" data-modern-action="script-import"${ta('title','plib.importScriptTitle')}${tx('plib.importDots')}</button></div></div><div class="group-actions"><button class="push" data-modern-action="diagram-edit"${ta('title','diagram.editPartsTitle')}${tx('diagram.editParts')}</button><button class="push" data-modern-action="diagram-convert"${ta('title','diagram.convertTitle')}${tx('diagram.convert')}</button></div><p class="hint"${tx('diagram.hint')}</p>`);
-      addPane('multipart','pane.multipart',`<div class="irow"><span class="ilabel"${tx('multipart.label')}</span><span class="ictl"><input class="field" type="text" data-hub="label"${ta('placeholder','multipart.labelNone')}${ta('aria-label','multipart.label')}></span></div>`+
-        `<div class="irow"><span class="ilabel"${tx('multipart.head')}</span><span class="ictl"><select class="popup" data-hub="head"${ta('aria-label','multipart.head')}>${headKindsAll.map(k=>`<option value="${k}">${esc(tr('arrow.heads.'+k))}</option>`).join('')}</select></span></div>`+
-        `<div class="irow"><span class="ilabel"${tx('multipart.source')}</span><span class="ictl"><select class="popup" data-hub="source"${ta('aria-label','multipart.source')}></select></span></div>`+
-        `<div class="irow"><span class="ilabel"></span><span class="ictl"><span class="hint" data-hub-count></span></span></div>`+
-        `<div class="group-actions"><button type="button" class="push" data-modern-action="hub-add"${ta('title','multipart.addTitle')}${tx('multipart.add')}</button></div>`);
-      addPane('group','pane.group',`<div class="group-actions"><button class="push" data-modern-action="group"${ta('title','group.groupTitle')}${tx('group.group')}</button><button class="push" data-modern-action="ungroup"${ta('title','group.ungroupTitle')}${tx('group.ungroup')}</button><button class="push" disabled${ta('title','common.notYetAvailable')}${tx('group.layout')}</button><button class="push" data-modern-action="multipart-join"${ta('title','multipart.joinTitle')}${tx('multipart.join')}</button></div><p class="hint" data-group-hint></p><div class="shape-ops" data-shape-ops><span class="sub-title"${tx('group.shapeOps')}</span><div class="shape-op-buttons"><button class="push shape-op" data-modern-action="op-union"${ta('title','group.unionTitle')}>${opIcon('union')}<span${tx('group.union')}</span></button><button class="push shape-op" data-modern-action="op-intersection"${ta('title','group.intersectionTitle')}>${opIcon('intersection')}<span${tx('group.intersection')}</span></button><button class="push shape-op" data-modern-action="op-difference"${ta('title','group.differenceTitle')}>${opIcon('difference')}<span${tx('group.difference')}</span></button></div><p class="hint" data-shape-ops-hint></p></div>`);
-      addPane('compound','pane.compound',`<p class="compound-info" data-compound-info></p><button class="push" data-modern-action="restore-shapes"${tx('compound.restore')}</button>`);
-      addPane('hops','pane.hops',`<div class="irow"><span class="ilabel"${tx('hops.crossings')}</span><span class="ictl"><select class="popup" data-k="hops"><option value="none"${tx('hops.none')}</option><option value="arc"${tx('hops.arc')}</option><option value="gap"${tx('hops.gap')}</option></select></span></div><p class="hint"${tx('hops.hint')}</p>`);
+      // the sections of the modern inspector only, built from their descriptions (js/inspector.js, phase C4)
+      for(const s of Inspector.list({page:null}))if(!paneMap.has(s.id)){const el=Inspector.build(s.id);pool.append(el);paneMap.set(s.id,el);}
       paneMap.get('font').querySelector('.pane-body').insertAdjacentHTML('beforeend',`<div class="irow"><span class="ilabel"${tx('font.lineHeight')}</span><span class="ictl"><span class="num"><input type="number" min="0.5" max="4" step="0.1" data-k="font.lineHeight"${ta('aria-label','font.lineHeightAria')}><span class="unit">×</span></span></span></div>`);
-      addPane('arrows','pane.arrows','');addPane('label','pane.label',`<div class="irow"><span class="ilabel"${tx('label.mode')}</span><span class="ictl"><select class="popup" data-k="labelMode"${ta('aria-label','label.modeAria')}>${['simple','pinned','leader','path'].map(v=>`<option value="${v}"${tx('label.modes.'+v)}</option>`).join('')}</select></span></div><div class="irow when-label-path"><span class="ilabel"${tx('label.pathStyle')}</span><span class="ictl"><select class="popup" data-k="labelPath"${ta('aria-label','label.pathStyleAria')}>${['rainbow','skew','ribbon','stair'].map(v=>`<option value="${v}"${tx('label.paths.'+v)}</option>`).join('')}</select></span></div><div class="irow when-label-path"><span class="ilabel"${tx('label.side')}</span><span class="ictl"><select class="popup" data-k="labelSide"${ta('aria-label','label.sideAria')}>${['above','on','below'].map(v=>`<option value="${v}"${tx('label.sides.'+v)}</option>`).join('')}</select></span></div><p class="hint when-label-anchor"${tx('label.anchorHint')}</p>`);addPane('magnets','pane.magnets','');
       for(const key of ['tail','head','headScale']){const el=$(`[data-k="${key}"]`,paneMap.get('line'));if(el)paneMap.get('arrows').querySelector('.pane-body').append(el.closest('.irow'));}
       const arrowPane=paneMap.get('arrows'),arrowBody=$('.pane-body',arrowPane);
       const headKinds=headKindsAll;
@@ -123,15 +71,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const reverse=$('[data-cmd="reverseLine"]',paneMap.get('line'));reverse.dataset.cmd='swapLineEnds';reverse.dataset.i18n='arrow.swapEnds';arrowBody.append(reverse.closest('.irow'));
       const editLabel=$('[data-cmd="editLabel"]',paneMap.get('line'));paneMap.get('label').querySelector('.pane-body').append(editLabel.closest('.irow'));
       const magnets=$('[data-k="magnets"]',paneMap.get('connections'));paneMap.get('magnets').querySelector('.pane-body').append(magnets.closest('.irow'));
-      addPane('line-connections','pane.connections',`<div class="connection-summary"></div><div class="detach-actions"><button class="push" data-modern-action="detach-from"${tx('connections.detachTail')}</button><button class="push" data-modern-action="detach-to"${tx('connections.detachHead')}</button></div>`);
-      addPane('navigation','pane.navigation',`<button class="push" data-modern-action="guides"${tx('navigation.guides')}</button> <button class="push" data-modern-action="outline"${tx('navigation.outline')}</button>`);
-      addPane('inheritance','pane.inheritance',`<p class="hint" data-inheritance-summary></p><button class="push" data-modern-action="reset-all-inheritance"${tx('inheritance.resetAll')}</button> <button class="push" data-modern-action="push-all-inheritance"${ta('title','inheritance.pushAllTitle')}${tx('inheritance.pushAll')}</button>`);
-      addPane('layer-props','pane.layer',`<div class="irow"><span class="ilabel"${tx('common.name')}</span><span class="ictl"><input class="field" type="text" data-layer-k="name"${ta('aria-label','layer.nameAria')}></span></div>`+
-        ['visible','printable','locked'].map(k=>`<div class="irow"><span class="ilabel"></span><span class="ictl"><label class="check"><input type="checkbox" data-layer-k="${k}"><span${tx('layer.'+k)}</span></label></span></div>`).join('')+
-        `<div class="irow"><span class="ilabel"${tx('layer.drawing')}</span><span class="ictl layer-facts"><span class="draw-state" data-layer-draw-state></span><button class="push" data-modern-action="draw-on-layer">${icon('edit')} <span${tx('layer.drawOnThis')}</span></button></span></div>`+
-        `<div class="irow"><span class="ilabel"${tx('layer.objects')}</span><span class="ictl"><span data-layer-count></span></span></div>`+
-
-        `<div class="irow"><span class="ilabel"></span><span class="ictl"><button class="push" data-modern-action="duplicate-layer"${tx('menu.canvas.duplicateLayer')}</button><button class="push" data-modern-action="delete-layer"${tx('menu.canvas.deleteLayer')}</button></span></div>`);
       stencil.classList.remove('ins-page');$('#sidebar').append(stencil);stencil.hidden=true;
       const rail=document.createElement('nav');rail.id='tool-rail';rail.dataset.i18nAriaLabel='rail.aria';$('.main').prepend(rail);
       rail.innerHTML=`<div class="rail-tools">${[['select','near_me'],['shape','shapes'],['line','conversion_path'],['text','title'],['pen','draw']].map(([id,ic])=>`<button class="rail-item" data-tool="${id}" data-rail-tool="${id}"${ta('title','rail.'+id+'Title')}>${icon(ic)}<span${tx('rail.'+id)}</span></button>`).join('')}<button class="rail-item" data-rail-object aria-haspopup="true"${ta('title','rail.objectTitle')}>${icon('schema')}<span${tx('rail.object')}</span></button><button class="rail-item" data-tool="computed" data-rail-tool="computed"${ta('title','rail.computedTitle')}>${window.Icons.computed}<span${tx('rail.computed')}</span></button><button class="rail-item rail-mode" data-rail-mode="points" aria-pressed="false" hidden${ta('title','rail.pointsTitle')}>${icon('polyline')}<span${tx('rail.points')}</span></button><button class="rail-item rail-arrange" data-rail-arrange="front" hidden${ta('title','rail.frontTitle')}>${window.Icons.front}<span${tx('rail.front')}</span></button><button class="rail-item rail-arrange" data-rail-arrange="back" hidden${ta('title','rail.backTitle')}>${window.Icons.back}<span${tx('rail.back')}</span></button><button class="rail-item rail-selection" data-rail-selection="similar" hidden${ta('title','rail.similarTitle')}>${icon('content_copy')}<span${tx('rail.similar')}</span></button><button class="rail-item rail-selection" data-rail-selection="connected" hidden${ta('title','rail.connectedTitle')}>${icon('schema')}<span${tx('rail.connected')}</span></button><button class="rail-item rail-mode" data-rail-mode="guides" aria-pressed="false"${ta('title','rail.guidesTitle')}>${icon('straighten')}<span${tx('rail.guides')}</span></button></div><div class="rail-panels"><span class="rail-caption"${tx('rail.panels')}</span>${[['layers','layers'],['stencil','category'],['styles','palette'],['commands','menu']].map(([id,ic])=>`<button class="rail-item" data-rail-panel="${id}">${icon(ic)}<span${tx('panel.'+id)}</span></button>`).join('')}</div>`;
@@ -176,7 +115,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         if(e.target.closest('.pane > header')&&this.paneCategory){for(const p of $$('.ins-scroll > .pane',ins))rememberPane(this.paneCategory,p.dataset.pane,!p.classList.contains('collapsed'));savePaneMemory();}
         const chip=e.target.closest('[data-add-property]');if(chip){const id=chip.dataset.addProperty;for(const o of A.selectedObjects())extraPanes.add(o.id+':'+id);if(!A.selection.length)extraPanes.add('tool:'+id);for(const pid of paneGroups[id]?.panes||[id]){paneMap.get(pid)?.classList.remove('collapsed');rememberPane(this.paneCategory,pid,true);}savePaneMemory();if(id==='text-group'&&A.selection.length===1&&!A.isLocked(A.selectedObjects()[0])){this.inspector();A.beginTextEdit(A.selectedObjects()[0]);return;}if(id==='shadow')P().applyAll('shadow.type','drop');if(id==='fill'||id==='arrows'){const ts=A.selectedObjects().filter(o=>!A.isLocked(o)&&(id==='fill'?o.type!=='line'&&(!o.fill||o.fill.type==='none'):o.type==='line'&&!this.paneApplied(o,'arrows')));if(ts.length){A.checkpoint();ts.forEach(o=>{if(id==='fill')o.fill={type:'solid',color:'#ffffff',color2:'#b8c8dc',angle:90,...(o.fill||{}),type:'solid'};else o.head='filledArrow';});A.changed();}}if(id==='textshadow'){const ts=A.selectedObjects().filter(o=>o.type!=='line'&&!A.isLocked(o));if(ts.length){A.checkpoint();ts.forEach(o=>{o.textShadow={type:'drop',color:'#000000',opacity:.5,blur:3,dx:1,dy:2,...(o.textShadow||{}),type:'drop'};});A.changed();}}this.inspector();if(id==='label')A.beginTextEdit(A.selectedLine());}
         const action=e.target.closest('[data-modern-action]')?.dataset.modernAction;if(action&&MODERN_ACTIONS[action])Commands.run(MODERN_ACTIONS[action]);if(action?.startsWith('op-'))Commands.run('shape.'+action.slice(3));
-        const relBtn=e.target.closest('[data-uml-rel]');if(relBtn&&!relBtn.disabled){const l=A.selectedObjects()[0];if(l)A.setUmlRel(l,relBtn.dataset.umlRel);}
+        Inspector.dispatch('click',e);
         const preview=e.target.closest('[data-arrow-preview]');if(preview){this.toggleArrowMenu(preview.dataset.arrowPreview);}
         const choice=e.target.closest('[data-arrow-kind]');if(choice){P().applyAll(choice.dataset.arrowEnd,choice.dataset.arrowKind);this.closeArrowMenus();this.inspector();$(`[data-arrow-preview="${choice.dataset.arrowEnd}"]`,ins).focus();}
       });
@@ -188,9 +127,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         e.stopPropagation();e.preventDefault();A.checkpoint();M.resetSection(A.doc,A.canvas(),reset.dataset.resetSection);A.changed();
       },true);
       ins.addEventListener('change',e=>{
-        const ee=e.target.closest('[data-uml-end]');if(ee){const l=A.selectedObjects()[0];if(l&&l.type==='line')A.setUmlEnd(l,ee.dataset.umlEnd,ee.dataset.umlEndK,ee.value);return;}
-        const he=e.target.closest('[data-hub]');if(he){const o=A.selectedObjects()[0];if(A.isHub(o))A.setHub(o,he.dataset.hub,he.value);return;}
-        const ue=e.target.closest('[data-uml]');if(ue){const o=A.selectedObjects()[0];if(o&&o.uml){const k=ue.dataset.uml;A.setUml(o,k,ue.type==='checkbox'?ue.checked:k==='attrs'||k==='ops'?ue.value.split('\n').map(l=>l.replace(/\s+$/,'')).filter(l=>l.trim()).join('\n'):ue.value);}return;}
+        if(Inspector.dispatch('change',e))return; // a section's own controls (UML, multipart)
         const el=e.target.closest('[data-layer-k]'),layer=this.selectedLayer();if(!el||!layer)return;
         const k=el.dataset.layerK,v=el.type==='checkbox'?el.checked:el.value.trim();if(k==='name'&&!v){this.inspector();return;}
         A.checkpoint();layer[k]=v;
@@ -303,6 +240,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     toggleArrowMenu(end){const list=$(`[data-arrow-choices="${end}"]`),combo=$(`[data-arrow-preview="${end}"]`),open=list.hidden;this.closeArrowMenus();if(!open)return;list.hidden=false;combo.setAttribute('aria-expanded','true');const r=combo.getBoundingClientRect();list.style.width='264px';list.style.left=Math.max(8,Math.min(innerWidth-272,r.right-264))+'px';const h=Math.min(330,list.scrollHeight);list.style.top=(innerHeight-r.bottom>h+8?r.bottom+4:Math.max(8,r.top-h-4))+'px';},
     arrowPreview(kind,end){const tail=end==='tail',tip={x:tail?8:48,y:14},from={x:tail?48:8,y:14};return `<svg viewBox="0 0 56 28" aria-hidden="true"><path d="M8 14 H48" fill="none" stroke="currentColor" stroke-width="1.5"/>${Render.arrowHead(kind,tip,from,1.5,'currentColor',1)}</svg>`;},
     kind:o=>o.type==='line'?'line':o.isText?'text':'shape',
+    paneName:id=>paneName(id),
     // does the object already use this optional section?
     paneApplied(o,id){switch(id){
       case 'fill':return !!o.fill?.type&&o.fill.type!=='none';
@@ -322,51 +260,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     }return false;},
     paneShown:(id,base)=>paneGroups[id]?paneGroups[id].panes.every(p=>base.includes(p)):base.includes(id),
     hasOutline:o=>!!o.isText&&((o.fill?.type&&o.fill.type!=='none')||(o.stroke?.type&&o.stroke.type!=='none')||(!!o.shape&&o.shape!=='Rectangle')),
-    // The problems of a Script (or of one of its parts) as a list: a click selects the objects a problem is about,
-    // inside the Script ("Modifica parti").
-    problemList(ul,list,h,head){
-      if(!ul)return;
-      const P=A.scriptP(h),e=list.filter(p=>p.severity==='error').length,w=list.length-e;
-      if(head)head.textContent=P?tr('script.problems')+(list.length?' · '+tr('script.problemCount',{e,w}):''):'';
-      if(!P){ul.innerHTML='';return;}
-      const key=JSON.stringify(list);if(ul.dataset.key===key)return;ul.dataset.key=key;
-      ul.innerHTML=list.length?list.slice(0,30).map((p,i)=>`<li class="${p.severity}"><button type="button" data-problem="${i}">${esc(p.message)}${p.ids.length?'':` <span class="pe-dim">(${esc(tr('script.diagramWide'))})</span>`}</button></li>`).join('')+(list.length>30?`<li class="more">${esc(tr('script.more',{n:list.length-30}))}</li>`:''):`<li class="none">${esc(tr('script.noProblems'))}</li>`;
-      ul.onclick=(ev)=>{const b=ev.target.closest('[data-problem]');if(!b)return;const p=list[+b.dataset.problem];if(!p||!p.ids.length)return;if(A.focusGroup!==h.id)A.enterFocus(h.id);A.select(p.ids.filter(id=>A.find(id)));this.refresh();};
-    },
-    // The profile of a Script complex object in its inspector: name, id and version, and whether it is valid, with the
-    // first mistakes at their line and column. A profile not read yet is read in the background, then shown.
-    scriptProfilePane(dp,h){
-      const box=$('[data-script-profile]',dp);if(!box)return;
-      const A=window.App,on=A.isScript(h);box.hidden=!on;if(!on)return;
-      const src=h.layout.profile.source,res=A.scriptProfile(h),sp=(k)=>$(`[data-sp="${k}"]`,box);
-      if(!res){sp('state').textContent=tr('script.reading');sp('errors').innerHTML='';if(box._reading!==src){box._reading=src;Profile.check(src).then(()=>{if(box._reading===src)this.refresh();},()=>{});}return;}
-      const P=res.profile,L=h.layout.profile;
-      sp('name').textContent=P?Profile.text(P.name):(L.id||tr('script.unnamed'));
-      sp('id').textContent=L.id?`${L.id} · v${L.version||1}`:'';
-      const st=sp('state');st.className='sp-state '+(res.ok?(res.warnings.length?'warn':'ok'):'bad');
-      st.textContent=res.ok?(res.warnings.length?tr('script.validWarnings',{n:res.warnings.length}):tr('script.valid')):tr(res.errors.length===1?'script.error1':'script.errors',{n:res.errors.length});
-      this.problemList(sp('problems'),A.scriptProblems(h),h,sp('problems-head'));
-      // the theme: a menu when the profile has more than one; «Stile del tema» when parts have hand-made styles
-      const names=P?Object.keys(P.themes||{}):[],row=sp('theme-row'),sel=sp('theme');row.hidden=names.length<2;
-      if(names.length>1){const key=names.join('|')+'/'+A.scriptTheme(h,P);if(sel.dataset.key!==key){sel.dataset.key=key;sel.innerHTML=names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');sel.value=A.scriptTheme(h,P);sel.onchange=()=>A.setScriptTheme(h,sel.value);}sel.disabled=!!h.locked;}
-      const rs=$('[data-modern-action="script-restyle"]',box);rs.hidden=!h.objects.some(o=>o.pown&&o.pown.length);rs.disabled=!!h.locked;
-      // the library (phase 6): a newer version of this profile, another profile, save, export, import
-      if(window.ProfileLib){
-        const nw=ProfileLib.newer(h),up=sp('update');up.hidden=!nw;if(nw){sp('update-text').textContent=tr('plib.newer',{v:nw.version,cur:L.version||1});$('[data-modern-action="script-update"]',box).disabled=!!h.locked;}
-        const lib=ProfileLib.list().filter(e=>e.id),ls=sp('lib'),cur=lib.some(e=>e.id===L.id)?L.id:'',key=lib.map(e=>e.id+':'+e.version+':'+e.name).join('|')+'/'+cur+'/'+I18n.lang;
-        if(ls.dataset.key!==key){ls.dataset.key=key;ls.innerHTML=(cur?'':`<option value="">${esc(L.id||tr('script.unnamed'))}</option>`)+lib.map(e=>`<option value="${esc(e.id)}">${esc(e.name||e.id)}${e.builtin?'':' ★'}</option>`).join('');ls.value=cur;
-          ls.onchange=()=>{const e=ProfileLib.find(ls.value);if(!e||e.id===h.layout.profile.id&&e.source===h.layout.profile.source)return;if(!confirm(tr('plib.replaceConfirm',{name:e.name||e.id}))){ls.value=cur;return;}A.setScriptProfile(h,e.source).then(()=>this.refresh());};}
-        ls.disabled=!!h.locked;
-        $('[data-modern-action="script-lib-save"]',box).disabled=!res.ok||!(P&&P.id);
-        $('[data-modern-action="script-import"]',box).disabled=!!h.locked;
-      }
-      const list=[...res.errors,...res.warnings].slice(0,6);
-      sp('errors').innerHTML=list.map(e=>`<li class="${res.errors.includes(e)?'bad':'warn'}"><span class="sp-at">${esc(tr('script.at',{line:e.line,col:e.col}))}</span> ${esc(e.message)}</li>`).join('')+(res.errors.length+res.warnings.length>list.length?`<li class="more">${esc(tr('script.more',{n:res.errors.length+res.warnings.length-list.length}))}</li>`:'');
-    },
     inspector(){
       if(!this.ready)return;
       const ins=$('#inspector'),scroll=$('.ins-scroll',ins),pool=$('#property-store'),heading=$('#ins-heading'),sel=A.selectedObjects(),types=[...new Set(sel.map(o=>this.kind(o)))];
       let title='',subtitle='',glyph='near_me',base=[],optional=[],dummyDocument=false,layout='';
+      const ctx=Inspector.context(sel,this);
       const creating=!sel.length&&!this.entity&&A.tool!=='select'&&!['hand','zoom','browse'].includes(A.tool);
       if(this.entity==='document'){
         title=tr('layers.document');subtitle=tr('ins.documentSubtitle');glyph='tune';base=['csize','units','grid','cfill','navigation','defaults','docdata','margins'];
@@ -381,32 +279,20 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         heading.innerHTML=`<div class="empty-inspector">${icon('near_me')}<strong>${esc(tr('ins.noSelection'))}</strong><p>${tr('ins.noSelectionHint')}</p></div>`;
       }else if(creating){
         title=tr(A.tool==='line'?'ins.newLine':A.tool==='text'?'ins.newText':'ins.newShape');subtitle=tr('ins.initialStyle');glyph=A.tool==='line'?'conversion_path':A.tool==='text'?'title':'shapes';base=A.tool==='line'?['stroke','arrows','line']:['shape','fill','stroke','font','typo','textpos'];optional=['shadow','image'];
-      }else if(sel.length===1){
-        const o=sel[0],kind=this.kind(o);title=kind==='line'?tr('ins.connector'):P().objName(o);subtitle=kind==='line'?tr('ins.lineSubtitle',{from:tr(o.from?'ins.attached':'ins.free'),to:tr(o.to?'ins.attached':'ins.free')}):kind==='text'?tr('ins.textSubtitle'):tr('ins.shapeSubtitle',{shape:(o.sagoma&&window.ShapeLib?.find(o.sagoma)?.name)||M.shapeLabel(o.shape)});glyph=kind==='line'?'conversion_path':kind==='text'?'title':'crop_square';
-        layout=kind;
-        const K=Kinds.of(o)?.name;
-        if(K==='hub'){title=tr('pane.multipart');subtitle=tr('ins.multipartSubtitle',{n:A.hubBranches(o).length});glyph='hub';layout='hub';}
-        else if(K==='computed'&&window.Computed){title=Computed.presetName(o);subtitle=tr('ins.computedSubtitle');glyph='dashboard';layout='computed';}
-        else if(K==='umlclass'){title=o.uml.name||tr('uml.kinds.class');subtitle=tr('ins.umlClassSubtitle',{kind:tr('uml.kinds.'+(M.UML_KINDS[o.uml.kind]?o.uml.kind:'class'))});glyph='schema';layout='umlclass';}
-        else if(K==='pnode'||K==='pline'||K==='phub'){const rel=A.isRel(o),P=A.scriptP(A.scriptOf(o)),T=P&&o.ptype&&(rel?P.edges[o.ptype]:P.nodes[o.ptype]);title=T?(rel?T.name:Profile.typeLabel(T)):tr(o.ptype?'ptype.unknownShort':'ptype.untyped');subtitle=tr(rel?'ptype.relationOf':'ptype.nodeOf',{name:P?Profile.text(P.name):'Script'});glyph=A.isHub(o)?'hub':'schema';layout=K;}
-        else if(K==='umlline'){title=tr('pane.umlrel');subtitle=(M.UML_RELS[o.umlRel]?tr('uml.rels.'+o.umlRel):'')+(o.umlInvalid?tr('ins.umlNotAllowed'):'');glyph='conversion_path';layout='umlline';}
       }else{
-        title=tr('ins.nObjects',{n:sel.length});subtitle=tr('ins.commonProperties');glyph='select_all';layout='multi';
+        // one object, several, a group, a reference to a custom shape, a complex object: the layout of its kind
+        ({title,subtitle,glyph}=Inspector.heading(ctx));layout=ctx.layout;
       }
-      if(sel.length===1&&Kinds.of(sel[0])?.name==='compound'){const c=sel[0].combined,opName=tr({union:'group.union',intersection:'group.intersection',difference:'ins.subtraction'}[c.op]||'ins.operation');title=tr('pane.compound');subtitle=tr('ins.compoundSubtitle',{op:opName,n:c.originals.length});glyph='shape_line';layout='compound';}
-      const selGroup=sel.length>1?A.selectedGroup():null;
-      if(selGroup){const kids=M.groupChildren(A.canvas(),selGroup).length;title=M.groupById(A.canvas(),selGroup)?.name||tr('pane.group');subtitle=tr('ins.groupSubtitle',{kids,n:sel.length});glyph='select_all';layout='group';}
-      const selG=selGroup&&M.groupById(A.canvas(),selGroup),selRef=selG&&Kinds.ofGroup(selG)?.name==='sagomaRef'?window.ShapeLib?.find(selG.sagoma):null;
-      if(selRef){title=selRef.name;subtitle=tr('ins.sagomaSubtitle',{n:selRef.parts.length});glyph='category';layout='sagoma';}
-      const selDiagram=selGroup?A.selectedDiagram():null;
-      if(selDiagram){const kind=A.diagramKind(selDiagram.layout);title=tr('ins.diagramTitle',{kind:A.diagramLabel(kind)});subtitle=tr('ins.diagramSubtitle',{name:selDiagram.diagram.name,n:sel.length});glyph='schema';layout='diagram';}
+      // a combined shape and a group (with its reference or complex object) show their own layout in any case
+      if(layout!==ctx.layout&&(ctx.group||ctx.layout==='compound')){({title,subtitle,glyph}=Inspector.heading(ctx));layout=ctx.layout;}
+      const selGroup=ctx.group,selDiagram=ctx.diagram;
       const paneDefaults={};
       if(layout){
         // the sections of this kind of selection, in order: open, closed, or optional (added with a "+" button)
         const applied=(id)=>sel.some(o=>extraPanes.has(o.id+':'+id))||sel.some(o=>this.paneApplied(o,id));
         const nonLine=sel.some(o=>o.type!=='line'),anyLine=sel.some(o=>o.type==='line');
         const when={text:()=>applied('text-group'),outline:()=>applied('outline-group'),anyText:()=>sel.some(o=>o.isText||!!o.text),anyLine:()=>anyLine,nonLine:()=>nonLine,allLines:()=>!nonLine};
-        for(const [id,mode,req] of INSPECTOR_LAYOUT[layout]){
+        for(const [id,mode,req] of Kinds.layoutOf(layout)?.sections||[]){
           if(req&&!when[req]())continue;
           if(id==='align'&&sel.every(o=>A.laidOut(o)))continue; // the automatic layout places them
           if(mode==='opt'){optional.push(id);if(!applied(id))continue;}
@@ -427,47 +313,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         else if(initialKind!==nextKind){for(const id of base)paneMap.get(id)?.classList.toggle('collapsed',!(id==='fill'&&types[0]==='shape'||id==='font'&&types[0]==='text'||id==='stroke'&&types[0]==='line'||id==='align'||creating&&['shape','fill'].includes(id)||this.entity&&id==='csize'));initialKind=nextKind;}
         inspectorKey=key;
       }
-      {const o=sel.length===1?sel[0]:null,pp=paneMap.get('ptype');if(o&&pp&&window.ProfileUI&&A.scriptOf(o))ProfileUI.inspect(pp,o);}
-      {const dp=paneMap.get('diagram'),h=A.selectedDiagram();if(dp&&h){$('[data-modern-action="diagram-convert"]',dp).disabled=h.locked;this.scriptProfilePane(dp,h);}}
-      {const o=sel.length===1&&A.isHub(sel[0])?sel[0]:null,hp=paneMap.get('multipart');if(o&&hp){
-        const lab=hp.querySelector('[data-hub="label"]');if(document.activeElement!==lab)lab.value=o.text||'';lab.readOnly=!!(o.ptype&&A.scriptOf(o));
-        hp.querySelector('[data-hub="head"]').value=o.multipart.head||'none';
-        const bs=A.hubBranches(o),name=(l)=>{const t=l.to&&A.find(l.to);return t?(P().objName(t)||'?'):tr('multipart.free');};
-        hp.querySelector('[data-hub="source"]').innerHTML=`<option value="">${esc(tr('multipart.noSource'))}</option>`+bs.map(l=>`<option value="${l.id}"${l.branch==='source'?' selected':''}>${esc(name(l))}</option>`).join('');
-        hp.querySelector('[data-hub-count]').textContent=tr('multipart.branches',{n:bs.length});
-        for(const x of hp.querySelectorAll('[data-hub],[data-modern-action="hub-add"]'))x.disabled=A.isLocked(o);}}
-      {const o=sel.length===1&&sel[0].shape==='Computed'&&sel[0].computed&&window.Computed?sel[0]:null,cp=paneMap.get('computed');if(o&&cp){const st=Computed.status(o);
-        $('[data-computed="preset"]',cp).textContent=Computed.presetName(o);$('[data-computed="state"]',cp).textContent=tr('computed.status.'+st.state);
-        const er=$('[data-computed="error"]',cp);er.hidden=!st.error;er.textContent=st.error||'';
-        $('[data-modern-action="computed-edit"]',cp).disabled=A.isLocked(o);$('[data-modern-action="computed-convert"]',cp).disabled=A.isLocked(o)||!(o.computedCache&&((o.computedCache.items||[]).length||(o.computedCache.labels||[]).length));if(window.ComputedUI)ComputedUI.inspect(cp,o);}}
-      {const o=sel.length===1&&sel[0].uml?sel[0]:null,up=paneMap.get('umlclass');if(o&&up){const u=o.uml,k=u.kind||'class';
-        for(const el of $$('[data-uml]',up)){if(el===document.activeElement)continue;const key=el.dataset.uml;
-          if(el.type==='checkbox')el.checked=!!u[key];else el.value=key==='stereotype'?(u.stereotype??M.UML_STEREOTYPES[k]??''):(u[key]??'');el.disabled=A.isLocked(o);}
-        $('[data-uml-attrs-label]',up).textContent=tr(k==='enum'?'uml.values':'uml.attributes');
-        $('.uml-attrs',up).hidden=k==='interface'&&!u.showAttrs;$('.uml-show-attrs',up).hidden=k!=='interface';
-        $('[data-uml-hint]',up).textContent=tr(k==='enum'?'uml.enumHint':k==='interface'?'uml.interfaceHint':'uml.membersHint');}}
-      {const l=sel.length===1&&sel[0].type==='line'&&sel[0].umlRel?sel[0]:null,rp=paneMap.get('umlrel');if(l&&rp){
-        for(const b of $$('[data-uml-rel]',rp)){const k=b.dataset.umlRel,why=A.umlRelProblem(l,k),on=l.umlRel===k;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));b.disabled=A.isLocked(l)||(!!why&&!on);b.title=why?why:tr('uml.relHints.'+k);}
-        $('[data-uml-rel-hint]',rp).textContent=M.UML_RELS[l.umlRel]?tr('uml.relHints.'+l.umlRel):'';
-        {const ends=$('.uml-ends',rp),a=A.find(l.from),b=A.find(l.to);ends.hidden=!M.UML_RELS[l.umlRel]?.ends;
-          $('[data-uml-end-label="from"]',rp).title=a?.uml?.name||'';$('[data-uml-end-label="to"]',rp).title=b?.uml?.name||'';
-          for(const el of $$('[data-uml-end]',rp)){if(el!==document.activeElement)el.value=l.umlEnds?.[el.dataset.umlEnd]?.[el.dataset.umlEndK]||'';el.disabled=A.isLocked(l);}}
-        const w=$('[data-uml-warning]',rp),why=A.umlRelProblem(l,l.umlRel);w.hidden=!why;w.textContent=why?tr('uml.notAllowed',{why}):'';}}
-      {const gp=paneMap.get('group'),units=A.selectedUnits(),c=A.canvas();
-        $('[data-modern-action="group"]',gp).disabled=units.length<2;
-        $('[data-modern-action="ungroup"]',gp).disabled=!units.some(u=>M.isGroupId(c,u));
-        $('[data-group-hint]',gp).innerHTML=A.focusGroup?`${esc(tr('group.editingHint'))} <button class="link-button" data-modern-action="exit-focus">${esc(tr('group.exit'))}</button>`:selGroup&&M.groupById(c,selGroup)?.sagoma?'':selGroup?esc(tr('group.clickAgainHint')):'';
-        // a closed reference: say where its parts come from, and offer to make it a copy
-        {let box=$('.sagoma-ref',gp);if(!box){$('[data-group-hint]',gp).insertAdjacentHTML('afterend','<div class="sagoma-ref" hidden><span class="sagoma-ref-t"></span><button type="button" class="push" data-sagoma-unlink></button></div>');box=$('.sagoma-ref',gp);}
-          const g=selGroup&&M.groupById(c,selGroup),d=g&&g.sagoma&&window.ShapeLib?.find(g.sagoma);box.hidden=!d;
-          if(d){$('.sagoma-ref-t',box).textContent=tr('shp.refNoteGroup',{name:d.name});const b=$('[data-sagoma-unlink]',box);b.textContent=tr('shp.unlink');b.title=tr('shp.unlinkHint');b.disabled=sel.every(o=>A.isLocked(o));}}}
-      {const gp=paneMap.get('group'),box=$('[data-shape-ops]',gp),st=A.shapeOpState();
-        box.hidden=!sel.length||sel.length<2||!A.selectedObjects().some(o=>Kinds.can(o,'operand'))||A.selectedObjects().some(o=>Kinds.is(o,'sagomaPart')); // the parts of a closed reference do not change
-        for(const op of ['union','intersection','difference']){const b=$(`[data-modern-action="op-${op}"]`,gp);b.disabled=!st||!st[op].ok;}
-        const why=!st?tr('group.opsOnlyShapes'):!st.union.ok?tr('group.opsUnavailable',{reason:st.union.reason}):!st.intersection.ok?tr('group.intersectionUnavailable',{reason:st.intersection.reason.toLowerCase()}):tr('group.opsResult');
-        $('[data-shape-ops-hint]',gp).textContent=why;}
-      {const cp=paneMap.get('compound'),o=sel.length===1?sel[0]:null;
-        if(o?.combined){const c=o.combined,opName=tr({union:'group.union',intersection:'group.intersection',difference:'ins.subtraction'}[c.op]||'ins.operation');$('[data-compound-info]',cp).textContent=tr('compound.info',{op:opName,n:c.originals.length});}}
+      Inspector.update(ctx,id=>paneMap.get(id));
       window.StyleKit?.syncSelection();
       this.callLegacy(()=>P().refreshInspectorValues());
       for(const pane of paneMap.values()){
@@ -485,28 +331,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
             ?`<span data-inherited-badge="${id}" class="custom" title="${esc(tr('inheritance.customTitle'))}">${icon('edit')}${esc(tr('inheritance.custom'))}<button type="button" data-push-section="${id}" title="${esc(tr('inheritance.pushTitle'))}" aria-label="${esc(tr('inheritance.pushAria',{section:paneName(id)}))}"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M8 13V3.5M4 7l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-reset-section="${id}" title="${esc(tr('inheritance.resetTitle'))}" aria-label="${esc(tr('inheritance.resetAria',{section:paneName(id)}))}">${icon('restart_alt')}</button></span>`
             :`<span data-inherited-badge="${id}" class="inherited" title="${esc(tr('inheritance.inheritedTitle'))}">${icon('link')}${esc(tr('inheritance.inherited'))}</span>`);
         }
-        const own=M.SECTIONS.filter(id=>!inherit[id]),inh=paneMap.get('inheritance');
-        $('[data-inheritance-summary]',inh).textContent=own.length?tr('inheritance.summary',{sections:own.map(paneName).join(', ')}):tr('inheritance.allFollow');
-        $('[data-modern-action="reset-all-inheritance"]',inh).disabled=!own.length;$('[data-modern-action="push-all-inheritance"]',inh).disabled=!own.length;
-      }
-      const layer=this.selectedLayer();
-      if(layer){
-        const pane=paneMap.get('layer-props'),target=A.writableLayer(),drawing=target?.id===layer.id;
-        for(const el of $$('[data-layer-k]',pane)){if(el.type==='checkbox')el.checked=!!layer[el.dataset.layerK];else if(el!==document.activeElement)el.value=this.layerName(layer);}
-        $('[data-layer-draw-state]',pane).innerHTML=drawing?`${icon('edit')}${esc(tr('layer.drawingLayer'))}`:esc(layer.locked?tr('layer.lockedHint'):(target?tr('layer.drawingOn',{name:this.layerName(target)}):tr('layer.noDrawingLayer')));
-        $('[data-modern-action="draw-on-layer"]',pane).hidden=drawing||layer.locked;
-        $('[data-layer-count]',pane).textContent=String(layer.objects.length);
-        $('[data-modern-action="delete-layer"]',pane).disabled=A.canvas().layers.length<2;
-        paneMap.get('layer-props').classList.remove('collapsed');
       }
       if(sel.length>1)for(const id of ['fill','stroke','font','shadow','geometry']){const values=sel.map(o=>JSON.stringify(o[id]));if(values.some(v=>v!==values[0])){const summary=$('.pane-summary',paneMap.get(id));if(summary)summary.textContent=tr('common.mixed');}}
       if(this.entity==='document'&&!$('#document-defaults-note',heading)){heading.insertAdjacentHTML('beforeend',`<span id="document-defaults-note" class="dummy-label"${tx('ins.documentNote')}</span>`);}
-      const connection=$('.connection-summary',paneMap.get('line-connections')),lines=sel.filter(o=>o.type==='line');
-      if(lines.length){
-        const endName=field=>{const names=lines.map(o=>o[field]?(A.find(o[field])?.text||P().objName(A.find(o[field])||{type:'shape',shape:'Rectangle'})):tr('connections.freeEnd'));return names.every(n=>n===names[0])?names[0]:tr('common.mixed');};
-        connection.innerHTML=`<div><span>${esc(tr('connections.tail'))}</span><b>${esc(endName('from'))}</b></div><div><span>${esc(tr('connections.head'))}</span><b>${esc(endName('to'))}</b></div>`;
-        for(const [action,field]of [['detach-from','from'],['detach-to','to']])$(`[data-modern-action="${action}"]`,paneMap.get('line-connections')).disabled=!lines.some(o=>o[field]&&!A.isLocked(o)&&!A.laidOut(o));
-      }
+      Inspector.update(ctx,id=>paneMap.get(id),true); // the area's inheritance, the layer, the ends of the lines
       for(const end of ['tail','head']){const values=A.targets().map(o=>o[end]||'none'),mixed=values.some(v=>v!==values[0]),select=$(`select[data-k="${end}"]`,ins),name=mixed?tr('common.mixed'):tr('arrow.heads.'+(headKindsAll.includes(values[0])?values[0]:'none'));$(`[data-arrow-preview="${end}"]`,ins).innerHTML=(mixed?'':this.arrowPreview(values[0],end))+`<span>${esc(name)}</span>`+icon('expand_more');$$(`[data-arrow-choices="${end}"] button`,ins).forEach(b=>{b.setAttribute('aria-selected',String(!mixed&&b.dataset.arrowKind===values[0]));b.setAttribute('aria-pressed',String(!mixed&&b.dataset.arrowKind===values[0]));});}
       const linked=A.targets().every(o=>o.linkEndSizes),link=$('[data-modern-action="link-end-sizes"]',ins);link.setAttribute('aria-pressed',String(linked));link.innerHTML=icon(linked?'link':'lock_open')+`<span>${esc(tr(linked?'arrow.linked':'arrow.independent'))}</span>`;link.title=tr(linked?'arrow.linkedTitle':'arrow.independentTitle');
       const lineHeightControl=$('[data-k="font.lineHeight"]',ins);if(lineHeightControl&&lineHeightControl!==document.activeElement&&!lineHeightControl.value)lineHeightControl.value=sel.every(o=>o.type==='line')&&sel.length?'1.4':'1.2';
