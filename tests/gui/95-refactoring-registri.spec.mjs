@@ -31,7 +31,8 @@ test.describe('12 Refactoring – registri', () => {
     expect(r.shape.can).toEqual({ textEdit: true, pointEdit: true, operand: true, modify: true, adopt: true, asSagoma: true, asSagomaPart: true });
     expect(r.text.can).toMatchObject({ textEdit: true, pointEdit: false, operand: false, adopt: false, asSagoma: false, asSagomaPart: true });
     expect(r.line.can).toMatchObject({ pointEdit: false, operand: false, adopt: false, asSagoma: false, asSagomaPart: false });
-    expect(r.comp.can).toMatchObject({ textEdit: false, adopt: false, asSagoma: false, asSagomaPart: false });
+    expect(r.comp.can).toMatchObject({ textEdit: false, pointEdit: false, adopt: false, asSagoma: false, asSagomaPart: false });
+    expect(r.hub.can.pointEdit).toBe(false); expect(r.uml.can.pointEdit).toBe(false);
     expect(r.ref.can).toMatchObject({ pointEdit: false, textEdit: true });
     expect(r.why).toEqual(['computed']);
     // i gruppi
@@ -47,5 +48,34 @@ test.describe('12 Refactoring – registri', () => {
       return { before, after: Kinds.can(o, 'modify'), text: Kinds.can(o, 'textEdit'), why: Kinds.why(o, 'pointEdit') };
     });
     expect(r).toEqual({ before: true, after: false, text: false, why: ['locked'] });
+  });
+
+  test('12.3 Editor punti non disponibile su Computed shape, classe UML e centro di una multipart (prima li rovinava)', async ({ omni, page }) => {
+    await page.evaluate(() => App.createDiagram('class', { x: 420, y: 90 }));
+    await omni.clickEmpty();
+    const ids = await page.evaluate(async () => {
+      const pie = App.makeShape(80, 120, 200, 160); pie.shape = 'Computed'; pie.computed = { api: 1, preset: 'pie', props: {}, data: null };
+      App.addObject(pie); await Computed.refresh(App.doc);
+      const a = App.makeShape(80, 420, 80, 40), b = App.makeShape(260, 380, 80, 40), c = App.makeShape(260, 480, 80, 40);
+      [a, b, c].forEach(x => App.addObject(x)); App.multipartJoin([a.id, b.id, c.id]);
+      const hub = App.canvas().layers[0].objects.find(x => x.multipart);
+      const cls = App.diagramHosts()[0].objects.find(x => x.uml && x.uml.kind === 'class');
+      const plain = App.makeShape(600, 500, 100, 60); App.addObject(plain);
+      App.select([]); App.render();
+      return { pie: pie.id, hub: hub.id, cls: cls.id, plain: plain.id };
+    });
+    const btn = page.locator('[data-rail-mode="points"]');
+    for (const k of ['pie', 'hub', 'cls', 'plain']) {
+      await page.evaluate((id) => { const o = App.find(id); if (o.uml) App.enterFocus(o.group, o); else App.select(id); }, ids[k]);
+      const shapeBefore = await page.evaluate((id) => App.find(id).shape, ids[k]);
+      const on = await page.evaluate(() => App.togglePointEdit(true));
+      if (k === 'plain') { expect(on, 'una forma normale sì').toBe(true); await expect(btn).toBeVisible(); await page.evaluate(() => App.togglePointEdit(false)); continue; }
+      expect(on, k + ': l\'Editor punti non si apre').toBe(false);
+      await expect(btn, k + ': nessun pulsante Editor punti').toBeHidden();
+      await page.keyboard.press('f'); // nemmeno la scorciatoia F apre l'Editor punti
+      expect(await page.evaluate(() => App.pointEdit)).toBeFalsy();
+      expect(await page.evaluate((id) => App.find(id).shape, ids[k]), k + ': la sagoma resta com\'era').toBe(shapeBefore);
+      await omni.clickEmpty();
+    }
   });
 });

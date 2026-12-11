@@ -2344,3 +2344,19 @@ Emerso dalla tabella delle capacità, comportamento invariato e da decidere: l'E
 |---|---:|---:|---:|---:|
 | chromium | 812 | 0 | 2 | 814 |
 | webkit | 812 | 0 | 2 | 814 |
+
+## Correzione: niente Editor punti su Computed shape, classi UML e centri multipart (2026-12-11, branch `refactoring`)
+
+La tabella delle capacità di C1 ha mostrato che l'Editor punti si apriva anche su tre oggetti che non hanno punti propri. Provato a mano: il primo spostamento di un punto trasformava la sagoma in un tracciato libero e rovinava l'oggetto (la torta spariva lasciando un quadrilatero vuoto; la classe UML diventava un contorno storto sopra gli scomparti; il centro della multipart una macchia staccata dai rami). Correzione: `pointEdit: false` nei tratti `computed` (`js/computed.js`), `uml` e `hub` (`js/app.js`).
+
+| Caso | Chromium | WebKit |
+|---|---|---|
+| 12.1 (aggiornato: `pointEdit` tolto ai tre tratti) | OK | OK |
+| 12.3 niente Editor punti (pulsante e tasto F) sui tre oggetti, sagoma invariata; su una forma normale sì | OK | OK |
+
+**Suite completa**, test delle sezioni 0–11 non modificati:
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 815 | 0 | 2 | 817 |
+| webkit | 815 | 0 | 2 | 817 |

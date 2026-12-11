@@ -3982,8 +3982,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // the inspector has always followed: a multipart centre, then a Computed shape (js/computed.js), a UML class, a part
   // of a Script, a UML relation; a part of a Script that is also a multipart centre or a Computed shape is a part first.
   const inScript = (o) => !o.isText && !o.layoutLane && !!App.scriptOf(o);
-  Kinds.trait('hub', { match: o => o.type !== 'line' && !!o.multipart })
-    .trait('uml', { match: o => !!o.uml })
+  // Neither has points of its own to edit: the Point editor would turn a class into a loose outline over its
+  // compartments, and the centre of a multipart connection into a blot away from its branches.
+  Kinds.trait('hub', { match: o => o.type !== 'line' && !!o.multipart, caps: { pointEdit: false } })
+    .trait('uml', { match: o => !!o.uml, caps: { pointEdit: false } })
     .kind('hub', { order: 90, match: o => Kinds.is(o, 'hub') && !(o.ptype && App.scriptOf(o)) })
     .kind('umlclass', { order: 70, match: o => !!o.uml })
     .kind('phub', { order: 60, match: o => Kinds.is(o, 'hub') && inScript(o) })

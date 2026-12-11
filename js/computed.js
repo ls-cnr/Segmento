@@ -1605,8 +1605,8 @@ end
   };
 
   // The Computed shape in the registry of kinds (js/kinds.js). Its trait: the outline and the text come from the
-  // script. Its kind (the inspector's "Computed shape"): not when it draws a node of a Script, which is that node first.
-  window.Kinds?.trait('computed', { match: o => o.type !== 'line' && o.shape === 'Computed', caps: { textEdit: false, adopt: false, asSagoma: false, asSagomaPart: false } })
+  // script (no text editing, no Point editor: editing its points would turn it into a plain outline). Its kind (the inspector's "Computed shape"): not when it draws a node of a Script, which is that node first.
+  window.Kinds?.trait('computed', { match: o => o.type !== 'line' && o.shape === 'Computed', caps: { textEdit: false, pointEdit: false, adopt: false, asSagoma: false, asSagomaPart: false } })
     .kind('computed', { order: 80, match: o => o.type !== 'line' && o.shape === 'Computed' && !!o.computed && !(o.ptype && window.App?.scriptOf(o)) });
   window.Computed = { checkProfile, hashText: (s) => cyrb53(String(s)).toString(36), API, ENGINE, LIMITS, PRESETS, starter, isComputed, hashOf, view, svg, magnets, refresh, settle, create, status, presetName, decode, series,
     template, toDrawing, asDrawing, sourceOf, schema, schemaFor, validValue, propValue, propLabel, valueLabel, columnLabel, execute, body, engine,

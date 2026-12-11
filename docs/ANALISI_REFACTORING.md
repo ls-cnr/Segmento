@@ -402,7 +402,7 @@ flowchart LR
   - Il registro distingue il **tipo** (uno per oggetto, decide l'inspector) dai **tratti** (più d'uno, tolgono capacità): un'entità ER è insieme nodo di Script e Computed shape, e un solo tipo non bastava.
   - Migrati: modifica del testo, Editor punti, operazioni con le forme, entrata nei gruppi, forma libera su un nodo, cosa si può modificare dall'inspector, Salva come sagoma, scelta delle sezioni dell'inspector, disegno e magneti delle Computed shape.
   - Restano nei moduli del loro dominio, come previsto: i controlli dentro Computed, sagome, multipart, UML e Script (in `app.js` fino a C6) e quelli dei formati di file (`ogclone.js`, `graffle.js`), che non devono dipendere dall'interfaccia.
-  - **Emerso dalla tabella delle capacità** (comportamento invariato, da decidere): l'Editor punti è disponibile anche su una Computed shape, su una classe UML e sul centro di una multipart, perché nessun controllo lo escludeva.
+  - **Emerso dalla tabella delle capacità:** l'Editor punti era disponibile anche su Computed shape, classe UML e centro di una multipart, perché nessun controllo lo escludeva; spostando un punto li rovinava (la torta spariva, la classe diventava un contorno storto sopra gli scomparti, il centro una macchia staccata dai rami). **Corretto** (deciso il 2026-12-11) togliendo `pointEdit` ai tratti `computed`, `uml` e `hub`: tre righe nel registro.
 
 #### C2 – Registro dei comandi
 - **Obiettivo:** `js/commands.js` estende `MENUS`: ogni comando ha id, etichetta, icona, scorciatoia, `applies(selezione)`, `enabled`, `run`, e un **gruppo** (modifica, disponi, struttura, dominio).

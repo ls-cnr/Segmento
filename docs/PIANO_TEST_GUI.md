@@ -378,3 +378,4 @@ Le fasi C (codice) non cambiano comportamenti: i casi delle sezioni 0–11 devon
 - 12.1–12.2 — `95-refactoring-registri.spec.mjs` (fase C1, registro dei tipi `js/kinds.js`):
   - 12.1 tipi, tratti e gruppi dichiarati dai moduli (kinds, computed, shapelib, app); tipo di forma, testo, linea, Computed shape, centro multipart, classe UML; capacità tolte dai tratti (testo, linea, Computed shape, sagoma); `why`; tipi di gruppo e `enter`.
   - 12.2 un oggetto bloccato perde modifica, testo ed Editor punti (`why` = `locked`).
+  - 12.3 Editor punti non disponibile (né pulsante, né scorciatoia F) su Computed shape, classe UML (dentro le parti) e centro di una multipart; la sagoma resta com'era; su una forma normale sì.
