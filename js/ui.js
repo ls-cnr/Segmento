@@ -1726,6 +1726,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const p = App.toPage(e);
       const st = e.dataTransfer.getData('application/x-omniclone-stencil');
       if (st) { const { sec, name } = JSON.parse(st); dropStencil(sec, name, p); return; }
+      const sg = e.dataTransfer.getData('application/x-omniclone-sagoma');
+      if (sg) { window.ShapeLib?.insert(sg, p); return; }
       const sty = e.dataTransfer.getData('application/x-omniclone-style');
       if (sty) {
         const { keys, style } = JSON.parse(sty);

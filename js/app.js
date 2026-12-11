@@ -418,7 +418,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     pointTarget() {
       if (this.selection.length !== 1) return null;
       const o = this.find(this.selection[0]);
-      return o && o.type !== 'line' && !o.isText && !this.isLocked(o) ? o : null;
+      return o && o.type !== 'line' && !o.isText && !this.isLocked(o) && !o.sagoma ? o : null; // a referenced custom shape keeps its outline
     },
     togglePointEdit(on = !this.pointEdit) {
       if (on && !this.pointTarget()) on = false;

@@ -1762,5 +1762,13 @@ SegmentoLocales.it = {
   "shp.err.notShapes": "«{name}» non è un file di sagome (.ocshapes), uno stile, un documento o un SVG.",
   "shp.err.none": "«{name}» non contiene sagome personali.",
   "oc.w.shapes": "{n} sagome personali illeggibili tolte",
-  "oc.w.sagoma": "{n} forme non più collegate a una sagoma personale mancante (tengono il contorno)"
+  "oc.w.sagoma": "{n} forme non più collegate a una sagoma personale mancante (tengono il contorno)",
+  "shp.mode.copy": "Copia",
+  "shp.mode.ref": "Riferimento",
+  "shp.mode.copyHint": "Una forma indipendente: il contorno si può modificare e non segue la sagoma.",
+  "shp.mode.refHint": "Collegata alla sagoma: la segue quando viene sostituita, e il contorno non si modifica.",
+  "shp.refNote": "Riferimento a «{name}»: il contorno viene dalla sagoma.",
+  "shp.refNoteMany": "{n} forme si riferiscono a sagome personali.",
+  "shp.unlink": "Rendi copia",
+  "shp.unlinkHint": "Scollega la forma: tiene il contorno, che poi si può modificare."
 };

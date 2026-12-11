@@ -1,5 +1,6 @@
-// 5. Stili, sagome personali (fase 3 di docs/ANALISI_PANNELLO_STILI.md): «Salva come sagoma», selettore Forma,
-// importazione da SVG e .ocshapes, esportazione, sagome nel documento (.oc 1.1) e nello stile (.ocstyle versione 2).
+// 5. Stili, sagome personali (fasi 3 e 4 di docs/ANALISI_PANNELLO_STILI.md): «Salva come sagoma», selettore Forma,
+// importazione da SVG e .ocshapes, esportazione, sagome nel documento (.oc 1.1) e nello stile (.ocstyle versione 2);
+// inserimento come copia o riferimento con il popup in alto (fase 4).
 import { test, expect } from './support/omni.mjs';
 
 const panel = (page) => page.locator('#style-panel');
@@ -31,7 +32,7 @@ test.describe('5 Stili — sagome personali', () => {
     await expect(page.locator('#flash')).toContainText('Sagoma «Stellina» salvata');
     expect(await defs(page)).toMatchObject([{ id: 'stellina', name: 'Stellina', parts: [{ geometry: { shape: 'Star' } }] }]);
     expect((await kit(page)).shapes.at(-1)).toBe('sagoma:stellina');
-    expect((await omni.obj(s.id)).sagoma, 'la forma salvata è collegata alla sagoma').toBe('stellina');
+    expect((await omni.obj(s.id)).sagoma, 'la forma di partenza resta una forma libera').toBeUndefined();
     await expect(panel(page).locator('[data-sk-shape="sagoma:stellina"]')).toHaveClass(/custom/);
     // un'altra forma prende la sagoma dal selettore Forma
     const r = await omni.drawShape(300, 100, 80, 50);
@@ -127,7 +128,8 @@ test.describe('5 Stili — sagome personali', () => {
   test('5.24 × toglie una sagoma personale: dal documento solo se nessuna forma la usa', async ({ omni, page }) => {
     await saveAsShape(omni, 'Usata');
     await saveAsShape(omni, 'Libera', 'Cloud', [300, 300]);
-    await page.evaluate(() => { for (const c of App.doc.canvases) for (const l of c.layers) for (const o of l.objects) if (o.sagoma === 'libera') delete o.sagoma; App.changed(); });
+    await panel(page).locator('[data-sk-shape="sagoma:usata"]').dblclick(); // un riferimento: una forma la usa
+    await omni.clickEmpty();
     for (const n of ['usata', 'libera']) {
       const t = panel(page).locator(`[data-sk-shape="sagoma:${n}"]`); await t.hover(); await t.locator('[data-sk-remove-shape]').click();
     }
@@ -138,7 +140,9 @@ test.describe('5 Stili — sagome personali', () => {
   });
 
   test('5.25 .oc: le sagome si salvano (formato 1.1) e si rileggono; quelle illeggibili si riparano', async ({ omni, page }) => {
-    const s = await saveAsShape(omni, 'Stellina');
+    await saveAsShape(omni, 'Stellina');
+    await panel(page).locator('[data-sk-shape="sagoma:stellina"]').dblclick(); // un riferimento
+    const s = { id: (await page.evaluate(() => App.selection[0])) };
     const version = () => page.evaluate(async () => { const zip = OgClone.zipRead(await OgClone.write(App.doc)); return JSON.parse(new TextDecoder().decode(await OgClone.entryBytes(zip.get('manifest.json')))).formatVersion; });
     expect(await version()).toBe('1.1');
     await omni.reopen();
@@ -187,5 +191,100 @@ test.describe('5 Stili — sagome personali', () => {
     await panel(page).locator('[data-sk-action="menu"]').click(); await panel(page).locator('.sk-menu [data-sk-action="save"]').click();
     const j2 = JSON.parse(await (await import('node:fs/promises')).readFile(await (await dl2).path(), 'utf8'));
     expect(j2.version).toBe(1); expect(j2.customShapes).toBeUndefined();
+  });
+  /* ---------- fase 4: copia o riferimento ---------- */
+  const choice = (page) => page.locator('#sagoma-choice');
+  const sel = (page) => page.evaluate(() => { const o = App.find(App.selection[0]); return o && JSON.parse(JSON.stringify(o)); });
+
+  test('5.27 doppio clic su una sagoma la inserisce; il popup sceglie Copia o Riferimento e ricorda la scelta', async ({ omni, page }) => {
+    await saveAsShape(omni, 'Stellina');
+    const n0 = (await omni.objects()).length, steps = await page.evaluate(() => Model.History.undo.length);
+    await panel(page).locator('[data-sk-shape="sagoma:stellina"]').dblclick();
+    expect((await omni.objects()).length).toBe(n0 + 1);
+    expect(await sel(page), 'la prima volta è un riferimento').toMatchObject({ shape: 'Star', sagoma: 'stellina' });
+    await expect(choice(page)).toBeVisible();
+    await expect(choice(page)).toContainText('Stellina');
+    await expect(choice(page).locator('[data-sg-mode="ref"]')).toHaveAttribute('aria-pressed', 'true');
+    await choice(page).locator('[data-sg-mode="copy"]').click();
+    const o = await sel(page);
+    expect(o.shape).toBe('Star'); expect(o.sagoma, 'Copia toglie il collegamento').toBeUndefined();
+    await expect(choice(page).locator('[data-sg-mode="copy"]')).toHaveAttribute('aria-pressed', 'true');
+    expect(await page.evaluate(() => Model.History.undo.length), 'cambiare scelta non aggiunge passi di Annulla').toBe(steps + 1);
+    // un clic altrove chiude il popup; la scelta resta per il prossimo inserimento
+    await omni.clickEmpty();
+    await expect(choice(page)).toBeHidden();
+    await panel(page).locator('[data-sk-shape="sagoma:stellina"]').dblclick();
+    expect((await sel(page)).sagoma, 'la scelta ricordata è Copia').toBeUndefined();
+    await expect(choice(page).locator('[data-sg-mode="copy"]')).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Escape');
+    await expect(choice(page), 'anche Esc lo chiude').toBeHidden();
+    await page.locator('#modern-undo').click();
+    expect((await omni.objects()).length, 'un ⌘Z toglie la forma inserita').toBe(n0 + 1);
+    // una sagoma inclusa si inserisce senza popup
+    await panel(page).locator('[data-sk-shape="Hexagon"]').dblclick();
+    expect((await sel(page)).shape).toBe('Hexagon');
+    await expect(choice(page)).toBeHidden();
+  });
+
+  test('5.28 trascinare una sagoma dal pannello sul disegno la inserisce dove la si lascia', async ({ omni, page }) => {
+    await saveAsShape(omni, 'Stellina');
+    const n0 = (await omni.objects()).length;
+    const paper = await page.locator('#paper').boundingBox(), z = await omni.zoom();
+    await panel(page).locator('[data-sk-shape="sagoma:stellina"]').dragTo(page.locator('#scroller'), { targetPosition: { x: paper.x - (await page.locator('#scroller').boundingBox()).x + 400 * z, y: paper.y - (await page.locator('#scroller').boundingBox()).y + 300 * z } });
+    expect((await omni.objects()).length).toBe(n0 + 1);
+    const o = await sel(page);
+    expect(o).toMatchObject({ shape: 'Star', sagoma: 'stellina' });
+    expect(o.x + o.w / 2).toBeCloseTo(400, -1); expect(o.y + o.h / 2).toBeCloseTo(300, -1);
+    await expect(choice(page)).toBeVisible();
+  });
+
+  test('5.29 una forma riferita non si modifica: niente Editor punti; «Rendi copia» la scollega', async ({ omni, page }) => {
+    await saveAsShape(omni, 'Stellina');
+    await panel(page).locator('[data-sk-shape="sagoma:stellina"]').dblclick();
+    const id = (await sel(page)).id;
+    await omni.clickEmpty(); await omni.clickObj(id);
+    expect(await page.evaluate(() => { App.togglePointEdit(true); return App.pointEdit; }), 'l\'Editor punti non si apre su un riferimento').toBe(false);
+    await omni.openPane('shape');
+    const box = page.locator('#inspector .sagoma-ref');
+    await expect(box).toBeVisible();
+    await expect(box).toContainText('Riferimento a «Stellina»');
+    await box.locator('[data-sagoma-unlink]').click();
+    expect((await omni.obj(id)).sagoma).toBeUndefined();
+    await expect(box).toBeHidden();
+    expect(await page.evaluate(() => { App.togglePointEdit(true); const on = App.pointEdit; App.togglePointEdit(false); return on; }), 'la copia si modifica').toBe(true);
+    await page.locator('#modern-undo').click();
+    expect((await omni.obj(id)).sagoma, '«Rendi copia» è un passo di Annulla').toBe('stellina');
+  });
+
+  test('5.30 Sostituisci aggiorna i riferimenti e lascia stare le copie', async ({ omni, page }) => {
+    await saveAsShape(omni, 'Segno');
+    await panel(page).locator('[data-sk-shape="sagoma:segno"]').dblclick();
+    const ref = (await sel(page)).id;
+    await choice(page).locator('[data-sg-mode="ref"]').click();
+    await omni.clickEmpty();
+    await panel(page).locator('[data-sk-shape="sagoma:segno"]').dblclick();
+    await choice(page).locator('[data-sg-mode="copy"]').click();
+    const copy = (await sel(page)).id;
+    await omni.clickEmpty();
+    const h = await omni.drawShape(100, 400, 80, 50);
+    await omni.clickObj(h.id); await omni.openPane('shape'); await omni.pane('shape').locator('[data-shape="Cloud"]').click();
+    await panel(page).locator('[data-sk-action="save-shape"]').click();
+    const f = panel(page).locator('[data-sk-shape-name]'); await f.fill('Segno'); await f.press('Enter');
+    expect((await omni.obj(ref)).shape, 'il riferimento segue la sagoma').toBe('Cloud');
+    expect((await omni.obj(copy)).shape, 'la copia no').toBe('Star');
+  });
+
+  test('5.31 anche il selettore Forma mostra il popup e rispetta la scelta ricordata', async ({ omni, page }) => {
+    await saveAsShape(omni, 'Stellina');
+    await page.evaluate(() => localStorage.setItem('segmento.sagoma.mode', 'copy'));
+    const r = await omni.drawShape(300, 260, 120, 60);
+    await omni.clickObj(r.id); await omni.openPane('shape');
+    await omni.pane('shape').locator('[data-sagoma="stellina"]').click();
+    expect((await omni.obj(r.id)).shape).toBe('Star');
+    expect((await omni.obj(r.id)).sagoma).toBeUndefined();
+    await expect(choice(page).locator('[data-sg-mode="copy"]')).toHaveAttribute('aria-pressed', 'true');
+    await choice(page).locator('[data-sg-mode="ref"]').click();
+    expect(await omni.obj(r.id), 'Riferimento tiene il riquadro della forma').toMatchObject({ sagoma: 'stellina', w: 120, h: 60 });
+    expect(await page.evaluate(() => localStorage.getItem('segmento.sagoma.mode'))).toBe('ref');
   });
 });

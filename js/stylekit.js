@@ -111,6 +111,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       return this._kit;
     },
     init() {
+      document.addEventListener('click', (e) => { if (e.target.closest?.('[data-sagoma-unlink]')) window.ShapeLib?.unlink(window.App.targets().map(o => o.id)); });
       this.applyInspector(); this._shown = this.viewKey();
       // undo/redo, opening a file and switching tabs all go through App.changed()
       A().on(() => { const v = this.viewKey(); if (v !== this._shown) { this._shown = v; this.applyInspector(); this.render(); } });
@@ -167,6 +168,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       for (const [role, path] of [...Object.entries(SWATCH_PATH), ['fill', 'fill.color2']]) // the gradient's second colour uses the fill colours too
         each(`.swatches[data-swatch="${path}"]`, s => { s.innerHTML = this.colorsFor(role).map(c => `<i style="background:${c}" data-c="${c}" title="${esc(this.colorLabel(c))}"></i>`).join(''); });
       each('.shape-picker', p => {
+        if (!p.nextElementSibling?.matches('.sagoma-ref')) p.insertAdjacentHTML('afterend', '<div class="sagoma-ref" hidden><span class="sagoma-ref-t"></span><button type="button" class="push" data-sagoma-unlink></button></div>');
         $$('[data-sagoma]', p).forEach(b => b.remove());
         for (const d of (window.ShapeLib?.defs() || []).filter(window.ShapeLib.simple))
           p.insertAdjacentHTML('beforeend', `<button data-shape="sagoma:${esc(d.id)}" data-sagoma="${esc(d.id)}" title="${esc(d.name)}" aria-label="${esc(d.name)}">${window.ShapeLib.icon(d, 26)}</button>`);
@@ -189,6 +191,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         for (const n of [...this.kit.shapes, ...this.library().filter(n => !this.kit.shapes.includes(n))]) { const b = by.get(n); if (b) p.append(b); }
       });
       $$('.shape-picker [data-shape]').forEach(b => { b.hidden = !this.kit.shapes.includes(b.dataset.shape) && !shapes.includes(b.dataset.shape); });
+      // a referenced custom shape: its outline comes from the shape; Unlink makes it a copy
+      const refs = ts.filter(o => o.type !== 'line' && o.sagoma), one = refs.length && refs.every(o => o.sagoma === refs[0].sagoma) ? window.ShapeLib?.find(refs[0].sagoma) : null;
+      $$('.sagoma-ref').forEach(box => {
+        box.hidden = !refs.length;
+        if (!refs.length) return;
+        $('.sagoma-ref-t', box).textContent = one ? tr('shp.refNote', { name: one.name }) : tr('shp.refNoteMany', { n: refs.length });
+        const b = $('[data-sagoma-unlink]', box); b.textContent = tr('shp.unlink'); b.title = tr('shp.unlinkHint'); b.disabled = refs.every(o => window.App.isLocked(o));
+      });
       // «Save the selection as a shape» follows the selection
       const sv = $('#style-panel [data-sk-action="save-shape"]');
       if (sv) { const ok = !!this.selectedShape(); sv.disabled = !ok; if (ok) sv.removeAttribute('title'); else sv.title = tr('shp.selectOne'); }
@@ -207,6 +217,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         el.addEventListener('input', (e) => this.onInput(e));
         el.addEventListener('keydown', (e) => this.onKey(e));
         el.addEventListener('dragstart', (e) => this.onDragStart(e));
+        el.addEventListener('dblclick', (e) => this.onDblClick(e));
         el.addEventListener('dragover', (e) => this.onDragOver(e));
         el.addEventListener('dragleave', (e) => { e.target.closest?.('[data-sk-item]')?.classList.remove('drop-before', 'drop-after'); });
         el.addEventListener('drop', (e) => this.onDrop(e));
@@ -321,9 +332,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         if (same) { def.id = same.id; def.name = same.name; doc.shapes[doc.shapes.findIndex(d => d.id === same.id)] = def; }
         else { def.id = SL.uniqueId(name, new Set(doc.shapes.map(d => d.id))); doc.shapes.push(def); }
         id = def.id;
-        // the shapes that use it follow the new outline (their box stays); the source becomes one of them
-        for (const u of SL.users(id)) if (u !== src) A().keepMagnets(u, () => { const b = { x: u.x, y: u.y, w: u.w, h: u.h }; SL.apply(u, def); Object.assign(u, b); });
-        src.sagoma = id;
+        // the shapes that refer to it follow the new outline (their box stays); copies and the source stay as they are
+        for (const u of SL.users(id)) A().keepMagnets(u, () => { const b = { x: u.x, y: u.y, w: u.w, h: u.h }; SL.apply(u, def); Object.assign(u, b); });
         if (!k.shapes.includes('sagoma:' + id)) k.shapes.push('sagoma:' + id);
       });
       this.ui.pop = null; this.render();
@@ -539,6 +549,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const list = it.closest('[data-sk-list]').dataset.skList;
       this._drag = { list, item: it.dataset.skItem };
       e.dataTransfer.setData('application/x-segmento-sk', JSON.stringify(this._drag)); e.dataTransfer.effectAllowed = 'move';
+      // a shape can also go onto the drawing (docs/ANALISI_PANNELLO_STILI.md §6, S1)
+      if (list === 'shapes') { e.dataTransfer.setData('application/x-omniclone-sagoma', it.dataset.skItem); e.dataTransfer.effectAllowed = 'copyMove'; }
+    },
+    // a double click on a shape puts one in the middle of the visible drawing
+    onDblClick(e) {
+      const it = e.target.closest?.('[data-sk-shape]'); if (!it || e.target.closest('button')) return;
+      const r = $('#scroller').getBoundingClientRect();
+      window.ShapeLib?.insert(it.dataset.skShape, A().toPage({ clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
     },
     onDragOver(e) {
       const it = e.target.closest?.('[data-sk-item]'), d = this._drag;

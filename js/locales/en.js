@@ -1762,5 +1762,13 @@ SegmentoLocales.en = {
   "shp.err.notShapes": "«{name}» is not a shapes file (.ocshapes), a style, a document or an SVG.",
   "shp.err.none": "«{name}» has no custom shapes.",
   "oc.w.shapes": "{n} unreadable custom shapes removed",
-  "oc.w.sagoma": "{n} shapes no longer linked to a missing custom shape (they keep their outline)"
+  "oc.w.sagoma": "{n} shapes no longer linked to a missing custom shape (they keep their outline)",
+  "shp.mode.copy": "Copy",
+  "shp.mode.ref": "Reference",
+  "shp.mode.copyHint": "An independent shape: its outline can be edited and does not follow the custom shape.",
+  "shp.mode.refHint": "Linked to the custom shape: it follows it when it is replaced, and its outline cannot be edited.",
+  "shp.refNote": "Reference to «{name}»: the outline comes from the custom shape.",
+  "shp.refNoteMany": "{n} shapes refer to custom shapes.",
+  "shp.unlink": "Make a Copy",
+  "shp.unlinkHint": "Unlinks the shape: it keeps the outline, which can then be edited."
 };

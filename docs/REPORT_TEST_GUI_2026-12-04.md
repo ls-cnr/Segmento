@@ -2218,3 +2218,30 @@ Riferimento: docs/ANALISI_PANNELLO_STILI.md §3 e §9; formato in docs/FORMATO_O
 | webkit | 795 | 6 | 2 | 803 |
 
 I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1, 7.5.
+
+## Copia o riferimento, fase 4 del pannello Stili (2026-12-11)
+
+Riferimento: docs/ANALISI_PANNELLO_STILI.md §6 (S1–S3) e §10.
+
+**Modifiche**
+- **Inserire una sagoma** dal pannello Stili: doppio clic (al centro del disegno visibile) o trascinamento sul disegno; vale anche per le sagome incluse.
+- **Popup Copia | Riferimento** in alto dopo l'inserimento di una sagoma personale e dopo la scelta nel selettore Forma: l'ultima scelta è accesa e ricordata; cambiarla modifica le forme appena inserite nello stesso passo di ⌘Z; si chiude con un clic altrove o Esc.
+- **Riferimento:** niente Editor punti; nell'inspector «Riferimento a «…»» e **Rendi copia**. **Copia:** forma normale senza collegamento. Sostituisci aggiorna solo i riferimenti.
+- La forma da cui si salva una sagoma resta libera (prima diventava collegata); 5.20, 5.24 e 5.25 aggiornati.
+
+| Caso | Esito |
+|---|---|
+| 5.27 doppio clic, popup, scelta ricordata, ⌘Z, clic altrove ed Esc | OK |
+| 5.28 trascinamento dal pannello sul disegno | OK |
+| 5.29 riferimento senza Editor punti, «Rendi copia» | OK |
+| 5.30 Sostituisci: riferimenti sì, copie no | OK |
+| 5.31 selettore Forma con la scelta ricordata e il popup | OK |
+
+**Suite completa:**
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 800 | 6 | 2 | 808 |
+| webkit | 800 | 6 | 2 | 808 |
+
+I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1, 7.5.

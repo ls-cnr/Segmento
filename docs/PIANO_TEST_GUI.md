@@ -356,3 +356,9 @@ Fasi 2 e 4: proprietà, dati e script personali. Lo script dichiara `shape.props
   - 5.24 × toglie una sagoma personale dallo stile, e dal documento solo se nessuna forma la usa; + la ripropone.
   - 5.25 `.oc`: sagome e collegamenti si salvano (formato 1.1, 1.0 senza) e si rileggono; definizioni illeggibili e collegamenti orfani si riparano con il resoconto.
   - 5.26 `.ocstyle` versione 2 con `customShapes`; caricandolo, un id già usato da un'altra sagoma diventa nuovo; un solo ⌘Z; uno stile senza sagome personali resta versione 1.
+  - Fase 4, copia o riferimento (5.20 ora verifica che la forma di partenza resti libera; 5.24 e 5.25 usano un riferimento inserito dal pannello):
+  - 5.27 Doppio clic su una sagoma la inserisce: la prima volta Riferimento; il popup passa a Copia nello stesso passo di ⌘Z, si chiude con un clic altrove o Esc e ricorda la scelta; una sagoma inclusa si inserisce senza popup.
+  - 5.28 Trascinare una sagoma dal pannello sul disegno la inserisce dove la si lascia.
+  - 5.29 Un riferimento non apre l'Editor punti; l'inspector lo dice e «Rendi copia» lo scollega (un ⌘Z), poi il contorno si modifica.
+  - 5.30 Sostituisci aggiorna i riferimenti e non le copie.
+  - 5.31 Il selettore Forma usa la scelta ricordata e mostra il popup; passare a Riferimento tiene il riquadro della forma.

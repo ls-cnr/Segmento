@@ -1,6 +1,6 @@
 # Pannello Stili riorganizzato e sagome personali — analisi
 
-Stato: analisi e decisioni (2026-12-11); fasi 1, 2 e 3 fatte (2026-12-11). Riferimento visivo: il mockup «Turno 7 · pannello Stili» (schede 7a–7e).
+Stato: analisi e decisioni (2026-12-11); fasi 1–4 fatte (2026-12-11). Riferimento visivo: il mockup «Turno 7 · pannello Stili» (schede 7a–7e).
 
 ## 1. Cosa c'è oggi
 
@@ -114,7 +114,7 @@ Si possono avere entrambi. Quando si inserisce una sagoma personale, in alto com
 | 1 ✓ | Pannello riorganizzato: sezioni richiudibili, menu dello stile, colori (selezione, uso, selettore, riordino), font (in uso, ricerca, riordino), sagome (riordino, ×, +) | i test della sezione Stili rifatti sul pannello nuovo |
 | 2 ✓ | Stili inclusi e recenti nel menu | cambio di stile con ⌘Z |
 | 3 ✓ | Sagome personali semplici: definizione, «Salva come sagoma», `.ocshapes`, importazione SVG, `doc.shapes` nel `.oc` 1.1, `.ocstyle` versione 2 | una sagoma da una forma e da un SVG, salvata e riaperta; prova con la 1.0.0 |
-| 4 | Copia o riferimento: popup che ricorda l'ultima scelta, riferimento come oggetto chiuso, sostituzione di una sagoma | sostituire una sagoma aggiorna le forme riferite e non le copie |
+| 4 ✓ | Copia o riferimento: popup che ricorda l'ultima scelta, riferimento come oggetto chiuso, sostituzione di una sagoma | sostituire una sagoma aggiorna le forme riferite e non le copie |
 | 5 | Sagome a più parti (gruppi): copia come gruppo, riferimento come oggetto chiuso | un semaforo come sagoma, copia modificabile, riferimento no |
 | 6 | Esportazioni: SVG, PDF, OmniGraffle (forme collegate come tracciati o gruppi normali) | `.graffle` riaperto |
 
@@ -137,5 +137,14 @@ Si possono avere entrambi. Quando si inserisce una sagoma personale, in alto com
 - **Importa…** accetta `.ocshapes`, `.ocstyle` versione 2, un documento `.oc` (le sue sagome) e SVG. Dall'SVG i contorni vengono campionati, semplificati e adattati al riquadro (con un solo contorno una forma `Custom`, con più contorni una `Compound`, che tiene i buchi); proporzioni fisse. Testi, immagini, sfumature, colori e linee aperte tra i contorni si perdono, e l'avviso lo dice. Prima di leggere l'SVG si tolgono script, contenuti esterni, gestori di eventi e collegamenti.
 - **Esporta…** salva le sagome personali dello stile in `<nome dello stile>.ocshapes`.
 - **×** su una sagoma personale la toglie dallo stile, e dal documento se nessuna forma la usa.
-- Le sagome a più parti di un file importato si saltano, con un avviso (fase 5). Non ancora: la popup collegata/copia all'inserimento (fase 4) e il riquadro del testo (`textBox`).
+- Le sagome a più parti di un file importato si saltano, con un avviso (fase 5). Non ancora: il riquadro del testo (`textBox`).
+- Dalla fase 4 la forma da cui si salva una sagoma resta una forma libera (non collegata): è la «copia su cui si lavora» di S3.
+
+## 10. Note di realizzazione (fase 4)
+
+- **Inserire una sagoma:** doppio clic su una sagoma del pannello (al centro del disegno visibile) o trascinarla sul disegno (dove la si lascia); misura 100 pt sul lato lungo, con le proporzioni della sagoma. Le sagome incluse si inseriscono allo stesso modo, senza popup.
+- **Popup** in alto al centro del disegno, dopo ogni inserimento di una sagoma personale e dopo averla scelta nel selettore Forma: nome della sagoma, **Copia | Riferimento** con l'ultima scelta accesa (la prima volta Riferimento; ricordata in `segmento.sagoma.mode`). Un clic sull'altra cambia le forme appena inserite nello stesso passo di ⌘Z; un clic altrove o Esc lo chiude.
+- **Riferimento:** la forma ha `sagoma`, segue la sagoma quando viene sostituita e il suo contorno non si modifica (niente Editor punti). L'inspector lo dice sotto il selettore Forma e offre **Rendi copia** (un passo di ⌘Z), che toglie il collegamento e tiene il contorno. Stile, testo, misura, rotazione e magneti restano modificabili; scegliere una sagoma inclusa toglie il collegamento.
+- **Copia:** una forma normale col contorno della sagoma, senza legami.
+
 

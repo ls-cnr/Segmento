@@ -77,15 +77,75 @@
     o.sagoma = def.id;
     if (def.keepAspect) { o.keepAspect = true; const c = { x: o.x + o.w / 2, y: o.y + o.h / 2 }; o.h = Math.max(4, o.w / def.aspect); o.y = c.y - o.h / 2; }
   }
-  // The inspector's Shape picker: the selected shapes take the custom shape (one undo step).
+  /* ---------- copy or reference (docs/ANALISI_PANNELLO_STILI.md §6, S1–S3) ----------
+     Reference: the shape keeps the link (o.sagoma), follows a replaced definition and its outline cannot be edited.
+     Copy: the shape gets the outline and no link, and is a shape like any other. The last choice is remembered. */
+  const MODE_KEY = 'segmento.sagoma.mode';
+  function mode() { try { return localStorage.getItem(MODE_KEY) === 'copy' ? 'copy' : 'ref'; } catch (e) { return 'ref'; } }
+  function setMode(m) { try { localStorage.setItem(MODE_KEY, m); } catch (e) { /* this session only */ } }
+  function place(o, def, m) { apply(o, def); if (m === 'copy') delete o.sagoma; }
+  // The inspector's Shape picker: the selected shapes take the custom shape (one undo step), then the pop-up.
   function applySelection(id) {
     const def = find(id); if (!simple(def)) return;
     const ts = A().targets().filter(o => o.type !== 'line' && !o.isText && !A().isLocked(o) && !o.id.startsWith('style-'));
     if (!ts.length) return;
+    const m = mode();
     A().checkpoint();
-    for (const o of ts) A().keepMagnets(o, () => apply(o, def));
+    for (const o of ts) A().keepMagnets(o, () => place(o, def, m));
     A().changed();
+    choose(ts.map(o => o.id), def, m);
   }
+  // A shape of the style dropped on the drawing (or double-clicked in the panel): a new shape there.
+  function insert(n, p) {
+    const app = A(); if (!app.writableLayer()) return null;
+    const def = String(n).startsWith('sagoma:') ? find(String(n).slice(7)) : null;
+    if (String(n).startsWith('sagoma:') && !simple(def)) return null;
+    if (!def && !M.SHAPE_NAMES.includes(n)) return null;
+    const a = def ? def.aspect : 1, w = a >= 1 ? 100 : 100 * a, h = a >= 1 ? 100 / a : 100;
+    app.checkpoint();
+    const o = app.makeShape(p.x - w / 2, p.y - h / 2, w, h, 'shape');
+    const m = mode();
+    if (def) place(o, def, m); else o.shape = n;
+    app.addObject(o); app.selection = [o.id]; app.changed();
+    if (def) choose([o.id], def, m);
+    return o;
+  }
+  // Turns referenced shapes into copies (one undo step).
+  function unlink(ids) {
+    const os = ids.map(id => A().find(id)).filter(o => o && o.sagoma && !A().isLocked(o)); if (!os.length) return;
+    A().checkpoint(); for (const o of os) delete o.sagoma; A().changed();
+  }
+
+  // The pop-up at the top of the drawing: Copy | Reference, the last choice on. Choosing the other one changes the
+  // shapes just placed, inside the same undo step; a click anywhere else closes it.
+  let pending = null;
+  function bar() {
+    let el = document.getElementById('sagoma-choice');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'sagoma-choice'; el.hidden = true; el.setAttribute('role', 'toolbar');
+      (document.querySelector('.editor') || document.body).appendChild(el);
+      el.addEventListener('click', (e) => { const b = e.target.closest('[data-sg-mode]'); if (b) switchTo(b.dataset.sgMode); });
+      document.addEventListener('pointerdown', (e) => { if (pending && !e.target.closest('#sagoma-choice')) close(); }, true);
+      document.addEventListener('keydown', (e) => { if (pending && e.key === 'Escape') close(); }, true);
+    }
+    return el;
+  }
+  const escH = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function choose(ids, def, m) {
+    pending = { ids, def, mode: m };
+    const el = bar();
+    el.innerHTML = `<span class="sg-name">${icon(def, 18)}${escH(def.name)}</span><div class="seg">${['copy', 'ref'].map(k => `<button type="button" data-sg-mode="${k}" class="${k === m ? 'on' : ''}" aria-pressed="${k === m}" title="${escH(tr('shp.mode.' + k + 'Hint'))}">${escH(tr('shp.mode.' + k))}</button>`).join('')}</div>`;
+    el.hidden = false;
+  }
+  function switchTo(m) {
+    if (!pending || m === pending.mode) return;
+    const os = pending.ids.map(id => A().find(id)).filter(Boolean);
+    for (const o of os) A().keepMagnets(o, () => { const b = { x: o.x, y: o.y, w: o.w, h: o.h }; place(o, pending.def, m); Object.assign(o, b); });
+    pending.mode = m; setMode(m);
+    A().changed();
+    choose(pending.ids, pending.def, m);
+  }
+  function close() { pending = null; const el = document.getElementById('sagoma-choice'); if (el) el.hidden = true; }
 
   /* ---------- making a definition ---------- */
   // From a shape of the drawing (its outline, unrotated; flips are applied to Custom and Compound outlines).
@@ -210,5 +270,5 @@
     return `<svg viewBox="-2 -2 24 20" width="${size}" height="${Math.round(size * 20 / 24)}"><path d="${path}" fill="none" stroke="currentColor" stroke-width="1.3" fill-rule="evenodd"/></svg>`;
   }
 
-  window.ShapeLib = { FORMAT, VERSION, clean, cleanGeometry, simple, find, defs, users, apply, applySelection, fromObject, fromSVG, readFile, merge, serialize, icon, slug, uniqueId };
+  window.ShapeLib = { FORMAT, VERSION, clean, cleanGeometry, simple, find, defs, users, apply, applySelection, insert, unlink, mode, setMode, closeChoice: close, fromObject, fromSVG, readFile, merge, serialize, icon, slug, uniqueId };
 })();
