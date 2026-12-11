@@ -26,6 +26,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const ROLES = Object.defineProperties({}, Object.fromEntries(['fill', 'stroke', 'text'].map(k => [k, { enumerable: true, get: () => tr('sk.role.' + k) }])));
   const SWATCH_PATH = { fill: 'fill.color', stroke: 'stroke.color', text: 'font.color' };
   const HEX = /^#[0-9a-f]{6}$/i;
+  const CUSTOM = /^sagoma:[a-z0-9][a-z0-9_-]{0,47}$/i; // a custom shape of the document (js/shapelib.js)
 
   const parts = () => window.UI.parts;
   const baseFonts = () => parts().FONTS;
@@ -48,7 +49,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         fill: col(c.fill, shared), stroke: col(c.stroke, shared), text: col(c.text, shared) },
       names: Object.fromEntries(Object.entries(k.names && typeof k.names === 'object' ? k.names : {}).map(([h, n]) => [String(h).toLowerCase(), String(n).trim().slice(0, 40)]).filter(([h, n]) => HEX.test(h) && n)),
       fonts: list(k.fonts, f => typeof f === 'string' && f.trim().length > 0 && f.length < 80, d.fonts).map(f => f.trim()),
-      shapes: list(k.shapes, s => M.SHAPE_NAMES.includes(s), d.shapes) };
+      shapes: list(k.shapes, s => M.SHAPE_NAMES.includes(s) || CUSTOM.test(s), d.shapes) };
   }
   const A = () => window.App;
   const OPEN_KEY = 'segmento.styles.open', RECENT_KEY = 'segmento.styles.recent';
@@ -110,16 +111,46 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       return this._kit;
     },
     init() {
-      this.applyInspector(); this._shown = this._key;
+      this.applyInspector(); this._shown = this.viewKey();
       // undo/redo, opening a file and switching tabs all go through App.changed()
-      A().on(() => { const k = this.kit; void k; if (this._key !== this._shown) { this._shown = this._key; this.applyInspector(); this.render(); } });
+      A().on(() => { const v = this.viewKey(); if (v !== this._shown) { this._shown = v; this.applyInspector(); this.render(); } });
+    },
+    viewKey() { const k = this.kit; void k; return this._key + '|' + JSON.stringify(A()?.doc?.shapes || []); },
+    /* custom shapes in the style */
+    isCustom: (n) => CUSTOM.test(String(n)),
+    shapeDef(n) { return this.isCustom(n) ? window.ShapeLib?.find(n.slice(7)) || null : null; },
+    shapeName(n) { return this.isCustom(n) ? (this.shapeDef(n)?.name || n.slice(7)) : M.shapeLabel(n); },
+    shapeIconOf(n, size) { return this.isCustom(n) ? window.ShapeLib.icon(this.shapeDef(n), size) : this.shapeIcon(n, size); },
+    kitShapes() { return this.kit.shapes.filter(n => !this.isCustom(n) || this.shapeDef(n)); },
+    library() { return [...M.SHAPE_NAMES, ...(window.ShapeLib?.defs() || []).filter(window.ShapeLib.simple).map(d => 'sagoma:' + d.id)]; },
+    // One undo step that may change both the style and the document's custom shapes.
+    withDoc(fn) {
+      const app = A(); app.checkpoint();
+      const k = JSON.parse(JSON.stringify(this.kit));
+      fn(k, app.doc);
+      app.doc.styleKit = sanitize(k); app.changed();
+    },
+    // A style with the definitions of its custom shapes (.ocstyle version 2, recent styles).
+    bundle(kit) {
+      const k = JSON.parse(JSON.stringify(kit)), defs = k.shapes.filter(n => this.isCustom(n)).map(n => this.shapeDef(n)).filter(Boolean);
+      if (defs.length) { k.version = 2; k.customShapes = defs; } else k.version = 1;
+      return k;
+    },
+    // Gives the document a style, adding the custom shapes it brings (renamed if the document has another with that id).
+    adopt(raw) {
+      const kit = sanitize(raw), defs = (Array.isArray(raw?.customShapes) ? raw.customShapes : []).map(d => window.ShapeLib?.clean(d)).filter(d => d && window.ShapeLib.simple(d));
+      this.withDoc((k, doc) => {
+        const ids = defs.length ? window.ShapeLib.merge(doc, defs) : [], map = new Map(defs.map((d, i) => ['sagoma:' + d.id, 'sagoma:' + ids[i]]));
+        Object.assign(k, kit, { shapes: kit.shapes.map(n => map.get(n) || n) });
+      });
+      return this.kit;
     },
     colorsFor(role) { const c = this.kit.colors; return c.mode === 'shared' ? c.shared : c[role]; },
     isDefault() { return !A()?.doc?.styleKit; },
     set(kit) { A().checkpoint(); A().doc.styleKit = sanitize(kit); A().changed(); },
     update(fn) { const k = JSON.parse(JSON.stringify(this.kit)); fn(k); this.set(k); },
     reset() { if (this.isDefault()) return; A().checkpoint(); delete A().doc.styleKit; A().changed(); },
-    serialize() { return JSON.stringify(this.kit, null, 2); },
+    serialize() { return JSON.stringify(this.bundle(this.kit), null, 2); },
 
     /* ---------- inspector ---------- */
     // Rebuilds the colour swatches, the font menu and the shape picker from the kit.
@@ -135,6 +166,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       });
       for (const [role, path] of [...Object.entries(SWATCH_PATH), ['fill', 'fill.color2']]) // the gradient's second colour uses the fill colours too
         each(`.swatches[data-swatch="${path}"]`, s => { s.innerHTML = this.colorsFor(role).map(c => `<i style="background:${c}" data-c="${c}" title="${esc(this.colorLabel(c))}"></i>`).join(''); });
+      each('.shape-picker', p => {
+        $$('[data-sagoma]', p).forEach(b => b.remove());
+        for (const d of (window.ShapeLib?.defs() || []).filter(window.ShapeLib.simple))
+          p.insertAdjacentHTML('beforeend', `<button data-shape="sagoma:${esc(d.id)}" data-sagoma="${esc(d.id)}" title="${esc(d.name)}" aria-label="${esc(d.name)}">${window.ShapeLib.icon(d, 26)}</button>`);
+      });
       each('select[data-k="font.family"]', sel => { sel.innerHTML = this.kit.fonts.map(f => `<option value="${esc(f)}" style="font-family:'${esc(f)}'">${esc(f)}</option>`).join(''); });
       this.syncSelection();
     },
@@ -143,16 +179,19 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (!this.kit) return;
       const A = window.App, ts = A?.targets ? A.targets() : [];
       const used = (get) => [...new Set(ts.map(get).filter(Boolean))];
-      const fonts = used(o => o.font?.family), shapes = used(o => o.type !== 'line' && o.shape);
+      const fonts = used(o => o.font?.family), shapes = used(o => o.type !== 'line' && (o.sagoma ? 'sagoma:' + o.sagoma : o.shape));
       $$('select[data-k="font.family"]').forEach(sel => {
         $$('option[data-extra]', sel).forEach(o => o.remove());
         for (const f of fonts) if (!this.kit.fonts.includes(f)) sel.insertAdjacentHTML('beforeend', `<option value="${esc(f)}" data-extra title="${esc(tr('sk.notInStyle'))}">${esc(tr('sk.outOfStyle', { font: f }))}</option>`);
       });
       $$('.shape-picker').forEach(p => { // the style's shapes first, in its order
         const by = new Map($$('[data-shape]', p).map(b => [b.dataset.shape, b]));
-        for (const n of [...this.kit.shapes, ...M.SHAPE_NAMES.filter(n => !this.kit.shapes.includes(n))]) { const b = by.get(n); if (b) p.append(b); }
+        for (const n of [...this.kit.shapes, ...this.library().filter(n => !this.kit.shapes.includes(n))]) { const b = by.get(n); if (b) p.append(b); }
       });
       $$('.shape-picker [data-shape]').forEach(b => { b.hidden = !this.kit.shapes.includes(b.dataset.shape) && !shapes.includes(b.dataset.shape); });
+      // «Save the selection as a shape» follows the selection
+      const sv = $('#style-panel [data-sk-action="save-shape"]');
+      if (sv) { const ok = !!this.selectedShape(); sv.disabled = !ok; if (ok) sv.removeAttribute('title'); else sv.title = tr('shp.selectOne'); }
     },
 
     /* ---------- panel (docs/ANALISI_PANNELLO_STILI.md §2) ----------
@@ -175,14 +214,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         el.addEventListener('pointerdown', (e) => this.onPointer(e));
         document.addEventListener('pointerdown', (e) => { // the menu and the pop-ups close on a click elsewhere
           if (!this.ui.menu && !this.ui.pop) return;
-          if (e.target.closest?.('.sk-menu,.sk-pop,[data-sk-action="menu"],[data-sk-action="new-color"],[data-sk-action="add-font"],[data-sk-action="add-shape"]')) return;
+          if (e.target.closest?.('.sk-menu,.sk-pop,[data-sk-action="menu"],[data-sk-action="new-color"],[data-sk-action="add-font"],[data-sk-action="add-shape"],[data-sk-action="save-shape"]')) return;
           this.ui.menu = false; this.ui.pop = null; this.render();
         }, true);
       }
       return el;
     },
     // What the panel shows that is not the style: open sections, the colour picked, menus and pop-ups.
-    ui: { open: null, sel: null, tab: 'fill', menu: false, pop: null, renaming: false, nc: null, fontQ: '', fontI: 0 },
+    ui: { open: null, sel: null, tab: 'fill', menu: false, pop: null, renaming: false, nc: null, fontQ: '', fontI: 0, shapeName: '' },
     openSections() {
       if (!this.ui.open) { try { this.ui.open = JSON.parse(localStorage.getItem(OPEN_KEY)) || { colors: true }; } catch (e) { this.ui.open = { colors: true }; } }
       return this.ui.open;
@@ -230,13 +269,21 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           <button type="button" class="sk-pill" data-sk-action="add-font">${icon('add')} ${esc(tr('sk.addFont'))}</button>
           ${u.pop === 'font' ? this.fontPop() : ''}
         </div></section>`;
-      // shapes
-      const shapes = `<section class="sk-sec${open.shapes ? ' open' : ''}" data-sk-section="shapes">${head('shapes', tr('sk.shapes'), 'shapes', `<span class="sk-ssum">${k.shapes.slice(0, 4).map(n => this.shapeIcon(n, 14)).join('')}</span>${more(k.shapes.length - 4)}`, String(k.shapes.length))}
+      // shapes (built-in and custom ones of the document)
+      const ks = this.kitShapes(), avail = this.library().filter(n => !k.shapes.includes(n)), one = this.selectedShape();
+      const custom = ks.filter(n => this.isCustom(n));
+      const shapes = `<section class="sk-sec${open.shapes ? ' open' : ''}" data-sk-section="shapes">${head('shapes', tr('sk.shapes'), 'shapes', `<span class="sk-ssum">${ks.slice(0, 4).map(n => this.shapeIconOf(n, 14)).join('')}</span>${more(ks.length - 4)}`, String(ks.length))}
         <div class="sk-body">
-          <div class="sk-shapes" data-sk-list="shapes">${k.shapes.map(n => `<div class="sk-shape" draggable="true" data-sk-item="${n}" data-sk-shape="${n}" title="${esc(M.shapeLabel(n))}">${this.shapeIcon(n)}<button type="button" data-sk-remove-shape="${n}" title="${esc(tr('sk.removeShape', { name: M.shapeLabel(n) }))}" aria-label="${esc(tr('sk.removeShape', { name: M.shapeLabel(n) }))}">×</button></div>`).join('')}${M.SHAPE_NAMES.some(n => !k.shapes.includes(n)) ? `<button type="button" class="sk-shape sk-add-shape" data-sk-action="add-shape" title="${esc(tr('sk.addShape'))}" aria-label="${esc(tr('sk.addShape'))}">${icon('add')}</button>` : ''}</div>
-          ${u.pop === 'shape' ? `<div class="sk-pop sk-shape-pop" role="dialog" aria-label="${esc(tr('sk.addShape'))}"><div class="sk-shapes">${M.SHAPE_NAMES.filter(n => !k.shapes.includes(n)).map(n => `<button type="button" class="sk-shape" data-sk-add-shape="${n}" title="${esc(M.shapeLabel(n))}" aria-label="${esc(M.shapeLabel(n))}">${this.shapeIcon(n)}</button>`).join('')}</div></div>` : ''}
-          <button type="button" class="push" disabled title="${esc(tr('sk.nextVersion'))}">${icon('upload')} ${esc(tr('sk.importShapes'))}</button>
-          <p class="hint">${esc(tr('sk.shapesHint'))}</p>
+          <div class="sk-shapes" data-sk-list="shapes">${ks.map(n => `<div class="sk-shape${this.isCustom(n) ? ' custom' : ''}" draggable="true" data-sk-item="${esc(n)}" data-sk-shape="${esc(n)}" title="${esc(this.shapeName(n))}">${this.shapeIconOf(n, 22)}<button type="button" data-sk-remove-shape="${esc(n)}" title="${esc(tr('sk.removeShape', { name: this.shapeName(n) }))}" aria-label="${esc(tr('sk.removeShape', { name: this.shapeName(n) }))}">×</button></div>`).join('')}${avail.length ? `<button type="button" class="sk-shape sk-add-shape" data-sk-action="add-shape" title="${esc(tr('sk.addShape'))}" aria-label="${esc(tr('sk.addShape'))}">${icon('add')}</button>` : ''}</div>
+          ${u.pop === 'shape' ? `<div class="sk-pop sk-shape-pop" role="dialog" aria-label="${esc(tr('sk.addShape'))}"><div class="sk-shapes">${avail.map(n => `<button type="button" class="sk-shape${this.isCustom(n) ? ' custom' : ''}" data-sk-add-shape="${esc(n)}" title="${esc(this.shapeName(n))}" aria-label="${esc(this.shapeName(n))}">${this.shapeIconOf(n, 22)}</button>`).join('')}</div></div>` : ''}
+          ${u.pop === 'save-shape' ? this.saveShapePop() : ''}
+          <div class="sk-shape-actions">
+            <button type="button" class="push" data-sk-action="save-shape"${one ? '' : ` disabled title="${esc(tr('shp.selectOne'))}"`}>${icon('add')} ${esc(tr('shp.saveSel'))}</button>
+            <button type="button" class="push" data-sk-action="import-shapes">${icon('upload')} ${esc(tr('shp.import'))}</button>
+            <button type="button" class="push" data-sk-action="export-shapes"${custom.length ? '' : ` disabled title="${esc(tr('shp.noneToExport'))}"`}>${icon('download')} ${esc(tr('shp.export'))}</button>
+          </div>
+          <p class="hint">${esc(tr('shp.hint'))}</p>
+          <input type="file" data-sk-shapes-file hidden>
         </div></section>`;
       const sub = this.isDefault() ? tr('sk.defaultStyle') : tr('sk.docStyle');
       el.innerHTML = `<div class="sk">
@@ -248,6 +295,57 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (u.renaming) { const i = $('[data-sk-name]', el); i.focus(); i.select(); }
       if (u.pop === 'font') { const i = $('[data-sk-font-search]', el); if (i && document.activeElement !== i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
       if (u.pop === 'color') this.paintPicker();
+    },
+    // The one shape a «Save as shape» would use: a single shape (not a line, a text, a group or a Computed shape).
+    selectedShape() {
+      const app = A(), sel = app?.selection || [];
+      if (sel.length !== 1) return null;
+      const o = app.find(sel[0]);
+      return o && o.type !== 'line' && !o.isText && o.shape !== 'Computed' ? o : null;
+    },
+    saveShapePop() {
+      const v = this.ui.shapeName, same = (window.ShapeLib?.defs() || []).find(d => d.name.toLowerCase() === v.trim().toLowerCase());
+      return `<div class="sk-pop sk-save-pop" role="dialog" aria-label="${esc(tr('shp.saveSel'))}">
+        <div class="sk-pop-label">${esc(tr('shp.name'))}</div>
+        <input class="field" data-sk-shape-name value="${esc(v)}" aria-label="${esc(tr('shp.name'))}">
+        <p class="hint" data-sk-shape-note>${same ? esc(tr('shp.replaceNote', { name: same.name, n: window.ShapeLib.users(same.id).length })) : esc(tr('shp.saveNote'))}</p>
+        <div class="sk-pop-foot"><button type="button" class="push" data-sk-action="cancel-shape">${esc(tr('common.cancel'))}</button><button type="button" class="push default" data-sk-action="confirm-shape"${v.trim() ? '' : ' disabled'}>${esc(tr(same ? 'shp.replace' : 'shp.save'))}</button></div></div>`;
+    },
+    saveShape() {
+      const o = this.selectedShape(), name = this.ui.shapeName.trim(); if (!o || !name) return;
+      const SL = window.ShapeLib, same = SL.defs().find(d => d.name.toLowerCase() === name.toLowerCase());
+      let id;
+      this.withDoc((k, doc) => {
+        const src = A().find(o.id), def = SL.fromObject(src, name);
+        doc.shapes = doc.shapes || [];
+        if (same) { def.id = same.id; def.name = same.name; doc.shapes[doc.shapes.findIndex(d => d.id === same.id)] = def; }
+        else { def.id = SL.uniqueId(name, new Set(doc.shapes.map(d => d.id))); doc.shapes.push(def); }
+        id = def.id;
+        // the shapes that use it follow the new outline (their box stays); the source becomes one of them
+        for (const u of SL.users(id)) if (u !== src) A().keepMagnets(u, () => { const b = { x: u.x, y: u.y, w: u.w, h: u.h }; SL.apply(u, def); Object.assign(u, b); });
+        src.sagoma = id;
+        if (!k.shapes.includes('sagoma:' + id)) k.shapes.push('sagoma:' + id);
+      });
+      this.ui.pop = null; this.render();
+      this.flash(tr(same ? 'shp.replaced' : 'shp.saved', { name: same ? same.name : name }));
+    },
+    async importShapes(file) {
+      const SL = window.ShapeLib;
+      try {
+        const r = await SL.readFile(file);
+        if (!r.defs.length) { this.flash(tr(r.skipped ? 'shp.onlyParts' : 'shp.err.none', { name: file.name })); return; }
+        this.withDoc((k, doc) => { for (const id of SL.merge(doc, r.defs)) if (!k.shapes.includes('sagoma:' + id)) k.shapes.push('sagoma:' + id); });
+        const lost = (r.lost || []).map(x => tr('shp.lost.' + x)).join(', ');
+        this.flash(tr(r.defs.length === 1 ? 'shp.imported1' : 'shp.imported', { n: r.defs.length, name: r.defs[0].name }) + (lost ? ' · ' + tr('shp.lostNote', { what: lost }) : ''));
+      } catch (err) {
+        this.flash(err.ogclone ? `«${file.name}» ${err.message}` : err.message);
+      }
+    },
+    async exportShapes() {
+      const defs = this.kitShapes().filter(n => this.isCustom(n)).map(n => this.shapeDef(n));
+      if (!defs.length) return;
+      const name = `${this.kit.name.replace(/[\\/:*?"<>|]+/g, '-') || 'Sagome'}.ocshapes`;
+      await this.saveAs(name, window.ShapeLib.serialize(defs), 'ocshapes', tr('shp.fileType'), tr('shp.exported', { name, n: defs.length }));
     },
     colorLabel(hex) { const n = this.kit.names[hex]; return n ? `${n} · ${hex.toUpperCase()}` : hex.toUpperCase(); },
 
@@ -264,10 +362,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         <button type="button" role="menuitem" data-sk-action="load">${icon('folder_open')}${esc(tr('sk.loadFile'))}</button>
         <hr><button type="button" role="menuitem" data-sk-action="reset"${isDef ? ' disabled' : ''}>${icon('restart_alt')}${esc(tr('sk.reset'))}</button></div>`;
     },
-    recents() { try { const v = JSON.parse(localStorage.getItem(RECENT_KEY)); return Array.isArray(v) ? v.map(k => sanitize(k)) : []; } catch (e) { return []; } },
+    recents() { try { const v = JSON.parse(localStorage.getItem(RECENT_KEY)); return Array.isArray(v) ? v.filter(k => k && typeof k === 'object').map(k => Object.assign(sanitize(k), Array.isArray(k.customShapes) ? { customShapes: k.customShapes } : {})) : []; } catch (e) { return []; } },
     remember(kit) {
       if (!kit || INCLUDED.some(([id]) => includedKit(id).name === kit.name)) return;
-      const k = sanitize(kit), list = this.recents().filter(x => x.name !== k.name);
+      const k = this.bundle(sanitize(kit)), list = this.recents().filter(x => x.name !== k.name);
       list.unshift(k);
       try { localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 6))); } catch (e) { /* this session only */ }
     },
@@ -276,7 +374,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const k = id.startsWith('inc:') ? includedKit(id.slice(4)) : this.recents()[+id.slice(4)];
       if (!k) return;
       if (!this.isDefault()) this.remember(this.kit);
-      this.set(k); this.flash(tr('sk.loaded', { name: k.name }));
+      this.adopt(k); this.flash(tr('sk.loaded', { name: k.name }));
     },
 
     /* the new-colour pop-up: standard colours, a picker (saturation and value, hue), the hex code */
@@ -341,8 +439,13 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const rf = t.closest('[data-sk-remove-font]');
       if (rf) { const f = rf.dataset.skRemoveFont; if (this.kit.fonts.length < 2) { this.flash(tr('sk.needFont')); return; } this.update(k => { k.fonts = k.fonts.filter(x => x !== f); }); return; }
       const rs = t.closest('[data-sk-remove-shape]');
-      if (rs) { const n = rs.dataset.skRemoveShape; if (this.kit.shapes.length < 2) { this.flash(tr('sk.needShape')); return; } this.update(k => { k.shapes = k.shapes.filter(x => x !== n); }); return; }
-      const as = t.closest('[data-sk-add-shape]'); if (as) { const n = as.dataset.skAddShape; u.pop = M.SHAPE_NAMES.some(x => x !== n && !this.kit.shapes.includes(x)) ? 'shape' : null; this.update(k => { k.shapes.push(n); }); return; }
+      if (rs) {
+        const n = rs.dataset.skRemoveShape; if (this.kitShapes().length < 2) { this.flash(tr('sk.needShape')); return; }
+        // a custom shape nobody uses leaves the document too
+        this.withDoc((k, doc) => { k.shapes = k.shapes.filter(x => x !== n); const id = n.slice(7); if (this.isCustom(n) && !window.ShapeLib.users(id).length && doc.shapes) { doc.shapes = doc.shapes.filter(d => d.id !== id); if (!doc.shapes.length) delete doc.shapes; } });
+        return;
+      }
+      const as = t.closest('[data-sk-add-shape]'); if (as) { const n = as.dataset.skAddShape; u.pop = this.library().some(x => x !== n && !this.kit.shapes.includes(x)) ? 'shape' : null; this.update(k => { k.shapes.push(n); }); return; }
       const hit = t.closest('[data-sk-hit]'); if (hit && !hit.disabled) { this.addFont(hit.dataset.skHit); return; }
       const action = t.closest('[data-sk-action]')?.dataset.skAction; if (!action) return;
       if (action === 'menu') { if (u.renaming) return; u.menu = !u.menu; u.pop = null; this.render(); return; }
@@ -361,7 +464,17 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       }
       if (action === 'select-users') { const ids = this.usersOf(u.sel.hex, u.sel.role).map(o => o.id); A().select(ids); A().render?.(); window.ModernUI?.refresh?.(); return; }
       if (action === 'add-font') { u.pop = u.pop === 'font' ? null : 'font'; u.fontQ = ''; u.fontI = 0; this.render(); return; }
-      if (action === 'add-shape') { u.pop = u.pop === 'shape' ? null : 'shape'; this.render(); }
+      if (action === 'add-shape') { u.pop = u.pop === 'shape' ? null : 'shape'; this.render(); return; }
+      if (action === 'save-shape') {
+        const o = this.selectedShape(); if (!o) return;
+        u.pop = u.pop === 'save-shape' ? null : 'save-shape';
+        u.shapeName = (o.sagoma && window.ShapeLib.find(o.sagoma)?.name) || String(o.name || o.text || '').trim().split('\n')[0].slice(0, 60) || tr('shp.defaultName');
+        this.render(); const i = $('[data-sk-shape-name]', this.host()); if (i) { i.focus(); i.select(); } return;
+      }
+      if (action === 'cancel-shape') { u.pop = null; this.render(); return; }
+      if (action === 'confirm-shape') { this.saveShape(); return; }
+      if (action === 'import-shapes') { $('[data-sk-shapes-file]', this.host()).click(); return; }
+      if (action === 'export-shapes') { this.exportShapes(); }
     },
     onChange(e) {
       const t = e.target, u = this.ui;
@@ -382,11 +495,17 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (t.matches('[data-sk-system-color]')) { u.nc = hexHsv(t.value); u.ncExact = t.value.toLowerCase(); this.paintPicker(); return; }
       if (t.matches('[data-sk-nc-hex]')) { const v = t.value.trim().toLowerCase().replace(/^([0-9a-f]{6})$/, '#$1'); if (HEX.test(v)) { u.nc = hexHsv(v); u.ncExact = v; this.paintPicker(); } else t.value = this.ncHex().toUpperCase(); return; }
       if (t.matches('[data-sk-name]')) { this.commitName(t.value); return; }
-      if (t.matches('[data-sk-file]') && t.files[0]) { this.loadFile(t.files[0]); t.value = ''; }
+      if (t.matches('[data-sk-file]') && t.files[0]) { this.loadFile(t.files[0]); t.value = ''; return; }
+      if (t.matches('[data-sk-shapes-file]') && t.files[0]) { this.importShapes(t.files[0]); t.value = ''; }
     },
     commitName(v) { const u = this.ui; if (!u.renaming) return; u.renaming = false; v = String(v || '').trim(); if (v && v !== this.kit.name) this.update(k => { k.name = v; }); else this.render(); },
     onInput(e) {
       const t = e.target, u = this.ui;
+      if (t.matches('[data-sk-shape-name]')) {
+        u.shapeName = t.value;
+        const pop = $('.sk-save-pop', this.host()), tmp = document.createElement('div'); tmp.innerHTML = this.saveShapePop();
+        $('[data-sk-shape-note]', pop).replaceWith($('[data-sk-shape-note]', tmp)); $('.sk-pop-foot', pop).replaceWith($('.sk-pop-foot', tmp)); return;
+      }
       if (t.matches('[data-sk-hue]')) { u.nc.h = +t.value; u.ncExact = null; this.paintPicker(); return; }
       if (t.matches('[data-sk-font-search]')) { u.fontQ = t.value; u.fontI = 0; const pop = $('.sk-font-pop', this.host()); if (pop) { pop.outerHTML = this.fontPop(); const i = $('[data-sk-font-search]', this.host()); i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
     },
@@ -400,6 +519,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         if (e.key === 'Escape') { e.preventDefault(); u.pop = null; this.render(); }
         return;
       }
+      if (t.matches('[data-sk-shape-name]')) { if (e.key === 'Enter') { e.preventDefault(); this.saveShape(); } else if (e.key === 'Escape') { e.preventDefault(); u.pop = null; this.render(); } return; }
       if (t.matches('[data-sk-color-name],[data-sk-color-hex],[data-sk-nc-hex]') && e.key === 'Enter') { e.preventDefault(); t.blur(); if (t.matches('[data-sk-nc-hex]') && u.pop === 'color') this.addColor(this.ncHex()); return; }
       if (e.key === 'Escape' && (u.menu || u.pop)) { e.preventDefault(); u.menu = false; u.pop = null; this.render(); return; }
       if ((e.key === 'Enter' || e.key === ' ') && t.matches('[data-sk-toggle],.sk-card')) { e.preventDefault(); t.click(); }
@@ -440,11 +560,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     },
     fileName() { return `${this.kit.name.replace(/[\\/:*?"<>|]+/g, '-') || 'Stile'}.ocstyle`; },
     async saveFile() {
-      const name = this.fileName(), data = this.serialize();
+      const name = this.fileName();
       if (!this.isDefault()) this.remember(this.kit);
-      if (window.native?.exportFile) { if (await native.exportFile({ name, data, filterName: tr('sk.fileType'), ext: 'ocstyle' })) this.flash(tr('sk.saved', { name })); return; }
+      await this.saveAs(name, this.serialize(), 'ocstyle', tr('sk.fileType'), tr('sk.saved', { name }));
+    },
+    async saveAs(name, data, ext, filterName, done) {
+      if (window.native?.exportFile) { if (await native.exportFile({ name, data, filterName, ext })) this.flash(done); return; }
       window.App.download(name, data, 'application/json');
-      this.flash(tr('sk.saved', { name }));
+      this.flash(done);
     },
     async loadFile(file) {
       try {
@@ -455,10 +578,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         if (Array.isArray(data?.canvases)) {
           if (!data.styleKit) { this.flash(tr('sk.docDefault', { name: file.name })); return; }
           data.styleKit.format = FORMAT;
+          data.styleKit.customShapes = (data.shapes || []).filter(d => data.styleKit.shapes?.includes('sagoma:' + d?.id)); // its custom shapes
         }
-        const kit = sanitize(Array.isArray(data?.canvases) ? data.styleKit : data, true);
+        const raw = Array.isArray(data?.canvases) ? data.styleKit : data;
+        sanitize(raw, true);
         if (!this.isDefault()) this.remember(this.kit);
-        this.set(kit); this.remember(kit); this.flash(tr('sk.loaded', { name: kit.name }));
+        const kit = this.adopt(raw); this.remember(kit); this.flash(tr('sk.loaded', { name: kit.name }));
       } catch (err) {
         this.flash(err instanceof SyntaxError ? tr('sk.notStyleOrDoc', { name: file.name }) : err.ogclone ? `«${file.name}» ${err.message}` : err.message);
       }

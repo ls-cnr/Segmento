@@ -25,7 +25,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // §5.3), so that files without them still open in 1.0 without the "newer version" notice. 1.0 opens see-through
   // fills too, and draws them opaque.
   // or Script complex objects (layout.kind "script", §17; their parts may have ptype and pattrs).
-  const needsVersion = (d) => (d.canvases || []).some(c => (c.groups || []).some(g => g && g.layout && g.layout.kind === 'script') ||
+  // or custom shapes (doc.shapes and o.sagoma, §19).
+  const needsVersion = (d) => (Array.isArray(d.shapes) && d.shapes.length) || (d.canvases || []).some(c => (c.layers || []).some(l => (l.objects || []).some(o => o && o.sagoma))) ? '1.1' : (d.canvases || []).some(c => (c.groups || []).some(g => g && g.layout && g.layout.kind === 'script') ||
     (c.layers || []).some(l => (l.objects || []).some(o => o && ((o.shape === 'Computed' && o.computed) || o.multipart || (o.fill && typeof o.fill.opacity === 'number' && o.fill.opacity < 1))))) ? '1.1' : '1.0';
   const enc = new TextEncoder(), dec = new TextDecoder();
   const tr = (k, p) => I18n.t(k, p);
@@ -427,6 +428,17 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (c.groups) { const before = c.groups.length; M.cleanupGroups(c); if ((c.groups ? c.groups.length : 0) !== before) tally('groupGone'); }
     }
     if (d.view && (typeof d.view !== 'object' || !d.canvases.some(c => c.id === d.view.canvas))) delete d.view;
+    // custom shapes (§19): invalid definitions go; a shape whose definition is missing keeps its outline but not the link
+    if (d.shapes !== undefined && window.ShapeLib) {
+      const list = Array.isArray(d.shapes) ? d.shapes : [], seen = new Set();
+      const ok = list.map(ShapeLib.clean).filter(x => x && !seen.has(x.id) && seen.add(x.id));
+      for (let i = Math.max(Array.isArray(d.shapes) ? 0 : 1, list.length - ok.length); i > 0; i--) tally('shapes');
+      if (ok.length) d.shapes = ok; else delete d.shapes;
+    }
+    for (const c of d.canvases) for (const l of c.layers) for (const o of l.objects) {
+      if (o.sagoma === undefined) continue;
+      if (typeof o.sagoma !== 'string' || o.type === 'line' || !(d.shapes || []).some(s => s.id === o.sagoma)) { delete o.sagoma; tally('sagoma'); }
+    }
     if (d.styleKit && window.StyleKit && StyleKit.sanitize) { try { d.styleKit = StyleKit.sanitize(d.styleKit); } catch (e) { delete d.styleKit; tally('style'); } }
     const MSG = {
       dup: (n) => tr('oc.w.dup', { n }),
@@ -442,6 +454,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       style: () => tr('oc.w.style'),
       computed: (n) => tr('oc.w.computed', { n }),
       script: (n) => tr('oc.w.script', { n }),
+      shapes: (n) => tr('oc.w.shapes', { n }),
+      sagoma: (n) => tr('oc.w.sagoma', { n }),
     };
     for (const k in count) note(MSG[k](count[k]));
   }

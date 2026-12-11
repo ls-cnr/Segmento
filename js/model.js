@@ -486,6 +486,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (o.type === 'line') return lineGeometry(o, findObj).P.map(p => ({ x: p.x, y: p.y }));
     if (o.allowConnections === false) return [];
     if (o.shape === 'Computed' && window.Computed) { const own = Computed.magnets(o); if (own) return own; } // the script's magnets
+    if (o.sagoma && (o.magnets === undefined || o.magnets === null)) { // a custom shape's own magnets (docs/ANALISI_PANNELLO_STILI.md §3.1)
+      const d = window.ShapeLib?.find(o.sagoma);
+      if (d?.magnets?.length) return d.magnets.map(([x, y]) => shapeLocalToPage(o, (o.flipH ? 1 - x : x) * o.w, (o.flipV ? 1 - y : y) * o.h));
+    }
     const set = magnetSet(o), c = center(o), a = (o.rotation || 0) * Math.PI / 180, co = Math.cos(a), si = Math.sin(a);
     const around = (angles) => angles.map(deg => {
       const t = deg * Math.PI / 180, dx = Math.cos(t) * o.w, dy = Math.sin(t) * o.h;

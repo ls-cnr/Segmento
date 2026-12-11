@@ -1,6 +1,6 @@
 # Pannello Stili riorganizzato e sagome personali — analisi
 
-Stato: analisi e decisioni (2026-12-11); fasi 1 e 2 fatte (2026-12-11). Riferimento visivo: il mockup «Turno 7 · pannello Stili» (schede 7a–7e).
+Stato: analisi e decisioni (2026-12-11); fasi 1, 2 e 3 fatte (2026-12-11). Riferimento visivo: il mockup «Turno 7 · pannello Stili» (schede 7a–7e).
 
 ## 1. Cosa c'è oggi
 
@@ -113,7 +113,7 @@ Si possono avere entrambi. Quando si inserisce una sagoma personale, in alto com
 |---|---|---|
 | 1 ✓ | Pannello riorganizzato: sezioni richiudibili, menu dello stile, colori (selezione, uso, selettore, riordino), font (in uso, ricerca, riordino), sagome (riordino, ×, +) | i test della sezione Stili rifatti sul pannello nuovo |
 | 2 ✓ | Stili inclusi e recenti nel menu | cambio di stile con ⌘Z |
-| 3 | Sagome personali semplici: definizione, «Salva come sagoma», `.ocshapes`, importazione SVG, `doc.shapes` nel `.oc` 1.1, `.ocstyle` versione 2 | una sagoma da una forma e da un SVG, salvata e riaperta; prova con la 1.0.0 |
+| 3 ✓ | Sagome personali semplici: definizione, «Salva come sagoma», `.ocshapes`, importazione SVG, `doc.shapes` nel `.oc` 1.1, `.ocstyle` versione 2 | una sagoma da una forma e da un SVG, salvata e riaperta; prova con la 1.0.0 |
 | 4 | Copia o riferimento: popup che ricorda l'ultima scelta, riferimento come oggetto chiuso, sostituzione di una sagoma | sostituire una sagoma aggiorna le forme riferite e non le copie |
 | 5 | Sagome a più parti (gruppi): copia come gruppo, riferimento come oggetto chiuso | un semaforo come sagoma, copia modificabile, riferimento no |
 | 6 | Esportazioni: SVG, PDF, OmniGraffle (forme collegate come tracciati o gruppi normali) | `.graffle` riaperto |
@@ -128,4 +128,14 @@ Si possono avere entrambi. Quando si inserisce una sagoma personale, in alto com
 - Sagome: + apre le sagome della libreria non ancora scelte; l'inspector le mostra nell'ordine del pannello. «Importa sagome…» resta disattivato fino alla fase 3.
 - Le sezioni aperte e chiuse si ricordano su questo computer (`segmento.styles.open`); gli stili recenti (al massimo 6) in `segmento.styles.recent`. Entrano tra i recenti lo stile caricato da file, quello salvato su file e quello lasciato scegliendone un altro.
 - Stili inclusi: Blueprint, Pastello, Monocromo (tabella `INCLUDED`); se ne aggiungono altri lì.
+
+## 9. Note di realizzazione (fase 3)
+
+- Il codice è in `js/shapelib.js` (`ShapeLib`): validazione delle definizioni, `fromObject`, `fromSVG`, lettura dei file, `merge`, `apply`. Il formato è nella §19 di docs/FORMATO_OGCLONE.md.
+- **Salva come sagoma…** (sezione Sagome) è attivo con una sola forma selezionata (non una linea, un testo, un gruppo o una Computed shape). Chiede il nome; se esiste già una sagoma con quel nome il pulsante diventa **Sostituisci**: la definizione cambia contorno e tiene nome e `id`, e le forme collegate lo seguono tenendo il loro riquadro. La forma di partenza resta collegata alla sagoma.
+- Il selettore Forma dell'inspector mostra le sagome personali dello stile (e quella della selezione); sceglierne una dà alla forma il contorno e il collegamento (`o.sagoma`); scegliere una sagoma inclusa lo toglie. L'inspector chiama la forma col nome della sagoma.
+- **Importa…** accetta `.ocshapes`, `.ocstyle` versione 2, un documento `.oc` (le sue sagome) e SVG. Dall'SVG i contorni vengono campionati, semplificati e adattati al riquadro (con un solo contorno una forma `Custom`, con più contorni una `Compound`, che tiene i buchi); proporzioni fisse. Testi, immagini, sfumature, colori e linee aperte tra i contorni si perdono, e l'avviso lo dice. Prima di leggere l'SVG si tolgono script, contenuti esterni, gestori di eventi e collegamenti.
+- **Esporta…** salva le sagome personali dello stile in `<nome dello stile>.ocshapes`.
+- **×** su una sagoma personale la toglie dallo stile, e dal documento se nessuna forma la usa.
+- Le sagome a più parti di un file importato si saltano, con un avviso (fase 5). Non ancora: la popup collegata/copia all'inserimento (fase 4) e il riquadro del testo (`textBox`).
 

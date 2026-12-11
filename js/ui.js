@@ -528,6 +528,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (o.text) return o.text.split('\n')[0].slice(0, 40);
     if (o.type === 'line') return tr('object.line');
     if (o.image && o.image.src) return tr('ins.image');
+    if (o.sagoma && window.ShapeLib?.find(o.sagoma)) return ShapeLib.find(o.sagoma).name;
     return o.shape === 'Rectangle' && o.radius ? tr('shape.roundedRectangle') : M.shapeLabel(o.shape);
   }
   function objGlyph(o) {
@@ -1031,6 +1032,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (getPath(o, path.split('.')[0]) === undefined && path.includes('.') && !['action', 'image', 'font', 'innerShadow'].includes(path.split('.')[0])) return;
       if (path.startsWith('font') && !o.font) o.font = M.clone(M.defaultShapeStyle().font);
       if (path === 'lineType' && value === 'bezier' && o.type === 'line' && o.points && o.points.length > 1 && o.lineType !== 'bezier') { o.lineType = 'curved'; M.ensureHandles(o, App.find); }
+      if (path === 'shape' && o.type !== 'line') delete o.sagoma; // a built-in shape: no longer a custom one
       if (['magnets', 'shape'].includes(path) && o.type !== 'line' && !isStyle) App.keepMagnets(o, () => setObjectValue(o, path, value));
       else if (path === 'labelMode' && o.type === 'line' && !isStyle) {
         // pinned: the label keeps its place (or sits just above the line); leader: it starts up and to the right of the anchor
@@ -1156,7 +1158,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         return;
       }
       const sp = e.target.closest('[data-shape]');
-      if (sp) { applyAll('shape', sp.dataset.shape); return; }
+      if (sp) { if (sp.dataset.sagoma) { window.ShapeLib?.applySelection(sp.dataset.sagoma); return; } applyAll('shape', sp.dataset.shape); return; }
       const al = e.target.closest('[data-align]');
       if (al) { App.align(al.dataset.align, prefs.alignTo === 'canvas'); return; }
       const cmd = e.target.closest('[data-cmd]');
@@ -1368,7 +1370,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     $$('.seg[data-seg-ck]', ins).forEach(s => { const v = getPath(ct, s.dataset.segCk); $$('button', s).forEach(b => b.classList.toggle('on', b.dataset.v === v)); });
     $$('[data-toggle]', ins).forEach(b => b.classList.toggle('on', common(ts, b.dataset.toggle) === true));
     $$('.dial', ins).forEach(d => { const v = d.dataset.dialK ? common(ts, d.dataset.dialK) : getPath(c, d.dataset.dialCk); d.querySelector('i').style.transform = `rotate(${typeof v === 'number' ? v : 0}deg)`; });
-    $$('[data-shape]', ins).forEach(b => b.classList.toggle('on', common(ts, 'shape') === b.dataset.shape));
+    { const sg = common(ts, 'sagoma'), cur = sg ? 'sagoma:' + sg : common(ts, 'shape'); $$('[data-shape]', ins).forEach(b => b.classList.toggle('on', cur === b.dataset.shape)); }
 
     // geometry in canvas units
     const geoTargets = sel.length ? sel : [], geoDiagram = App.selectedDiagram && App.selectedDiagram(), geoBox = geoDiagram && Layout.bounds(geoDiagram);

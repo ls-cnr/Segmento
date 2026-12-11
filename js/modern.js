@@ -405,7 +405,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       }else if(creating){
         title=tr(A.tool==='line'?'ins.newLine':A.tool==='text'?'ins.newText':'ins.newShape');subtitle=tr('ins.initialStyle');glyph=A.tool==='line'?'conversion_path':A.tool==='text'?'title':'shapes';base=A.tool==='line'?['stroke','arrows','line']:['shape','fill','stroke','font','typo','textpos'];optional=['shadow','image'];
       }else if(sel.length===1){
-        const o=sel[0],kind=this.kind(o);title=kind==='line'?tr('ins.connector'):P().objName(o);subtitle=kind==='line'?tr('ins.lineSubtitle',{from:tr(o.from?'ins.attached':'ins.free'),to:tr(o.to?'ins.attached':'ins.free')}):kind==='text'?tr('ins.textSubtitle'):tr('ins.shapeSubtitle',{shape:M.shapeLabel(o.shape)});glyph=kind==='line'?'conversion_path':kind==='text'?'title':'crop_square';
+        const o=sel[0],kind=this.kind(o);title=kind==='line'?tr('ins.connector'):P().objName(o);subtitle=kind==='line'?tr('ins.lineSubtitle',{from:tr(o.from?'ins.attached':'ins.free'),to:tr(o.to?'ins.attached':'ins.free')}):kind==='text'?tr('ins.textSubtitle'):tr('ins.shapeSubtitle',{shape:(o.sagoma&&window.ShapeLib?.find(o.sagoma)?.name)||M.shapeLabel(o.shape)});glyph=kind==='line'?'conversion_path':kind==='text'?'title':'crop_square';
         layout=kind;
         if(A.isHub(o)&&!(o.ptype&&A.scriptOf(o))){title=tr('pane.multipart');subtitle=tr('ins.multipartSubtitle',{n:A.hubBranches(o).length});glyph='hub';layout='hub';}
         else if(o.shape==='Computed'&&o.computed&&window.Computed&&!(o.ptype&&A.scriptOf(o))){title=Computed.presetName(o);subtitle=tr('ins.computedSubtitle');glyph='dashboard';layout='computed';}

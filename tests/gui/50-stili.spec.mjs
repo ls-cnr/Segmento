@@ -105,7 +105,7 @@ test.describe('5 Stili', () => {
     const r = await omni.drawShape(300, 100, 80, 50);
     await omni.clickObj(r.id); await omni.openPane('shape');
     await expect(omni.pane('shape').locator('[data-shape="Star"]')).toBeHidden();
-    await expect(panel(page).locator('button', { hasText: 'Importa sagome' })).toBeDisabled();
+    await expect(panel(page).locator('[data-sk-action="import-shapes"]'), 'Importa… è attivo (fase 3, sagome personali)').toBeEnabled();
   });
 
   test('5.6 Salva su file scarica uno stile .ocstyle con le scelte fatte', async ({ omni, page }) => {

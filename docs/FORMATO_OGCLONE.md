@@ -715,3 +715,22 @@ Una connessione multipart unisce due o più forme da un **nodo centrale**: è fa
 - **Script:** il nodo centrale può avere `ptype` e `pattrs` di una relazione `multipart` del profilo (§17); i rami non ne hanno.
 - **Riparazioni in apertura:** un `multipart` che non è un oggetto, o su una linea, si toglie; un `head` che non è un testo si toglie; un `branch` diverso da `"source"`, o su una forma, si toglie.
 - Un documento con almeno un nodo centrale è in formato 1.1.
+
+## 19. Versione 1.1: sagome personali (fase 3 del pannello Stili, 2026-12-11)
+
+Una sagoma personale è una definizione nostra, nel riquadro 0..1 (docs/ANALISI_PANNELLO_STILI.md §3). Il documento conserva le definizioni che usa; le forme che la usano tengono comunque il loro contorno, così si disegnano senza la definizione e nella 1.0.
+
+- **`doc.shapes`:** elenco di definizioni `{ id, name, keepAspect, aspect, parts, magnets?, textBox? }`.
+  - `id`: lettere, cifre, `-` e `_`, al massimo 48 caratteri, unico nel documento; `name`: fino a 60 caratteri.
+  - `aspect`: larghezza/altezza naturale; con `keepAspect: true` una forma che prende la sagoma assume quelle proporzioni e le tiene.
+  - `parts`: in questa versione **una sola parte** `{ id, box: [0,0,1,1], geometry, role: "body", style: null, text: null }`. `geometry` è una sagoma inclusa (`{ shape: "Star" }`), un contorno `{ shape: "Custom", points: [[x, y, liscio]], closed }` o più contorni `{ shape: "Compound", polygons: [[anello esterno, buchi…], …] }`. Le sagome a più parti arriveranno con la fase 5.
+  - `magnets`: punti `[x, y]` dove si agganciano le linee (al posto dei quattro lati), finché la forma non sceglie un altro insieme di magneti; `textBox`: riservato.
+- **`o.sagoma`:** su una forma, l'`id` della definizione. La forma ha anche `shape` e, secondo la geometria, `points`/`closed` o `polygons`: il contorno della sagoma al momento dell'ultima applicazione. Scegliere una sagoma inclusa toglie `sagoma`.
+- **Stile:** `styleKit.shapes` può elencare `"sagoma:<id>"` tra le sagome incluse.
+- **Riparazioni in apertura:** una definizione illeggibile (o con un `id` già usato) si toglie; una forma con `sagoma` che non corrisponde a una definizione (o su una linea) perde il collegamento e tiene il contorno. Il resoconto d'apertura lo dice.
+- Un documento con `doc.shapes` o con almeno una forma con `sagoma` è in formato 1.1.
+- **Segmento 1.0.0** (verificato il 2026-12-11 con la build del tag `v1.0.0`): apre il file con l'avviso di versione più recente, disegna il contorno e, salvando, conserva `doc.shapes` e `sagoma`; toglie però `"sagoma:<id>"` dall'elenco dello stile, perché la sua lettura dello stile tiene solo le sagome incluse. Riaperta nella 1.1 la sagoma è ancora nel documento e si rimette nello stile con «+».
+
+**File collegati:**
+- **`.ocshapes`:** JSON `{ "format": "segmento-shapes", "version": 1, "shapes": [definizioni] }`.
+- **`.ocstyle` versione 2:** come la versione 1, più `customShapes` con le definizioni delle sagome personali che lo stile elenca. Uno stile senza sagome personali resta versione 1. Caricando uno stile, una sagoma con un `id` già usato nel documento da una definizione diversa entra con un `id` nuovo (`stellina-2`).

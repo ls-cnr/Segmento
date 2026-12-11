@@ -2185,3 +2185,36 @@ Riferimento: docs/ANALISI_PANNELLO_STILI.md §2 e il mockup «Turno 7 · pannell
 | webkit | 788 | 6 | 2 | 796 |
 
 I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1, 7.5.
+
+## Sagome personali semplici, fase 3 del pannello Stili (2026-12-11)
+
+Riferimento: docs/ANALISI_PANNELLO_STILI.md §3 e §9; formato in docs/FORMATO_OGCLONE.md §19.
+
+**Modifiche**
+- **`js/shapelib.js`:** definizione delle sagome personali (una parte: sagoma inclusa, `Custom` o `Compound`; magneti propri), validazione, creazione da una forma e da un SVG, file `.ocshapes`, unione nel documento con id nuovi in caso di conflitto.
+- **Pannello Stili ▸ Sagome:** «Salva come sagoma…» (una forma selezionata; con un nome esistente diventa Sostituisci e le forme collegate seguono), «Importa…» (`.ocshapes`, `.ocstyle` 2, `.oc`, SVG con avviso di ciò che si perde), «Esporta…» (`.ocshapes`), sagome personali in blu nella griglia e in «+»; × toglie dal documento solo le sagome non usate.
+- **Inspector:** le sagome personali nel selettore Forma; sceglierne una dà contorno e collegamento (`o.sagoma`), una sagoma inclusa lo toglie; il titolo è il nome della sagoma. I magneti della sagoma valgono per le linee.
+- **`.oc`:** `doc.shapes` e `o.sagoma`, formato 1.1; riparazioni in apertura per definizioni illeggibili e collegamenti orfani.
+- **`.ocstyle` versione 2** con `customShapes`; anche gli stili recenti portano le loro sagome.
+- 5.5 aggiornato (Importa… ora è attivo); tolte 16 voci di lingua del pannello vecchio non più usate.
+
+**Verifica di compatibilità con la 1.0.0 rilasciata** (tag `v1.0.0`, Chromium, prova manuale): un file con una sagoma personale si apre con l'avviso di versione più recente e la forma è disegnata col suo contorno; salvando, `doc.shapes` e `sagoma` restano e la 1.1 li rilegge (anche i magneti della sagoma). La 1.0 toglie però `sagoma:<id>` dall'elenco delle sagome dello stile; si rimette con «+» (scritto nella §19).
+
+| Caso | Esito |
+|---|---|
+| 5.20 Salva come sagoma, selettore Forma, collegamento, ⌘Z | OK |
+| 5.21 stesso nome: Sostituisci, le forme collegate seguono | OK |
+| 5.22 Importa SVG: Compound con buco, proporzioni, avvisi, niente script | OK |
+| 5.23 `.ocshapes`: Esporta, Importa, più parti saltate, magneti | OK |
+| 5.24 × e sagome usate o libere | OK |
+| 5.25 `.oc` 1.1, rilettura e riparazioni | OK |
+| 5.26 `.ocstyle` 2, id in conflitto, ⌘Z, versione 1 senza sagome | OK |
+
+**Suite completa:**
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 795 | 6 | 2 | 803 |
+| webkit | 795 | 6 | 2 | 803 |
+
+I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1, 7.5.

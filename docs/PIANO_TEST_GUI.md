@@ -348,3 +348,11 @@ Fasi 2 e 4: proprietà, dati e script personali. Lo script dichiara `shape.props
 - 5.17 Trascinare riordina colori, font e sagome (ogni spostamento un passo di ⌘Z) e l'inspector li mostra in quell'ordine.
 - 5.18 Le sezioni si chiudono su un riepilogo (pallini e «+N», nomi dei font, icone delle sagome) e il pannello lo ricorda; aprirle non è una modifica.
 - 5.19 Aggiungi font: ricerca tra i font installati, «già presente» per quelli dello stile, un nome scritto per intero si aggiunge con Invio, Esc chiude.
+- Sagome personali (`51-sagome-personali.spec.mjs`, fase 3 di docs/ANALISI_PANNELLO_STILI.md):
+  - 5.20 «Salva come sagoma…»: attivo solo con una forma selezionata; la sagoma entra nel documento, nello stile e nel selettore Forma; un'altra forma la prende (collegamento e nome nell'inspector); una sagoma inclusa toglie il collegamento; ogni passo è un ⌘Z.
+  - 5.21 Lo stesso nome propone Sostituisci; la sagoma tiene nome e id, le forme collegate prendono il nuovo contorno e tengono il riquadro.
+  - 5.22 Importa un SVG: contorni con buco in una Compound adattata al riquadro, proporzioni fisse, avviso per i testi persi; un SVG non esegue script né gestori di eventi; un file rotto o estraneo non cambia nulla.
+  - 5.23 `.ocshapes`: Esporta e Importa in un altro documento; le sagome a più parti si saltano con un avviso; i magneti della sagoma valgono per le linee.
+  - 5.24 × toglie una sagoma personale dallo stile, e dal documento solo se nessuna forma la usa; + la ripropone.
+  - 5.25 `.oc`: sagome e collegamenti si salvano (formato 1.1, 1.0 senza) e si rileggono; definizioni illeggibili e collegamenti orfani si riparano con il resoconto.
+  - 5.26 `.ocstyle` versione 2 con `customShapes`; caricandolo, un id già usato da un'altra sagoma diventa nuovo; un solo ⌘Z; uno stile senza sagome personali resta versione 1.
