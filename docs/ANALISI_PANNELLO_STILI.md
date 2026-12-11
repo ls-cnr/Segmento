@@ -1,6 +1,6 @@
 # Pannello Stili riorganizzato e sagome personali — analisi
 
-Stato: analisi e decisioni (2026-12-11); fasi 1–4 fatte (2026-12-11). Riferimento visivo: il mockup «Turno 7 · pannello Stili» (schede 7a–7e).
+Stato: analisi e decisioni (2026-12-11); fasi 1–5 fatte (2026-12-11). Riferimento visivo: il mockup «Turno 7 · pannello Stili» (schede 7a–7e).
 
 ## 1. Cosa c'è oggi
 
@@ -115,7 +115,7 @@ Si possono avere entrambi. Quando si inserisce una sagoma personale, in alto com
 | 2 ✓ | Stili inclusi e recenti nel menu | cambio di stile con ⌘Z |
 | 3 ✓ | Sagome personali semplici: definizione, «Salva come sagoma», `.ocshapes`, importazione SVG, `doc.shapes` nel `.oc` 1.1, `.ocstyle` versione 2 | una sagoma da una forma e da un SVG, salvata e riaperta; prova con la 1.0.0 |
 | 4 ✓ | Copia o riferimento: popup che ricorda l'ultima scelta, riferimento come oggetto chiuso, sostituzione di una sagoma | sostituire una sagoma aggiorna le forme riferite e non le copie |
-| 5 | Sagome a più parti (gruppi): copia come gruppo, riferimento come oggetto chiuso | un semaforo come sagoma, copia modificabile, riferimento no |
+| 5 ✓ | Sagome a più parti (gruppi): copia come gruppo, riferimento come oggetto chiuso | un semaforo come sagoma, copia modificabile, riferimento no |
 | 6 | Esportazioni: SVG, PDF, OmniGraffle (forme collegate come tracciati o gruppi normali) | `.graffle` riaperto |
 
 ## 8. Note di realizzazione (fasi 1 e 2)
@@ -147,4 +147,12 @@ Si possono avere entrambi. Quando si inserisce una sagoma personale, in alto com
 - **Riferimento:** la forma ha `sagoma`, segue la sagoma quando viene sostituita e il suo contorno non si modifica (niente Editor punti). L'inspector lo dice sotto il selettore Forma e offre **Rendi copia** (un passo di ⌘Z), che toglie il collegamento e tiene il contorno. Stile, testo, misura, rotazione e magneti restano modificabili; scegliere una sagoma inclusa toglie il collegamento.
 - **Copia:** una forma normale col contorno della sagoma, senza legami.
 
+## 11. Note di realizzazione (fase 5)
+
+- **Salva come sagoma** è attivo anche con un gruppo intero selezionato (non un oggetto complesso). Ogni forma o testo del gruppo diventa una parte con contorno, stile e testo; il riquadro della sagoma è quello del gruppo, con le proporzioni fisse. Linee, Computed shape e immagini restano fuori, e il messaggio lo dice. Se resta una sola parte, la sagoma è semplice.
+- L'icona di una sagoma a più parti disegna tutte le parti. Le sagome a più parti non sono nel selettore Forma dell'inspector (non si applicano a una forma sola): si inseriscono dal pannello, con doppio clic o trascinamento.
+- **Copia:** un gruppo normale con il nome della sagoma; ci si entra con un secondo clic, come in ogni gruppo.
+- **Riferimento:** un gruppo chiuso (`group.sagoma`). Un secondo clic non entra nelle parti; l'inspector mostra il nome della sagoma, solo il riquadro Gruppo, la nota «le parti vengono dalla sagoma» e **Rendi copia**. Non valgono riempimento, tratto, testo, Editor punti e operazioni sulle forme; si sposta, si ridimensiona, si ruota e si separa (Separa lo rende un insieme di forme libere).
+- **Sostituisci** con un gruppo e lo stesso nome rifà le parti dei riferimenti nel loro riquadro e al loro posto nel livello; le linee agganciate alle parti vecchie restano dove sono ma si staccano. Una sagoma semplice e una a più parti non si sostituiscono a vicenda (messaggio).
+- I file `.ocshapes`, `.ocstyle` e `.oc` portano ora anche le sagome a più parti.
 

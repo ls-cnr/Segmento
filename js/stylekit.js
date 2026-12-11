@@ -139,7 +139,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     },
     // Gives the document a style, adding the custom shapes it brings (renamed if the document has another with that id).
     adopt(raw) {
-      const kit = sanitize(raw), defs = (Array.isArray(raw?.customShapes) ? raw.customShapes : []).map(d => window.ShapeLib?.clean(d)).filter(d => d && window.ShapeLib.simple(d));
+      const kit = sanitize(raw), defs = (Array.isArray(raw?.customShapes) ? raw.customShapes : []).map(d => window.ShapeLib?.clean(d)).filter(Boolean);
       this.withDoc((k, doc) => {
         const ids = defs.length ? window.ShapeLib.merge(doc, defs) : [], map = new Map(defs.map((d, i) => ['sagoma:' + d.id, 'sagoma:' + ids[i]]));
         Object.assign(k, kit, { shapes: kit.shapes.map(n => map.get(n) || n) });
@@ -192,12 +192,13 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       });
       $$('.shape-picker [data-shape]').forEach(b => { b.hidden = !this.kit.shapes.includes(b.dataset.shape) && !shapes.includes(b.dataset.shape); });
       // a referenced custom shape: its outline comes from the shape; Unlink makes it a copy
-      const refs = ts.filter(o => o.type !== 'line' && o.sagoma), one = refs.length && refs.every(o => o.sagoma === refs[0].sagoma) ? window.ShapeLib?.find(refs[0].sagoma) : null;
-      $$('.sagoma-ref').forEach(box => {
+      const SLr = window.ShapeLib, rg = SLr ? [...new Set(ts.map(o => SLr.refGroup(o)).filter(Boolean))] : [];
+      const refs = [...ts.filter(o => o.type !== 'line' && o.sagoma), ...rg], one = refs.length && refs.every(o => o.sagoma === refs[0].sagoma) ? SLr?.find(refs[0].sagoma) : null;
+      $$('.shape-picker + .sagoma-ref').forEach(box => {
         box.hidden = !refs.length;
         if (!refs.length) return;
         $('.sagoma-ref-t', box).textContent = one ? tr('shp.refNote', { name: one.name }) : tr('shp.refNoteMany', { n: refs.length });
-        const b = $('[data-sagoma-unlink]', box); b.textContent = tr('shp.unlink'); b.title = tr('shp.unlinkHint'); b.disabled = refs.every(o => window.App.isLocked(o));
+        const b = $('[data-sagoma-unlink]', box); b.textContent = tr('shp.unlink'); b.title = tr('shp.unlinkHint'); b.disabled = ts.every(o => window.App.isLocked(o));
       });
       // «Save the selection as a shape» follows the selection
       const sv = $('#style-panel [data-sk-action="save-shape"]');
@@ -308,8 +309,16 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (u.pop === 'color') this.paintPicker();
     },
     // The one shape a «Save as shape» would use: a single shape (not a line, a text, a group or a Computed shape).
+    // What «Save as shape» starts from: one shape, or one whole group (not a complex object) → { gid, objs, name }.
     selectedShape() {
       const app = A(), sel = app?.selection || [];
+      const gid = sel.length > 1 && app.selectedGroup ? app.selectedGroup() : null;
+      if (gid) {
+        const c = app.canvas(), g = M.groupById(c, gid);
+        if (!g || g.layout) return null;
+        const objs = M.groupObjects(c, gid);
+        return objs.some(o => o.type !== 'line' && o.shape !== 'Computed') ? { gid, objs, name: g.sagoma ? (window.ShapeLib.find(g.sagoma)?.name || g.name) : g.name } : null;
+      }
       if (sel.length !== 1) return null;
       const o = app.find(sel[0]);
       return o && o.type !== 'line' && !o.isText && o.shape !== 'Computed' ? o : null;
@@ -319,31 +328,37 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       return `<div class="sk-pop sk-save-pop" role="dialog" aria-label="${esc(tr('shp.saveSel'))}">
         <div class="sk-pop-label">${esc(tr('shp.name'))}</div>
         <input class="field" data-sk-shape-name value="${esc(v)}" aria-label="${esc(tr('shp.name'))}">
-        <p class="hint" data-sk-shape-note>${same ? esc(tr('shp.replaceNote', { name: same.name, n: window.ShapeLib.users(same.id).length })) : esc(tr('shp.saveNote'))}</p>
+        <p class="hint" data-sk-shape-note>${same ? esc(tr('shp.replaceNote', { name: same.name, n: window.ShapeLib.usedBy(same.id) })) : esc(tr(this.selectedShape()?.gid ? 'shp.saveNoteGroup' : 'shp.saveNote'))}</p>
         <div class="sk-pop-foot"><button type="button" class="push" data-sk-action="cancel-shape">${esc(tr('common.cancel'))}</button><button type="button" class="push default" data-sk-action="confirm-shape"${v.trim() ? '' : ' disabled'}>${esc(tr(same ? 'shp.replace' : 'shp.save'))}</button></div></div>`;
     },
     saveShape() {
       const o = this.selectedShape(), name = this.ui.shapeName.trim(); if (!o || !name) return;
       const SL = window.ShapeLib, same = SL.defs().find(d => d.name.toLowerCase() === name.toLowerCase());
+      const made = o.gid ? SL.fromGroup(o.objs, name) : { def: SL.fromObject(A().find(o.id), name), lost: [] };
+      if (!made || !made.def) return;
+      // a simple shape and one with several parts cannot replace each other: the shapes that use it would break
+      if (same && SL.multi(same) !== SL.multi(made.def)) { this.flash(tr(SL.multi(same) ? 'shp.err.isMulti' : 'shp.err.isSimple', { name: same.name })); return; }
       let id;
       this.withDoc((k, doc) => {
-        const src = A().find(o.id), def = SL.fromObject(src, name);
+        const def = made.def;
         doc.shapes = doc.shapes || [];
         if (same) { def.id = same.id; def.name = same.name; doc.shapes[doc.shapes.findIndex(d => d.id === same.id)] = def; }
         else { def.id = SL.uniqueId(name, new Set(doc.shapes.map(d => d.id))); doc.shapes.push(def); }
         id = def.id;
         // the shapes that refer to it follow the new outline (their box stays); copies and the source stay as they are
         for (const u of SL.users(id)) A().keepMagnets(u, () => { const b = { x: u.x, y: u.y, w: u.w, h: u.h }; SL.apply(u, def); Object.assign(u, b); });
+        for (const { c, g } of SL.groupUsers(id)) SL.rebuildGroup(c, g, def);
         if (!k.shapes.includes('sagoma:' + id)) k.shapes.push('sagoma:' + id);
       });
       this.ui.pop = null; this.render();
-      this.flash(tr(same ? 'shp.replaced' : 'shp.saved', { name: same ? same.name : name }));
+      const lost = (made.lost || []).map(x => tr('shp.lost.' + x)).join(', ');
+      this.flash(tr(same ? 'shp.replaced' : 'shp.saved', { name: same ? same.name : name }) + (lost ? ' · ' + tr('shp.lostNote', { what: lost }) : ''));
     },
     async importShapes(file) {
       const SL = window.ShapeLib;
       try {
         const r = await SL.readFile(file);
-        if (!r.defs.length) { this.flash(tr(r.skipped ? 'shp.onlyParts' : 'shp.err.none', { name: file.name })); return; }
+        if (!r.defs.length) { this.flash(tr('shp.err.none', { name: file.name })); return; }
         this.withDoc((k, doc) => { for (const id of SL.merge(doc, r.defs)) if (!k.shapes.includes('sagoma:' + id)) k.shapes.push('sagoma:' + id); });
         const lost = (r.lost || []).map(x => tr('shp.lost.' + x)).join(', ');
         this.flash(tr(r.defs.length === 1 ? 'shp.imported1' : 'shp.imported', { n: r.defs.length, name: r.defs[0].name }) + (lost ? ' · ' + tr('shp.lostNote', { what: lost }) : ''));
@@ -452,7 +467,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (rs) {
         const n = rs.dataset.skRemoveShape; if (this.kitShapes().length < 2) { this.flash(tr('sk.needShape')); return; }
         // a custom shape nobody uses leaves the document too
-        this.withDoc((k, doc) => { k.shapes = k.shapes.filter(x => x !== n); const id = n.slice(7); if (this.isCustom(n) && !window.ShapeLib.users(id).length && doc.shapes) { doc.shapes = doc.shapes.filter(d => d.id !== id); if (!doc.shapes.length) delete doc.shapes; } });
+        this.withDoc((k, doc) => { k.shapes = k.shapes.filter(x => x !== n); const id = n.slice(7); if (this.isCustom(n) && !window.ShapeLib.usedBy(id) && doc.shapes) { doc.shapes = doc.shapes.filter(d => d.id !== id); if (!doc.shapes.length) delete doc.shapes; } });
         return;
       }
       const as = t.closest('[data-sk-add-shape]'); if (as) { const n = as.dataset.skAddShape; u.pop = this.library().some(x => x !== n && !this.kit.shapes.includes(x)) ? 'shape' : null; this.update(k => { k.shapes.push(n); }); return; }
@@ -478,7 +493,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (action === 'save-shape') {
         const o = this.selectedShape(); if (!o) return;
         u.pop = u.pop === 'save-shape' ? null : 'save-shape';
-        u.shapeName = (o.sagoma && window.ShapeLib.find(o.sagoma)?.name) || String(o.name || o.text || '').trim().split('\n')[0].slice(0, 60) || tr('shp.defaultName');
+        const gName = o.gid && o.name && o.name !== 'Gruppo' ? o.name : '';
+        u.shapeName = gName || (o.sagoma && window.ShapeLib.find(o.sagoma)?.name) || String((o.gid ? '' : o.name || o.text) || '').trim().split('\n')[0].slice(0, 60) || tr('shp.defaultName');
         this.render(); const i = $('[data-sk-shape-name]', this.host()); if (i) { i.focus(); i.select(); } return;
       }
       if (action === 'cancel-shape') { u.pop = null; this.render(); return; }

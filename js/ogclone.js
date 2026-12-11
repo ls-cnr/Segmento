@@ -26,7 +26,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // fills too, and draws them opaque.
   // or Script complex objects (layout.kind "script", §17; their parts may have ptype and pattrs).
   // or custom shapes (doc.shapes and o.sagoma, §19).
-  const needsVersion = (d) => (Array.isArray(d.shapes) && d.shapes.length) || (d.canvases || []).some(c => (c.layers || []).some(l => (l.objects || []).some(o => o && o.sagoma))) ? '1.1' : (d.canvases || []).some(c => (c.groups || []).some(g => g && g.layout && g.layout.kind === 'script') ||
+  const needsVersion = (d) => (Array.isArray(d.shapes) && d.shapes.length) || (d.canvases || []).some(c => (c.groups || []).some(g => g && g.sagoma) || (c.layers || []).some(l => (l.objects || []).some(o => o && o.sagoma))) ? '1.1' : (d.canvases || []).some(c => (c.groups || []).some(g => g && g.layout && g.layout.kind === 'script') ||
     (c.layers || []).some(l => (l.objects || []).some(o => o && ((o.shape === 'Computed' && o.computed) || o.multipart || (o.fill && typeof o.fill.opacity === 'number' && o.fill.opacity < 1))))) ? '1.1' : '1.0';
   const enc = new TextEncoder(), dec = new TextDecoder();
   const tr = (k, p) => I18n.t(k, p);
@@ -434,6 +434,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const ok = list.map(ShapeLib.clean).filter(x => x && !seen.has(x.id) && seen.add(x.id));
       for (let i = Math.max(Array.isArray(d.shapes) ? 0 : 1, list.length - ok.length); i > 0; i--) tally('shapes');
       if (ok.length) d.shapes = ok; else delete d.shapes;
+    }
+    for (const c of d.canvases) for (const g of c.groups || []) {
+      if (g.sagoma === undefined) continue;
+      const def = (d.shapes || []).find(s => s.id === g.sagoma);
+      if (typeof g.sagoma !== 'string' || !def || def.parts.length < 2 || g.layout) { delete g.sagoma; tally('sagoma'); }
     }
     for (const c of d.canvases) for (const l of c.layers) for (const o of l.objects) {
       if (o.sagoma === undefined) continue;

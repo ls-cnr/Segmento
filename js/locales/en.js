@@ -1732,7 +1732,7 @@ SegmentoLocales.en = {
   "sk.hue": "Hue",
   "sk.badHex": "A color is written as #RRGGBB.",
   "shp.saveSel": "Save as Shape…",
-  "shp.selectOne": "Select one shape of the drawing to save it as a shape.",
+  "shp.selectOne": "Select one shape or one group of the drawing to save it as a shape.",
   "shp.import": "Import…",
   "shp.export": "Export…",
   "shp.noneToExport": "The style has no custom shapes to export.",
@@ -1753,8 +1753,6 @@ SegmentoLocales.en = {
   "shp.lost.effects": "gradients and effects",
   "shp.lost.colors": "the colors (the shape takes those of the inspector)",
   "shp.lost.open": "open lines among the outlines",
-  "shp.lost.parts": "shapes with several parts (they come in a later version)",
-  "shp.onlyParts": "«{name}» has only shapes with several parts: they come in a later version.",
   "shp.exported": "{n} shapes saved in {name}",
   "shp.fileType": "Segmento shapes",
   "shp.err.svg": "This SVG file cannot be read.",
@@ -1770,5 +1768,12 @@ SegmentoLocales.en = {
   "shp.refNote": "Reference to «{name}»: the outline comes from the custom shape.",
   "shp.refNoteMany": "{n} shapes refer to custom shapes.",
   "shp.unlink": "Make a Copy",
-  "shp.unlinkHint": "Unlinks the shape: it keeps the outline, which can then be edited."
+  "shp.unlinkHint": "Unlinks the shape: it keeps the outline, which can then be edited.",
+  "shp.saveNoteGroup": "The group becomes a shape with several parts, each with its colors and text. It goes into this style.",
+  "shp.err.isMulti": "«{name}» is a shape with several parts: select a group to replace it, or choose another name.",
+  "shp.err.isSimple": "«{name}» is a shape with one part: select a single shape to replace it, or choose another name.",
+  "shp.lost.lines": "the lines",
+  "shp.lost.computed": "the Computed shapes",
+  "ins.sagomaSubtitle": "Custom shape · reference · {n} parts",
+  "shp.refNoteGroup": "Reference to «{name}»: its parts come from the custom shape and cannot be edited."
 };

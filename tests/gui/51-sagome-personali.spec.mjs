@@ -1,6 +1,6 @@
-// 5. Stili, sagome personali (fasi 3 e 4 di docs/ANALISI_PANNELLO_STILI.md): «Salva come sagoma», selettore Forma,
+// 5. Stili, sagome personali (fasi 3–5 di docs/ANALISI_PANNELLO_STILI.md): «Salva come sagoma», selettore Forma,
 // importazione da SVG e .ocshapes, esportazione, sagome nel documento (.oc 1.1) e nello stile (.ocstyle versione 2);
-// inserimento come copia o riferimento con il popup in alto (fase 4).
+// inserimento come copia o riferimento con il popup in alto (fase 4); sagome a più parti da un gruppo (fase 5).
 import { test, expect } from './support/omni.mjs';
 
 const panel = (page) => page.locator('#style-panel');
@@ -108,15 +108,14 @@ test.describe('5 Stili — sagome personali', () => {
     expect(file.suggestedFilename()).toBe('Predefinito.ocshapes');
     const json = JSON.parse(await (await import('node:fs/promises')).readFile(await file.path(), 'utf8'));
     expect(json).toMatchObject({ format: 'segmento-shapes', version: 1, shapes: [{ id: 'valvola', name: 'Valvola' }] });
-    // in un documento nuovo, una libreria con magneti propri e una sagoma a più parti (non ancora supportata)
+    // in un documento nuovo, una libreria con magneti propri e una sagoma a più parti
     await page.evaluate(() => Documents.newTab());
     await expect(panel(page).locator('[data-sk-action="export-shapes"]'), 'nessuna sagoma personale: niente da esportare').toBeDisabled();
     json.shapes[0].magnets = [[0.5, 0], [0.5, 1]];
     json.shapes.push({ id: 'doppia', name: 'Doppia', parts: [{ geometry: { shape: 'Circle' } }, { geometry: { shape: 'Rectangle' } }] });
     await panel(page).locator('[data-sk-shapes-file]').setInputFiles({ name: 'lib.ocshapes', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(json)) });
-    await expect(page.locator('#flash')).toContainText('Sagoma «Valvola» importata');
-    await expect(page.locator('#flash')).toContainText('a più parti');
-    expect((await defs(page)).map(d => d.id)).toEqual(['valvola']);
+    await expect(page.locator('#flash')).toContainText('2 sagome importate');
+    expect((await defs(page)).map(d => d.id)).toEqual(['valvola', 'doppia']);
     const r = await omni.drawShape(200, 200, 100, 60);
     await omni.clickObj(r.id); await omni.openPane('shape');
     await omni.pane('shape').locator('[data-sagoma="valvola"]').click();
@@ -245,7 +244,7 @@ test.describe('5 Stili — sagome personali', () => {
     await omni.clickEmpty(); await omni.clickObj(id);
     expect(await page.evaluate(() => { App.togglePointEdit(true); return App.pointEdit; }), 'l\'Editor punti non si apre su un riferimento').toBe(false);
     await omni.openPane('shape');
-    const box = page.locator('#inspector .sagoma-ref');
+    const box = page.locator('#inspector .shape-picker + .sagoma-ref');
     await expect(box).toBeVisible();
     await expect(box).toContainText('Riferimento a «Stellina»');
     await box.locator('[data-sagoma-unlink]').click();
@@ -286,5 +285,167 @@ test.describe('5 Stili — sagome personali', () => {
     await choice(page).locator('[data-sg-mode="ref"]').click();
     expect(await omni.obj(r.id), 'Riferimento tiene il riquadro della forma').toMatchObject({ sagoma: 'stellina', w: 120, h: 60 });
     expect(await page.evaluate(() => localStorage.getItem('segmento.sagoma.mode'))).toBe('ref');
+  });
+  /* ---------- fase 5: sagome a più parti ---------- */
+  // un semaforo: corpo grigio e tre luci colorate, raggruppati e selezionati
+  async function semaforo(page, x = 100, y = 100) {
+    return page.evaluate(([x, y]) => {
+      App.checkpoint();
+      const mk = (dx, dy, w, h, shape, color, text = '') => { const o = App.makeShape(x + dx, y + dy, w, h, 'shape', { shape, text }); o.fill = { ...o.fill, type: 'solid', color }; App.addObject(o); return o.id; };
+      const ids = [mk(0, 0, 60, 150, 'Rectangle', '#555555', 'Stop'), mk(10, 10, 40, 40, 'Circle', '#ff3b30'), mk(10, 55, 40, 40, 'Circle', '#ffcc00'), mk(10, 100, 40, 40, 'Circle', '#34c759')];
+      App.selection = ids; App.changed();
+      return App.groupSelection();
+    }, [x, y]);
+  }
+  async function saveGroup(omni, name) {
+    await openShapes(omni);
+    await panel(omni.page).locator('[data-sk-action="save-shape"]').click();
+    const f = panel(omni.page).locator('[data-sk-shape-name]'); await f.fill(name); await f.press('Enter');
+  }
+  const groupOf = (page, gid) => page.evaluate((gid) => { const c = App.canvas(), g = Model.groupById(c, gid); return g && { ...JSON.parse(JSON.stringify(g)), parts: Model.groupObjects(c, gid).map(o => ({ id: o.id, shape: o.shape, fill: o.fill.color, text: o.text, x: o.x, y: o.y, w: o.w, h: o.h })) }; }, gid);
+  const selGroupId = (page) => page.evaluate(() => Model.groupChain(App.canvas(), App.find(App.selection[0]))[0]);
+
+  test('5.32 Salva come sagoma da un gruppo: una sagoma a più parti con i colori e i testi delle parti', async ({ omni, page }) => {
+    await openShapes(omni);
+    await semaforo(page);
+    await expect(panel(page).locator('[data-sk-action="save-shape"]'), 'con un gruppo selezionato si salva').toBeEnabled();
+    await saveGroup(omni, 'Semaforo');
+    const [d] = await defs(page);
+    expect(d).toMatchObject({ id: 'semaforo', name: 'Semaforo', keepAspect: true });
+    expect(d.aspect).toBeCloseTo(60 / 150, 3);
+    expect(d.parts.map(p => [p.geometry.shape, p.style.fill.color, p.text])).toEqual([['Rectangle', '#555555', 'Stop'], ['Circle', '#ff3b30', ''], ['Circle', '#ffcc00', ''], ['Circle', '#34c759', '']]);
+    expect(d.parts[1].box.map(v => +v.toFixed(3))).toEqual([0.167, 0.067, 0.667, 0.267]);
+    expect((await kit(page)).shapes).toContain('sagoma:semaforo');
+    await expect(panel(page).locator('[data-sk-shape="sagoma:semaforo"] svg path'), 'l\'icona disegna tutte le parti').toHaveCount(4);
+    // non entra nel selettore Forma (non si applica a una forma sola)
+    const r = await omni.drawShape(300, 300, 60, 60); await omni.clickObj(r.id); await omni.openPane('shape');
+    await expect(omni.pane('shape').locator('[data-sagoma="semaforo"]')).toHaveCount(0);
+    // un oggetto complesso non si salva come sagoma
+    await page.evaluate(() => App.createDiagram('hierarchical', { x: 300, y: 450 }));
+    await expect(panel(page).locator('[data-sk-action="save-shape"]')).toBeDisabled();
+  });
+
+  test('5.33 inserita come riferimento è un gruppo chiuso: non si entra nelle parti e non si ricolora', async ({ omni, page }) => {
+    await semaforo(page); await saveGroup(omni, 'Semaforo');
+    await omni.clickEmpty();
+    await page.evaluate(() => localStorage.setItem('segmento.sagoma.mode', 'ref'));
+    const n0 = (await omni.objects()).length;
+    await panel(page).locator('[data-sk-shape="sagoma:semaforo"]').dblclick();
+    expect((await omni.objects()).length).toBe(n0 + 4);
+    const gid = await selGroupId(page), g = await groupOf(page, gid);
+    expect(g).toMatchObject({ name: 'Semaforo', sagoma: 'semaforo' });
+    expect(g.parts.map(p => p.fill)).toEqual(['#555555', '#ff3b30', '#ffcc00', '#34c759']);
+    expect(g.parts[0].text).toBe('Stop');
+    expect(Math.max(...g.parts.map(p => p.h)), 'lato lungo 100 pt').toBeCloseTo(100, 0);
+    await expect(page.locator('#sagoma-choice')).toBeVisible();
+    await omni.clickEmpty();
+    // inspector: titolo della sagoma, solo il riquadro Gruppo, la nota e «Rendi copia»; niente operazioni sulle forme
+    await omni.clickObj(g.parts[1].id);
+    await expect(page.locator('#inspector .inspector-heading strong, #inspector .ins-heading strong').first()).toHaveText('Semaforo');
+    await expect(omni.pane('fill')).toHaveCount(0);
+    await expect(omni.pane('group').locator('.sagoma-ref')).toContainText('Riferimento a «Semaforo»');
+    await expect(omni.pane('group').locator('[data-shape-ops]')).toBeHidden();
+    // un secondo clic non entra nelle parti
+    await omni.clickObj(g.parts[1].id);
+    expect(await page.evaluate(() => App.focusGroup)).toBeNull();
+    expect((await page.evaluate(() => App.selection)).length, 'resta selezionato tutto il gruppo').toBe(4);
+    // le modifiche di stile e di testo non toccano le parti
+    const steps = await page.evaluate(() => Model.History.undo.length);
+    await page.evaluate(() => { App.beginTextEdit(App.find(App.selection[0])); });
+    expect(await page.evaluate(() => App.editingId)).toBeNull();
+    expect(await page.evaluate((id) => { App.selection = [id]; return App.pointTarget(); }, g.parts[1].id), 'niente Editor punti su una parte').toBeNull();
+    expect(await page.evaluate(() => Model.History.undo.length)).toBe(steps);
+    // si sposta e si ridimensiona come un tutto
+    await omni.clickEmpty(); await omni.clickObj(g.parts[0].id);
+    await page.keyboard.press('ArrowRight');
+    expect((await groupOf(page, gid)).parts[0].x).toBeCloseTo(g.parts[0].x + 1, 3);
+  });
+
+  test('5.34 Copia dà un gruppo normale; «Rendi copia» apre un riferimento', async ({ omni, page }) => {
+    await semaforo(page); await saveGroup(omni, 'Semaforo');
+    await omni.clickEmpty();
+    await page.evaluate(() => localStorage.setItem('segmento.sagoma.mode', 'ref'));
+    await panel(page).locator('[data-sk-shape="sagoma:semaforo"]').dblclick();
+    const gid = await selGroupId(page), steps = await page.evaluate(() => Model.History.undo.length);
+    await page.locator('#sagoma-choice [data-sg-mode="copy"]').click();
+    expect((await groupOf(page, gid)).sagoma, 'Copia toglie il collegamento al gruppo').toBeUndefined();
+    expect(await page.evaluate(() => Model.History.undo.length), 'nello stesso passo di Annulla').toBe(steps);
+    await omni.clickEmpty();
+    const g = await groupOf(page, gid);
+    await omni.clickObj(g.parts[2].id); await omni.clickObj(g.parts[2].id);
+    expect(await page.evaluate(() => App.focusGroup), 'nella copia si entra nelle parti').toBe(gid);
+    await omni.openPane('fill'); await omni.pane('fill').locator('.swatches i[data-c="#007aff"]').first().click();
+    expect((await groupOf(page, gid)).parts[2].fill, 'e la si ricolora').toBe('#007aff');
+    // un riferimento diventa copia con «Rendi copia»
+    await page.keyboard.press('Escape'); await omni.clickEmpty();
+    await panel(page).locator('[data-sk-shape="sagoma:semaforo"]').dblclick();
+    await page.locator('#sagoma-choice [data-sg-mode="ref"]').click();
+    const gid2 = await selGroupId(page);
+    await omni.clickEmpty(); await omni.clickObj((await groupOf(page, gid2)).parts[0].id);
+    await omni.pane('group').locator('[data-sagoma-unlink]').click();
+    expect((await groupOf(page, gid2)).sagoma).toBeUndefined();
+    await page.locator('#modern-undo').click();
+    expect((await groupOf(page, gid2)).sagoma, '«Rendi copia» è un passo di Annulla').toBe('semaforo');
+  });
+
+  test('5.35 Sostituisci ricostruisce i riferimenti a più parti e lascia stare le copie; i due tipi non si scambiano', async ({ omni, page }) => {
+    const src = await semaforo(page); await saveGroup(omni, 'Semaforo');
+    await omni.clickEmpty();
+    await page.evaluate(() => localStorage.setItem('segmento.sagoma.mode', 'ref'));
+    await panel(page).locator('[data-sk-shape="sagoma:semaforo"]').dblclick();
+    const ref = await selGroupId(page); await omni.clickEmpty();
+    await page.evaluate(() => localStorage.setItem('segmento.sagoma.mode', 'copy'));
+    await panel(page).locator('[data-sk-shape="sagoma:semaforo"]').dblclick();
+    const copy = await selGroupId(page); await omni.clickEmpty();
+    const before = await groupOf(page, ref);
+    // il gruppo di partenza perde la luce gialla e viene salvato di nuovo con lo stesso nome
+    await page.evaluate((gid) => { const c = App.canvas(), y = Model.groupObjects(c, gid)[2]; App.checkpoint(); for (const l of c.layers) l.objects = l.objects.filter(o => o !== y); App.changed(); App.selection = Model.groupObjects(c, gid).map(o => o.id); App.changed(); }, src);
+    await saveGroup(omni, 'Semaforo');
+    await expect(panel(page).locator('[data-sk-shape-name]')).toHaveCount(0);
+    const after = await groupOf(page, ref);
+    expect(after.parts.map(p => p.fill), 'il riferimento ha le parti nuove').toEqual(['#555555', '#ff3b30', '#34c759']);
+    expect(after.sagoma).toBe('semaforo');
+    const bb = (g) => [Math.min(...g.parts.map(p => p.x)), Math.min(...g.parts.map(p => p.y))];
+    expect(bb(after), 'nello stesso posto').toEqual(bb(before));
+    expect((await groupOf(page, copy)).parts.length, 'la copia resta com\'era').toBe(4);
+    await page.locator('#modern-undo').click();
+    expect((await groupOf(page, ref)).parts.length, 'un ⌘Z rimette le parti').toBe(4);
+    // una forma sola non sostituisce una sagoma a più parti
+    const s = await omni.drawShape(400, 500, 60, 40); await omni.clickObj(s.id);
+    await saveGroup(omni, 'Semaforo');
+    await expect(page.locator('#flash')).toContainText('è una sagoma a più parti');
+    expect((await defs(page))[0].parts.length).toBe(4);
+  });
+
+  test('5.36 .oc e .ocshapes: un riferimento a più parti si salva (formato 1.1), si rilegge e si ripara', async ({ omni, page }) => {
+    await semaforo(page); await saveGroup(omni, 'Semaforo');
+    await omni.clickEmpty();
+    await page.evaluate(() => localStorage.setItem('segmento.sagoma.mode', 'ref'));
+    await panel(page).locator('[data-sk-shape="sagoma:semaforo"]').dblclick();
+    const gid = await selGroupId(page);
+    await omni.reopen();
+    expect(await groupOf(page, gid)).toMatchObject({ sagoma: 'semaforo', name: 'Semaforo' });
+    expect((await defs(page))[0].parts).toHaveLength(4);
+    // un riferimento a una sagoma che manca torna un gruppo normale, e il resoconto lo dice
+    const r = await page.evaluate(async () => {
+      const d = JSON.parse(JSON.stringify(App.doc)); d.canvases[0].groups.find(g => g.sagoma).sagoma = 'manca';
+      const out = await OgClone.read(await OgClone.write(d));
+      return { g: out.doc.canvases[0].groups.find(g => g.name === 'Semaforo' && Model.groupObjects(out.doc.canvases[0], g.id).length === 4), w: out.warnings };
+    });
+    expect(r.g.sagoma).toBeUndefined();
+    expect(JSON.stringify(r.w)).toMatch(/sagom/i);
+    // un documento con un solo riferimento a più parti (nessuna forma con sagoma) è comunque 1.1
+    const v = await page.evaluate(async () => { const zip = OgClone.zipRead(await OgClone.write(App.doc)); return JSON.parse(new TextDecoder().decode(await OgClone.entryBytes(zip.get('manifest.json')))).formatVersion; });
+    expect(v).toBe('1.1');
+    // .ocshapes: esportata e reimportata in un documento nuovo resta a più parti
+    await openShapes(omni);
+    const dl = page.waitForEvent('download');
+    await panel(page).locator('[data-sk-action="export-shapes"]').click();
+    const json = JSON.parse(await (await import('node:fs/promises')).readFile(await (await dl).path(), 'utf8'));
+    expect(json.shapes.find(d => d.id === 'semaforo').parts).toHaveLength(4);
+    await page.evaluate(() => Documents.newTab());
+    await openShapes(omni);
+    await panel(page).locator('[data-sk-shapes-file]').setInputFiles({ name: 'lib.ocshapes', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(json)) });
+    expect((await defs(page)).find(d => d.id === 'semaforo').parts[3].style.fill.color).toBe('#34c759');
   });
 });

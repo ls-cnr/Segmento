@@ -418,7 +418,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     pointTarget() {
       if (this.selection.length !== 1) return null;
       const o = this.find(this.selection[0]);
-      return o && o.type !== 'line' && !o.isText && !this.isLocked(o) && !o.sagoma ? o : null; // a referenced custom shape keeps its outline
+      return o && o.type !== 'line' && !o.isText && !this.isLocked(o) && !o.sagoma && !window.ShapeLib?.refGroup(o) ? o : null; // a referenced custom shape keeps its outline
     },
     togglePointEdit(on = !this.pointEdit) {
       if (on && !this.pointTarget()) on = false;
@@ -563,7 +563,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // Selected shapes, back to front (layer order, then order in the layer); null unless every selected object can take part.
     shapeOpTargets() {
       const sel = this.selectedObjects();
-      if (sel.length < 2 || !sel.every(o => M.canOperate(o) && !this.isLocked(o))) return null;
+      if (sel.length < 2 || !sel.every(o => M.canOperate(o) && !this.isLocked(o) && !window.ShapeLib?.refGroup(o))) return null; // not the parts of a closed reference
       const order = new Map(); let k = 0;
       this.canvas().layers.forEach(l => l.objects.forEach(o => order.set(o.id, k++)));
       return [...sel].sort((a, b) => order.get(a.id) - order.get(b.id));
@@ -864,6 +864,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       return u.length === 1 && M.isGroupId(this.canvas(), u[0]) && M.groupObjects(this.canvas(), u[0]).length === this.selection.length ? u[0] : null;
     },
     enterFocus(gid, o) {
+      if (M.groupById(this.canvas(), gid)?.sagoma) return; // a reference to a custom shape is closed: its parts come from the shape
       this.focusGroup = gid;
       this.select(o ? o.id : [], false);
       this.render(); this.listeners.forEach(fn => fn({ selection: true }));
@@ -1409,6 +1410,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       this.commitTextEdit();
       if (o.uml) return this.beginUmlEdit(o, field || 'name');
       if (o.shape === 'Computed') return; // its text comes from its script
+      if (window.ShapeLib?.refGroup(o)) return; // a part of a referenced custom shape
       this.editingId = o.id;
       this._editStart = o.text || '';
       this.render();

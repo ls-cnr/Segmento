@@ -28,6 +28,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     text:[['geometry','closed'],['font','open'],['typo','opt'],['textpos','open'],['outline-group','opt'],['shadow','opt','outline'],['textshadow','opt'],['action','opt'],['data','opt'],['note','opt']],
     multi:[['geometry','closed','nonLine'],['align','open','nonLine'],['group','open'],['fill','closed','nonLine'],['shadow','closed'],['stroke','closed'],['font','closed','nonLine'],['textpos','closed','nonLine'],['typo','closed','nonLine'],['textshadow','closed','anyText'],['arrows','closed','allLines'],['line','closed','allLines'],['hops','closed','anyLine'],['label','closed','anyLine'],['line-connections','closed','allLines']],
     group:[['group','open'],['fill','open'],['stroke','open']],
+    sagoma:[['group','open']], // a reference to a custom shape with several parts: closed, its parts come from the shape
     diagram:[['diagram','open'],['geometry','open'],['stroke','closed'],['fill','closed'],['font','closed'],['shadow','closed']],
     // a class of a UML class diagram, and a relation between two classes (its look follows from its kind)
     umlclass:[['umlclass','open'],['geometry','closed'],['fill','closed'],['stroke','closed'],['font','closed'],['shadow','opt'],['connections','closed'],['data','opt'],['note','opt']],
@@ -418,6 +419,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if(sel.length===1&&sel[0].combined){const c=sel[0].combined,opName=tr({union:'group.union',intersection:'group.intersection',difference:'ins.subtraction'}[c.op]||'ins.operation');title=tr('pane.compound');subtitle=tr('ins.compoundSubtitle',{op:opName,n:c.originals.length});glyph='shape_line';layout='compound';}
       const selGroup=sel.length>1?A.selectedGroup():null;
       if(selGroup){const kids=M.groupChildren(A.canvas(),selGroup).length;title=M.groupById(A.canvas(),selGroup)?.name||tr('pane.group');subtitle=tr('ins.groupSubtitle',{kids,n:sel.length});glyph='select_all';layout='group';}
+      const selRef=selGroup&&M.groupById(A.canvas(),selGroup)?.sagoma?window.ShapeLib?.find(M.groupById(A.canvas(),selGroup).sagoma):null;
+      if(selRef){title=selRef.name;subtitle=tr('ins.sagomaSubtitle',{n:selRef.parts.length});glyph='category';layout='sagoma';}
       const selDiagram=selGroup?A.selectedDiagram():null;
       if(selDiagram){const kind=A.diagramKind(selDiagram.layout);title=tr('ins.diagramTitle',{kind:A.diagramLabel(kind)});subtitle=tr('ins.diagramSubtitle',{name:selDiagram.diagram.name,n:sel.length});glyph='schema';layout='diagram';}
       const paneDefaults={};
@@ -476,9 +479,13 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       {const gp=paneMap.get('group'),units=A.selectedUnits(),c=A.canvas();
         $('[data-modern-action="group"]',gp).disabled=units.length<2;
         $('[data-modern-action="ungroup"]',gp).disabled=!units.some(u=>M.isGroupId(c,u));
-        $('[data-group-hint]',gp).innerHTML=A.focusGroup?`${esc(tr('group.editingHint'))} <button class="link-button" data-modern-action="exit-focus">${esc(tr('group.exit'))}</button>`:selGroup?esc(tr('group.clickAgainHint')):'';}
+        $('[data-group-hint]',gp).innerHTML=A.focusGroup?`${esc(tr('group.editingHint'))} <button class="link-button" data-modern-action="exit-focus">${esc(tr('group.exit'))}</button>`:selGroup&&M.groupById(c,selGroup)?.sagoma?'':selGroup?esc(tr('group.clickAgainHint')):'';
+        // a closed reference: say where its parts come from, and offer to make it a copy
+        {let box=$('.sagoma-ref',gp);if(!box){$('[data-group-hint]',gp).insertAdjacentHTML('afterend','<div class="sagoma-ref" hidden><span class="sagoma-ref-t"></span><button type="button" class="push" data-sagoma-unlink></button></div>');box=$('.sagoma-ref',gp);}
+          const g=selGroup&&M.groupById(c,selGroup),d=g&&g.sagoma&&window.ShapeLib?.find(g.sagoma);box.hidden=!d;
+          if(d){$('.sagoma-ref-t',box).textContent=tr('shp.refNoteGroup',{name:d.name});const b=$('[data-sagoma-unlink]',box);b.textContent=tr('shp.unlink');b.title=tr('shp.unlinkHint');b.disabled=sel.every(o=>A.isLocked(o));}}}
       {const gp=paneMap.get('group'),box=$('[data-shape-ops]',gp),st=A.shapeOpState();
-        box.hidden=!sel.length||sel.length<2||!A.selectedObjects().some(o=>M.canOperate(o));
+        box.hidden=!sel.length||sel.length<2||!A.selectedObjects().some(o=>M.canOperate(o))||A.selectedObjects().some(o=>window.ShapeLib?.refGroup(o)); // the parts of a closed reference do not change
         for(const op of ['union','intersection','difference']){const b=$(`[data-modern-action="op-${op}"]`,gp);b.disabled=!st||!st[op].ok;}
         const why=!st?tr('group.opsOnlyShapes'):!st.union.ok?tr('group.opsUnavailable',{reason:st.union.reason}):!st.intersection.ok?tr('group.intersectionUnavailable',{reason:st.intersection.reason.toLowerCase()}):tr('group.opsResult');
         $('[data-shape-ops-hint]',gp).textContent=why;}

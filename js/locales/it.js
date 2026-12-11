@@ -1732,7 +1732,7 @@ SegmentoLocales.it = {
   "sk.hue": "Tinta",
   "sk.badHex": "Un colore si scrive #RRGGBB.",
   "shp.saveSel": "Salva come sagoma…",
-  "shp.selectOne": "Seleziona una sola forma del disegno per salvarla come sagoma.",
+  "shp.selectOne": "Seleziona una forma o un gruppo del disegno per salvarli come sagoma.",
   "shp.import": "Importa…",
   "shp.export": "Esporta…",
   "shp.noneToExport": "Lo stile non ha sagome personali da esportare.",
@@ -1753,8 +1753,6 @@ SegmentoLocales.it = {
   "shp.lost.effects": "sfumature ed effetti",
   "shp.lost.colors": "i colori (la sagoma prende quelli dell’inspector)",
   "shp.lost.open": "le linee aperte tra i contorni",
-  "shp.lost.parts": "le sagome a più parti (arriveranno in una versione successiva)",
-  "shp.onlyParts": "«{name}» contiene solo sagome a più parti: arriveranno in una versione successiva.",
   "shp.exported": "{n} sagome salvate in {name}",
   "shp.fileType": "Sagome di Segmento",
   "shp.err.svg": "Questo file SVG non si può leggere.",
@@ -1770,5 +1768,12 @@ SegmentoLocales.it = {
   "shp.refNote": "Riferimento a «{name}»: il contorno viene dalla sagoma.",
   "shp.refNoteMany": "{n} forme si riferiscono a sagome personali.",
   "shp.unlink": "Rendi copia",
-  "shp.unlinkHint": "Scollega la forma: tiene il contorno, che poi si può modificare."
+  "shp.unlinkHint": "Scollega la forma: tiene il contorno, che poi si può modificare.",
+  "shp.saveNoteGroup": "Il gruppo diventa una sagoma a più parti, ognuna con i suoi colori e il suo testo. Entra in questo stile.",
+  "shp.err.isMulti": "«{name}» è una sagoma a più parti: seleziona un gruppo per sostituirla, o scegli un altro nome.",
+  "shp.err.isSimple": "«{name}» è una sagoma semplice: seleziona una sola forma per sostituirla, o scegli un altro nome.",
+  "shp.lost.lines": "le linee",
+  "shp.lost.computed": "le Computed shape",
+  "ins.sagomaSubtitle": "Sagoma personale · riferimento · {n} parti",
+  "shp.refNoteGroup": "Riferimento a «{name}»: le parti vengono dalla sagoma e non si modificano."
 };

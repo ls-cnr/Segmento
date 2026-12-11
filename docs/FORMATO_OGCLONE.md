@@ -716,20 +716,23 @@ Una connessione multipart unisce due o più forme da un **nodo centrale**: è fa
 - **Riparazioni in apertura:** un `multipart` che non è un oggetto, o su una linea, si toglie; un `head` che non è un testo si toglie; un `branch` diverso da `"source"`, o su una forma, si toglie.
 - Un documento con almeno un nodo centrale è in formato 1.1.
 
-## 19. Versione 1.1: sagome personali (fase 3 del pannello Stili, 2026-12-11)
+## 19. Versione 1.1: sagome personali (fasi 3–5 del pannello Stili, 2026-12-11)
 
 Una sagoma personale è una definizione nostra, nel riquadro 0..1 (docs/ANALISI_PANNELLO_STILI.md §3). Il documento conserva le definizioni che usa; le forme che la usano tengono comunque il loro contorno, così si disegnano senza la definizione e nella 1.0.
 
 - **`doc.shapes`:** elenco di definizioni `{ id, name, keepAspect, aspect, parts, magnets?, textBox? }`.
   - `id`: lettere, cifre, `-` e `_`, al massimo 48 caratteri, unico nel documento; `name`: fino a 60 caratteri.
   - `aspect`: larghezza/altezza naturale; con `keepAspect: true` una forma che prende la sagoma assume quelle proporzioni e le tiene.
-  - `parts`: in questa versione **una sola parte** `{ id, box: [0,0,1,1], geometry, role: "body", style: null, text: null }`. `geometry` è una sagoma inclusa (`{ shape: "Star" }`), un contorno `{ shape: "Custom", points: [[x, y, liscio]], closed }` o più contorni `{ shape: "Compound", polygons: [[anello esterno, buchi…], …] }`. Le sagome a più parti arriveranno con la fase 5.
+  - `parts`: le parti `{ id, box: [x, y, w, h], geometry, role, style, text }`, al massimo 200. `geometry` è una sagoma inclusa (`{ shape: "Star" }`), un contorno `{ shape: "Custom", points: [[x, y, liscio]], closed }` o più contorni `{ shape: "Compound", polygons: [[anello esterno, buchi…], …] }`. `role`: `body`, o `detail` (senza riempimento).
+    - **Sagoma semplice:** una sola parte con `box: [0,0,1,1]`, `style: null` e `text: null`: prende lo stile dall'inspector.
+    - **Sagoma a più parti** (da un gruppo, fase 5): `box` è il riquadro della parte nel riquadro 0..1 della sagoma (prima della rotazione della parte); `style` ha solo le chiavi di stile di una forma (`fill`, `stroke`, `shadow`, `innerShadow`, `font` con valori semplici; `textAlign`, `vAlign`, `textFit`, `wrap`, `radius`, `rotation`, `flipH`, `flipV`, `isText`); `text` è il testo della parte.
   - `magnets`: punti `[x, y]` dove si agganciano le linee (al posto dei quattro lati), finché la forma non sceglie un altro insieme di magneti; `textBox`: riservato.
 - **`o.sagoma`:** su una forma, l'`id` della definizione: la forma è un **riferimento** (segue la definizione quando viene sostituita; il contorno non si modifica a mano). Una **copia** è una forma normale senza `sagoma`. La forma ha anche `shape` e, secondo la geometria, `points`/`closed` o `polygons`: il contorno della sagoma al momento dell'ultima applicazione. Scegliere una sagoma inclusa toglie `sagoma`.
+- **`group.sagoma`:** su un gruppo di `canvas.groups`, l'`id` di una sagoma a più parti: il gruppo è un **riferimento chiuso** (non si entra nelle parti, che non si ricolorano né si deformano; si sposta, si ridimensiona e si ruota come un tutto). Le parti sono forme normali del gruppo, con stile, testo e contorno della sagoma. Sostituendo la sagoma, le parti si rifanno nel riquadro del gruppo. Una **copia** è un gruppo normale senza `sagoma`.
 - **Stile:** `styleKit.shapes` può elencare `"sagoma:<id>"` tra le sagome incluse.
-- **Riparazioni in apertura:** una definizione illeggibile (o con un `id` già usato) si toglie; una forma con `sagoma` che non corrisponde a una definizione (o su una linea) perde il collegamento e tiene il contorno. Il resoconto d'apertura lo dice.
-- Un documento con `doc.shapes` o con almeno una forma con `sagoma` è in formato 1.1.
-- **Segmento 1.0.0** (verificato il 2026-12-11 con la build del tag `v1.0.0`): apre il file con l'avviso di versione più recente, disegna il contorno e, salvando, conserva `doc.shapes` e `sagoma`; toglie però `"sagoma:<id>"` dall'elenco dello stile, perché la sua lettura dello stile tiene solo le sagome incluse. Riaperta nella 1.1 la sagoma è ancora nel documento e si rimette nello stile con «+».
+- **Riparazioni in apertura:** una definizione illeggibile (o con un `id` già usato) si toglie; una forma con `sagoma` che non corrisponde a una definizione (o su una linea) perde il collegamento e tiene il contorno; un gruppo con `sagoma` che non corrisponde a una sagoma a più parti (o che è un oggetto complesso) torna un gruppo normale. Il resoconto d'apertura lo dice.
+- Un documento con `doc.shapes`, con almeno una forma con `sagoma` o con almeno un gruppo con `sagoma` è in formato 1.1.
+- **Segmento 1.0.0** (verificato il 2026-12-11 con la build del tag `v1.0.0`): apre il file con l'avviso di versione più recente, disegna il contorno e, salvando, conserva `doc.shapes` e `sagoma`; toglie però `"sagoma:<id>"` dall'elenco dello stile, perché la sua lettura dello stile tiene solo le sagome incluse. Riaperta nella 1.1 la sagoma è ancora nel documento e si rimette nello stile con «+». Un riferimento a più parti, nella 1.0, è un gruppo normale: si apre e si salva con `group.sagoma` (verificato), ma lì si può entrare nelle parti e modificarle.
 
 **File collegati:**
 - **`.ocshapes`:** JSON `{ "format": "segmento-shapes", "version": 1, "shapes": [definizioni] }`.

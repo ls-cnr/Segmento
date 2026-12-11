@@ -362,3 +362,9 @@ Fasi 2 e 4: proprietà, dati e script personali. Lo script dichiara `shape.props
   - 5.29 Un riferimento non apre l'Editor punti; l'inspector lo dice e «Rendi copia» lo scollega (un ⌘Z), poi il contorno si modifica.
   - 5.30 Sostituisci aggiorna i riferimenti e non le copie.
   - 5.31 Il selettore Forma usa la scelta ricordata e mostra il popup; passare a Riferimento tiene il riquadro della forma.
+  - Fase 5, sagome a più parti (5.23 ora importa anche la sagoma a più parti del file):
+  - 5.32 Salva come sagoma da un gruppo: parti con contorno, colori e testo, proporzioni fisse, icona con tutte le parti; non nel selettore Forma; un oggetto complesso non si salva.
+  - 5.33 Inserita come riferimento: gruppo chiuso con le parti colorate; l'inspector mostra solo Gruppo e la nota, niente operazioni sulle forme; un secondo clic non entra; testo ed Editor punti bloccati; si sposta come un tutto.
+  - 5.34 Copia: gruppo normale (stesso passo di ⌘Z), ci si entra e lo si ricolora; «Rendi copia» apre un riferimento (un ⌘Z).
+  - 5.35 Sostituisci con un gruppo rifà i riferimenti al loro posto, non le copie; un ⌘Z; una forma sola non sostituisce una sagoma a più parti.
+  - 5.36 `.oc` 1.1 con un riferimento a più parti, riapertura; riferimento a una sagoma mancante riparato; `.ocshapes` esportato e reimportato a più parti.

@@ -2245,3 +2245,31 @@ Riferimento: docs/ANALISI_PANNELLO_STILI.md §6 (S1–S3) e §10.
 | webkit | 800 | 6 | 2 | 808 |
 
 I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1, 7.5.
+
+## Sagome a più parti, fase 5 del pannello Stili (2026-12-11)
+
+Riferimento: docs/ANALISI_PANNELLO_STILI.md §3.3, §6 e §11; docs/FORMATO_OGCLONE.md §19.
+
+**Modifiche**
+- **Salva come sagoma** da un gruppo intero: una sagoma a più parti con contorno, colori e testo di ogni parte; linee, Computed shape e immagini restano fuori, con un avviso.
+- **Copia:** un gruppo normale, modificabile. **Riferimento:** un gruppo chiuso (`group.sagoma`) che non si apre, non si ricolora e non si deforma dentro; l'inspector mostra la nota e «Rendi copia».
+- **Sostituisci** rifà le parti dei riferimenti al loro posto; sagome semplici e a più parti non si sostituiscono a vicenda.
+- `.oc` 1.1 con `group.sagoma` e riparazione dei riferimenti senza sagoma; `.ocshapes` e `.ocstyle` portano le sagome a più parti (5.23 aggiornato).
+- **Prova con la 1.0.0** (a mano, build del tag `v1.0.0`): apre il file con l'avviso di versione più recente, disegna il gruppo e, salvando, conserva `group.sagoma`; riaperto qui, il gruppo è ancora un riferimento.
+
+| Caso | Esito |
+|---|---|
+| 5.32 Salva come sagoma da un gruppo | OK |
+| 5.33 riferimento a più parti: gruppo chiuso | OK |
+| 5.34 copia a più parti; «Rendi copia» | OK |
+| 5.35 Sostituisci con un gruppo; tipi non scambiabili | OK |
+| 5.36 `.oc` 1.1, riparazione, `.ocshapes` | OK |
+
+**Suite completa:**
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 805 | 6 | 2 | 813 |
+| webkit | 805 | 6 | 2 | 813 |
+
+I 6 DIFETTO sono gli stessi di prima: 3.11.17, 3.14.4, 3.16.7, 3.17.7, 6.1, 7.5.

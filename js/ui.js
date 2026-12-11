@@ -1021,7 +1021,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if(path==='stroke.width')value=Math.max(0,Number(value)||0);
     if(path==='font.lineHeight')value=Math.max(.5,Math.min(4,Number(value)||1.2));
     const ts = App.targets();
-    const editable = ts.filter(o => o.id.startsWith('style-') || !App.isLocked(o));
+    const editable = ts.filter(o => o.id.startsWith('style-') || (!App.isLocked(o) && !window.ShapeLib?.refGroup(o)));
     if (!editable.length) return;
     const isStyle = editable[0].id.startsWith('style-');
     if (!isStyle) App.checkpoint();
