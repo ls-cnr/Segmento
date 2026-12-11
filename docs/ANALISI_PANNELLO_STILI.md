@@ -1,6 +1,6 @@
 # Pannello Stili riorganizzato e sagome personali — analisi
 
-Stato: analisi (2026-12-11), nessun codice. Riferimento visivo: il mockup «Turno 7 · pannello Stili» (schede 7a–7e).
+Stato: analisi e decisioni (2026-12-11); fase 1 in corso. Riferimento visivo: il mockup «Turno 7 · pannello Stili» (schede 7a–7e).
 
 ## 1. Cosa c'è oggi
 
@@ -81,7 +81,7 @@ Si possono avere entrambi. Quando si inserisce una sagoma personale, in alto com
 **Nel file `.oc` (formato 1.1):**
 - le definizioni usate stanno in `doc.shapes`;
 - una forma collegata ha `sagoma: "<id>"` e tiene anche il suo contorno come `Custom`, così la Segmento 1.0 la disegna comunque (conserva il campo sconosciuto e lo riscrive salvando);
-- una sagoma collegata a più parti è un **gruppo** con `sagoma: "<id>"` e le parti come forme normali: la 1.0 vede il gruppo così com'è.
+- una sagoma riferita a più parti è un **gruppo** chiuso (non si entra nelle parti) con `sagoma: "<id>"` e le parti come forme normali: la 1.0 vede il gruppo così com'è.
 - `.ocstyle` passa alla **versione 2**: porta con sé le definizioni delle sagome personali del suo elenco, così uno stile è completo da solo.
 
 ## 4. Lo stile intero: `.ocstyle` resta, versione 2
@@ -98,18 +98,14 @@ Si possono avere entrambi. Quando si inserisce una sagoma personale, in alto com
 3. Un **gruppo** diventa una sagoma **a più parti** che resta un gruppo ispezionabile, con i colori delle parti.
 4. Menu dello stile: **stili inclusi + recenti**. Gli inclusi (Blueprint, Pastello, Monocromo) arrivano con l'app; i recenti sono gli ultimi stili usati o caricati, ricordati nel browser o nell'app come la libreria dei profili. Un clic dà quello stile al documento (un passo di ⌘Z).
 
-## 6. Punti ancora aperti, con la proposta
+## 6. Decisioni su popup, parti e modifica (2026-12-11)
 
-- **S1. Il popup «collegata o copia».**
-  - *Proposta:* compare per qualche secondo dopo l'inserimento, in alto al centro del disegno, con «Collegata» già scelta; un clic su «Copia indipendente» cambia l'inserimento appena fatto (sempre un solo ⌘Z). «Non chiederlo più» rende fissa la scelta, che si cambia nelle Impostazioni.
-  - In più l'inspector di una forma collegata mostra «Collegata a «Valvola»» con **Scollega**, che la rende una copia indipendente anche dopo.
-- **S2. Cosa si può cambiare in una sagoma a più parti *collegata*.**
-  - *Proposta:* le parti si selezionano e se ne cambiano **lo stile e il testo** (le modifiche restano su quella forma, anche quando la definizione cambia). Posizione e forma delle parti vengono dalla definizione: per spostare o deformare una parte si fa **Scollega** (o si modifica la definizione).
-  - Alternativa: le parti si possono anche spostare, e la forma resta collegata solo finché non si tocca la geometria.
-- **S3. Dove si modifica una definizione.**
-  - *Proposta:* «Modifica sagoma» apre la sagoma come un gruppo temporaneo in una vista a parte, con «Fine» per salvare. Magneti e riquadro del testo si spostano con l'Editor punti. Le forme collegate si aggiornano alla fine.
-- **S4. Stili inclusi.**
-  - *Proposta:* Blueprint (blu e bianco, tratti sottili, font monospazio), Pastello (colori tenui, angoli arrotondati tra le sagome proposte), Monocromo (scala di grigi, adatto alla stampa in bianco e nero).
+- **S1. Il popup «collegata o copia».** Dopo l'inserimento di una sagoma personale compare in alto un popup con le due scelte, **Copia** e **Riferimento**. È già scelta l'ultima usata, che il sistema ricorda; un clic sull'altra cambia l'inserimento appena fatto (sempre un solo ⌘Z). Il popup scompare appena si clicca altrove.
+- **S2. Cosa diventa la forma inserita.**
+  - **Copia:** si copiano il gruppo e la sua composizione. Il risultato è un gruppo normale (o una forma `Custom` per una sagoma semplice): ogni parte si sposta, si deforma e si ricolora liberamente.
+  - **Riferimento:** la forma è un **oggetto unico e non modificabile** dentro. Si sposta, si ridimensiona e si ruota come un tutto, e le linee si agganciano ai suoi magneti; le parti non si selezionano e non si ricolorano. Una sagoma semplice collegata prende comunque riempimento e tratto dall'inspector, come Rettangolo o Stella.
+- **S3. Modificare una sagoma.** Una forma **copiata** si modifica come gruppo. Una forma **riferita** non si modifica: per cambiare la sagoma si lavora su una copia e la si salva di nuovo con **Salva come sagoma** e lo stesso nome, scegliendo «Sostituisci». Le forme collegate si aggiornano alla nuova definizione.
+- **S4. Stili inclusi.** Blueprint, Pastello e Monocromo; altri si potranno aggiungere in seguito.
 
 ## 7. Fasi
 
@@ -118,6 +114,6 @@ Si possono avere entrambi. Quando si inserisce una sagoma personale, in alto com
 | 1 | Pannello riorganizzato: sezioni richiudibili, menu dello stile, colori (selezione, uso, selettore, riordino), font (in uso, ricerca, riordino), sagome (riordino, ×, +) | i test della sezione Stili rifatti sul pannello nuovo |
 | 2 | Stili inclusi e recenti nel menu | cambio di stile con ⌘Z |
 | 3 | Sagome personali semplici: definizione, «Salva come sagoma», `.ocshapes`, importazione SVG, `doc.shapes` nel `.oc` 1.1, `.ocstyle` versione 2 | una sagoma da una forma e da un SVG, salvata e riaperta; prova con la 1.0.0 |
-| 4 | Collegata o copia: popup, Scollega, aggiornamento delle forme collegate | correggere una sagoma aggiorna le forme collegate e non le copie |
-| 5 | Sagome a più parti (gruppi) e modifica della definizione | un semaforo come sagoma, parti ispezionabili |
+| 4 | Copia o riferimento: popup che ricorda l'ultima scelta, riferimento come oggetto chiuso, sostituzione di una sagoma | sostituire una sagoma aggiorna le forme riferite e non le copie |
+| 5 | Sagome a più parti (gruppi): copia come gruppo, riferimento come oggetto chiuso | un semaforo come sagoma, copia modificabile, riferimento no |
 | 6 | Esportazioni: SVG, PDF, OmniGraffle (forme collegate come tracciati o gruppi normali) | `.graffle` riaperto |
