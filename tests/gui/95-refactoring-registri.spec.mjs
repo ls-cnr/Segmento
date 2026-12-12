@@ -64,7 +64,7 @@ test.describe('12 Refactoring – registri', () => {
       App.select([]); App.render();
       return { pie: pie.id, hub: hub.id, cls: cls.id, plain: plain.id };
     });
-    const btn = page.locator('[data-rail-mode="points"]');
+    const btn = page.locator('[data-bar-cmd="edit.pointEditor"]');
     for (const k of ['pie', 'hub', 'cls', 'plain']) {
       await page.evaluate((id) => { const o = App.find(id); if (o.uml) App.enterFocus(o.group, o); else App.select(id); }, ids[k]);
       const shapeBefore = await page.evaluate((id) => App.find(id).shape, ids[k]);

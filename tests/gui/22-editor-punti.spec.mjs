@@ -1,7 +1,7 @@
 // 2.9 Editor punti: pulsante contestuale sotto Penna; i punti della sagoma si spostano, si aggiungono e si eliminano.
 import { test, expect, MOD } from './support/omni.mjs';
 
-const btn = (page) => page.locator('[data-rail-mode="points"]');
+const btn = (page) => page.locator('[data-bar-cmd="edit.pointEditor"]'); // nella barra dei Comandi (U2)
 const vertices = (page) => page.locator('#overlay [data-handle="vx"]');
 const mids = (page) => page.locator('#overlay [data-handle="vmid"]');
 const resizeHandles = (page) => page.locator('#overlay .handle[data-handle="se"]');
@@ -16,13 +16,10 @@ async function editRect(omni, page) {
 }
 
 test.describe('2.9 Editor punti', () => {
-  test('2.9.1 il pulsante compare sotto Penna, Oggetto e Computed solo con una forma selezionata', async ({ omni, page }) => {
+  test('2.9.1 il pulsante compare nella barra dei Comandi solo con una forma selezionata', async ({ omni, page }) => {
     const { a, link, t } = await omni.scene();
     await expect(btn(page)).toBeHidden();
-    const order = await page.$$eval('#tool-rail .rail-tools > *', els => els.map(e => e.dataset.railTool || e.dataset.railMode || ('railObject' in e.dataset ? 'object' : '')));
-    expect(order.indexOf('object')).toBe(order.indexOf('pen') + 1);
-    expect(order.indexOf('computed')).toBe(order.indexOf('object') + 1);   // poi lo strumento Computed (10.30)
-    expect(order.indexOf('points')).toBe(order.indexOf('computed') + 1);
+    await expect(page.locator('#tool-rail [data-rail-mode]')).toHaveCount(0); // non è più nella barra a sinistra
     await omni.clickObj(a.id);
     await expect(btn(page)).toBeVisible();
     await expect(btn(page)).toContainText('Editor punti');

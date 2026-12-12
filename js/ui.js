@@ -270,7 +270,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   };
   for (const [name, id] of Object.entries(INSPECTOR_COMMANDS)) Commands.define(id, { group: 'inspector', run: () => runCmd(name) });
   // The rail's modes.
-  Commands.define('edit.pointEditor', { label: 'rail.points', icon: 'polyline', group: 'edit', applies: (sel) => sel.length === 1 && Kinds.can(sel[0], 'pointEdit'), run: () => App.togglePointEdit() });
+  Commands.define('edit.pointEditor', { label: 'rail.points', icon: 'polyline', group: 'edit', applies: () => !!App.pointTarget(), checked: () => !!App.pointEdit, run: () => App.togglePointEdit() });
   Commands.define('view.guideMode', { label: 'rail.guides', icon: 'straighten', group: 'view', run: () => App.toggleGuideMode() });
   const ALL_SHORTCUTS = [];
   (function collect(items) { items.forEach(it => { if (it && it.sc && it.action && !(it.appOnly && !window.native)) ALL_SHORTCUTS.push(it); if (it && Array.isArray(it.sub)) collect(it.sub); }); })(MENUS.flatMap(m => m.items));
@@ -807,6 +807,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // The bar at the bottom right: list of the document's areas (hover = thumbnail, click = switch), rulers, zoom, fit width.
   const SVG_PREV = '<svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 2.5 L4 6 L7.5 9.5"/></svg>';
   const SVG_NEXT = '<svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 2.5 L8 6 L4.5 9.5"/></svg>';
+  const SVG_GUIDES = '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><line x1="2.5" y1="7" x2="17.5" y2="7" stroke-dasharray="2 1.6"/><line x1="12" y1="2.5" x2="12" y2="17.5" stroke-dasharray="2 1.6"/><rect x="4" y="9.5" width="5.5" height="6" rx=".8"/></svg>';
   const SVG_RULERS = '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="7" width="15" height="6" rx="1"/><line x1="5.5" y1="7" x2="5.5" y2="9.5"/><line x1="8.5" y1="7" x2="8.5" y2="10.5"/><line x1="11.5" y1="7" x2="11.5" y2="9.5"/><line x1="14.5" y1="7" x2="14.5" y2="10.5"/></svg>';
   const SVG_FITW = '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="15" height="12" rx="1.5"/><line x1="5.5" y1="10" x2="14.5" y2="10"/><path d="M7.5 8 L5.5 10 L7.5 12"/><path d="M12.5 8 L14.5 10 L12.5 12"/></svg>';
   const areaName = (c) => M.displayName(c.name);
@@ -818,7 +819,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         <span id="area-list" class="area-list" role="tablist"></span>
         <button id="area-next" class="area-arrow" ${ta('title','status.areasNext')}${ta('aria-label','status.areasNext')}>${SVG_NEXT}</button>
       </span><i class="status-sep"></i>
-      <button id="rulers-toggle" class="status-btn" ${ta('title','status.rulers')}${ta('aria-label','status.rulers')} aria-pressed="false">${SVG_RULERS}</button><i class="status-sep"></i>
+      <button id="rulers-toggle" class="status-btn" ${ta('title','status.rulers')}${ta('aria-label','status.rulers')} aria-pressed="false">${SVG_RULERS}</button><button id="guides-toggle" class="status-btn" ${ta('title','rail.guidesTitle')}${ta('aria-label','rail.guides')} aria-pressed="false">${SVG_GUIDES}</button><i class="status-sep"></i>
       <span class="zoom-ctl"><button id="zoom-out"${ta('title','status.zoomOut')}>−</button><button id="zoom-pop" class="zoom-pop">100%</button><button id="zoom-in"${ta('title','status.zoomIn')}>+</button></span><i class="status-sep"></i>
       <button id="fit-width" class="status-btn" ${ta('title','status.fitWidth')}${ta('aria-label','status.fitWidth')}>${SVG_FITW}</button>`;
     $('#zoom-out').onclick = () => App.setZoom(nextZoom(-1));
@@ -830,6 +831,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         { label: 'status.rulers', checked: App.showRulers, action: () => toggleRulers() }], r.left, r.top - 370);
     };
     $('#rulers-toggle').onclick = () => toggleRulers();
+    $('#guides-toggle').onclick = () => { Commands.run('view.guideMode'); window.ModernUI?.refresh?.(); };
     $('#fit-width').onclick = () => App.zoomFitWidth();
     const list = $('#area-list');
     const step = () => Math.max(60, list.clientWidth * 0.7);
@@ -853,6 +855,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (a) { if (a.offsetLeft < list.scrollLeft) list.scrollLeft = a.offsetLeft; else if (a.offsetLeft + a.offsetWidth > list.scrollLeft + list.clientWidth) list.scrollLeft = a.offsetLeft + a.offsetWidth - list.clientWidth; }
     }
     $('#rulers-toggle')?.setAttribute('aria-pressed', String(!!App.showRulers));
+    { const g = $('#guides-toggle'); if (g) { g.setAttribute('aria-pressed', String(!!App.guideMode)); g.classList.toggle('mode-on', !!App.guideMode); } }
     areaArrows();
   }
   // the arrows appear only when the names do not all fit; each is off at its end of the list

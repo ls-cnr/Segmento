@@ -69,6 +69,27 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       this.changed();
       return hub;
     },
+    // The Multipart tool (U2): a click on the source shape, then a click on each target; a click on empty space or Esc
+    // finishes. The first target creates the connection (one undo step), each further target adds a branch (one step).
+    multipartPick(o) {
+      const st = this.mpPick || (this.mpPick = { src: null, hub: null });
+      if (!o || o.type === 'line' || o.multipart || this.isLocked(o)) { this.multipartToolEnd(); return; }
+      if (!st.src) { st.src = o.id; this.select(o.id); return; }
+      if (o.id === st.src) return;
+      if (!st.hub) { const hub = this.multipartJoin([st.src, o.id]); if (hub) st.hub = hub.id; return; }
+      const hub = this.find(st.hub); if (!hub) { this.multipartToolEnd(); return; }
+      if (this.hubBranches(hub).some(l => l.to === o.id)) return;
+      this.checkpoint();
+      this.addObject(this.makeBranch(hub, o), this.layerOf(hub.id));
+      this.selection = [hub.id];
+      this.changed();
+    },
+    multipartToolEnd() {
+      const hub = this.mpPick && this.mpPick.hub && this.find(this.mpPick.hub);
+      this.mpPick = null;
+      this.toolDone();
+      if (hub) this.select(hub.id); else this.select([]);
+    },
     // A new branch from the centre node, its end free below it (to be dragged onto a shape), selected.
     multipartAdd(hub) {
       if (!this.isHub(hub) || this.isLocked(hub)) return null;

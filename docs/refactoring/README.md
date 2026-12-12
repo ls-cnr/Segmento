@@ -99,3 +99,15 @@ La barra in alto compare per ogni selezione e per gli strumenti di disegno. Ha t
 **Selezionare una forma e trascinarla con ⇧** — [U1-sequenza-tasti.oc](U1-sequenza-tasti.oc)
 
 ![U1 – i tasti](U1-sequenza-tasti.svg)
+
+## U2 – Strumenti statici
+
+La barra a sinistra contiene solo strumenti e pannelli e non cambia più con la selezione. Editor punti, Primo piano, Sfondo, Oggetti simili e connessi sono nella barra dei Comandi; le Linee guida nella barra in basso. Linea è un gruppo con Linea e Multipart, e lo strumento Multipart collega una forma di origine a più destinazioni con un clic su ciascuna.
+
+**Ogni zona il suo ruolo** — [U2-zone.oc](U2-zone.oc)
+
+![U2 – zone](U2-zone.svg)
+
+**Lo strumento Multipart** — [U2-sequenza-multipart.oc](U2-sequenza-multipart.oc)
+
+![U2 – strumento Multipart](U2-sequenza-multipart.svg)

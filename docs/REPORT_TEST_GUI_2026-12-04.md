@@ -2455,3 +2455,27 @@ Ogni sezione dell'inspector è una descrizione nel registro `js/inspector.js` (t
 |---|---:|---:|---:|---:|
 | chromium | 829 | 0 | 2 | 831 |
 | webkit | 829 | 0 | 2 | 831 |
+
+## 2026-12-12 — Refactoring U2: strumenti statici (branch `refactoring`)
+
+- **Barra a sinistra fissa:** solo Seleziona, Forma, Linea, Testo, Penna, Oggetto, Computed e i pannelli. Editor punti (ora interruttore della barra dei Comandi), Primo piano, Sfondo, Oggetti simili e connessi sono nella barra dei Comandi; le Linee guida nella barra in basso, accanto ai righelli.
+- **Gruppo Linea:** il segno nell'angolo del pulsante, o il clic destro, apre Linea e Multipart; il pulsante mostra lo strumento scelto.
+- **Strumento Multipart:** clic sull'origine, poi su ogni destinazione (un passo di ⌘Z ciascuna); clic sul vuoto o Esc per finire. «Collega (multipart)» resta come comando.
+- **Test aggiornati (fase U):** 0.9.1–0.9.3, 2.9.x, 2.11.15, 2.12.1, 2.13, 3.1.x (30-inspector-forma), 3.16.1, 12.3. La suite completa ha trovato 3.16.1, che cercava l'Editor punti dopo Computed: aggiornato e rieseguito (22 su 22).
+- **Casi nuovi 14.1–14.6** (`97-strumenti-statici.spec.mjs`):
+
+| Caso | chromium | webkit |
+|---|---|---|
+| 14.1 barra a sinistra uguale con o senza selezione | OK | OK |
+| 14.2 gruppo Linea: Linea e Multipart, il pulsante ricorda lo strumento | OK | OK |
+| 14.3 strumento Multipart: origine, destinazioni, fine, ⌘Z per ramo | OK | OK |
+| 14.4 Esc senza destinazioni; doppio clic tiene lo strumento | OK | OK |
+| 14.5 «Collega (multipart)» dalla barra dei Comandi | OK | OK |
+| 14.6 Linee guida in basso: clic, Esc, G | OK | OK |
+
+**Suite completa:** 1668 OK e 2 DIFETTO (3.16.1, test rimasto indietro), poi 3.16.1 corretto: 42-oggetti-complessi 22 su 22.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 835 | 0 | 2 | 837 |
+| webkit | 835 | 0 | 2 | 837 |

@@ -4,10 +4,12 @@ import { test, expect } from './support/omni.mjs';
 
 const bar = (page) => page.locator('#select-bar');
 const sorted = (a) => [...a].sort();
-/** Usa i nuovi strumenti nel rail; le direzioni restano nella barra Connessi. */
+/** Usa i comandi della barra dei Comandi (Oggetti simili in vista, Oggetti connessi anche in «Altro»); le direzioni restano nella barra Connessi. */
 async function command(omni, page, label) {
-  const similar = label === 'Oggetti simili';
-  await page.locator(`[data-rail-selection="${similar ? 'similar' : 'connected'}"]`).click();
+  const id = label === 'Oggetti simili' ? 'edit.similarObjects' : 'edit.connectedObjects';
+  const direct = page.locator(`[data-bar-cmd="${id}"]`);
+  if (await direct.count()) await direct.click();
+  else { await page.locator('[data-bar-more]').click(); await page.locator('.popup-menu .pm-item', { hasText: label === 'Oggetti simili' ? 'Oggetti simili' : 'Oggetti connessi' }).click(); }
   if (label === 'Antenati' || label === 'Discendenti')
     await bar(page).locator(`[data-dir="${label === 'Antenati' ? 'up' : 'down'}"]`).click();
 }

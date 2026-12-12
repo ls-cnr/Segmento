@@ -181,7 +181,7 @@ test.describe('2.11 Operazioni con le forme', () => {
     const a = await omni.drawShape(100, 100, 120, 100), b = await circle(omni, page, 180, 150, 100);
     await selectAll(omni, page, [a.id, b.id]);
     await btn(omni, 'Unione').click();
-    await expect(page.locator('[data-rail-mode="points"]')).toBeVisible();
+    await expect(page.locator('[data-bar-cmd="edit.pointEditor"]')).toBeVisible();
     expect(await omni.panes()).toEqual(['compound', 'fill', 'stroke']);
     expect(await page.$$eval('#inspector .ins-scroll > .pane.collapsed', ps => ps.length)).toBe(0);
   });

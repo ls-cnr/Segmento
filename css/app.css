@@ -194,7 +194,7 @@ body.cmd-down #overlay [data-handle="se"], body.cmd-down #overlay [data-handle="
 body.guide-mode #paper { cursor: crosshair; }
 #overlay line.guide { pointer-events: none; }
 
-body[data-tool="shape"] #paper, body[data-tool="line"] #paper, body[data-tool="pen"] #paper, body[data-tool="diagram"] #paper, body[data-tool="computed"] #paper { cursor: crosshair; }
+body[data-tool="shape"] #paper, body[data-tool="line"] #paper, body[data-tool="multipart"] #paper, body[data-tool="pen"] #paper, body[data-tool="diagram"] #paper, body[data-tool="computed"] #paper { cursor: crosshair; }
 body[data-tool="text"] #paper { cursor: text; }
 body[data-tool="zoom"] #paper { cursor: zoom-in; }
 body[data-tool="hand"] #paper, body.space-pan #paper { cursor: grab; }

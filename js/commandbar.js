@@ -31,6 +31,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const KEYS = { constrain: '⇧', alternate: '⌥', free: MAC ? '⌘' : 'Ctrl', special: '⇧⌥' };
   const CREATE = new Set(['shape', 'text', 'computed', 'object', 'diagram']);
   let held = { constrain: false, alternate: false, free: false, special: false };
+  // The stacking order does not change for locked objects (the menus allow it and do nothing).
+  const ORDER = new Set(['arrange.bringToFront', 'arrange.bringForward', 'arrange.sendBackward', 'arrange.sendToBack']);
   // What every bar has at the end of «More», unless its kind says tail: false.
   const TAIL = ['arrange.bringToFront', 'arrange.bringForward', 'arrange.sendBackward', 'arrange.sendToBack', 'edit.duplicate',
     'format.copyStyle', 'format.pasteStyle', 'arrange.lock', 'arrange.unlock'];
@@ -45,7 +47,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // The commands of a list that apply to the selection, with their state.
   function items(list, sel) {
     return (list || []).map(entry).filter(({ id }) => window.Commands.has(id) && Commands.applies(id, sel))
-      .map(({ id, given }) => { const c = Commands.get(id); return { id, text: label(c, given), on: Commands.enabled(id, sel) }; });
+      .map(({ id, given }) => { const c = Commands.get(id); return { id, text: label(c, given), on: Commands.enabled(id, sel) && !(ORDER.has(id) && sel.every(o => A().isLocked(o))), checked: c.checked ? !!c.checked(sel) : null }; });
   }
 
   // Which drag the keys are about now: the one in progress, the tool's, or the one the selection would start.
@@ -80,7 +82,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const kind = dragKind(ctx), H = kind ? Interact.hints(kind) : {};
       const creating = !!kind && (kind === 'create' || kind === 'newline') && !sel.length;
       const lbar = $('#layout-bar'), layout = !!lbar && !lbar.hidden;
-      const hints = Object.keys(H).length ? H : null;
+      const picking = App.tool === 'multipart' && !(App.currentDrag && App.currentDrag());
+      const hints = Object.keys(H).length || picking ? H : null;
       bar.hidden = busy || (!shown.length && !more.length && !layout && !hints);
       this.state = { layout: ctx?.layout || null, shown: shown.map(x => x.id), more: more.map(x => x.id), drag: kind };
       if (bar.hidden) return;
@@ -89,16 +92,17 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const key = JSON.stringify([I18n.lang, shown, more]);
       if (row._key !== key) {
         row._key = key;
-        row.innerHTML = shown.map(x => `<button type="button" data-bar-cmd="${x.id}"${x.on ? '' : ' disabled'}>${esc(x.text)}</button>`).join('') +
+        // a command with a state (the Point editor) is a toggle: lit and aria-pressed while on
+        row.innerHTML = shown.map(x => `<button type="button" data-bar-cmd="${x.id}"${x.checked === null ? '' : ` aria-pressed="${x.checked}" class="${x.checked ? 'mode-on' : ''}"`}${x.on ? '' : ' disabled'}>${esc(x.text)}</button>`).join('') +
           (more.length ? `<button type="button" class="cb-more" data-bar-more aria-haspopup="menu">${esc(tr('cb.more'))} ▾</button>` : '');
       }
       row.hidden = !shown.length && !more.length;
       row._more = more;
       // 3. the keys
-      const hrow = $('.cb-hints', bar), hkey = JSON.stringify([I18n.lang, kind, H, creating]);
+      const hrow = $('.cb-hints', bar), hkey = JSON.stringify([I18n.lang, kind, H, creating, picking]);
       if (hrow._key !== hkey) {
         hrow._key = hkey;
-        hrow.innerHTML = Object.entries(H).map(([k, t]) => `<span class="cb-hint" data-intent="${k}"><kbd>${KEYS[k]}</kbd>${esc(t)}</span>`).join('') +
+        hrow.innerHTML = picking ? `<span class="cb-hint">${esc(tr('hint.multipartTool'))}</span><span class="cb-hint"><kbd>Esc</kbd>${esc(tr('hint.finish'))}</span>` : Object.entries(H).map(([k, t]) => `<span class="cb-hint" data-intent="${k}"><kbd>${KEYS[k]}</kbd>${esc(t)}</span>`).join('') +
           (creating ? `<span class="cb-hint"><kbd>Esc</kbd>${esc(tr('hint.esc'))}</span>` : '');
       }
       hrow.hidden = !hints;
@@ -148,5 +152,5 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         'arrange.distributeHorizontally', 'arrange.distributeVertically', 'arrange.makeSameWidth', 'arrange.makeSameHeight'],
     })
     .bar('group', { shown: ['arrange.ungroup', ...front], more: ['edit.similarObjects'] })
-    .bar('compound', { shown: ['shape.restore', ...front] });
+    .bar('compound', { shown: ['edit.pointEditor', 'shape.restore', ...front] });
 })();

@@ -277,16 +277,18 @@ test.describe('0 Interfaccia generale', () => {
     });
   });
 
-  test.describe('0.9 Primo piano e sfondo nel rail', () => {
-    test('0.9.1 i pulsanti compaiono con una selezione, tra Editor punti e Linee guida', async ({ omni, page }) => {
-      const front = page.locator('[data-rail-arrange="front"]'), back = page.locator('[data-rail-arrange="back"]');
+  test.describe('0.9 Primo piano e sfondo nella barra dei Comandi', () => {
+    test('0.9.1 i pulsanti compaiono nella barra dei Comandi con una selezione; la barra a sinistra non cambia', async ({ omni, page }) => {
+      const front = page.locator('[data-bar-cmd="arrange.bringToFront"]'), back = page.locator('[data-bar-cmd="arrange.sendToBack"]');
+      const rail = () => page.locator('.rail-tools > button').evaluateAll(bs => bs.map(b => b.dataset.railTool || 'object'));
+      const before = await rail();
       await expect(front).toBeHidden(); await expect(back).toBeHidden();
       const a = await omni.drawShape(100, 100, 120, 80);
       await expect(front).toBeVisible(); await expect(back).toBeVisible();
-      await expect(front).toHaveAttribute('title', 'Porta in primo piano (⇧⌘F)');
-      await expect(back).toHaveAttribute('title', 'Porta sullo sfondo (⇧⌘B)');
-      const order = await page.locator('.rail-tools > button').evaluateAll(bs => bs.map(b => b.dataset.railMode || b.dataset.railArrange || b.dataset.railSelection || b.dataset.railTool || 'object'));
-      expect(order.slice(-6)).toEqual(['points', 'front', 'back', 'similar', 'connected', 'guides']);
+      await expect(front).toHaveText('Porta in primo piano');
+      await expect(back).toHaveText('Porta sullo sfondo');
+      expect(await rail()).toEqual(before);
+      expect(before).toEqual(['select', 'shape', 'line', 'text', 'pen', 'object', 'computed']);
       await omni.clickEmpty();
       await expect(front).toBeHidden();
     });
@@ -295,17 +297,17 @@ test.describe('0 Interfaccia generale', () => {
       const ids = () => page.evaluate(() => App.activeLayer().objects.map(o => o.id));
       expect(await ids()).toEqual([a.id, b.id]);
       await omni.clickObj(a.id);
-      await page.locator('[data-rail-arrange="front"]').click();
+      await page.locator('[data-bar-cmd="arrange.bringToFront"]').click();
       expect(await ids()).toEqual([b.id, a.id]);
-      await page.locator('[data-rail-arrange="back"]').click();
+      await page.locator('[data-bar-cmd="arrange.sendToBack"]').click();
       expect(await ids()).toEqual([a.id, b.id]);
       await omni.cmd('z');
       expect(await ids()).toEqual([b.id, a.id]);
     });
-    test('0.9.3 un oggetto bloccato non mostra i pulsanti', async ({ omni, page }) => {
+    test('0.9.3 un oggetto bloccato ha i pulsanti disattivati', async ({ omni, page }) => {
       const a = await omni.drawShape(100, 100, 120, 80);
       await page.evaluate((id) => { App.find(id).locked = true; App.select([id]); App.changed(); }, a.id);
-      await expect(page.locator('[data-rail-arrange="front"]')).toBeHidden();
+      await expect(page.locator('[data-bar-cmd="arrange.bringToFront"]')).toBeDisabled();
     });
   });
 

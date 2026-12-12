@@ -480,6 +480,12 @@ flowchart LR
 - **Obiettivo:** la barra di sinistra non cambia con la selezione.
 - **Lavoro:** escono Editor punti, Primo piano, Sfondo, Oggetti simili, Oggetti connessi (→ barra dei Comandi) e Linee guida (→ barra di Visualizzazione in basso). **Linea** diventa un gruppo con **Linea** e **Multipart**: lo strumento Multipart crea la connessione cliccando l'origine e poi le destinazioni; «Collega (multipart)» resta come comando per le forme già selezionate.
 - **Test:** aggiornati i casi della barra di sinistra; nuovi casi per lo strumento Multipart e per le Linee guida in basso.
+- **Stato (2026-12-12): fatto** sul branch `refactoring`. Diagrammi in [refactoring/](refactoring/README.md#u2--strumenti-statici).
+  - La barra a sinistra ha solo Seleziona, Forma, Linea, Testo, Penna, Oggetto, Computed e i pannelli; non cambia con la selezione.
+  - L'Editor punti è un interruttore della barra dei Comandi (acceso, `aria-pressed`, mentre si modificano i punti); compare anche per le forme combinate. Primo piano e Sfondo sono disattivati se gli oggetti sono tutti bloccati (prima i pulsanti sparivano).
+  - **Linee guida:** icona nella barra in basso, accanto ai righelli; la scorciatoia G resta.
+  - **Gruppo Linea:** il segno nell'angolo del pulsante, o il clic destro, apre Linea e Multipart; il pulsante mostra lo strumento scelto, e un clic lo riprende. Il tasto C resta Linea.
+  - **Strumento Multipart** (`multipartPick`/`multipartToolEnd` in `js/app/multipart.js`): clic sull'origine, poi su ogni destinazione; la prima destinazione crea la connessione, ogni altra aggiunge un ramo (un passo di ⌘Z ciascuno); una destinazione già collegata non si ripete; clic sul vuoto o Esc finisce e seleziona il centro. Con il doppio clic sul pulsante resta attivo. La barra dei Comandi mostra le istruzioni.
 
 #### U3 – Inspector solo proprietà
 - **Obiettivo:** nessun pulsante d'azione nell'inspector (restano solo quelli legati a un campo: scambia colori, ripristina al tema).

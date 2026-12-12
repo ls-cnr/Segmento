@@ -399,3 +399,15 @@ Le fasi U cambiano l'interfaccia: i casi toccati si aggiornano insieme al codice
   - 13.6 trascinando con ⇧ si accende ⇧; con ⇧⌥ si accende solo il tasto speciale; finito il trascinamento non resta acceso niente.
   - 13.7 niente barra contestuale; la barra sparisce scrivendo un testo e con le linee guida.
   - 13.8 ogni tipo di selezione ha la sua barra e ogni comando nominato è nel registro.
+
+## 14. Strumenti statici (branch `refactoring`, fase U2)
+
+Casi aggiornati con la fase: 0.9.1–0.9.3 (Primo piano e Sfondo nella barra dei Comandi; bloccato → disattivati), 2.9.x (Editor punti nella barra dei Comandi, `[data-bar-cmd="edit.pointEditor"]`), 2.12.1 (Linee guida nella barra in basso, `#guides-toggle`), 2.13 (Oggetti simili e connessi dalla barra dei Comandi), 2.11.15, 3.1.x di 30-inspector-forma e 12.3 (stesso pulsante dell'Editor punti), 3.16.1 (Computed è l'ultimo strumento).
+
+- 14.1–14.6 — `97-strumenti-statici.spec.mjs`:
+  - 14.1 la barra a sinistra ha gli stessi 7 strumenti con o senza selezione; i comandi di prima sono nella barra dei Comandi.
+  - 14.2 il segno nell'angolo di Linea apre Linea e Multipart; il pulsante mostra lo strumento scelto e lo riprende con un clic; il clic destro riapre il gruppo; C resta Linea.
+  - 14.3 strumento Multipart: origine, poi destinazioni (una ripetuta non conta); clic sul vuoto finisce con il centro selezionato; ⌘Z toglie un ramo alla volta, poi la connessione.
+  - 14.4 Esc finisce senza creare niente se c'è solo l'origine; con il doppio clic il Multipart resta attivo dopo ogni connessione.
+  - 14.5 «Collega (multipart)» sulle forme selezionate, dalla barra dei Comandi.
+  - 14.6 Linee guida nella barra in basso: clic, Esc e G tengono `aria-pressed` in sincronia.

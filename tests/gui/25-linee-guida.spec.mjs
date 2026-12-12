@@ -2,7 +2,7 @@
 // sempre in primo piano, modificabili solo in modalità; attraggono forme e punti trascinati.
 import { test, expect, MOD } from './support/omni.mjs';
 
-const btn = (page) => page.locator('[data-rail-mode="guides"]');
+const btn = (page) => page.locator('#guides-toggle'); // nella barra in basso (U2)
 const bar = (page) => page.locator('#guide-bar');
 const guides = (page) => page.evaluate(() => JSON.parse(JSON.stringify(App.canvas().guides)));
 const angleOf = (page, i) => page.evaluate((i) => App.guideAngle(App.canvas().guides[i]), i);
@@ -12,11 +12,11 @@ async function centerOf(loc) { const b = await loc.boundingBox(); return { x: b.
 async function addGuides(page, list) { await page.evaluate((list) => { App.canvas().guides.push(...list); App.changed(); }, list); }
 
 test.describe('2.12 Linee guida', () => {
-  test('2.12.1 pulsante di modo nella barra di sinistra: si attiva, resta premuto, G ed Esc', async ({ omni, page }) => {
-    const order = await page.$$eval('#tool-rail .rail-tools > *', els => els.map(e => e.dataset.railTool || e.dataset.railMode || e.dataset.railArrange || e.dataset.railSelection));
-    expect(order.slice(order.indexOf('points'))).toEqual(['points', 'front', 'back', 'similar', 'connected', 'guides']);   // Primo piano e Sfondo stanno tra Editor punti e Linee guida
+  test('2.12.1 pulsante di modo nella barra in basso: si attiva, resta premuto, G ed Esc', async ({ omni, page }) => {
+    await expect(page.locator('#tool-rail [data-rail-mode="guides"]')).toHaveCount(0); // non è più nella barra a sinistra (U2)
+    await expect(page.locator('#statusbar #guides-toggle')).toHaveCount(1);
     await expect(btn(page)).toBeVisible();
-    await expect(btn(page)).toContainText('Linee guida');
+    await expect(btn(page)).toHaveAttribute('aria-label', 'Linee guida'); // un'icona nella barra in basso (U2)
     await btn(page).click();
     await expect(btn(page)).toHaveAttribute('aria-pressed', 'true');
     await expect(btn(page)).toHaveClass(/mode-on/);

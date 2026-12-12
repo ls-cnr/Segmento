@@ -65,7 +65,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     layerOf(id) { return this.canvas().layers.find(l => l.objects.some(o => o.id === id)); },
     selectedObjects() { return this.selection.map(id => this.find(id)).filter(Boolean); },
     isLocked(o) { const l = this.layerOf(o.id); return (l && l.locked) || o.locked; },
-    styleKind() { return this.tool === 'line' ? 'line' : this.tool === 'text' ? 'text' : 'shape'; },
+    styleKind() { return this.tool === 'line' || this.tool === 'multipart' ? 'line' : this.tool === 'text' ? 'text' : 'shape'; },
     // Objects the inspector edits: the selection, or the current tool's style when nothing is selected.
     targets() {
       const sel = this.selectedObjects();
@@ -393,7 +393,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     setTool(id, sticky = false) {
       if (this.pen) this.finishPen(false);
       if (this.guideMode) this.toggleGuideMode(false);
-      this.tool = id; this.sticky = sticky;
+      this.tool = id; this.sticky = sticky; this.mpPick = null;
       this.brushStyle = null; this.stampObj = null;
       this.showMagnets = id === 'magnet' || id === 'line';
       document.body.dataset.tool = id;
@@ -859,7 +859,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       drag = { kind: 'guide-new', p0: snapPt(p), index: null, moved: false };
       return;
     }
-    if (['shape', 'diagram', 'line', 'text', 'pen', 'stamp', 'computed'].includes(tool) && !App.writableLayer()) return;
+    if (['shape', 'diagram', 'line', 'multipart', 'text', 'pen', 'stamp', 'computed'].includes(tool) && !App.writableLayer()) return;
+    if (tool === 'multipart') { App.multipartPick(shapeAtPoint(e)); return; }
     if (tool === 'object') { // a complex object (diagram with an automatic layout) where the click is
       App.createDiagram(App.objectKind || 'hierarchical', snapPt(p)); App.toolDone(); return;
     }
@@ -1271,6 +1272,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (inField && !(inField.type === 'range' && (e.metaKey || e.ctrlKey))) return;
     // Enter and Space choose a focused list option or open a combobox (e.g. the arrow-head menu), not canvas shortcuts.
     if ((e.key === 'Enter' || e.key === ' ') && !e.metaKey && !e.ctrlKey && e.target.closest('[role="option"], [role="combobox"]')) return;
+    if (e.key === 'Escape' && App.tool === 'multipart' && !drag) { e.preventDefault(); App.multipartToolEnd(); return; }
     if(e.key==='Escape'&&drag?.kind==='create'){drag=null;App.previewBox=null;App.ghost='';App.smartGuides=null;App.select([]);App.setTool('select');e.preventDefault();return;}
     const mod = e.metaKey || e.ctrlKey;
     if (e.key === ' ' && !spaceDown) { spaceDown = true; document.body.classList.add('space-pan'); e.preventDefault(); return; }

@@ -133,7 +133,7 @@ test.describe('3.1 Inspector forma', () => {
       await omni.openPane('shape');
       await omni.pane('shape').locator('[data-shape="Hexagon"]').click();
       await omni.setField('radius', 8, 'shape');
-      await page.locator('[data-rail-mode="points"]').click();
+      await page.locator('[data-bar-cmd="edit.pointEditor"]').click();
       await expect(page.locator('#overlay [data-handle="vx"]')).toHaveCount(6);
       const v = page.locator('#overlay [data-handle="vx"]').nth(0), b = await v.boundingBox();
       await omni.dragScreen({ x: b.x + b.width / 2, y: b.y + b.height / 2 }, { x: b.x + b.width / 2 - 20, y: b.y + b.height / 2 - 20 });
