@@ -563,6 +563,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       // a node and a relation of a Script complex object: its type and attributes from the profile first
       .layout('pnode', { sections: () => [['ptype', 'open'], ...shapeRows()], heading: scriptHeading })
       .layout('pline', { sections: () => [['ptype', 'open'], ...lineRows()], heading: scriptHeading })
+      .bar('pnode', { shown: ['script.restyle', 'diagram.exitParts'], more: ['edit.connectedObjects'] })
+      .bar('pline', { shown: ['script.restyle', 'diagram.exitParts'], more: ['edit.connectedObjects'] })
+      .bar('phub', { shown: ['multipart.addBranch', 'diagram.exitParts'] })
       .layout('phub', { sections: [['ptype', 'open'], ['multipart', 'open'], ['stroke', 'closed'], ['data', 'opt'], ['note', 'opt']], heading: scriptHeading });
   }
 })();

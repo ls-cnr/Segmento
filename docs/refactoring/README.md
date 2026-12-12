@@ -87,3 +87,15 @@ Il vecchio percorso dell'interfaccia (`ModernUI.legacy`, `callLegacy`) non c'è 
 **Il pannello Livelli senza il vecchio percorso** — [C6-sequenza-livelli.oc](C6-sequenza-livelli.oc)
 
 ![C6 – pannello Livelli](C6-sequenza-livelli.svg)
+
+## U1 – Barra dei Comandi
+
+La barra in alto compare per ogni selezione e per gli strumenti di disegno. Ha tre parti: i comandi della selezione (quelli in vista per il suo tipo, poi «Altro ▾»), la sezione dell'oggetto complesso (la vecchia barra del layout) e cosa fanno ⇧, ⌥, ⌘ e ⇧⌥ in quel momento; durante il trascinamento il tasto premuto si accende. I comandi vengono dal registro, quindi sono gli stessi dei menu e del pannello Comandi.
+
+**La barra e i registri** — [U1-barra-comandi.oc](U1-barra-comandi.oc)
+
+![U1 – barra dei Comandi](U1-barra-comandi.svg)
+
+**Selezionare una forma e trascinarla con ⇧** — [U1-sequenza-tasti.oc](U1-sequenza-tasti.oc)
+
+![U1 – i tasti](U1-sequenza-tasti.svg)

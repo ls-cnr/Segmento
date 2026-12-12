@@ -92,6 +92,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   });
 
   // Commands of operations on shapes (js/commands.js).
-  for (const op of ['union', 'difference', 'intersection']) Commands.define('shape.' + op, { label: 'shapeop.' + op, group: 'structure', run: () => App.combineShapes(op) });
-  Commands.define('shape.restore', { label: 'compound.restore', group: 'structure', run: () => App.restoreShapes() });
+  const operands = (sel) => sel.length >= 2 && sel.every(o => Kinds.can(o, 'operand'));
+  for (const op of ['union', 'difference', 'intersection']) Commands.define('shape.' + op, { label: 'group.' + op, group: 'structure', applies: operands, enabled: () => !!App.shapeOpState()?.[op]?.ok, run: () => App.combineShapes(op) });
+  Commands.define('shape.restore', { label: 'compound.restore', group: 'structure', applies: (sel) => sel.length === 1 && !!sel[0].combined, run: () => App.restoreShapes() });
 })();

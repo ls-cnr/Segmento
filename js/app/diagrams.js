@@ -487,7 +487,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
   // Commands of complex objects and of the layout bar (js/commands.js).
   Commands.define('diagram.editParts', { label: 'diagram.editParts', group: 'structure', applies: () => !!App.selectedDiagram(), run: () => App.enterFocus(App.selectedDiagram().id) });
-  Commands.define('diagram.exitParts', { label: 'diagram.exitParts', group: 'structure', run: () => App.exitFocus() });
+  Commands.define('diagram.exitParts', { label: 'group.exit', group: 'structure', applies: () => !!App.focusGroup, run: () => App.exitFocus() });
   // The layout bar's operations and parameters.
   for (const op of ['add-child', 'add-node', 'add-sibling', 'branch-axis', 'collapse', 'compact', 'focus', 'reset', 'root-auto', 'lane-add', 'lane-detach', 'pool-add', 'pool-remove'])
     Commands.define('layout.' + op, { label: 'lb.op.' + op, group: 'structure', run: () => App.layoutOp(op) });
@@ -506,6 +506,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         update(dp) { const h = A().selectedDiagram(); if (!h) return; $('[data-modern-action="diagram-convert"]', dp).disabled = h.locked; window.ProfileUI?.profilePane(dp, h); },
       });
     Kinds
+      // the operations of its layout are in the section below the commands (#layout-bar)
+      .bar('diagram', { shown: ['diagram.editParts', 'diagram.exitParts', 'script.editProfile', 'script.restyle', 'diagram.convert'], more: ['script.updateProfile', 'script.saveToLibrary', 'script.exportProfile', 'script.importProfile'] })
       .layout('diagram', {
         sections: [['diagram', 'open'], ['geometry', 'open'], ['stroke', 'closed'], ['fill', 'closed'], ['font', 'closed'], ['shadow', 'closed']],
         heading: ctx => { const h = ctx.diagram, kind = A().diagramKind(h.layout); return { title: tr('ins.diagramTitle', { kind: A().diagramLabel(kind) }), subtitle: tr('ins.diagramSubtitle', { name: h.diagram.name, n: ctx.sel.length }), glyph: 'schema' }; },

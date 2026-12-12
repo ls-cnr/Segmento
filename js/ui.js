@@ -270,7 +270,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   };
   for (const [name, id] of Object.entries(INSPECTOR_COMMANDS)) Commands.define(id, { group: 'inspector', run: () => runCmd(name) });
   // The rail's modes.
-  Commands.define('edit.pointEditor', { label: 'rail.points', icon: 'polyline', group: 'edit', run: () => App.togglePointEdit() });
+  Commands.define('edit.pointEditor', { label: 'rail.points', icon: 'polyline', group: 'edit', applies: (sel) => sel.length === 1 && Kinds.can(sel[0], 'pointEdit'), run: () => App.togglePointEdit() });
   Commands.define('view.guideMode', { label: 'rail.guides', icon: 'straighten', group: 'view', run: () => App.toggleGuideMode() });
   const ALL_SHORTCUTS = [];
   (function collect(items) { items.forEach(it => { if (it && it.sc && it.action && !(it.appOnly && !window.native)) ALL_SHORTCUTS.push(it); if (it && Array.isArray(it.sub)) collect(it.sub); }); })(MENUS.flatMap(m => m.items));

@@ -280,5 +280,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       heading: ctx => ({ title: Computed.presetName(ctx.o), subtitle: I18n.t('ins.computedSubtitle'), glyph: 'dashboard' }),
     });
   }
-  Commands.define('computed.convert', { label: 'computed.convert', icon: 'transform', group: 'domain', applies: oneComputed, run: (sel) => App.convertComputed(sel[0]) });
+  window.Kinds?.bar('computed', { shown: ['computed.editScript', 'computed.convert', 'arrange.bringToFront', 'arrange.sendToBack'] });
+  Commands.define('computed.convert', { label: 'diagram.convert', icon: 'transform', group: 'domain', applies: oneComputed, run: (sel) => App.convertComputed(sel[0]) });
 })();

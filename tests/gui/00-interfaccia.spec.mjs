@@ -39,7 +39,7 @@ test.describe('0 Interfaccia generale', () => {
     test('0.2.6 lo strumento Forma mostra "Nuova forma" con stile iniziale e scorciatoie', async ({ omni, page }) => {
       await omni.useTool('shape');
       await expect(omni.heading()).toContainText('Nuova forma');
-      await expect(page.locator('#creation-help')).toContainText('Esc');
+      await expect(page.locator('#command-hints')).toContainText('Esc');
     });
     test('0.2.7 Esc da strumento di disegno torna a Seleziona', async ({ omni }) => {
       await omni.useTool('line'); await omni.key('Escape');

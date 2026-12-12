@@ -397,5 +397,10 @@
   window.Kinds?.trait('sagoma', { match: o => o.type !== 'line' && !!o.sagoma, caps: { pointEdit: false } })
     .trait('sagomaPart', { match: o => !!refGroup(o), caps: { textEdit: false, pointEdit: false, modify: false } })
     .group('sagomaRef', { order: 90, match: g => !!g.sagoma, caps: { enter: false } });
+  if (window.Commands) {
+    const linked = (sel) => sel.some(o => o.sagoma || refGroup(o));
+    Commands.define('sagoma.unlink', { label: 'shp.unlink', group: 'structure', applies: linked, enabled: (sel) => sel.some(o => !A().isLocked(o)), run: (sel) => unlink(sel.map(o => o.id)) });
+    Kinds.bar('sagoma', { shown: ['sagoma.unlink', 'arrange.ungroup', 'arrange.bringToFront', 'arrange.sendToBack'] });
+  }
   window.ShapeLib = { FORMAT, VERSION, clean, cleanGeometry, cleanStyle, simple, multi, find, defs, users, groupUsers, usedBy, refGroup, rebuildGroup, fromGroup, apply, applySelection, insert, unlink, mode, setMode, closeChoice: close, fromObject, fromSVG, readFile, merge, serialize, icon, slug, uniqueId };
 })();

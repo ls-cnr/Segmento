@@ -2428,3 +2428,30 @@ Ogni sezione dell'inspector è una descrizione nel registro `js/inspector.js` (t
 - **Test:** nessun caso delle sezioni 0–11 modificato. Nei casi 12.6 e 12.7 (miei, sezione 12) ho aggiunto i due file nuovi all'elenco dei sorgenti controllati, perché i controlli restino validi. Caso nuovo 12.9 (niente percorso legacy, nessun file oltre 1500 righe, metodi dei domini nei loro moduli, `UI.kit` completo, pannello Livelli funzionante): OK in Chromium e WebKit.
 - **Suite completa:** 1640 OK, DIFETTO 0, NON IMPL 4; con 12.9, sezione 12 18 su 18. Totale 821 OK per browser.
 - **Non fatto, di proposito:** il passo di ⌘Z aperto dal registro dei comandi (motivi nell'analisi, fase C6).
+
+## 2026-12-12 — Refactoring U1: barra dei Comandi (branch `refactoring`)
+
+- **Cosa cambia per l'utente:** in alto al centro dell'area di disegno c'è una sola barra, per ogni selezione e per gli strumenti di disegno. Contiene i comandi della selezione (quelli in vista, poi «Altro ▾»), la sezione dell'oggetto complesso (la vecchia barra del layout) e cosa fanno ⇧, ⌥, ⌘ e ⇧⌥; durante un trascinamento il tasto premuto si accende. Dentro un gruppo o un oggetto complesso il primo comando è «Esci».
+- **Tolti:** la barra contestuale spenta (`#object-contextbar`) e i suggerimenti dei tasti in fondo all'inspector (`#creation-help`).
+- **Spazio sopra il foglio:** il foglio parte 72 pt più in basso (`.modern .stage` padding-top 108 px), così la barra a due righe non copre né il foglio né la didascalia dell'area. Il primo giro della suite l'aveva mostrato: in 3.5.14 la barra di una forma selezionata copriva la didascalia dell'area.
+- **Codice:** nuovo `js/commandbar.js`; `Kinds.bar(layout, { shown, more })` dichiarato da ogni dominio; nuovo comando `sagoma.unlink`; `applies`/`enabled` e etichette tradotte per i comandi che non li avevano.
+- **Test aggiornati (fase U):** 1.4.1b e 0.2.6 leggono i tasti in `#command-hints`; 2.2.14 verifica che la barra contestuale non esista più.
+- **Casi nuovi 13.1–13.8** (`96-barra-comandi.spec.mjs`):
+
+| Caso | chromium | webkit |
+|---|---|---|
+| 13.1 strumenti di disegno: solo i tasti; niente `#creation-help` | OK | OK |
+| 13.2 forma, testo, linea: comandi in vista, coda in «Altro», tasti | OK | OK |
+| 13.3 più forme: Raggruppa/Separa dalla barra; «Altro» ▸ Bordi sinistri | OK | OK |
+| 13.4 Computed shape, centro multipart (+ Ramo), riferimento a sagoma (Rendi copia) | OK | OK |
+| 13.5 oggetto complesso: comandi, barra del layout dentro, Modifica parti / Esci | OK | OK |
+| 13.6 il tasto premuto si accende; ⇧⌥ solo «speciale» | OK | OK |
+| 13.7 niente barra contestuale; la barra sparisce scrivendo e con le linee guida | OK | OK |
+| 13.8 ogni tipo di selezione ha la sua barra; ogni comando è nel registro | OK | OK |
+
+**Suite completa** (secondo giro, dopo lo spazio sopra il foglio):
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 829 | 0 | 2 | 831 |
+| webkit | 829 | 0 | 2 | 831 |

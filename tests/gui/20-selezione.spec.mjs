@@ -182,7 +182,7 @@ test.describe('2 Selezione', () => {
     test('2.2.14 nessuna barra contestuale sulle selezioni multiple', async ({ omni, page }) => {
       const { a, b } = await omni.scene();
       await omni.clickObj(a.id); await omni.clickObj(b.id, { mods: ['Shift'] });
-      await expect(page.locator('#object-contextbar')).toBeHidden();
+      await expect(page.locator('#object-contextbar')).toHaveCount(0); // la barra contestuale non c'è più: i comandi sono nella barra in alto (U1)
     });
   });
 

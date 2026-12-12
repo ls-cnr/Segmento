@@ -385,3 +385,17 @@ Le fasi C (codice) non cambiano comportamenti: i casi delle sezioni 0–11 devon
   - 12.7 inspector descritto: ogni sezione nominata da una disposizione è descritta nel registro (o è un gruppo di sezioni); ogni tipo ha disposizione e intestazione; `pnode`/`pline` sono il tipo del profilo seguito da forma/linea; ogni descrizione ha il suo pannello; `modern.js` e `ui.js` non contengono più `INSPECTOR_LAYOUT`, `addPane` né il markup delle sezioni speciali; una torta mostra la disposizione `computed` con l'intestazione del registro; due forme raggruppate la disposizione `group` (gruppo, riempimento, tratto).
   - 12.8 interazione a gestori: i 24 tipi di trascinamento hanno un gestore; i suggerimenti hanno il testo in italiano e in inglese e nominano solo intenzioni note; `Interact.intents` dà la mappa di oggi (⇧ vincola, ⌥ variante, ⌘/Ctrl liberi, ⇧⌥ speciale); `onPointerMove`/`onPointerUp` non hanno più lo `switch`; né `app.js` (funzioni del puntatore) né i gestori leggono i tasti direttamente; un ridimensionamento con ⇧ mantiene le proporzioni.
   - 12.9 una sola interfaccia, file divisi: nessun file caricato dalla pagina (esclusi vendor, lingue e font) supera 1500 righe; `modern.js` e `ui.js` non hanno più `ModernUI.legacy` né `callLegacy`; gli 11 moduli di `js/app/` sono caricati e i loro metodi non sono più in `app.js`; `UI.kit.impl` ha tutte le funzioni di inspector e stencil; `UI.parts` ha FONTS, SWATCHES, STENCILS; i tipi di multipart, UML e Script sono registrati; il pannello Livelli mostra aree e livelli.
+
+## 13. Barra dei Comandi (branch `refactoring`, fase U1)
+
+Le fasi U cambiano l'interfaccia: i casi toccati si aggiornano insieme al codice (U1: 1.4.1b e 0.2.6 leggono i tasti in `#command-hints`, 2.2.14 verifica che la barra contestuale non esista più).
+
+- 13.1–13.8 — `96-barra-comandi.spec.mjs`:
+  - 13.1 senza selezione la barra non c'è; con Forma e Linea mostra solo i tasti dello strumento (proporzioni, dal centro, retta, fino al bordo, Esc); niente più `#creation-help`; Esc la chiude.
+  - 13.2 forma, testo e linea: i comandi in vista del loro tipo (Editor punti, Primo piano, Sfondo, Oggetti simili; Inverti coda e punta, Stacca), la coda comune in «Altro», i tasti dello spostamento e degli estremi.
+  - 13.3 più forme: Raggruppa, operazioni, Collega (multipart); Raggruppa e Separa dalla barra; «Altro ▾» ▸ Bordi sinistri allinea davvero.
+  - 13.4 Computed shape (Modifica script…, Converti in disegno), centro multipart (+ Ramo aggiunge un ramo), riferimento a una sagoma (Rendi copia toglie il collegamento e sparisce).
+  - 13.5 oggetto complesso: Modifica parti e Converti in disegno, poi la barra del layout dentro la barra dei Comandi; dentro le parti «Esci» e i tasti di un nodo (diventa fratello).
+  - 13.6 trascinando con ⇧ si accende ⇧; con ⇧⌥ si accende solo il tasto speciale; finito il trascinamento non resta acceso niente.
+  - 13.7 niente barra contestuale; la barra sparisce scrivendo un testo e con le linee guida.
+  - 13.8 ogni tipo di selezione ha la sua barra e ogni comando nominato è nel registro.

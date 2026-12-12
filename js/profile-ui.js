@@ -349,8 +349,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const refresh = () => window.ModernUI?.refresh?.();
   const scriptCommand = (id, label, run) => Commands.define(id, { label, group: 'domain', applies: () => !!script(), run: () => run(script()) });
   scriptCommand('script.editProfile', 'script.editProfile', (h) => window.ProfileUI?.open(h.id));
+  Commands.define('script.updateProfile', { enabled: () => !!script() && !!ProfileLib.newer(script()) && !script().locked });
   scriptCommand('script.updateProfile', 'plib.update', (h) => { const e = ProfileLib.newer(h); if (e && !h.locked) App.setScriptProfile(h, e.source).then(() => { refresh(); App.toast(tr('plib.updated', { name: e.name || e.id, v: e.version })); }); });
-  scriptCommand('script.saveToLibrary', 'plib.saveToLibrary', (h) => ProfileLib.save(h.layout.profile.source).then(r => App.toast(r.message)));
+  scriptCommand('script.saveToLibrary', 'plib.save', (h) => ProfileLib.save(h.layout.profile.source).then(r => App.toast(r.message)));
   scriptCommand('script.exportProfile', 'plib.export', (h) => ProfileLib.exportFile(h.layout.profile.source));
   scriptCommand('script.importProfile', 'plib.import', (h) => { if (h.locked) return; ProfileLib.pick().then(async f => { if (!f) return; const r = await ProfileLib.readFile(f); if (!r.ok) { App.toast(r.message); return; } await App.setScriptProfile(h, r.source); const s = await ProfileLib.save(r.source); refresh(); App.toast(s.message); }); });
   scriptCommand('script.restyle', 'script.restyle', (h) => App.scriptRestyle(h));

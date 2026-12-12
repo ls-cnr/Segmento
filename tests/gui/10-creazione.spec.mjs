@@ -127,14 +127,14 @@ test.describe('1 Creazione', () => {
       expect(l.points[0].x).toBeCloseTo(100, -1); expect(l.points.at(-1).x).toBeCloseTo(300, -1);
       await expect(omni.heading()).toContainText('libera → libera');
     });
-    test('1.4.1b disegnando una linea compaiono lunghezza (nell\'unità dell\'area) e angolo; i tasti della linea nell\'inspector', async ({ omni, page }) => {
+    test('1.4.1b disegnando una linea compaiono lunghezza (nell\'unità dell\'area) e angolo; i tasti della linea nella barra dei Comandi', async ({ omni, page }) => {
       await page.evaluate(() => { App.canvas().units = 'cm'; App.canvas().scale = 10; App.changed(); });
       await omni.useTool('line');
       const a = await omni.pt(100, 100), b = await omni.pt(400, 100);
       await page.mouse.move(a.x, a.y); await page.mouse.down(); await page.mouse.move(b.x, b.y, { steps: 6 });
       await expect(page.locator('#overlay .line-badge')).toHaveText('30 cm · 0°');
-      await expect(page.locator('#creation-help')).toContainText('retta');
-      await expect(page.locator('#creation-help')).not.toContainText('proporzioni');
+      await expect(page.locator('#command-hints')).toContainText('retta');
+      await expect(page.locator('#command-hints')).not.toContainText('proporzioni');
       const c = await omni.pt(100, 400);
       await page.mouse.move(c.x, c.y, { steps: 6 });
       await expect(page.locator('#overlay .line-badge')).toHaveText('30 cm · 90°');   // verso il basso: angoli in senso orario
@@ -152,7 +152,7 @@ test.describe('1 Creazione', () => {
       await omni.useTool('shape');
       const s = await omni.pt(300, 300), e = await omni.pt(380, 360);
       await page.mouse.move(s.x, s.y); await page.mouse.down(); await page.mouse.move(e.x, e.y, { steps: 4 });
-      await expect(page.locator('#creation-help')).toContainText('proporzioni');
+      await expect(page.locator('#command-hints')).toContainText('proporzioni');
       await page.mouse.up();
     });
     test('1.4.2 un semplice clic con lo strumento Linea non crea linee degeneri', async ({ omni }) => {

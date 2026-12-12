@@ -94,7 +94,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   Kinds.trait('hub', { match: o => o.type !== 'line' && !!o.multipart, caps: { pointEdit: false } })
     .kind('hub', { order: 90, match: o => Kinds.is(o, 'hub') && !(o.ptype && App.scriptOf(o)) });
   Commands.define('multipart.addBranch', { label: 'multipart.add', group: 'structure', applies: (sel) => sel.length === 1 && App.isHub(sel[0]), run: (sel) => App.multipartAdd(sel[0]) });
-  Commands.define('multipart.join', { label: 'multipart.join', group: 'structure', run: () => App.multipartJoin() });
+  Commands.define('multipart.join', { label: 'multipart.join', group: 'structure', applies: (sel) => sel.filter(o => o.type !== 'line' && !o.multipart).length >= 2, run: () => App.multipartJoin() });
 
   // The inspector's sections and layouts of multipart connections (js/inspector.js, js/kinds.js); in js/inspector-sections.js until
   // phase C6 of the refactoring.
@@ -125,6 +125,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       .layout('hub', {
         sections: [['multipart', 'open'], ['fill', 'closed'], ['stroke', 'closed'], ['font', 'closed'], ['data', 'opt'], ['note', 'opt']],
         heading: ctx => ({ title: tr('pane.multipart'), subtitle: tr('ins.multipartSubtitle', { n: A().hubBranches(ctx.o).length }), glyph: 'hub' }),
-      });
+      })
+      .bar('hub', { shown: ['multipart.addBranch'] });
   }
 })();

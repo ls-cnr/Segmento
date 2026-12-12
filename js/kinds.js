@@ -39,7 +39,7 @@
  */
 (function () {
   'use strict';
-  const kinds = [], traits = new Map(), groups = [], layouts = new Map();
+  const kinds = [], traits = new Map(), groups = [], layouts = new Map(), bars = new Map();
   const byOrder = (list) => list.sort((a, b) => b.order - a.order);
   const test = (fn, x) => { try { return !!fn(x); } catch (e) { return false; } };
 
@@ -85,11 +85,17 @@
       return { ...L, sections: typeof L.sections === 'function' ? L.sections() : (L.sections || []) };
     },
 
+    // The commands of the bar at the top (js/commandbar.js) for a layout of the inspector (the same names: shape, line,
+    // multi, group, diagram, computed…). spec: { shown: [ids], more: [ids] }; an id may be [id, label key] when the
+    // command has no label of its own. Only the commands that apply to the selection appear.
+    bar(name, spec) { bars.set(name, { name, shown: [], more: [], ...spec }); return Kinds; },
+    barOf(name) { return bars.get(name) || null; },
+
     ofGroup(g) { if (!g) return null; for (const k of groups) if (test(k.match, g)) return k; return null; },
     canGroup(g, cap) { const k = Kinds.ofGroup(g); if (!k) return false; const v = k.caps[cap]; return !(v === false || (typeof v === 'function' && !v(g))); },
 
     // What is registered (for the documentation and the tests).
-    list() { return { kinds: kinds.map(k => ({ name: k.name, order: k.order, layout: k.layout })), traits: [...traits.values()].map(t => ({ name: t.name, caps: Object.keys(t.caps) })), groups: groups.map(g => ({ name: g.name, order: g.order, caps: Object.keys(g.caps) })), layouts: [...layouts.keys()].map(n => ({ name: n, sections: Kinds.layoutOf(n).sections.map(r => r[0]) })) }; },
+    list() { return { kinds: kinds.map(k => ({ name: k.name, order: k.order, layout: k.layout })), traits: [...traits.values()].map(t => ({ name: t.name, caps: Object.keys(t.caps) })), groups: groups.map(g => ({ name: g.name, order: g.order, caps: Object.keys(g.caps) })), layouts: [...layouts.keys()].map(n => ({ name: n, sections: Kinds.layoutOf(n).sections.map(r => r[0]) })) , bars: [...bars.keys()] }; },
   };
 
   /* ----- the basic kinds and traits ----- */

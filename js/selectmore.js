@@ -180,8 +180,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   }
   function update() {
     const el = $('#select-bar'); if (!el || el.hidden) return;
-    // sotto la barra dell'oggetto complesso, se c'è: le due barre stanno in alto al centro
-    const lb = $('#layout-bar'), lbOn = lb && !lb.hidden && lb.offsetHeight > 0 && lb.parentElement === el.parentElement;
+    // sotto la barra dei Comandi, se c'è: le due barre stanno in alto al centro
+    const lb = $('#command-bar'), lbOn = lb && !lb.hidden && lb.offsetHeight > 0 && lb.parentElement === el.parentElement;
     el.style.top = lbOn ? `${lb.offsetTop + lb.offsetHeight + 8}px` : '';
     const n = A().selection.length;
     const cnt = $('[data-sel-count]', el); if (cnt) cnt.textContent = tr(n === 1 ? 'import.objects1' : 'import.objects', { n });

@@ -1440,6 +1440,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   };
 
   App.startGuideDrag = (d) => { drag = d; };
+  App.currentDrag = () => drag; // the drag in progress, or null (js/commandbar.js: the keys of that drag)
   App.runAction = runAction;
   App.diagramChild = diagramChild;
 
