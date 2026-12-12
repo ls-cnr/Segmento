@@ -2420,3 +2420,11 @@ Ogni sezione dell'inspector è una descrizione nel registro `js/inspector.js` (t
 - **Cosa cambia nel codice:** da `js/app.js` escono 11 moduli in `js/app/` (guide, punti e magneti, operazioni con le forme, copie su griglia, linee, multipart, testo, UML, oggetti complessi, Script, file), ciascuno con i suoi metodi dell'oggetto App, i suoi tipi (registro dei tipi), i suoi comandi e, per UML, multipart, oggetti complessi e Script, le sue sezioni dell'inspector (prima in `js/inspector-sections.js`, che ora tiene solo i gruppi). `app.js` scende da 3514 a 1446 righe.
 - **Nessun comportamento cambiato; test non modificati.**
 - **Suite completa** dopo la divisione dei metodi: 1640 OK, DIFETTO 0, NON IMPL 4 (820 OK per browser). Dopo lo spostamento delle sezioni dell'inspector: file 43, 45, 90, 91, 95 e 00 (238 casi) tutti OK; la suite completa si ripete alla fine di C6.
+
+## 2026-12-12 — Refactoring C6, seconda tappa: una sola interfaccia, `ui.js` e `computed.js` divisi (branch `refactoring`)
+
+- **Vecchio percorso tolto:** niente più `ModernUI.legacy` né `callLegacy`; le funzioni di `ui.js` con due rami tengono solo quello dell'interfaccia, e `modern.js` chiama direttamente `showLayers` e `refreshInspectorValues`.
+- **File divisi:** `ui.js` 2319 → 1321 righe (inspector classico in `js/ui-inspector.js`, stencil in `js/ui-stencils.js`, collegati da `UI.kit` e da funzioni di inoltro con gli stessi nomi); `computed.js` 1615 → 1012 (preset Lua in `js/computed-presets.js`). Nessun file caricato supera 1500 righe.
+- **Test:** nessun caso delle sezioni 0–11 modificato. Nei casi 12.6 e 12.7 (miei, sezione 12) ho aggiunto i due file nuovi all'elenco dei sorgenti controllati, perché i controlli restino validi. Caso nuovo 12.9 (niente percorso legacy, nessun file oltre 1500 righe, metodi dei domini nei loro moduli, `UI.kit` completo, pannello Livelli funzionante): OK in Chromium e WebKit.
+- **Suite completa:** 1640 OK, DIFETTO 0, NON IMPL 4; con 12.9, sezione 12 18 su 18. Totale 821 OK per browser.
+- **Non fatto, di proposito:** il passo di ⌘Z aperto dal registro dei comandi (motivi nell'analisi, fase C6).

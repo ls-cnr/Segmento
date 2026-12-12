@@ -741,7 +741,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     s += timeRuler(l, g);
     return `<g class="layout-lanes" pointer-events="none">${s}</g>`;
   }
-  // The time ruler of a Gantt (a domain profile with place and timescale, js/app.js scriptReadBack): a band above the
+  // The time ruler of a Gantt (a domain profile with place and timescale, js/app/script.js scriptReadBack): a band above the
   // lanes with a tick and a date at every unit (spaced so the dates do not touch).
   function timeRuler(l, g) {
     const T = l.layout.time; if (!T || !T.header || g.vert || !(T.per > 0)) return '';

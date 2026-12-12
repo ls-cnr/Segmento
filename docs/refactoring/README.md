@@ -75,3 +75,15 @@ Ogni tipo di trascinamento (spostare, ridimensionare, disegnare una linea, spost
 **Ridimensionare con ⇧** — [C5-sequenza-ridimensiona.oc](C5-sequenza-ridimensiona.oc)
 
 ![C5 – ridimensionare con ⇧](C5-sequenza-ridimensiona.svg)
+
+## C6 – Una sola interfaccia e file divisi
+
+Il vecchio percorso dell'interfaccia (`ModernUI.legacy`, `callLegacy`) non c'è più, e i file troppo grandi sono divisi per dominio. Da `app.js` escono 11 moduli in `js/app/`, ciascuno con i suoi metodi, tipi, comandi e sezioni dell'inspector; da `ui.js` escono l'inspector classico (`ui-inspector.js`) e gli stencil (`ui-stencils.js`); da `computed.js` i preset Lua (`computed-presets.js`). Nessun file supera 1500 righe.
+
+**Moduli** — [C6-moduli.oc](C6-moduli.oc)
+
+![C6 – moduli](C6-moduli.svg)
+
+**Il pannello Livelli senza il vecchio percorso** — [C6-sequenza-livelli.oc](C6-sequenza-livelli.oc)
+
+![C6 – pannello Livelli](C6-sequenza-livelli.svg)

@@ -454,6 +454,14 @@ flowchart LR
 - **Lavoro:** `ui.js` resta con menu nativo, finestre e scorciatoie; inspector, barra a sinistra, pannelli in moduli propri; da `app.js` escono documento/selezione/annulla, collante dei layout, regole UML, Script, multipart, sagome (ciascuno nel suo modulo di dominio).
 - **Fatto quando:** nessun `ModernUI.legacy`; nessun file sopra ~1500 righe; suite invariata.
 
+- **Stato (2026-12-12): fatto** sul branch `refactoring`, in due tappe. Diagrammi in [refactoring/](refactoring/README.md#c6--una-sola-interfaccia-e-file-divisi).
+  - **`app.js` diviso** (3514 → 1446 righe): 11 moduli in `js/app/` (guide, punti e magneti, operazioni con le forme, copie su griglia, linee, multipart, testo, UML, oggetti complessi, Script, file). Ognuno aggiunge i suoi metodi all'oggetto App e dichiara i suoi tipi, comandi e, per UML, multipart, oggetti complessi e Script, le sue sezioni dell'inspector (`js/inspector-sections.js` tiene solo i gruppi). In `app.js` restano stato, selezione, annulla, disegno, zoom, gruppi e il puntatore.
+  - **Vecchio percorso tolto:** niente più `ModernUI.legacy` né `callLegacy`. Le funzioni di `ui.js` con due rami tengono solo quello dell'interfaccia; `modern.js` chiama direttamente `showLayers` (l'elenco del pannello Livelli) e `refreshInspectorValues`.
+  - **`ui.js` diviso** (2319 → 1321 righe): l'inspector classico va in `js/ui-inspector.js`, gli stencil in `js/ui-stencils.js`. Prendono ciò che serve da `UI.kit`; `ui.js` li raggiunge con piccole funzioni di inoltro con gli stessi nomi, così il codice che li chiama non cambia.
+  - **`computed.js`** (1615 → 1012): i preset Lua vanno in `js/computed-presets.js`.
+  - Nessun file sopra 1500 righe (il più grande è `app.js`, 1446).
+  - **Non fatto, di proposito:** il passo di ⌘Z aperto dal registro dei comandi (previsto in C2). Ogni comando apre già il suo passo dove serve, e alcuni volutamente non ne aprono (selezione, vista); spostarlo nel registro vuol dire rivedere uno per uno circa 150 comandi, con il rischio di passi doppi o mancanti. Non serve alle fasi U: resta come possibile pulizia a parte.
+
 #### U1 – Barra dei Comandi
 - **Obiettivo:** la barra in alto compare per **ogni** selezione (e per lo strumento attivo), composta dal registro dei comandi; la barra del layout ne diventa la sezione «oggetto complesso».
 - **Due righe:** 1) comandi in vista + «Altro ▾»; 2) **suggerimenti dei tasti speciali** per lo strumento o la selezione (dai gestori di C5); il tasto premuto si evidenzia durante il trascinamento.

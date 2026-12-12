@@ -22,7 +22,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
  *         on: { change(e, ctx) { … return true } }, // its own events, if any
  *         late: true,                            // updated after the generic values (layers, connections)
  *       })
- *     The panes of the classic inspector (js/ui.js) are described too, with their `page` (object, properties,
+ *     The panes of the classic inspector (js/ui-inspector.js) are described too, with their `page` (object, properties,
  *     canvas, document) and `icon`: the four pages are built from here.
  *
  *   - LAYOUTS (in the registry of kinds, js/kinds.js): which sections a kind of selection shows, in order, and its
@@ -30,7 +30,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
  *       Kinds.layout('computed', { sections: [['computed','open'], ['geometry','closed'], …],
  *                                  heading: ctx => ({ title, subtitle, glyph }) })
  *
- * Who writes here: js/inspector.js the basic sections and layouts; js/ui.js the classic panes; js/computed-ui.js the
+ * Who writes here: js/inspector.js the basic sections and layouts; js/ui-inspector.js the classic panes; js/computed-ui.js the
  * Computed shape; js/profile-ui.js the parts of a Script; js/inspector-sections.js groups; js/app/uml.js,
  * multipart.js, diagrams.js and script.js the sections of their domains.
  */

@@ -137,7 +137,7 @@ test.describe('12 Refactoring – registri', () => {
 
   test('12.6 catalogo dei campi: un solo costruttore del selettore di colore e della tavolozza; i campi dell\'inspector e delle forme descritte vengono da Fields', async ({ omni, page }) => {
     const r = await page.evaluate(async () => {
-      const src = await Promise.all(['js/ui.js', 'js/modern.js', 'js/stylekit.js', 'js/computed-ui.js', 'js/profile-ui.js', 'js/fields.js'].map(f => fetch(f).then(x => x.text()).then(t => [f, t])));
+      const src = await Promise.all(['js/ui.js', 'js/ui-inspector.js', 'js/ui-stencils.js', 'js/modern.js', 'js/stylekit.js', 'js/computed-ui.js', 'js/profile-ui.js', 'js/fields.js'].map(f => fetch(f).then(x => x.text()).then(t => [f, t])));
       const count = (re) => Object.fromEntries(src.map(([f, t]) => [f, (t.match(re) || []).length]).filter(([, n]) => n));
       return {
         colorInputs: count(/<input type="color"/g),
@@ -172,7 +172,7 @@ test.describe('12 Refactoring – registri', () => {
       const noLayout = L.kinds.filter(k => !Kinds.layoutOf(k.layout)).map(k => k.name);
       const noHeading = L.layouts.filter(l => !Kinds.layoutOf(l.name).heading).map(l => l.name);
       const noPane = Inspector.list().filter(s => !document.querySelector(`#inspector [data-pane="${s.id}"]`)).map(s => s.id);
-      const src = await Promise.all(['js/modern.js', 'js/ui.js'].map(f => fetch(f).then(x => x.text()).then(t => [f, t])));
+      const src = await Promise.all(['js/modern.js', 'js/ui.js', 'js/ui-inspector.js'].map(f => fetch(f).then(x => x.text()).then(t => [f, t])));
       const leftovers = src.flatMap(([f, t]) => ['INSPECTOR_LAYOUT', 'data-uml="', 'data-hub="', 'data-computed="', 'data-sp="', 'addPane(', 'scriptProfilePane'].filter(k => t.includes(k)).map(k => f + ':' + k));
       return {
         layouts, missing, noLayout, noHeading, noPane, leftovers,
@@ -249,5 +249,35 @@ test.describe('12 Refactoring – registri', () => {
     await omni.dragScreen({ x: b.x + b.width / 2, y: b.y + b.height / 2 }, { x: b.x + 80, y: b.y + 10 }, { mods: ['Shift'] });
     const after = await omni.obj(o.id);
     expect(Math.abs(after.w / after.h - 2)).toBeLessThan(0.05);
+  });
+
+  test('12.9 una sola interfaccia, file divisi: niente percorso legacy; nessun file oltre ~1500 righe; i domini fuori da app.js; ui.js raggiunge inspector e stencil', async ({ omni, page }) => {
+    const r = await page.evaluate(async () => {
+      const files = [...document.querySelectorAll('script[src^="js/"]')].map(s => s.getAttribute('src')).filter(f => !f.includes('/vendor/') && !f.includes('/locales/') && f !== 'js/export-fonts.js');
+      const src = Object.fromEntries(await Promise.all(files.map(f => fetch(f).then(x => x.text()).then(t => [f, t]))));
+      const app = src['js/app.js'], modern = src['js/modern.js'], ui = src['js/ui.js'];
+      const domains = ['guides', 'points', 'shapeops', 'gridcopy', 'lines', 'multipart', 'text', 'uml', 'diagrams', 'script', 'files'];
+      const methods = { scriptEnforce: 'script', umlEnforce: 'uml', multipartJoin: 'multipart', combineShapes: 'shapeops', openGridCopy: 'gridcopy', setGuide: 'guides', magnetAt: 'points', addLinePoint: 'lines', beginTextEdit: 'text', layoutOp: 'diagrams', saveFile: 'files' };
+      return {
+        big: files.filter(f => src[f].split('\n').length > 1500).map(f => f + ':' + src[f].split('\n').length),
+        legacy: ['ModernUI.legacy', 'callLegacy', 'legacy:'].filter(k => (modern + ui).includes(k)),
+        loaded: domains.filter(d => !files.includes(`js/app/${d}.js`)),
+        stillInApp: Object.keys(methods).filter(m => new RegExp(`\\n    (async )?${m}\\(`).test(app)),
+        notInModule: Object.entries(methods).filter(([m, d]) => !new RegExp(`\\n    (async )?${m}\\(`).test(src[`js/app/${d}.js`])).map(([m]) => m),
+        missingMethods: Object.keys(methods).filter(m => typeof App[m] !== 'function'),
+        impl: ['applyAll', 'applyGeo', 'buildInspector', 'buildStencils', 'canvasDropEvents', 'dropStencil', 'refreshInspector', 'refreshInspectorValues', 'refreshScriptPalette', 'runCmd', 'setCanvas', 'setInspectorTab', 'stencilObjects', 'trayEvents'].filter(k => typeof UI.kit.impl[k] !== 'function'),
+        parts: ['FONTS', 'SWATCHES', 'STENCILS'].filter(k => !UI.parts[k]),
+        kinds: ['hub', 'umlclass', 'umlline', 'phub', 'pline', 'pnode'].filter(k => !Kinds.list().kinds.some(x => x.name === k)),
+        presets: Object.keys(Computed.PRESETS).length,
+      };
+    });
+    expect(r.big).toEqual([]); expect(r.legacy).toEqual([]); expect(r.loaded).toEqual([]);
+    expect(r.stillInApp).toEqual([]); expect(r.notInModule).toEqual([]); expect(r.missingMethods).toEqual([]);
+    expect(r.impl).toEqual([]); expect(r.parts).toEqual([]); expect(r.kinds).toEqual([]);
+    expect(r.presets).toBeGreaterThan(5);
+    // il pannello Livelli, che riusa l'elenco di ui.js senza il vecchio percorso, mostra aree e livelli
+    await omni.openPanel('layers');
+    await expect(page.locator('#sb-body .canvas-row').first()).toBeVisible();
+    await expect(page.locator('#sb-body .layer-row').first()).toBeVisible();
   });
 });

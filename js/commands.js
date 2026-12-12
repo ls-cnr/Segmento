@@ -20,8 +20,8 @@
  * js/profile-ui.js the Script's; js/modern.js the panels' (layers, sidebar tabs); js/app/*.js those of their domains
  * (lines, shape operations, multipart connections, complex objects and the layout bar).
  *
- * Undo: each command still opens its own undo step where it did before (phase C2 changes no behaviour); the registry
- * will open it for them when the commands move into their modules (phase C6).
+ * Undo: each command opens its own undo step where it needs one (some, like selecting or the view, open none); the
+ * registry does not open it for them (docs/ANALISI_REFACTORING.md, phase C6).
  */
 (function () {
   'use strict';

@@ -269,4 +269,48 @@ export const diagrams = [
       { from: 'resizeTo', to: 'Utente', text: 'proporzioni mantenute', reply: true },
     ],
   },
+
+  /* ---------------- C6 — Una sola interfaccia e file divisi ---------------- */
+  {
+    name: 'C6-moduli', kind: 'class',
+    title: 'C6 · Una sola interfaccia, app.js e ui.js divisi per dominio',
+    note: 'Verde: il nucleo che resta (app.js: stato, selezione, annulla, disegno e puntatore; ui.js: menu, finestre, scorciatoie, barra laterale). Blu: i moduli di dominio, che aggiungono i loro metodi all\'oggetto App e dichiarano tipi, comandi e sezioni dell\'inspector. Giallo: UI.kit, da cui inspector e stencil prendono ciò che serve; ui.js li raggiunge con piccole funzioni di inoltro. Il vecchio percorso (ModernUI.legacy, callLegacy) non c\'è più.',
+    classes: [
+      { name: 'app.js', x: 400, y: 0, stereotype: 'nucleo (1446 righe)', color: USE, ops: ['stato, selezione, annulla', 'disegno, zoom, gruppi', 'onPointerDown → js/interact'] },
+      { name: 'js/app/', x: 0, y: 190, stereotype: 'domini (Object.assign(App, …))', color: MOD,
+        ops: ['guides · points · lines · text', 'shapeops · gridcopy · files', 'multipart · uml · diagrams · script', '+ i loro tipi, comandi, sezioni'] },
+      { name: 'Registri', x: 400, y: 210, stereotype: 'C1–C4', color: REG, ops: ['Kinds · Commands', 'Fields · Inspector'] },
+      { name: 'computed.js', x: 820, y: 0, stereotype: 'motore e disegno', color: MOD, ops: ['computed-presets.js: i preset Lua'] },
+      { name: 'ui.js', x: 400, y: 420, stereotype: 'nucleo (1321 righe)', color: USE, ops: ['menu nativo, finestre, scorciatoie', 'barra laterale, stato', 'inoltri: applyAll, runCmd, buildStencils…'] },
+      { name: 'UI.kit', x: 820, y: 420, stereotype: 'condiviso', color: REG, attrs: ['+ impl: le funzioni dei due file', '+ $, esc, prefs, tr, refreshAll…'] },
+      { name: 'ui-inspector.js', x: 820, y: 220, stereotype: 'inspector classico', color: MOD, ops: ['pannelli e campi', 'applyAll, runCmd'] },
+      { name: 'ui-stencils.js', x: 820, y: 600, stereotype: 'stencil', color: MOD, ops: ['libreria, palette dello Script', 'rilascio sul disegno'] },
+      { name: 'modern.js', x: 0, y: 450, stereotype: 'interfaccia', color: USE, ops: ['P().showLayers(tab)', 'P().refreshInspectorValues()'] },
+    ],
+    relations: [
+      { from: 'js/app/', to: 'app.js', type: 'dependency' },
+      { from: 'js/app/', to: 'Registri', type: 'dependency' },
+      { from: 'app.js', to: 'Registri', type: 'dependency' },
+      { from: 'ui-inspector.js', to: 'UI.kit', type: 'dependency' },
+      { from: 'ui-stencils.js', to: 'UI.kit', type: 'dependency' },
+      { from: 'ui.js', to: 'UI.kit', type: 'composition' },
+      { from: 'modern.js', to: 'ui.js', type: 'dependency' },
+    ],
+  },
+  {
+    name: 'C6-sequenza-livelli', kind: 'sequence',
+    title: 'C6 · Il pannello Livelli senza il vecchio percorso',
+    note: 'Prima modern.js accendeva ModernUI.legacy, chiamava setSidebarTab e lasciava che ui.js prendesse il ramo vecchio. Ora chiama direttamente showLayers, che disegna l\'elenco; setSidebarTab e renderSidebar hanno un solo ramo, quello dell\'interfaccia.',
+    lifelines: ['Utente', 'modern.js', 'ui.js', 'App'],
+    laneSize: 220,
+    messages: [
+      { from: 'Utente', to: 'modern.js', text: 'apre Livelli' },
+      { from: 'modern.js', to: 'modern.js', text: 'sidebar(): revisione cambiata' },
+      { from: 'modern.js', to: 'ui.js', text: 'showLayers(\'layers\')' },
+      { from: 'ui.js', to: 'App', text: 'canvases, layers, selection' },
+      { from: 'App', to: 'ui.js', text: 'documento', reply: true },
+      { from: 'ui.js', to: 'modern.js', text: '#sb-body: aree, livelli, oggetti', reply: true },
+      { from: 'modern.js', to: 'Utente', text: 'elenco con Documento e selezione', reply: true },
+    ],
+  },
 ];

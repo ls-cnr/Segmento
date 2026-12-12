@@ -78,7 +78,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const swim = layer.layout && layer.layout.type === 'swimlane';
     const nodes = own(layer).filter(o => o.type !== 'line' && !o.locked && (!o.isText || joined.has(o.id)) && (swim || !isHeader(o)));
     const ids = new Set(nodes.map(n => n.id));
-    // the role of a relation of a domain profile (js/app.js scriptEnforce): 'ignore' is out of the layout; 'cross' does
+    // the role of a relation of a domain profile (js/app/script.js scriptEnforce): 'ignore' is out of the layout; 'cross' does
     // not make the tree of the hierarchical and radial styles, it is drawn after them from node to node
     const tree = !layer.layout || ['hierarchical', 'radial'].includes(layer.layout.type);
     const joins = lines.filter(l => l.from && l.to && l.from !== l.to && ids.has(l.from) && ids.has(l.to) && l.layoutRole !== 'ignore');
@@ -562,7 +562,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const v = Math.round((start + len * t) / g) * g;
       return v > start + 1 && v < start + len - 1 ? (v - start) / len : t;
     };
-    // a port of a domain profile's theme fixes the side of that end (e.layoutSides, js/app.js scriptEnforce)
+    // a port of a domain profile's theme fixes the side of that end (e.layoutSides, js/app/script.js scriptEnforce)
     const fixed = (end) => end.e.layoutSides && end.e.layoutSides[end.which];
     for (const n of nodes) {
       const all = ends.get(n.id); if (!all.length) continue;
