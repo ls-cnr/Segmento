@@ -2856,9 +2856,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // Grid, then guides: a guide within reach wins over the grid.
   function snapPt(p) { const g = !suppressSnap && App.guideSnapPoint(p); return g || { x: snap(p.x), y: snap(p.y) }; }
 
+  // The helpers of js/app.js the handlers of the drags use (js/interact/*.js, phase C5).
+  const kit = { snap, snapPt, smartSnap, sizeBadge, lineBadge, lineRoute, angleBadge, shapeAtPoint, resizeTo, isOverRuler };
   function onPointerDown(e) {
     if (App.gridCopy) App.cancelGridCopy();
-    suppressSnap = e.metaKey || e.ctrlKey;
+    const I = Interact.intents(e); suppressSnap = I.free; // the modifier keys, read once (js/interact/interact.js)
     if (e.button === 2) return;
     const svg = $('#paper');
     if (App.editingId && e.target.closest('#text-editor')) return;
@@ -2880,7 +2882,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       return;
     }
     if (tool === 'zoom') {
-      App.setZoom(e.altKey ? App.zoom / 1.5 : App.zoom * 1.5, { cx: e.clientX, cy: e.clientY });
+      App.setZoom(I.alternate ? App.zoom / 1.5 : App.zoom * 1.5, { cx: e.clientX, cy: e.clientY });
       return;
     }
     if (App.guideMode) {
@@ -2996,7 +2998,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (target.dataset.handle === 'vx' || target.dataset.handle === 'vmid') {
       const o = App.find(target.dataset.id), i = +target.dataset.index, k = +target.dataset.ring || 0;
       if (!o || App.isLocked(o)) return;
-      if (target.dataset.handle === 'vx' && e.altKey) { App.toggleShapePointSmooth(o, i); return; } // ⌥-clic: angolo ↔ curva
+      if (target.dataset.handle === 'vx' && I.alternate) { App.toggleShapePointSmooth(o, i); return; } // ⌥-clic: angolo ↔ curva
       App.checkpoint();
       if (target.dataset.handle === 'vmid') {
         if (o.shape !== 'Compound') App.ensureCustom(o);
@@ -3023,7 +3025,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (target.dataset.handle === 'pt') {
         const index = +target.dataset.index;
         App.selPoint = { id: o.id, index };
-        if (e.altKey && o.lineType === 'bezier') {
+        if (I.alternate && o.lineType === 'bezier') {
           // Option-drag on a Bézier point pulls out a fresh pair of symmetric handles
           M.ensureHandles(o, App.find);
           drag = { kind: 'pull', o, index, moved: false, pulled: true };
@@ -3033,7 +3035,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       } else if (target.dataset.handle === 'bz') {
         drag = { kind: 'bz', o, index: +target.dataset.index, side: target.dataset.side, moved: false };
         App.selPoint = { id: o.id, index: +target.dataset.index };
-      } else if ((e.metaKey || e.ctrlKey) && target.dataset.handle.length === 2) {
+      } else if (I.free && target.dataset.handle.length === 2) {
         const c = M.center(o);
         drag = { kind: 'rotate', o, c, a0: Math.atan2(p.y - c.y, p.x - c.x), r0: o.rotation || 0, moved: false };
       } else {
@@ -3043,12 +3045,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     }
     const o = objAt(target);
     if (o) {
-      if(o.type==='line'&&target.closest('.line-label')&&!e.shiftKey&&!e.metaKey&&!e.ctrlKey){
+      if(o.type==='line'&&target.closest('.line-label')&&!I.constrain&&!I.free){
         App.select(o.id);if(App.isLocked(o))return;
         const box=R.lineLabelBox(o,App.find);drag={kind:'label',o,mode:box.mode,p0:p,grab:{x:box.cx-p.x,y:box.cy-p.y},moved:false};return;
       }
       const cv = App.canvas();
-      if (App.isHub(o) && e.altKey && !e.shiftKey && !App.isLocked(o)) { // ⌥ dragging the centre of a multipart connection: a new branch
+      if (App.isHub(o) && I.alternate && !I.constrain && !App.isLocked(o)) { // ⌥ dragging the centre of a multipart connection: a new branch
         App.select(o.id);
         drag = { kind: 'newline', from: o.id, fromMagnet: null, start: M.center(o), end: p, moved: false, hub: o.id };
         return;
@@ -3056,20 +3058,20 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (App.focusGroup && M.unitOf(cv, o, App.focusGroup) === null) App.exitFocus(false); // a click outside the group ends the focus
       const unit = M.unitOf(cv, o, App.focusGroup), unitIds = M.unitObjects(cv, unit).map(x => x.id);
       const groupWasSelected = M.isGroupId(cv, unit) && App.selection.length === unitIds.length && unitIds.every(id => App.selection.includes(id));
-      const multiCopy = e.shiftKey && e.altKey && !e.metaKey; // Shift+Option drag: multiple copy, never a selection toggle
+      const multiCopy = I.special && !I.meta; // Shift+Option drag: multiple copy, never a selection toggle
       if (multiCopy) { if (!App.selection.includes(o.id)) App.select(o.id); }
-      else if (e.shiftKey || e.metaKey) {
+      else if (I.constrain || I.meta) {
         if (unitIds.every(id => App.selection.includes(id))) App.select(App.selection.filter(id => !unitIds.includes(id)), false, { raw: true });
         else App.select(unitIds, true, { raw: true });
       } else if (!App.selection.includes(o.id)) App.select(o.id);
-      const sl = App.selection.length === 1 && App.selection[0] === o.id && !e.altKey && !App.isLocked(o) && App.autoLayer(o);
+      const sl = App.selection.length === 1 && App.selection[0] === o.id && !I.alternate && !App.isLocked(o) && App.autoLayer(o);
       if (sl && !sl.locked && Layout.config(sl).type === 'swimlane' && Layout.graph(sl).ids.has(o.id)) {
         App.checkpoint();
         drag = Layout.isHeader(o) ? { kind: 'layout-lane-order', o, layer: sl, p0: p, moved: false } : { kind: 'layout-lane', o, layer: sl, p0: p, start: { x: o.x, y: o.y }, lane0: o.layoutLaneId, moved: false };
         return;
       }
       // a complex object selected as a whole moves as one (its layout follows); a click without moving enters it
-      const dh = !multiCopy && !e.shiftKey && !e.metaKey && !e.altKey ? App.selectedDiagram() : null;
+      const dh = !multiCopy && !I.constrain && !I.meta && !I.alternate ? App.selectedDiagram() : null;
       if (dh && M.unitOf(cv, o, App.focusGroup) === dh.id) {
         if (dh.locked || !Layout.config(dh)) return;
         App.checkpoint();
@@ -3080,8 +3082,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         // Locked objects stay put: with nothing movable there is no drag to start.
         // nodes and lines placed by an automatic layout do not move by hand
         const objs = App.selectedObjects().filter(x => !App.isLocked(x) && !App.laidOut(x));
-        const focusOn = groupWasSelected && !e.shiftKey && !e.metaKey ? { unit, o } : null;
-        if (objs.length || focusOn) drag = { kind: 'move', p0: p, last: p, moved: false, dup: e.altKey, multi: multiCopy, objs, focusOn };
+        const focusOn = groupWasSelected && !I.constrain && !I.meta ? { unit, o } : null;
+        if (objs.length || focusOn) drag = { kind: 'move', p0: p, last: p, moved: false, dup: I.alternate, multi: multiCopy, objs, focusOn };
         else if (App.laidOut(o) && o.type !== 'line' && !App.isLocked(o) && App.selection.length === 1)
           drag = { kind: 'layout-reparent', o, p0: p, moved: false };
       }
@@ -3089,15 +3091,15 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     }
     // blank canvas → marquee; inside the frame of the complex object being edited, the parts stay editable (a marquee
     // selects them) and a plain click goes back to the whole object and its layout
-    drag = { kind: 'marquee', add: e.shiftKey, base: e.shiftKey ? [...App.selection] : [] };
+    drag = { kind: 'marquee', add: I.constrain, base: I.constrain ? [...App.selection] : [] };
     App.marquee = { x1: p.x, y1: p.y, x2: p.x, y2: p.y };
     const fg = App.focusGroup && M.groupById(App.canvas(), App.focusGroup), fh = fg && fg.layout && App.host(fg.id), fb = fh && Layout.bounds(fh), fm = 16 / App.zoom;
-    if (fb && p.x >= fb.x - fm && p.x <= fb.x + fb.w + fm && p.y >= fb.y - fm && p.y <= fb.y + fb.h + fm) { drag.home = fg.id; if (!e.shiftKey) App.select([]); }
-    else if (!e.shiftKey) { if (App.focusGroup) { App.focusGroup = null; App.render(); } App.select([]); }
+    if (fb && p.x >= fb.x - fm && p.x <= fb.x + fb.w + fm && p.y >= fb.y - fm && p.y <= fb.y + fb.h + fm) { drag.home = fg.id; if (!I.constrain) App.select([]); }
+    else if (!I.constrain) { if (App.focusGroup) { App.focusGroup = null; App.render(); } App.select([]); }
   }
 
   function onPointerMove(e) {
-    suppressSnap = e.metaKey || e.ctrlKey;
+    const I = Interact.intents(e); suppressSnap = I.free;
     const p = App.toPage(e);
     updateCoords(p);
     if (App.pen && !drag) { penGhost(p); }
@@ -3113,410 +3115,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       drag = null; App.ghost = ''; App.smartGuides = null; App.renderOverlay(); return;
     }
     App.activeGuides = null;
-    switch (drag.kind) {
-      case 'pan': {
-        const sc = $('#scroller');
-        sc.scrollLeft = drag.sl - (e.clientX - drag.sx);
-        sc.scrollTop = drag.st - (e.clientY - drag.sy);
-        break;
-      }
-      case 'create': {
-        if (!App.writableLayer()) break;
-        drag.moved = true;
-        let { x: x1, y: y1 } = snapPt(p);
-        if (e.shiftKey) { const s = Math.max(Math.abs(x1 - drag.x0), Math.abs(y1 - drag.y0)); x1 = drag.x0 + Math.sign(x1 - drag.x0 || 1) * s; y1 = drag.y0 + Math.sign(y1 - drag.y0 || 1) * s; }
-        drag.x1 = x1; drag.y1 = y1;
-        const cx=drag.x0,cy=drag.y0;
-        let x=e.altKey?cx-Math.abs(x1-cx):Math.min(cx,x1),y=e.altKey?cy-Math.abs(y1-cy):Math.min(cy,y1),w=Math.abs(x1-cx)*(e.altKey?2:1),h=Math.abs(y1-cy)*(e.altKey?2:1);
-        if(App.smartGuidesOn&&!suppressSnap){const guides=smartSnap({x,y,w,h},new Set());App.smartGuides=guides.lines;if(!e.altKey){x=guides.x;y=guides.y;}}
-        drag.box={x,y,w,h};App.previewBox=drag.box;
-        const ghost = App.makeShape(x, y, Math.max(w, 1), Math.max(h, 1));
-        ghost.id = 'ghost';
-        App.ghost = `<rect class="creation-preview" x="${x}" y="${y}" width="${w}" height="${h}" fill="rgba(56,112,210,.03)" stroke="#397bd4" stroke-width="${1/App.zoom}" stroke-dasharray="${4/App.zoom} ${3/App.zoom}"/>` + sizeBadge(x+w,y+h,w,h);
-        App.renderOverlay();
-        break;
-      }
-      case 'newline': {
-        if (!App.writableLayer()) break;
-        drag.moved = true;
-        if (e.shiftKey || (e.altKey && !drag.hub)) { // a branch dragged out of a multipart centre with ⌥ attaches as usual
-          // Shift: straight from the start (0°, 45°, 90°…); Option: onto the nearest outline or line; Shift+Option: both,
-          // where the straight direction crosses an outline or a line. The end stays free (not attached).
-          const ex = drag.from ? [drag.from] : [];
-          let q = { x: snap(p.x), y: snap(p.y) };
-          App.hoverMagnet = null; App.hoverTarget = null;
-          if (e.shiftKey) {
-            const c = App.constrainFrom(drag.start, p); q = c.q;
-            const sn = e.altKey && App.rayOutlineSnap(drag.start, c.u, p, ex);
-            if (sn) { q = sn.p; App.hoverTarget = sn.id; }
-          } else {
-            const sn = App.outlineSnap(p, ex);
-            if (sn) { q = { x: sn.p.x, y: sn.p.y }; App.hoverTarget = sn.id; }
-          }
-          drag.end = q; drag.to = null; drag.toMagnet = null;
-        } else {
-        let m = App.magnetAt(p), t = m ? App.find(m.id) : shapeAtPoint(e);
-        // a Script: an error rule refuses the attachment, and says why beside the cursor
-        const refused = t && drag.from && t.type !== 'line' ? App.scriptBlocks(drag.from, t.id) : '';
-        App.ruleTip(refused ? e : null, refused);
-        if (refused) { m = null; t = null; }
-        App.hoverTarget = t ? t.id : App.lineNear(p)?.id || null; App.hoverMagnet = m ? { id: m.id, magnet: m.magnet } : null;
-        drag.end = m ? { x: m.p.x, y: m.p.y } : t ? M.center(t) : snapPt(p);
-        drag.to = t ? t.id : null; drag.toMagnet = m ? m.magnet : null;
-        }
-        const ln = App.makeLine({ ...drag.start }, { ...drag.end }, drag.from, drag.to);
-        ln.id = 'ghostline'; ln.fromMagnet = drag.fromMagnet; ln.toMagnet = drag.toMagnet;
-        App.ghost = R.lineSVG(ln, { find: App.find, zoom: App.zoom, pfx: 'g' }) + lineBadge(lineRoute(ln, drag.start, drag.end));
-        App.renderOverlay();
-        break;
-      }
-      case 'label': {
-        if(!drag.moved){if(Math.hypot(p.x-drag.p0.x,p.y-drag.p0.y)*App.zoom<3)return;App.checkpoint();drag.moved=true;}
-        const cursor={x:p.x+drag.grab.x,y:p.y+drag.grab.y};
-        // leader: the label is free on the sheet; pinned: the offset from the anchor, in the line's own frame
-        if(drag.mode==='leader'){drag.o.labelAt={x:cursor.x,y:cursor.y};App.render();break;}
-        if(drag.mode==='pinned'){const A=R.labelAnchor(drag.o,App.find),dx=cursor.x-A.x,dy=cursor.y-A.y,ux=Math.cos(A.a),uy=Math.sin(A.a);drag.o.labelOffset={t:dx*ux+dy*uy,n:dx*uy-dy*ux};App.render();break;}
-        const route=drag.mode==='path'?R.labelTrack(drag.o,App.find).points:M.routePoints(drag.o,App.find);let length=0,best=Infinity,position=0,total=0;
-        for(let i=1;i<route.length;i++)total+=Math.hypot(route[i].x-route[i-1].x,route[i].y-route[i-1].y);
-        for(let i=1;i<route.length;i++){
-          const a=route[i-1],b=route[i],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);if(!len)continue;
-          const t=Math.max(0,Math.min(1,((cursor.x-a.x)*dx+(cursor.y-a.y)*dy)/(len*len))),d=Math.hypot(cursor.x-a.x-t*dx,cursor.y-a.y-t*dy);
-          if(d<best){best=d;position=(length+t*len)/(total||1);}length+=len;
-        }
-        drag.o.labelPosition=position;App.render();break;
-      }
-      case 'move': {
-        if (!drag.objs.length) return;
-        if (!drag.moved) {
-          if (Math.hypot(p.x - drag.p0.x, p.y - drag.p0.y) * App.zoom < 3) return;
-          drag.moved = true;
-          App.checkpoint();
-          if (drag.dup) {
-            const snap = App.snapshotGroups(drag.objs), copies = App.cloneObjects(snap.objs, 0, snap.groups);
-            copies.forEach(c => App.addObject(c, App.layerOf(drag.objs[0].id)));
-            drag.origIds = drag.objs.map(o => o.id);
-            drag.objs = copies; App.selection = copies.map(c => c.id);
-          }
-          drag.start = drag.objs.map(o => o.type === 'line' ? null : { x: o.x, y: o.y }); delete drag.squares;
-          drag.bb0 = M.bbox(drag.objs, App.find);drag.applied={x:0,y:0};
-        }
-        let dx = p.x - drag.p0.x, dy = p.y - drag.p0.y;
-        // Shift with broken lines attached (free drawing): the place nearest the pointer where the segment from the
-        // shape to the line's first vertex is horizontal or vertical (one per axis with two lines); else along an axis
-        const square = e.shiftKey ? App.squareEnds(drag, dx, dy) : null;
-        if (square) { dx = square.x; dy = square.y; }
-        else if (e.shiftKey) { if (Math.abs(dx) > Math.abs(dy)) dy = 0; else dx = 0; }
-        // target position of selection bbox, then snap
-        const bb = drag.bb0;
-        let nx = bb.x + dx, ny = bb.y + dy;
-        App.smartGuides = null;
-        if (square) {} // already exact
-        else if (App.canvas().grid.snap) { nx = snap(nx); ny = snap(ny); }
-        else if (App.smartGuidesOn && !e.metaKey) {
-          const sg = smartSnap({ x: nx, y: ny, w: bb.w, h: bb.h }, new Set(drag.objs.map(o => o.id)));
-          nx = sg.x; ny = sg.y; App.smartGuides = sg.lines;
-        }
-        if (!suppressSnap && !square) { const gs = App.guideSnapBox({ x: nx, y: ny, w: bb.w, h: bb.h }); if (gs) { nx += gs.dx; ny += gs.dy; App.smartGuides = null; } }
-        if (e.shiftKey && !square) { if (dy === 0) ny = bb.y; else nx = bb.x; }
-        const desired={x:nx-bb.x,y:ny-bb.y};
-        // free orthogonal graph: shapes move in grid steps, the lines are routed again at every step
-        if (drag.orthoG === undefined) { const ls = drag.objs.map(o => App.autoLayer(o)).filter(l => l && Layout.config(l).type === 'orthogonal'); drag.orthoG = ls.length ? Math.max(1, +Layout.config(ls[0]).grid || 10) : 0; }
-        if (drag.orthoG) { desired.x = Math.round(desired.x / drag.orthoG) * drag.orthoG; desired.y = Math.round(desired.y / drag.orthoG) * drag.orthoG; }
-        App.moveObjects(drag.objs,desired.x-drag.applied.x,desired.y-drag.applied.y);
-        drag.applied=desired;
-        if (drag.orthoG) { App._freezeCanvas = true; App.runLayerLayouts(); App.render(); }
-        else App.renderTranslation(drag.objs);
-        // one free shape over a node of a tree: it will become its child
-        if (drag.objs.length === 1 && !drag.dup) {
-          const t = App.freeDropTarget(drag.objs[0], p), had = !!drag.adopt; drag.adopt = t;
-          if (t) {
-            const z = App.zoom, n = t.node, word = tr('layout.dropChild').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-            App.ghost = `<rect x="${n.x - 4 / z}" y="${n.y - 4 / z}" width="${n.w + 8 / z}" height="${n.h + 8 / z}" rx="${4 / z}" fill="none" stroke="#7a4dd8" stroke-width="${2.5 / z}" pointer-events="none"/><text x="${n.x + n.w / 2}" y="${n.y - 9 / z}" text-anchor="middle" font-size="${11 / z}" font-family="-apple-system, Helvetica, sans-serif" fill="#7a4dd8" pointer-events="none">${word}</text>`;
-            App.renderOverlay();
-          } else if (had) { App.ghost = ''; App.renderOverlay(); }
-        }
-        break;
-      }
-      case 'multi-resize': {
-        drag.moved=true;const b=drag.box,h=drag.h;
-        let x1=b.x,y1=b.y,x2=b.x+b.w,y2=b.y+b.h,dx=p.x-drag.p0.x,dy=p.y-drag.p0.y;
-        if(h.includes('w'))x1+=dx;if(h.includes('e'))x2+=dx;if(h.includes('n'))y1+=dy;if(h.includes('s'))y2+=dy;
-        if(e.altKey){if(h.includes('w'))x2-=dx;if(h.includes('e'))x1-=dx;if(h.includes('n'))y2-=dy;if(h.includes('s'))y1-=dy;}
-        let w=Math.max(1,x2-x1),hh=Math.max(1,y2-y1);
-        if(e.shiftKey){const ar=b.w/b.h;if(w/hh>ar)hh=w/ar;else w=hh*ar;if(h.includes('w'))x1=x2-w;if(h.includes('n'))y1=y2-hh;}
-        const sx=w/(b.w||1),sy=hh/(b.h||1);
-        drag.objs.forEach((o,i)=>{const old=drag.originals[i];if(App.isLocked(o))return;
-          if(o.type==='line'){o.points=old.points.map(pt=>{const q={...M.clone(pt),x:x1+(pt.x-b.x)*sx,y:y1+(pt.y-b.y)*sy};if(q.h){q.h.ix*=sx;q.h.ox*=sx;q.h.iy*=sy;q.h.oy*=sy;}return q;});}
-          else{o.x=x1+(old.x-b.x)*sx;o.y=y1+(old.y-b.y)*sy;o.w=old.w*sx;o.h=old.h*sy;}
-        });
-        App.previewBox={x:x1,y:y1,w,h:hh};App.ghost=sizeBadge(x1+w,y1+hh,w,hh);App.render();break;
-      }
-      case 'vertex': {
-        const o = drag.o;
-        if (!drag.converted) { App.ensureCustom(o); drag.converted = true; }
-        drag.moved = true;
-        const q = suppressSnap ? p : snapPt(p);
-        const pts = App.pointRings(o)[drag.ring].pts, l = App.pageToShape(o, q);
-        pts[drag.index] = { ...pts[drag.index], x: l.x, y: l.y };
-        App.setRingPoints(o, drag.ring, pts);
-        App.render();
-        break;
-      }
-      case 'resize': {
-        drag.moved = true;
-        resizeTo(drag, p, e);
-        App.render();
-        break;
-      }
-      case 'rotate': {
-        drag.moved = true;
-        const a = Math.atan2(p.y - drag.c.y, p.x - drag.c.x);
-        let r = drag.r0 + (a - drag.a0) * 180 / Math.PI;
-        if (e.shiftKey) r = Math.round(r / 15) * 15;
-        r = Math.round(((r % 360) + 360) % 360 * 10) / 10;
-        drag.o.rotation = r === 360 ? 0 : r;
-        App.ghost = angleBadge(p, drag.o.rotation);
-        App.render();
-        break;
-      }
-      case 'point': {
-        drag.moved = true;
-        const o = drag.o, last = o.points.length - 1;
-        const isEnd = drag.index === 0 || drag.index === last;
-        let q = snapPt(p);
-        const key = drag.index === 0 ? 'from' : 'to';
-        if (isEnd && !App.autoLayer(o)) delete o[key + 'Port']; // an imported fixed end point: moving the end frees it
-        if (e.shiftKey || (e.altKey && !drag.pulled)) {
-          // Shift: the segment to the neighbouring point stays straight (0°, 45°, 90°…); Option: onto the nearest
-          // shape outline or line, as a free point. Either way the end is not attached.
-          if (isEnd) { o[key] = null; delete o[key + 'Magnet']; }
-          App.hoverMagnet = null; App.hoverTarget = null;
-          if (e.shiftKey) {
-            const nb = M.lineGeometry(o, App.find).P[drag.index === 0 ? 1 : drag.index - 1];
-            const c = App.constrainFrom(nb, p); q = c.q;
-            // Shift+Option: straight, and onto the outline or line that the straight direction crosses
-            const sn = e.altKey && !drag.pulled && App.rayOutlineSnap(nb, c.u, p, [o.id]);
-            if (sn) { q = sn.p; App.hoverTarget = sn.id; }
-          } else {
-            const sn = App.outlineSnap(p, [o.id]);
-            if (sn) { q = { x: sn.p.x, y: sn.p.y }; App.hoverTarget = sn.id; }
-          }
-        } else if (isEnd) {
-          const m = App.magnetAt(p, [o.id]), t = m ? App.find(m.id) : shapeAtPoint(e);
-          App.hoverTarget = t ? t.id : App.lineNear(p, [o.id])?.id || null; App.hoverMagnet = m ? { id: m.id, magnet: m.magnet } : null;
-          o[key] = t ? t.id : null;
-          if (m && m.magnet != null) o[key + 'Magnet'] = m.magnet; else delete o[key + 'Magnet'];
-          if (m) q = { x: m.p.x, y: m.p.y };
-        }
-        const pt = o.points[drag.index];
-        pt.x = q.x; pt.y = q.y;
-        { // length and angle of the segment being dragged, like the size of a shape
-          const P = M.lineGeometry(o, App.find).P, i = Math.min(drag.index, P.length - 1), nb = P[i === 0 ? 1 : i - 1];
-          App.ghost = nb ? lineBadge([nb, P[i]]) : '';
-        }
-        App.render();
-        break;
-      }
-      case 'bz': {
-        drag.moved = true;
-        const o = drag.o, i = drag.index;
-        const P = M.lineGeometry(o, App.find).P[i];
-        const h = o.points[i].h || (o.points[i].h = { ix: 0, iy: 0, ox: 0, oy: 0 });
-        const dx = p.x - P.x, dy = p.y - P.y;
-        const [mx, my, ox, oy] = drag.side === 'out' ? ['ox', 'oy', 'ix', 'iy'] : ['ix', 'iy', 'ox', 'oy'];
-        h[mx] = dx; h[my] = dy;
-        if (e.altKey) o.points[i].corner = true; // Option breaks the tangent
-        else if (!o.points[i].corner) { // smooth point: opposite handle stays collinear, keeps its length
-          const len = Math.hypot(h[ox], h[oy]) || Math.hypot(dx, dy), l = Math.hypot(dx, dy) || 1;
-          h[ox] = -dx / l * len; h[oy] = -dy / l * len;
-        }
-        App.render();
-        break;
-      }
-      case 'pull': {
-        drag.moved = true;
-        const o = drag.o, i = drag.index;
-        const P = M.lineGeometry(o, App.find).P[i];
-        const dx = p.x - P.x, dy = p.y - P.y;
-        o.points[i].h = { ix: -dx, iy: -dy, ox: dx, oy: dy };
-        o.points[i].corner = false;
-        App.render();
-        break;
-      }
-      case 'guide': {
-        const g = App.canvas().guides[drag.index]; if (!g) break;
-        if (!drag.moved && Math.hypot(p.x - drag.p0.x, p.y - drag.p0.y) * App.zoom < 2) break;
-        drag.moved = true;
-        let a = { x: drag.a0.x + p.x - drag.p0.x, y: drag.a0.y + p.y - drag.p0.y };
-        if (g.axis) a = { x: snap(a.x), y: snap(a.y) };
-        App.setGuide(g, a, App.guideAngle(g));
-        drag.overRuler = !!g.axis && isOverRuler(e, g.axis);
-        App.showGuideBar(); App.renderOverlay();
-        break;
-      }
-      case 'layout-move': case 'layout-resize': {
-        const dx = p.x - drag.p0.x, dy = p.y - drag.p0.y;
-        if (!drag.moved && Math.hypot(dx, dy) * App.zoom < 3) break;
-        drag.moved = true;
-        const L = drag.layer.layout; App._freezeCanvas = true;
-        if (drag.kind === 'layout-move') {
-          // the whole diagram snaps like a shape: grid, smart guides on the other objects, ruler guides (⌘ disables)
-          const bb = drag.box; let nx = bb.x + dx, ny = bb.y + dy;
-          if (e.shiftKey) { if (Math.abs(dx) > Math.abs(dy)) ny = bb.y; else nx = bb.x; }
-          App.smartGuides = null;
-          if (App.canvas().grid.snap) { nx = snap(nx); ny = snap(ny); }
-          else if (App.smartGuidesOn && !suppressSnap) {
-            const sg = smartSnap({ x: nx, y: ny, w: bb.w, h: bb.h }, new Set(drag.layer.objects.map(o => o.id)));
-            nx = sg.x; ny = sg.y; App.smartGuides = sg.lines;
-          }
-          if (!suppressSnap) { const gs = App.guideSnapBox({ x: nx, y: ny, w: bb.w, h: bb.h }); if (gs) { nx += gs.dx; ny += gs.dy; App.smartGuides = null; } }
-          if (e.shiftKey) { if (Math.abs(dx) > Math.abs(dy)) ny = bb.y; else nx = bb.x; }
-          if (L.type === 'orthogonal') { // positions are the user's: everything shifts, in grid steps
-            const gs = L.type === 'orthogonal' ? Math.max(1, +L.grid || 10) : 1, ax = Math.round((nx - bb.x) / gs) * gs, ay = Math.round((ny - bb.y) / gs) * gs, ddx = ax - (drag.applied?.x || 0), ddy = ay - (drag.applied?.y || 0);
-            drag.layer.objects.forEach(o => { if (o.type !== 'line') { o.x += ddx; o.y += ddy; } });
-            if (L.center) L.center = { x: L.center.x + ddx, y: L.center.y + ddy };
-            drag.applied = { x: ax, y: ay };
-          } else L.origin = { x: Math.round(drag.origin.x + nx - bb.x), y: Math.round(drag.origin.y + ny - bb.y) };
-          App.changed();
-        }
-        else {
-          // plain: only the distances change (the arrows get longer); with ⌥ the nodes scale too
-          const b = drag.box, w = Math.max(20, b.w + dx), h = Math.max(20, b.h + dy);
-          drag.last = { clientX: e.clientX, clientY: e.clientY };
-          drag.sizes.forEach(([n, w0, h0, x0, y0]) => { n.w = w0; n.h = h0; if (L.type !== 'swimlane') { n.x = x0; n.y = y0; } }); // swimlane nodes keep their place in the lane
-          drag.laneSizes.forEach(([h, v]) => { if (v == null) delete h.layoutLaneSize; else h.layoutLaneSize = v; });
-          for (const [k, v] of Object.entries(drag.seps)) if (v != null) L[k] = v;
-          if (e.altKey) {
-            const sx = w / b.w, sy = h / b.h, vert = L.direction === 'TB' || L.direction === 'BT';
-            drag.sizes.forEach(([n, w0, h0]) => { n.w = Math.max(4, Math.round(w0 * sx)); n.h = Math.max(4, Math.round(h0 * sy)); });
-            if (L.type === 'radial') L.radius = Math.max(10, Math.round(drag.seps.radius * (sx + sy) / 2));
-            else if (L.type === 'orthogonal') Layout.fit(drag.layer, w, h);
-            else if (L.type === 'swimlane') { const sv = L.orient !== 'horizontal'; L.laneSize = Math.max(20, Math.round(drag.seps.laneSize * (sv ? sx : sy))); L.length = Math.max(20, Math.round(drag.seps.length * (sv ? sy : sx))); drag.laneSizes.forEach(([h, v]) => { if (v) h.layoutLaneSize = Math.max(20, Math.round(v * (sv ? sx : sy))); }); }
-            else { L.rankSep = Math.max(0, Math.round(drag.seps.rankSep * (vert ? sy : sx))); L.nodeSep = Math.max(0, Math.round(drag.seps.nodeSep * (vert ? sx : sy))); }
-          } else Layout.fit(drag.layer, w, h);
-          App.changed();
-        }
-        break;
-      }
-      case 'layout-seg': {
-        const v = Math.round((drag.horiz ? p.y : p.x) / drag.grid) * drag.grid, o = drag.o;
-        if (o.layoutSegs?.[drag.k] === v) break;
-        drag.moved = true; o.layoutSegs = { ...(o.layoutSegs || {}), [drag.k]: v };
-        App._freezeCanvas = true; App.changed();
-        break;
-      }
-      case 'layout-lane': { // swimlane: the node follows the pointer, kept inside the lane its centre is in
-        const o = drag.o, dx = p.x - drag.p0.x, dy = p.y - drag.p0.y, z = App.zoom;
-        if (!drag.moved && Math.hypot(dx, dy) * z < 3) break;
-        drag.moved = true;
-        let nx = drag.start.x + dx, ny = drag.start.y + dy;
-        if (App.canvas().grid.snap && !suppressSnap) { nx = snap(nx); ny = snap(ny); }
-        const G0 = Layout.lanes(drag.layer), vert = G0.vert;
-        App.smartGuides = null;
-        if (!suppressSnap) { // along the flow: in line with the other nodes (start, centre, end), so messages come out straight
-          const mine = vert ? [ny, ny + o.h / 2, ny + o.h] : [nx, nx + o.w / 2, nx + o.w], reach = 6 / z; let best = null;
-          Layout.graph(drag.layer).nodes.forEach(n => { if (n === o || Layout.isHeader(n)) return;
-            const theirs = vert ? [n.y, n.y + n.h / 2, n.y + n.h] : [n.x, n.x + n.w / 2, n.x + n.w];
-            mine.forEach((m, i) => { const d = theirs[i] - m; if (Math.abs(d) < reach && (!best || Math.abs(d) < Math.abs(best.d))) best = { d, at: theirs[i] }; }); });
-          if (best) { if (vert) ny += best.d; else nx += best.d; const b = G0.bounds; App.smartGuides = [vert ? { x1: b.x, y1: best.at, x2: b.x + b.w, y2: best.at } : { x1: best.at, y1: b.y, x2: best.at, y2: b.y + b.h }]; }
-        }
-        o.x = Math.round(nx); o.y = Math.round(ny);
-        App._freezeCanvas = true; App.changed();
-        const G1 = Layout.lanes(drag.layer), ln = G1 && G1.lanes.find(l => l.id === o.layoutLaneId);
-        if (ln) {
-          const b = ln.body, name = String(ln.header.text || 'Corsia').split('\n')[0].replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-          App.ghost = `<rect class="lane-target" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="rgba(122,77,216,.06)" stroke="#7a4dd8" stroke-width="${2 / z}" pointer-events="none"/>` +
-            (o.layoutLaneId !== drag.lane0 ? `<text class="lane-target-label" x="${o.x + o.w / 2}" y="${o.y - 8 / z}" text-anchor="middle" font-size="${11 / z}" font-family="Helvetica, Arial, sans-serif" fill="#7a4dd8">→ ${name}</text>` : '');
-        } else App.ghost = '';
-        App.renderOverlay();
-        break;
-      }
-      case 'layout-lane-order': { // swimlane: the header slides across; a bar shows where its lane (with its nodes) will go
-        const o = drag.o, dx = p.x - drag.p0.x, dy = p.y - drag.p0.y, z = App.zoom;
-        if (!drag.moved && Math.hypot(dx, dy) * z < 4) break;
-        drag.moved = true;
-        const G = Layout.lanes(drag.layer), vert = G.vert, box = (h) => M.bbox([h], App.find), at = vert ? p.x : p.y;
-        const others = Layout.laneSiblings(drag.layer, o).filter(h => h !== o);
-        let i = others.findIndex(h => { const b = box(h); return at < (vert ? b.x + b.w / 2 : b.y + b.h / 2); }); if (i < 0) i = others.length;
-        drag.others = others; drag.index = i;
-        const ob = box(o), ref = others[i] ? box(others[i]) : others[i - 1] ? box(others[i - 1]) : ob, b = G.bounds;
-        const pos = others[i] ? (vert ? ref.x : ref.y) : (vert ? ref.x + ref.w : ref.y + ref.h);
-        App.ghost = `<rect x="${ob.x + (vert ? dx : 0)}" y="${ob.y + (vert ? 0 : dy)}" width="${ob.w}" height="${ob.h}" fill="rgba(122,77,216,.12)" stroke="#7a4dd8" stroke-width="${1 / z}" stroke-dasharray="${4 / z} ${3 / z}" pointer-events="none"/>` +
-          (vert ? `<line class="lane-insert" x1="${pos}" y1="${b.y}" x2="${pos}" y2="${b.y + b.h}" stroke="#7a4dd8" stroke-width="${3 / z}" pointer-events="none"/>` : `<line class="lane-insert" x1="${b.x}" y1="${pos}" x2="${b.x + b.w}" y2="${pos}" stroke="#7a4dd8" stroke-width="${3 / z}" pointer-events="none"/>`);
-        App.renderOverlay();
-        break;
-      }
-      case 'layout-reparent': {
-        const o = drag.o, dx = p.x - drag.p0.x, dy = p.y - drag.p0.y;
-        if (!drag.moved && Math.hypot(dx, dy) * App.zoom < 4) break;
-        drag.moved = true;
-        const t = App.layoutDropTarget(o, p), z = App.zoom; drag.target = t; drag.last = { clientX: e.clientX, clientY: e.clientY };
-        const no = t ? App.layoutDropBlock(o, t, e.altKey) : ''; drag.blocked = no;
-        const word = String(no || tr(e.altKey ? 'layout.dropSibling' : 'layout.dropChild')).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), mark = no ? '#e5484d' : '#7a4dd8';
-        App.ghost = `<rect x="${o.x + dx}" y="${o.y + dy}" width="${o.w}" height="${o.h}" fill="rgba(122,77,216,.08)" stroke="#7a4dd8" stroke-width="${1 / z}" stroke-dasharray="${4 / z} ${3 / z}" pointer-events="none"/>` +
-          (t ? `<rect x="${t.x - 4 / z}" y="${t.y - 4 / z}" width="${t.w + 8 / z}" height="${t.h + 8 / z}" rx="${4 / z}" fill="none" stroke="${mark}" stroke-width="${2.5 / z}" pointer-events="none"/><text x="${t.x + t.w / 2}" y="${t.y - 9 / z}" text-anchor="middle" font-size="${11 / z}" font-family="Helvetica, Arial, sans-serif" fill="${mark}">${word}</text>` : '');
-        App.renderOverlay();
-        break;
-      }
-      case 'label-anchor': {
-        // the anchor slides along the line; it snaps to the vertices, the ends and the middle
-        drag.moved = true;
-        const o = drag.o, t = R.labelTrack(o, App.find); if (!t) break;
-        let best = null;
-        for (let i = 1; i < t.points.length; i++) {
-          const a = t.points[i - 1], b = t.points[i], dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy || 1;
-          const k = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l)), d = Math.hypot(a.x + dx * k - p.x, a.y + dy * k - p.y);
-          if (!best || d < best.d) best = { d, s: a.s + (b.s - a.s) * k };
-        }
-        let s = best.s; const reach = 8 / App.zoom, stops = [0, t.length / 2, t.length];
-        M.routePoints(o, App.find).forEach(v => { const q = t.points.reduce((m, x) => { const d = Math.hypot(x.x - v.x, x.y - v.y); return d < m.d ? { d, s: x.s } : m; }, { d: Infinity, s: 0 }); if (q.d < 1) stops.push(q.s); });
-        for (const st of stops) if (Math.abs(st - s) < reach) { s = st; break; }
-        o.labelPosition = t.length ? s / t.length : .5;
-        App.render();
-        break;
-      }
-      case 'guide-rotate': {
-        const g = App.canvas().guides[drag.index]; if (!g) break;
-        drag.moved = true;
-        const c = drag.c || (drag.c = App.guideAnchor(g));
-        let ang = Math.atan2(p.y - c.y, p.x - c.x) * 180 / Math.PI;
-        ang = e.shiftKey ? Math.round(ang / 15) * 15 : Math.round(ang * 10) / 10;
-        App.setGuide(g, c, ang);
-        App.ghost = angleBadge(p, App.guideAngle(g));
-        App.showGuideBar(); App.renderOverlay();
-        break;
-      }
-      case 'guide-new': {
-        const a = drag.p0;
-        if (drag.index == null) {
-          if (Math.hypot(p.x - a.x, p.y - a.y) * App.zoom < 5) break;
-          App.checkpoint(); App.canvas().guides.push({}); drag.index = App.canvas().guides.length - 1;
-        }
-        drag.moved = true;
-        let ang = Math.atan2(p.y - a.y, p.x - a.x) * 180 / Math.PI;
-        ang = e.shiftKey ? Math.round(ang / 15) * 15 : Math.round(ang * 10) / 10;
-        App.setGuide(App.canvas().guides[drag.index], a, ang);
-        App.selGuide = drag.index; App.showGuideBar(); App.renderOverlay();
-        break;
-      }
-      case 'newguide': {
-        drag.g.pos = drag.g.axis === 'h' ? p.y : p.x;
-        App.renderOverlay();
-        break;
-      }
-      case 'marquee': {
-        App.marquee.x2 = p.x; App.marquee.y2 = p.y;
-        const m = App.marquee;
-        const r = { x: Math.min(m.x1, m.x2), y: Math.min(m.y1, m.y2), w: Math.abs(m.x2 - m.x1), h: Math.abs(m.y2 - m.y1) };
-        const hits = App.canvas().layers.filter(l => l.visible && !l.locked).flatMap(l => l.objects).filter(o => !o.layoutHidden).filter(o => {
-          const b = M.bbox([o], App.find);
-          return b && b.x < r.x + r.w && b.x + b.w > r.x && b.y < r.y + r.h && b.y + b.h > r.y;
-        }).map(o => o.id);
-        App.selection = [...new Set([...drag.base, ...hits])];
-        App.renderOverlay();
-        break;
-      }
-    }
+    Interact.move(drag, p, e, I, kit); // js/interact/*.js
   }
 
   function onPointerUp(e) {
@@ -3525,103 +3124,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const p = App.toPage(e);
     App.hoverTarget = null; App.hoverMagnet = null; App.smartGuides = null; App.ghost = ''; App.previewBox=null; App.ruleTip(null);
     document.body.classList.remove('panning');
-    switch (d.kind) {
-      case 'create': {
-        if (!App.writableLayer()) { App.renderOverlay(); break; }
-        let {x,y,w,h}=d.box||{x:Math.min(d.x0,d.x1),y:Math.min(d.y0,d.y1),w:Math.abs(d.x1-d.x0),h:Math.abs(d.y1-d.y0)};
-        const cs = d.computed && window.Computed ? Computed.create('template') : null;
-        if (!d.moved || w < 3 || h < 3) { const s = cs || App.styles.shape; w = s.w; h = s.h; x = d.x0 - w / 2; y = d.y0 - h / 2; }
-        App.checkpoint();
-        // the Computed tool: a Computed shape with the empty template, then the script editor
-        const o = App.addObject(cs ? Object.assign(App.makeShape(x, y, w, h), cs, { w, h }) : App.makeShape(x, y, w, h));
-        App.selection = [o.id];
-        App.changed();
-        App.toolDone();
-        if (cs && window.ScriptEditor) ScriptEditor.open(o);
-        break;
-      }
-      case 'newline': {
-        if (!App.writableLayer()) { App.renderOverlay(); break; }
-        if (!d.moved || (!(d.from&&d.from===d.to)&&Math.hypot(d.end.x - d.start.x, d.end.y - d.start.y) < 4)) { App.renderOverlay(); break; }
-        App.checkpoint();
-        const hub = d.hub && App.find(d.hub);
-        const made = hub ? App.makeBranch(hub, d.to && App.find(d.to), { ...d.end }) : App.makeLine({ ...d.start }, { ...d.end }, d.from, d.to);
-        if (d.from && d.fromMagnet != null) made.fromMagnet = d.fromMagnet;
-        if (d.to && d.toMagnet != null) made.toMagnet = d.toMagnet;
-        const ln = App.addObject(made);
-        // a message of a sequence diagram (between two activations): it points to where it goes
-        const dg = App.diagramOf(ln), A = ln.from && App.find(ln.from), B = ln.to && App.find(ln.to);
-        if (dg && dg.layout.kind === 'sequence' && A && B && !A.layoutLane && !B.layoutLane && (!ln.head || ln.head === 'none')) ln.head = 'filledArrow';
-        App.selection = [ln.id];
-        App.changed();
-        App.toolDone();
-        break;
-      }
-      case 'label':
-      case 'move':
-        if (d.kind === 'move') App._freezeCanvas = false;
-        // falls through
-      case 'multi-resize':
-      case 'vertex':
-      case 'resize':
-      case 'rotate':
-      case 'point':
-      case 'bz':
-      case 'pull':
-        if(d.kind==='point'&&d.moved)App.ensureSelfLoop(d.o);
-        if (d.kind === 'move' && d.adopt) { App.ghost = ''; if (d.moved) App.adoptChild(d.objs[0], d.adopt.host, d.adopt.node); }
-        if (d.moved || d.inserted) App.changed(); else { if (!['move','label'].includes(d.kind)) M.History.undo.pop(); App.renderOverlay(); }
-        if (d.kind === 'move' && !d.moved && d.focusOn) App.enterFocus(d.focusOn.unit, d.focusOn.o);
-        if (d.kind === 'move' && d.moved && d.dup && d.origIds && (d.multi || (e.shiftKey && e.altKey))) App.openGridCopy(d.origIds, d.objs.map(o => o.id), d.applied.x, d.applied.y);
-        break;
-      case 'label-anchor':
-        if (d.moved) App.changed(); else { M.History.undo.pop(); App.renderOverlay(); }
-        break;
-      case 'layout-move': case 'layout-resize':
-        App._freezeCanvas = false;
-        if (d.moved) App.changed(); else { M.History.undo.pop(); if (d.focusOn) App.enterFocus(d.focusOn.unit, d.focusOn.o); else if (d.home && App.focusGroup === d.home) App.exitFocus(true); else App.renderOverlay(); }
-        break;
-      case 'layout-seg':
-        App._freezeCanvas = false;
-        if (d.moved) App.changed(); else { M.History.undo.pop(); App.renderOverlay(); }
-        break;
-      case 'layout-lane':
-        App._freezeCanvas = false; App.ghost = ''; App.smartGuides = null;
-        if (d.moved) App.changed(); else { M.History.undo.pop(); App.renderOverlay(); }
-        break;
-      case 'layout-lane-order': {
-        App.ghost = '';
-        const sibs = Layout.laneSiblings(d.layer, d.o), list = d.moved && d.others ? d.others.slice() : null;
-        if (list) list.splice(d.index, 0, d.o);
-        if (list && list.some((h, i) => h !== sibs[i])) { list.forEach((h, i) => { h.layoutOrder = i; }); App.changed(); }
-        else { M.History.undo.pop(); App.renderOverlay(); }
-        break;
-      }
-      case 'layout-reparent':
-        if (!d.moved || !d.target || !App.layoutReparent(d.o, d.target, e.altKey)) { App.ghost = ''; App.renderOverlay(); }
-        break;
-      case 'guide':
-      case 'guide-rotate':
-      case 'guide-new':
-        App.ghost = '';
-        if (d.kind === 'guide-new' && !d.moved) { App.selectGuide(null); break; }
-        if (!d.moved) { if (d.kind !== 'guide-new') M.History.undo.pop(); App.renderOverlay(); break; }
-        if (d.overRuler) { App.canvas().guides.splice(d.index, 1); App.selGuide = null; }
-        App.showGuideBar(); App.changed();
-        break;
-      case 'newguide':
-        if (isOverRuler(e, d.g.axis)) App.canvas().guides.pop();
-        App.changed();
-        break;
-      case 'marquee': {
-        const m = App.marquee; App.marquee = null;
-        if (d.home && App.focusGroup === d.home && m && Math.hypot(m.x2 - m.x1, m.y2 - m.y1) * App.zoom < 4) { App.exitFocus(true); break; }
-        App.select(App.selection);
-        break;
-      }
-      default:
-        App.renderOverlay();
-    }
+    Interact.end(d, p, e, Interact.intents(e), kit); // js/interact/*.js
   }
 
   function isOverRuler(e, axis) {
@@ -3657,7 +3160,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     return { x: c.x + dx * cs - dy * sn, y: c.y + dx * sn + dy * cs };
   };
 
-  function resizeTo(d, p, e) {
+  function resizeTo(d, p, I) {
     const o = d.o, s = d.orig, h = d.h;
     const theta = o.rotation || 0;
     const c0 = { x: s.x + s.w / 2, y: s.y + s.h / 2 };
@@ -3674,13 +3177,13 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     }
     if (h.includes('w')) x1 = px; if (h.includes('e')) x2 = px;
     if (h.includes('n')) y1 = py; if (h.includes('s')) y2 = py;
-    if (e.altKey) { // from centre
+    if (I.alternate) { // from centre
       const cx = s.x + s.w / 2, cy = s.y + s.h / 2;
       if (h.includes('w')) x2 = 2 * cx - x1; if (h.includes('e')) x1 = 2 * cx - x2;
       if (h.includes('n')) y2 = 2 * cy - y1; if (h.includes('s')) y1 = 2 * cy - y2;
     }
     let w = x2 - x1, hh = y2 - y1;
-    if (e.shiftKey || o.keepAspect) {
+    if (I.constrain || o.keepAspect) {
       const ar = s.w / s.h;
       if (h === 'n' || h === 's') w = hh * ar;
       else if (h === 'e' || h === 'w') hh = w / ar;

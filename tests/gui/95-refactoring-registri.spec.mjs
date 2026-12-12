@@ -209,4 +209,45 @@ test.describe('12 Refactoring – registri', () => {
     });
     expect(grp.layout).toBe('group'); expect(grp.title).toBe(grp.heading); expect(grp.shown.slice(0, 3)).toEqual(['group', 'fill', 'stroke']);
   });
+
+  test('12.8 interazione a gestori: un gestore per tipo di trascinamento; i tasti modificatori letti in un punto e diventati intenzioni', async ({ omni, page }) => {
+    const r = await page.evaluate(async () => {
+      const kinds = ['pan', 'marquee', 'guide', 'guide-rotate', 'guide-new', 'newguide', 'create', 'newline', 'move', 'multi-resize', 'resize', 'rotate', 'label', 'label-anchor', 'vertex', 'point', 'bz', 'pull', 'layout-move', 'layout-resize', 'layout-seg', 'layout-lane', 'layout-lane-order', 'layout-reparent'];
+      const list = Interact.list();
+      const app = await fetch('js/app.js').then(x => x.text());
+      const fn = (name) => { const i = app.indexOf(`  function ${name}(`); return app.slice(i, app.indexOf('\n  }\n', i)); };
+      const inter = await Promise.all(['view', 'create', 'edit', 'layout'].map(f => fetch(`js/interact/${f}.js`).then(x => x.text())));
+      const hintKeys = list.flatMap(h => Object.values(h.hints));
+      const it = window.SegmentoLocales.it, en = window.SegmentoLocales.en;
+      return {
+        missing: kinds.filter(k => !Interact.has(k)), empty: list.filter(h => !h.move && !h.end).map(h => h.kind),
+        badHints: hintKeys.filter(k => !it[k] || !en[k]),
+        badIntents: list.flatMap(h => Object.keys(h.hints).filter(k => !Interact.INTENTS.includes(k))),
+        intents: [Interact.intents({}), Interact.intents({ shiftKey: true }), Interact.intents({ altKey: true }), Interact.intents({ ctrlKey: true }), Interact.intents({ metaKey: true }), Interact.intents({ shiftKey: true, altKey: true })],
+        moveSwitch: /switch \((drag|d)\.kind\)/.test(fn('onPointerMove') + fn('onPointerUp')),
+        moveLines: fn('onPointerMove').split('\n').length, upLines: fn('onPointerUp').split('\n').length,
+        keysInApp: (fn('onPointerDown') + fn('onPointerMove') + fn('onPointerUp') + fn('resizeTo')).match(/\be\.(shiftKey|altKey|metaKey|ctrlKey)\b/g) || [],
+        keysInHandlers: inter.join('\n').match(/\be\.(shiftKey|altKey|metaKey|ctrlKey)\b/g) || [],
+        resizeHints: Interact.hints('resize'),
+      };
+    });
+    expect(r.missing).toEqual([]); expect(r.empty).toEqual([]);
+    expect(r.badHints).toEqual([]); expect(r.badIntents).toEqual([]);
+    // la mappa di oggi: ⇧ vincola, ⌥ variante, ⌘ o Ctrl ignora le regole, ⇧⌥ speciale
+    const pick = (i) => [i.constrain, i.alternate, i.free, i.special];
+    expect(r.intents.map(pick)).toEqual([[false, false, false, false], [true, false, false, false], [false, true, false, false], [false, false, true, false], [false, false, true, false], [true, true, false, true]]);
+    expect(r.intents[4].meta).toBe(true); expect(r.intents[3].meta).toBe(false);
+    // app.js smista soltanto; nessuno legge più i tasti direttamente
+    expect(r.moveSwitch).toBe(false);
+    expect(r.moveLines).toBeLessThan(30); expect(r.upLines).toBeLessThan(12);
+    expect(r.keysInApp).toEqual([]); expect(r.keysInHandlers).toEqual([]);
+    expect(Object.keys(r.resizeHints)).toEqual(['constrain', 'alternate']);
+    // un trascinamento con ⇧ passa dal gestore: la forma ridimensionata mantiene le proporzioni
+    const o = await omni.drawShape(300, 300, 100, 50);
+    await omni.useTool('select'); await omni.clickObj(o.id);
+    const h = page.locator('[data-handle="se"]').first(), b = await h.boundingBox();
+    await omni.dragScreen({ x: b.x + b.width / 2, y: b.y + b.height / 2 }, { x: b.x + 80, y: b.y + 10 }, { mods: ['Shift'] });
+    const after = await omni.obj(o.id);
+    expect(Math.abs(after.w / after.h - 2)).toBeLessThan(0.05);
+  });
 });

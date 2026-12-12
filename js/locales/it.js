@@ -1778,5 +1778,17 @@ SegmentoLocales.it = {
   "shp.refNoteGroup": "Riferimento a «{name}»: le parti vengono dalla sagoma e non si modificano.",
   "og.w.sagoma": "Sagome personali: i riferimenti sono diventati forme e gruppi normali; il collegamento alla sagoma non è nel file .graffle.",
   "diagram.outsideFrame": "La forma è fuori dalla cornice di «{name}»: resta una forma libera, non una parte dell’oggetto.",
-  "render.drawInside": "Disegna dentro la cornice per aggiungere a «{name}»"
+  "render.drawInside": "Disegna dentro la cornice per aggiungere a «{name}»",
+  "hint.keepProportions": "mantieni le proporzioni",
+  "hint.fromCentre": "dal centro",
+  "hint.noSnap": "ignora aggancio e guide",
+  "hint.straight": "retta (0°, 45°, 90°…)",
+  "hint.toOutline": "fino al bordo, senza collegare",
+  "hint.oneAxis": "su un solo asse",
+  "hint.duplicate": "duplica",
+  "hint.gridCopies": "copie su una griglia",
+  "hint.steps15": "a passi di 15°",
+  "hint.corner": "angolo: maniglie indipendenti",
+  "hint.sibling": "diventa fratello invece di figlio",
+  "hint.scaleNodes": "ridimensiona anche i nodi"
 };

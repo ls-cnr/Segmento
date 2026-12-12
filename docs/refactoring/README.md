@@ -63,3 +63,15 @@ Ogni sezione dell'inspector è una descrizione nel registro `js/inspector.js`: t
 **Selezionare una torta** — [C4-sequenza-selezione.oc](C4-sequenza-selezione.oc)
 
 ![C4 – selezione di una torta](C4-sequenza-selezione.svg)
+
+## C5 – Interazione a gestori
+
+Ogni tipo di trascinamento (spostare, ridimensionare, disegnare una linea, spostare un nodo di un oggetto complesso…) ha un gestore in `js/interact/`. Quando il puntatore scende, `app.js` decide quale trascinamento comincia; poi passa soltanto il puntatore al gestore. I tasti modificatori si leggono in un punto solo e diventano intenzioni (`constrain`, `alternate`, `free`, `special`), con la mappa di oggi; ogni gestore dichiara anche che cosa fa ciascun tasto, per la barra dei Comandi di U1.
+
+**Registro e gestori** — [C5-gestori.oc](C5-gestori.oc)
+
+![C5 – gestori](C5-gestori.svg)
+
+**Ridimensionare con ⇧** — [C5-sequenza-ridimensiona.oc](C5-sequenza-ridimensiona.oc)
+
+![C5 – ridimensionare con ⇧](C5-sequenza-ridimensiona.svg)

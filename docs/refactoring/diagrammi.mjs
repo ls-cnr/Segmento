@@ -217,4 +217,56 @@ export const diagrams = [
       { from: 'Sezione computed', to: 'ModernUI', text: 'stato, proprietà, dati', reply: true },
     ],
   },
+
+  /* ---------------- C5 — Interazione a gestori ---------------- */
+  {
+    name: 'C5-gestori', kind: 'class',
+    title: 'C5 · Interazione a gestori: un gestore per tipo di trascinamento',
+    note: 'Giallo: il registro dei gestori e le intenzioni. Blu: i file dei gestori. Verde: app.js, che quando il puntatore scende sceglie il tipo di trascinamento e poi passa soltanto il puntatore al suo gestore. I tasti modificatori si leggono in un punto solo (Interact.intents), con la mappa di oggi.',
+    classes: [
+      { name: 'Interact', x: 360, y: 120, color: REG, stereotype: 'registro (js/interact/interact.js)',
+        attrs: ['- handlers: Map<tipo, Handler>'],
+        ops: ['+ handler(tipo, spec)', '+ intents(e): Intenzioni', '+ move(drag, p, e, I, K)', '+ end(d, p, e, I, K)', '+ hints(tipo)', '+ list()'] },
+      { name: 'Handler', x: 760, y: 90, color: REG,
+        attrs: ['+ kind  (move, resize, newline…)', '+ hints: { constrain, alternate, free, special }'],
+        ops: ['+ move(drag, p, e, I, K)', '+ end(d, p, e, I, K)'] },
+      { name: 'Intenzioni', x: 760, y: 330, color: REG, stereotype: 'Interact.intents(e)',
+        attrs: ['+ constrain  ⇧', '+ alternate  ⌥', '+ free  ⌘ o Ctrl', '+ special  ⇧⌥', '+ meta  ⌘ da solo'] },
+
+      { name: 'view.js', x: 0, y: 0, stereotype: 'gestori', color: MOD, ops: ['pan, marquee', 'guide, guide-rotate, guide-new, newguide'] },
+      { name: 'create.js', x: 0, y: 150, stereotype: 'gestori', color: MOD, ops: ['create, newline'] },
+      { name: 'edit.js', x: 0, y: 270, stereotype: 'gestori', color: MOD, ops: ['move, resize, multi-resize, rotate', 'label, label-anchor', 'vertex, point, bz, pull'] },
+      { name: 'layout.js', x: 0, y: 440, stereotype: 'gestori', color: MOD, ops: ['layout-move, layout-resize, layout-seg', 'layout-lane, layout-lane-order', 'layout-reparent'] },
+
+      { name: 'app.js', x: 360, y: 470, stereotype: 'smistamento', color: USE,
+        ops: ['onPointerDown: sceglie il tipo', 'onPointerMove → Interact.move', 'onPointerUp → Interact.end', 'kit K: snap, snapPt, resizeTo…'] },
+    ],
+    relations: [
+      { from: 'Interact', to: 'Handler', type: 'composition' },
+      { from: 'Interact', to: 'Intenzioni', type: 'dependency' },
+      { from: 'view.js', to: 'Interact', type: 'dependency' },
+      { from: 'create.js', to: 'Interact', type: 'dependency' },
+      { from: 'edit.js', to: 'Interact', type: 'dependency' },
+      { from: 'layout.js', to: 'Interact', type: 'dependency' },
+      { from: 'app.js', to: 'Interact', type: 'dependency' },
+    ],
+  },
+  {
+    name: 'C5-sequenza-ridimensiona', kind: 'sequence',
+    title: 'C5 · Ridimensionare una forma tenendo premuto ⇧',
+    note: 'Prima: un grande switch in app.js, e ogni caso leggeva e.shiftKey per conto suo. Ora app.js legge i tasti una volta, li trasforma in intenzioni e passa il puntatore al gestore resize, che chiede «constrain» invece di «Shift».',
+    lifelines: ['Utente', 'app.js', 'Interact', 'gestore resize', 'resizeTo'],
+    laneSize: 190,
+    messages: [
+      { from: 'Utente', to: 'app.js', text: 'giù sulla maniglia' },
+      { from: 'app.js', to: 'app.js', text: 'drag = { kind: \'resize\' }' },
+      { from: 'Utente', to: 'app.js', text: 'si muove con ⇧' },
+      { from: 'app.js', to: 'Interact', text: 'intents(e)' },
+      { from: 'Interact', to: 'app.js', text: '{ constrain: true, … }', reply: true },
+      { from: 'app.js', to: 'Interact', text: 'move(drag, p, e, I, K)' },
+      { from: 'Interact', to: 'gestore resize', text: 'move(…)' },
+      { from: 'gestore resize', to: 'resizeTo', text: 'resizeTo(drag, p, I)' },
+      { from: 'resizeTo', to: 'Utente', text: 'proporzioni mantenute', reply: true },
+    ],
+  },
 ];

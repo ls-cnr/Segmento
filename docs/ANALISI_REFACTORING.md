@@ -442,6 +442,13 @@ flowchart LR
 - **Lavoro:** i modificatori si leggono in un punto e diventano intenzioni (`constrain`, `alternate`, `free`, `special`) **con la mappa di oggi** (nessun cambiamento visibile). Ogni gestore dichiara anche il testo dei suggerimenti per ogni intenzione (servirà in U1).
 - **Fatto quando:** `onPointerDown/Move/Up` in `app.js` solo smistano ai gestori; suite invariata.
 
+- **Stato (2026-12-12): fatto** sul branch `refactoring`. Diagrammi in [refactoring/](refactoring/README.md#c5--interazione-a-gestori).
+  - Il registro `js/interact/interact.js` (`Interact.handler`, `move`, `end`, `hints`) e quattro file di gestori: `view.js` (spostamento del foglio, rettangolo di selezione, guide), `create.js` (forma e linea nuove), `edit.js` (spostare, ridimensionare, ruotare, etichette, punti), `layout.js` (le parti degli oggetti complessi). 24 tipi di trascinamento.
+  - `onPointerMove` e `onPointerUp` non hanno più lo `switch` (da circa 500 righe a una chiamata); `app.js` è sceso da 4011 a circa 3500 righe. `onPointerDown` resta in `app.js`: decide, dal punto toccato, quale trascinamento comincia.
+  - I tasti si leggono una volta, con `Interact.intents(e)`: `constrain` (⇧), `alternate` (⌥), `free` (⌘ o Ctrl), `special` (⇧⌥), con la mappa di oggi. Nessun gestore e nessuna funzione del puntatore legge più `e.shiftKey`/`altKey`/`metaKey`/`ctrlKey`.
+  - Ogni gestore dichiara i suggerimenti dei tasti (`hints`, chiavi `hint.*` nelle lingue), per la seconda riga della barra dei Comandi (U1).
+  - **Emerso, per U4:** in alcuni punti l'app legge ⌘ senza Ctrl (`meta`: guide intelligenti durante lo spostamento, aggiunta alla selezione), altrove ⌘ o Ctrl (`free`). L'intenzione `meta` conserva questa differenza; U4 la toglierà.
+
 #### C6 – Una sola interfaccia e `app.js` diviso
 - **Obiettivo:** togliere il percorso legacy di `ui.js` (`ModernUI.legacy`, `callLegacy`, le intercettazioni) e dividere `app.js`.
 - **Lavoro:** `ui.js` resta con menu nativo, finestre e scorciatoie; inspector, barra a sinistra, pannelli in moduli propri; da `app.js` escono documento/selezione/annulla, collante dei layout, regole UML, Script, multipart, sagome (ciascuno nel suo modulo di dominio).

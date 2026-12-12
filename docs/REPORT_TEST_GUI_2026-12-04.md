@@ -2406,3 +2406,11 @@ Ogni sezione dell'inspector è una descrizione nel registro `js/inspector.js` (t
 |---|---:|---:|---:|---:|
 | chromium | 819 | 0 | 2 | 821 |
 | webkit | 819 | 0 | 2 | 821 |
+
+## 2026-12-12 — Refactoring C5: interazione a gestori (branch `refactoring`)
+
+- **Cosa cambia nel codice:** i trascinamenti sul disegno passano da un grande `switch` in `js/app.js` a 24 gestori in `js/interact/` (`view.js`, `create.js`, `edit.js`, `layout.js`), registrati in `js/interact/interact.js`. `onPointerMove` e `onPointerUp` passano solo il puntatore al gestore; `app.js` scende da 4011 a 3514 righe.
+- **Tasti modificatori:** letti una volta da `Interact.intents(e)` e diventati intenzioni (`constrain` ⇧, `alternate` ⌥, `free` ⌘/Ctrl, `special` ⇧⌥, più `meta` per i punti che leggono ⌘ senza Ctrl), con la mappa di oggi. Ogni gestore dichiara i suggerimenti dei tasti (chiavi `hint.*`, italiano e inglese) per la barra dei Comandi di U1.
+- **Nessun comportamento visibile cambiato.** Durante il lavoro due errori trovati dai test e corretti: i gestori caricati prima di `render.js` e uno strumento di `app.js` (`smartSnap`) non passato al gestore dello spostamento.
+- **Caso nuovo:** 12.8 (gestori completi, suggerimenti tradotti, mappa delle intenzioni, niente `switch` né letture dirette dei tasti, ridimensionamento con ⇧ che mantiene le proporzioni): OK in Chromium e WebKit.
+- **Suite completa:** 1640 OK, DIFETTO 0, NON IMPL 4 (820 OK per browser). Test delle sezioni 0–11 non modificati.

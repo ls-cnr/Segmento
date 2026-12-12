@@ -1778,5 +1778,17 @@ SegmentoLocales.en = {
   "shp.refNoteGroup": "Reference to «{name}»: its parts come from the custom shape and cannot be edited.",
   "og.w.sagoma": "Custom shapes: references were written as ordinary shapes and groups; the link to the custom shape is not in the .graffle file.",
   "diagram.outsideFrame": "The shape is outside the frame of «{name}»: it stays a free shape, not a part of the object.",
-  "render.drawInside": "Draw inside the frame to add to «{name}»"
+  "render.drawInside": "Draw inside the frame to add to «{name}»",
+  "hint.keepProportions": "keep the proportions",
+  "hint.fromCentre": "from the centre",
+  "hint.noSnap": "ignore snapping and guides",
+  "hint.straight": "straight (0°, 45°, 90°…)",
+  "hint.toOutline": "up to the outline, without attaching",
+  "hint.oneAxis": "along one axis",
+  "hint.duplicate": "duplicate",
+  "hint.gridCopies": "copies on a grid",
+  "hint.steps15": "in steps of 15°",
+  "hint.corner": "corner: independent handles",
+  "hint.sibling": "becomes a sibling instead of a child",
+  "hint.scaleNodes": "resize the nodes too"
 };
