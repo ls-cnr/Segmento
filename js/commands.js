@@ -17,8 +17,8 @@
  *
  * Who writes here (each module, at start-up): js/ui.js the menu bar's commands (its MENUS lists command objects and
  * is now only the menus' layout) and the inspector's generic ones; js/computed-ui.js the Computed shape's;
- * js/profile-ui.js the Script's; js/modern.js the panels' (layers, sidebar tabs); js/app.js, until phase C6, those of
- * groups, shape operations, multipart connections, UML and complex objects.
+ * js/profile-ui.js the Script's; js/modern.js the panels' (layers, sidebar tabs); js/app/*.js those of their domains
+ * (lines, shape operations, multipart connections, complex objects and the layout bar).
  *
  * Undo: each command still opens its own undo step where it did before (phase C2 changes no behaviour); the registry
  * will open it for them when the commands move into their modules (phase C6).

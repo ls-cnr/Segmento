@@ -2414,3 +2414,9 @@ Ogni sezione dell'inspector è una descrizione nel registro `js/inspector.js` (t
 - **Nessun comportamento visibile cambiato.** Durante il lavoro due errori trovati dai test e corretti: i gestori caricati prima di `render.js` e uno strumento di `app.js` (`smartSnap`) non passato al gestore dello spostamento.
 - **Caso nuovo:** 12.8 (gestori completi, suggerimenti tradotti, mappa delle intenzioni, niente `switch` né letture dirette dei tasti, ridimensionamento con ⇧ che mantiene le proporzioni): OK in Chromium e WebKit.
 - **Suite completa:** 1640 OK, DIFETTO 0, NON IMPL 4 (820 OK per browser). Test delle sezioni 0–11 non modificati.
+
+## 2026-12-12 — Refactoring C6, prima tappa: `app.js` diviso per dominio (branch `refactoring`)
+
+- **Cosa cambia nel codice:** da `js/app.js` escono 11 moduli in `js/app/` (guide, punti e magneti, operazioni con le forme, copie su griglia, linee, multipart, testo, UML, oggetti complessi, Script, file), ciascuno con i suoi metodi dell'oggetto App, i suoi tipi (registro dei tipi), i suoi comandi e, per UML, multipart, oggetti complessi e Script, le sue sezioni dell'inspector (prima in `js/inspector-sections.js`, che ora tiene solo i gruppi). `app.js` scende da 3514 a 1446 righe.
+- **Nessun comportamento cambiato; test non modificati.**
+- **Suite completa** dopo la divisione dei metodi: 1640 OK, DIFETTO 0, NON IMPL 4 (820 OK per browser). Dopo lo spostamento delle sezioni dell'inspector: file 43, 45, 90, 91, 95 e 00 (238 casi) tutti OK; la suite completa si ripete alla fine di C6.

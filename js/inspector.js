@@ -31,8 +31,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
  *                                  heading: ctx => ({ title, subtitle, glyph }) })
  *
  * Who writes here: js/inspector.js the basic sections and layouts; js/ui.js the classic panes; js/computed-ui.js the
- * Computed shape; js/profile-ui.js the parts of a Script; js/inspector-sections.js the sections of the domains still
- * inside js/app.js (UML, multipart connections, complex objects, groups), until phase C6 moves them out.
+ * Computed shape; js/profile-ui.js the parts of a Script; js/inspector-sections.js groups; js/app/uml.js,
+ * multipart.js, diagrams.js and script.js the sections of their domains.
  */
 (function () {
   'use strict';

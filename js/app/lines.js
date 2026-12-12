@@ -1,0 +1,109 @@
+/*
+Copyright (C) 2026 Luca Sabatucci
+SPDX-License-Identifier: GPL-3.0-or-later
+
+This file is part of Segmento.
+Segmento is free software: you can redistribute it and/or modify it under the
+terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later version.
+Segmento is distributed WITHOUT ANY WARRANTY; without even the implied warranty
+of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
+*/
+
+/* Segmento — lines: hit testing, the points of a line, line types, loose ends.
+ * Part of the App object (js/app.js): these methods were in js/app.js until the refactoring split it by domain
+ * (docs/ANALISI_REFACTORING.md §10, phase C6). Loaded right after js/app.js. */
+(function () {
+  const App = window.App, M = window.Model, R = window.Render;
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const tr = (k, p) => I18n.t(k, p);
+  Object.assign(App, {
+    // A line passing within reach of p (its magnets are shown while connecting).
+    lineNear(p, exclude = []) {
+      const reach = 8 / this.zoom;
+      for (const o of [...this.allObjects()].reverse()) {
+        if (o.type !== 'line' || exclude.includes(o.id) || this.layerOf(o.id)?.visible === false) continue;
+        const r = M.routePoints(o, this.find);
+        for (let i = 1; i < r.length; i++) {
+          const a = r[i - 1], b = r[i], dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy || 1;
+          const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l));
+          if (Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy) < reach) return o;
+        }
+      }
+      return null;
+    },
+    ensureSelfLoop(line) {
+      if(!line.from||line.from!==line.to||line.points.length!==2)return;
+      const shape=this.find(line.from);if(!shape)return;
+      const box=M.bbox([shape],this.find),x=box.x+box.w+50;
+      line.points.splice(1,0,{x,y:box.y-40},{x,y:box.y+box.h+40});
+    },
+    detachEnd(line, which) {
+      if (this.laidOut(line)) return; // an automatic layout keeps its arrows attached
+      const r = M.routePoints(line, this.find);
+      if (which === 0) { Object.assign(line.points[0], r[0]); line.from = null; }
+      else { Object.assign(line.points[line.points.length - 1], r[r.length - 1]); line.to = null; }
+    },
+    /* ----- line control points ----- */
+    selectedLine() {
+      const o = this.selection.length === 1 ? this.find(this.selection[0]) : null;
+      return o && o.type === 'line' ? o : null;
+    },
+    addLinePoint(line, p) {
+      if (this.isLocked(line)) return null;
+      this.checkpoint();
+      const i = M.insertPoint(line, p, this.find);
+      this.selPoint = { id: line.id, index: i };
+      this.changed();
+      return i;
+    },
+    removeLinePoint(line = this.selectedLine(), i = this.selPoint && this.selPoint.index) {
+      if (!line || this.isLocked(line) || i == null || i <= 0 || i >= line.points.length - 1) return false;
+      this.checkpoint();
+      M.removePoint(line, i);
+      this.selPoint = null;
+      this.changed();
+      return true;
+    },
+    setLinePointCorner(corner, line = this.selectedLine(), i = this.selPoint && this.selPoint.index) {
+      if (!line || this.isLocked(line) || i == null) return;
+      this.checkpoint();
+      M.setPointCorner(line, i, corner, this.find);
+      this.changed();
+    },
+    retractLineHandles(line = this.selectedLine(), i = this.selPoint && this.selPoint.index) {
+      if (!line || line.lineType !== 'bezier' || this.isLocked(line) || !Number.isInteger(i) || !line.points[i]) return;
+      this.checkpoint();
+      M.ensureHandles(line, this.find);
+      Object.assign(line.points[i].h, { ix: 0, iy: 0, ox: 0, oy: 0 });
+      line.points[i].corner = true;
+      this.changed();
+    },
+    straightenLine(line = this.selectedLine()) {
+      if (!line || this.isLocked(line) || line.points.length < 3) return;
+      this.checkpoint();
+      line.points = [line.points[0], line.points[line.points.length - 1]];
+      line.points.forEach(p => { delete p.h; delete p.corner; });
+      this.selPoint = null;
+      this.changed();
+    },
+    setLineType(type, lines = this.selectedObjects().filter(o => o.type === 'line')) {
+      lines = lines.filter(o => !this.isLocked(o));
+      if (!lines.length) return;
+      this.checkpoint();
+      lines.forEach(l => { if (type === 'bezier' && l.lineType !== 'bezier') M.ensureHandles(Object.assign(l, { lineType: 'curved' }), this.find); l.lineType = type; });
+      this.changed();
+    },
+
+    lockSelection(lock) {
+      this.checkpoint();
+      this.selectedObjects().forEach(o => { o.locked = lock; });
+      this.changed();
+    },
+  });
+
+  // Commands of lines (js/commands.js).
+  const detach = (which) => () => { const field = which ? 'to' : 'from', lines = App.selectedObjects().filter(o => o.type === 'line' && !App.isLocked(o) && !App.laidOut(o) && o[field]); if (!lines.length) return; App.checkpoint(); for (const line of lines) App.detachEnd(line, which); App.changed(); };
+  Commands.define('line.detachFrom', { label: 'line.detachFrom', group: 'edit', run: detach(0) });
+  Commands.define('line.detachTo', { label: 'line.detachTo', group: 'edit', run: detach(1) });
+})();

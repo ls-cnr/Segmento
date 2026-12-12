@@ -35,7 +35,7 @@
  *   enter       (groups) a double click enters its parts
  *
  * Who writes here: js/kinds.js the basic kinds and traits; js/computed.js the Computed shape; js/shapelib.js the
- * custom shapes; js/app.js (until phase C6 moves them out) multipart connections, UML and Script parts.
+ * custom shapes; js/app/multipart.js, uml.js and script.js multipart connections, UML and Script parts.
  */
 (function () {
   'use strict';
