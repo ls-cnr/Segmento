@@ -203,7 +203,7 @@ test.describe('3.17 Classi UML', () => {
     await expect(pane.locator('[data-uml-rel="generalization"]')).toBeDisabled();
     await expect(pane.locator('[data-uml-rel="generalization"]')).toHaveAttribute('title', /circolare/);
     // Inverti verso scambia sorgente e destinazione
-    await pane.locator('[data-modern-action="uml-reverse"]').click();
+    await omni.barRun('line.reverse');
     expect((await rels(page)).find(x => x.id === back.id)).toMatchObject({ from: 'Ordine', to: 'IPagabile' });
   });
 
@@ -265,7 +265,7 @@ test.describe('3.17 Classi UML', () => {
     await pane.locator('[data-uml-rel="association"]').click();
     expect(await ends()).toHaveLength(3);
     // Inverti verso: 0..* e «ordini» restano accanto a Ordine, che ora è la sorgente
-    await pane.locator('[data-modern-action="uml-reverse"]').click();
+    await omni.barRun('line.reverse');
     expect((await omni.obj(r0.id)).umlEnds).toEqual({ from: { mult: '0..*', role: 'ordini' }, to: { mult: '1' } });
     expect(await ends()).toEqual(['from.mult=0..*', 'from.role=ordini', 'to.mult=1']);
     // molteplicità e ruolo stanno ai due lati della linea, vicino alla classe

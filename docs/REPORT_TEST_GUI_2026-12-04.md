@@ -2479,3 +2479,26 @@ Ogni sezione dell'inspector è una descrizione nel registro `js/inspector.js` (t
 |---|---:|---:|---:|---:|
 | chromium | 835 | 0 | 2 | 837 |
 | webkit | 835 | 0 | 2 | 837 |
+
+## 2026-12-12 — Refactoring U3: inspector con solo proprietà (branch `refactoring`)
+
+- **Usciti dall'inspector** (sono comandi della barra da U1): Raggruppa, Separa, Collega (multipart), Esci dal gruppo, Unione/Intersezione/Sottrai, Ripristina forme originali, Modifica parti, Converti in disegno, Modifica script…, Modifica profilo…, Aggiorna, Salva nella libreria, Esporta, Importa, + Ramo, Inverti (UML), Stacca coda/punta, Rendi copia.
+- **Restano le note** (perché un'operazione si può o no fare, riferimento a una sagoma, versione più nuova nella libreria, estremi agganciati) e i pulsanti legati a un campo, ai livelli e all'ereditarietà.
+- **Condizioni passate ai comandi:** `computed.convert` ed `computed.editScript` disattivati su una Computed shape bloccata (Converti anche senza disegno); `script.saveToLibrary` solo con un profilo valido e con id; `script.importProfile` disattivato su uno Script bloccato.
+- **Errore trovato durante i test:** la sezione Collegamenti della linea aggiornava ancora i pulsanti Stacca tolti (errore JavaScript a ogni linea selezionata): corretto prima del commit.
+- **Test aggiornati (fase U):** 2.5.1–2.5.3, 2.8.2, 22, 24, 31, 33, 37, 42, 43, 45, 51, 80, 90, 91 (11.49, 11.50, 11.52), 12.5; nuovi aiuti `omni.barRun(id)` e `omni.barState(id)`.
+- **Casi nuovi 15.1–15.4** (`98-inspector-proprieta.spec.mjs`):
+
+| Caso | chromium | webkit |
+|---|---|---|
+| 15.1 nessun pulsante spostato nei sorgenti delle sezioni | OK | OK |
+| 15.2 forme, forma combinata, linea: note nell'inspector, comandi nella barra | OK | OK |
+| 15.3 Computed shape, Script, multipart: condizioni nei comandi | OK | OK |
+| 15.4 riferimento a una sagoma: nota senza pulsante, Rendi copia dalla barra | OK | OK |
+
+**Suite completa:**
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 839 | 0 | 2 | 841 |
+| webkit | 839 | 0 | 2 | 841 |

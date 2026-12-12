@@ -248,7 +248,7 @@ test.describe('5 Stili — sagome personali', () => {
     const box = page.locator('#inspector .shape-picker + .sagoma-ref');
     await expect(box).toBeVisible();
     await expect(box).toContainText('Riferimento a «Stellina»');
-    await box.locator('[data-sagoma-unlink]').click();
+    await omni.barRun('sagoma.unlink');   // «Rendi copia» è nella barra dei Comandi (U3)
     expect((await omni.obj(id)).sagoma).toBeUndefined();
     await expect(box).toBeHidden();
     expect(await page.evaluate(() => { App.togglePointEdit(true); const on = App.pointEdit; App.togglePointEdit(false); return on; }), 'la copia si modifica').toBe(true);
@@ -383,7 +383,7 @@ test.describe('5 Stili — sagome personali', () => {
     await page.locator('#sagoma-choice [data-sg-mode="ref"]').click();
     const gid2 = await selGroupId(page);
     await omni.clickEmpty(); await omni.clickObj((await groupOf(page, gid2)).parts[0].id);
-    await omni.pane('group').locator('[data-sagoma-unlink]').click();
+    await omni.barRun('sagoma.unlink');
     expect((await groupOf(page, gid2)).sagoma).toBeUndefined();
     await page.locator('#modern-undo').click();
     expect((await groupOf(page, gid2)).sagoma, '«Rendi copia» è un passo di Annulla').toBe('semaforo');

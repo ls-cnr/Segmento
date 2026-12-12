@@ -375,8 +375,8 @@ test.describe('3.11 Layout gerarchico', () => {
     // Connessioni: «Stacca» disattivato; anche il comando diretto non fa nulla
     await page.evaluate((id) => App.select([id]), line.id);
     await omni.openPane('line-connections');
-    await expect(page.locator('[data-modern-action="detach-from"]')).toBeDisabled();
-    await expect(page.locator('[data-modern-action="detach-to"]')).toBeDisabled();
+    await expect.poll(async () => (await omni.barState('line.detachFrom')).enabled).toBe(false);
+    await expect.poll(async () => (await omni.barState('line.detachTo')).enabled).toBe(false);
     await page.evaluate((id) => { App.detachEnd(App.find(id), 0); App.detachEnd(App.find(id), 1); App.changed(); }, line.id);
     expect(await page.evaluate((id) => [App.find(id).from, App.find(id).to], line.id)).toEqual([ids.A, ids.B]);
   });

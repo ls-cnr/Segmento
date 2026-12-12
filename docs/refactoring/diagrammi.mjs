@@ -392,4 +392,23 @@ export const diagrams = [
       { from: 'multipart.js', to: 'Utente', text: 'Seleziona, centro selezionato', reply: true },
     ],
   },
+  {
+    name: 'U3-inspector-barra', kind: 'class',
+    title: 'U3 · Inspector solo proprietà, azioni nella barra dei Comandi',
+    note: 'Le sezioni dell\'inspector descrivono campi e note; i pulsanti d\'azione sono usciti. Ogni azione è un comando del registro, mostrato dalla barra dei Comandi; le condizioni che disattivavano i pulsanti sono ora nell\'enabled del comando, quindi valgono anche per menu, pannello Comandi e scorciatoie.',
+    classes: [
+      { name: 'Sezione dell\'inspector', x: 0, y: 0, stereotype: 'js/inspector.js', color: MOD, attrs: ['campi (Fields)', 'note: perché sì / perché no'], ops: ['update(pane, ctx)'] },
+      { name: 'Comando', x: 420, y: 0, stereotype: 'js/commands.js', color: REG, attrs: ['label', 'applies(sel)', 'enabled(sel)'], ops: ['run(sel)'] },
+      { name: 'Barra dei Comandi', x: 840, y: 0, stereotype: 'js/commandbar.js', color: USE, ops: ['render()', 'in vista · Altro ▾'] },
+      { name: 'Computed shape', x: 0, y: 280, stereotype: 'note', color: MOD, attrs: ['stato, errore, proprietà, dati'] },
+      { name: 'computed.convert', x: 420, y: 280, stereotype: 'comando', color: REG, attrs: ['enabled: non bloccata', 'e con un disegno'] },
+      { name: 'script.saveToLibrary', x: 840, y: 280, stereotype: 'comando', color: REG, attrs: ['enabled: profilo valido', 'e con un id'] },
+    ],
+    relations: [
+      { from: 'Barra dei Comandi', to: 'Comando', type: 'dependency', label: 'legge' },
+      { from: 'Computed shape', to: 'Sezione dell\'inspector', type: 'generalization' },
+      { from: 'computed.convert', to: 'Comando', type: 'generalization' },
+      { from: 'script.saveToLibrary', to: 'Comando', type: 'generalization' },
+    ],
+  },
 ];

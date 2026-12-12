@@ -111,7 +111,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       return this._kit;
     },
     init() {
-      document.addEventListener('click', (e) => { if (e.target.closest?.('[data-sagoma-unlink]')) window.ShapeLib?.unlink(window.App.targets().map(o => o.id)); });
       this.applyInspector(); this._shown = this.viewKey();
       // undo/redo, opening a file and switching tabs all go through App.changed()
       A().on(() => { const v = this.viewKey(); if (v !== this._shown) { this._shown = v; this.applyInspector(); this.render(); } });
@@ -168,7 +167,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       for (const [role, path] of [...Object.entries(SWATCH_PATH), ['fill', 'fill.color2']]) // the gradient's second colour uses the fill colours too
         each(`.swatches[data-swatch="${path}"]`, s => { s.innerHTML = Fields.swatchItems(this.colorsFor(role), c => this.colorLabel(c)); });
       each('.shape-picker', p => {
-        if (!p.nextElementSibling?.matches('.sagoma-ref')) p.insertAdjacentHTML('afterend', '<div class="sagoma-ref" hidden><span class="sagoma-ref-t"></span><button type="button" class="push" data-sagoma-unlink></button></div>');
+        if (!p.nextElementSibling?.matches('.sagoma-ref')) p.insertAdjacentHTML('afterend', '<div class="sagoma-ref" hidden><span class="sagoma-ref-t"></span></div>');
         $$('[data-sagoma]', p).forEach(b => b.remove());
         for (const d of (window.ShapeLib?.defs() || []).filter(window.ShapeLib.simple))
           p.insertAdjacentHTML('beforeend', `<button data-shape="sagoma:${esc(d.id)}" data-sagoma="${esc(d.id)}" title="${esc(d.name)}" aria-label="${esc(d.name)}">${window.ShapeLib.icon(d, 26)}</button>`);
@@ -198,7 +197,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         box.hidden = !refs.length;
         if (!refs.length) return;
         $('.sagoma-ref-t', box).textContent = one ? tr('shp.refNote', { name: one.name }) : tr('shp.refNoteMany', { n: refs.length });
-        const b = $('[data-sagoma-unlink]', box); b.textContent = tr('shp.unlink'); b.title = tr('shp.unlinkHint'); b.disabled = ts.every(o => window.App.isLocked(o));
       });
       // «Save the selection as a shape» follows the selection
       const sv = $('#style-panel [data-sk-action="save-shape"]');

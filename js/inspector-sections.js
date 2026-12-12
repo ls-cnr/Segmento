@@ -11,7 +11,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 */
 
 /* Segmento — the inspector's sections of groups: groups and operations with shapes, combined shapes, references to
- * custom shapes. Each is a description (js/inspector.js) and a layout (js/kinds.js). The sections of the other domains
+ * custom shapes. Since phase U3 they hold properties and hints only: the actions are in the command bar (js/commandbar.js).
+ * Each is a description (js/inspector.js) and a layout (js/kinds.js). The sections of the other domains
  * are in their modules since phase C6: js/app/uml.js, multipart.js, diagrams.js, script.js.
  */
 (function () {
@@ -23,28 +24,25 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   Inspector
     // ---- several objects: group them, the operations with shapes; a closed reference to a custom shape ----------
     .section('group', {
-      body: () => { const opIcon = Inspector.opIcon; return `<div class="group-actions"><button class="push" data-modern-action="group"${ta('title', 'group.groupTitle')}${tx('group.group')}</button><button class="push" data-modern-action="ungroup"${ta('title', 'group.ungroupTitle')}${tx('group.ungroup')}</button><button class="push" disabled${ta('title', 'common.notYetAvailable')}${tx('group.layout')}</button><button class="push" data-modern-action="multipart-join"${ta('title', 'multipart.joinTitle')}${tx('multipart.join')}</button></div><p class="hint" data-group-hint></p><div class="shape-ops" data-shape-ops><span class="sub-title"${tx('group.shapeOps')}</span><div class="shape-op-buttons"><button class="push shape-op" data-modern-action="op-union"${ta('title', 'group.unionTitle')}>${opIcon('union')}<span${tx('group.union')}</span></button><button class="push shape-op" data-modern-action="op-intersection"${ta('title', 'group.intersectionTitle')}>${opIcon('intersection')}<span${tx('group.intersection')}</span></button><button class="push shape-op" data-modern-action="op-difference"${ta('title', 'group.differenceTitle')}>${opIcon('difference')}<span${tx('group.difference')}</span></button></div><p class="hint" data-shape-ops-hint></p></div>`; },
+      body: () => { return `<p class="hint" data-group-hint></p><div class="shape-ops" data-shape-ops><span class="sub-title"${tx('group.shapeOps')}</span><p class="hint" data-shape-ops-hint></p></div>`; },
       update(gp, ctx) {
         const App = A(), Model = M(), sel = ctx.sel, selGroup = ctx.group, units = App.selectedUnits(), c = App.canvas();
-        $('[data-modern-action="group"]', gp).disabled = units.length < 2;
-        $('[data-modern-action="ungroup"]', gp).disabled = !units.some(u => Model.isGroupId(c, u));
-        $('[data-group-hint]', gp).innerHTML = App.focusGroup ? `${esc(tr('group.editingHint'))} <button class="link-button" data-modern-action="exit-focus">${esc(tr('group.exit'))}</button>` : selGroup && Model.groupById(c, selGroup)?.sagoma ? '' : selGroup ? esc(tr('group.clickAgainHint')) : '';
-        // a closed reference: say where its parts come from, and offer to make it a copy
+        $('[data-group-hint]', gp).innerHTML = App.focusGroup ? esc(tr('group.editingHint')) : selGroup && Model.groupById(c, selGroup)?.sagoma ? '' : selGroup ? esc(tr('group.clickAgainHint')) : '';
+        // a closed reference: say where its parts come from (Make a copy is in the command bar)
         {
-          let box = $('.sagoma-ref', gp); if (!box) { $('[data-group-hint]', gp).insertAdjacentHTML('afterend', '<div class="sagoma-ref" hidden><span class="sagoma-ref-t"></span><button type="button" class="push" data-sagoma-unlink></button></div>'); box = $('.sagoma-ref', gp); }
+          let box = $('.sagoma-ref', gp); if (!box) { $('[data-group-hint]', gp).insertAdjacentHTML('afterend', '<div class="sagoma-ref" hidden><span class="sagoma-ref-t"></span></div>'); box = $('.sagoma-ref', gp); }
           const g = selGroup && Model.groupById(c, selGroup), d = g && g.sagoma && window.ShapeLib?.find(g.sagoma); box.hidden = !d;
-          if (d) { $('.sagoma-ref-t', box).textContent = tr('shp.refNoteGroup', { name: d.name }); const b = $('[data-sagoma-unlink]', box); b.textContent = tr('shp.unlink'); b.title = tr('shp.unlinkHint'); b.disabled = sel.every(o => App.isLocked(o)); }
+          if (d) { $('.sagoma-ref-t', box).textContent = tr('shp.refNoteGroup', { name: d.name }); }
         }
         const box = $('[data-shape-ops]', gp), st = App.shapeOpState();
         box.hidden = !sel.length || sel.length < 2 || !App.selectedObjects().some(o => Kinds.can(o, 'operand')) || App.selectedObjects().some(o => Kinds.is(o, 'sagomaPart')); // the parts of a closed reference do not change
-        for (const op of ['union', 'intersection', 'difference']) { const b = $(`[data-modern-action="op-${op}"]`, gp); b.disabled = !st || !st[op].ok; }
         const why = !st ? tr('group.opsOnlyShapes') : !st.union.ok ? tr('group.opsUnavailable', { reason: st.union.reason }) : !st.intersection.ok ? tr('group.intersectionUnavailable', { reason: st.intersection.reason.toLowerCase() }) : tr('group.opsResult');
         $('[data-shape-ops-hint]', gp).textContent = why;
       },
     })
     // ---- a shape combined from others: which operation, and the way back --------------------------------------
     .section('compound', {
-      body: () => `<p class="compound-info" data-compound-info></p><button class="push" data-modern-action="restore-shapes"${tx('compound.restore')}</button>`,
+      body: () => `<p class="compound-info" data-compound-info></p>`,
       update(cp, ctx) { const o = ctx.o; if (o?.combined) { const c = o.combined; $('[data-compound-info]', cp).textContent = tr('compound.info', { op: opName(c), n: c.originals.length }); } },
     });
 

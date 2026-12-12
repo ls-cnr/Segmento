@@ -196,17 +196,17 @@ test.describe('3.3 Inspector linea', () => {
     test('3.3.conn-2 Scollega coda', async ({ omni }) => {
       const { l } = await connected(omni);
       await omni.openPane('line-connections');
-      await omni.page.locator('[data-modern-action="detach-from"]').click();
+      await omni.barRun('line.detachFrom');
       const o = await omni.obj(l);
       expect(o.from ?? null).toBeNull(); expect(o.to).toBeTruthy();
       await expect(omni.heading()).toContainText('libera → collegata');
-      await expect(omni.page.locator('[data-modern-action="detach-from"]')).toBeDisabled();
+      await expect.poll(async () => (await omni.barState('line.detachFrom')).enabled).toBe(false);
     });
     test('3.3.conn-3 Scollega punta: la linea resta dov\'era', async ({ omni, page }) => {
       const { l } = await connected(omni);
       const end0 = await page.evaluate(id => Model.routePoints(App.find(id), App.find).at(-1), l);
       await omni.openPane('line-connections');
-      await page.locator('[data-modern-action="detach-to"]').click();
+      await omni.barRun('line.detachTo');
       const o = await omni.obj(l);
       expect(o.to ?? null).toBeNull();
       expect(o.points.at(-1).x).toBeCloseTo(end0.x, 0); expect(o.points.at(-1).y).toBeCloseTo(end0.y, 0);
@@ -215,7 +215,7 @@ test.describe('3.3 Inspector linea', () => {
       await free(omni);
       await omni.openPane('line-connections');
       await expect(omni.pane('line-connections')).toContainText('Estremità libera');
-      await expect(omni.page.locator('[data-modern-action="detach-from"]')).toBeDisabled();
+      await expect.poll(async () => (await omni.barState('line.detachFrom')).enabled).toBe(false);
     });
   });
 

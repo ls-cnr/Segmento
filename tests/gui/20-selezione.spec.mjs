@@ -332,7 +332,7 @@ test.describe('2 Selezione', () => {
       const a = await omni.drawShape(60, 60, 80, 40), b = await omni.drawShape(220, 60, 80, 40);
       await omni.clickObj(a.id); await omni.clickObj(b.id, { mods: ['Shift'] });
       await omni.openPane('group');
-      const btn = omni.pane('group').getByRole('button', { name: 'Raggruppa' });
+      const btn = omni.barCmd('arrange.group');   // nella barra dei Comandi (U3)
       await expect(btn).toBeEnabled();
       await btn.click();
       expect((await omni.obj(a.id)).group).toBeTruthy();
@@ -342,7 +342,7 @@ test.describe('2 Selezione', () => {
       const a = await omni.drawShape(60, 60, 80, 40), b = await omni.drawShape(110, 85, 80, 40);
       await omni.clickObj(a.id); await omni.clickObj(b.id, { mods: ['Shift'] });
       await omni.openPane('group');
-      await omni.pane('group').getByRole('button', { name: 'Unione' }).click();
+      await omni.barRun('shape.union');
       const objs = await omni.objects();
       expect(objs).toHaveLength(1);
       expect(objs[0].shape).toBe('Compound');
@@ -351,7 +351,7 @@ test.describe('2 Selezione', () => {
       const a = await omni.drawShape(60, 60, 80, 40), b = await omni.drawShape(220, 60, 80, 40);
       await omni.clickObj(a.id); await omni.clickObj(b.id, { mods: ['Shift'] });
       await omni.openPane('group');
-      if (await omni.pane('group').getByRole('button', { name: 'Layout' }).isDisabled()) nonImpl('Layout limitato alla selezione disabilitato (dummy)');
+      nonImpl('Layout limitato alla selezione: non ancora disponibile (il pulsante segnaposto è uscito dall\'inspector con U3)');
     });
   });
 

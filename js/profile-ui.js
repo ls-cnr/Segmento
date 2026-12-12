@@ -264,17 +264,15 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const names = P ? Object.keys(P.themes || {}) : [], row = sp('theme-row'), sel = sp('theme'); row.hidden = names.length < 2;
     if (names.length > 1) { const key = names.join('|') + '/' + A.scriptTheme(h, P); if (sel.dataset.key !== key) { sel.dataset.key = key; sel.innerHTML = names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join(''); sel.value = A.scriptTheme(h, P); sel.onchange = () => A.setScriptTheme(h, sel.value); } sel.disabled = !!h.locked; }
     const rs = $q('[data-modern-action="script-restyle"]', box); rs.hidden = !h.objects.some(o => o.pown && o.pown.length); rs.disabled = !!h.locked;
-    // the library (phase 6): a newer version of this profile, another profile, save, export, import
+    // the library (phase 6): a newer version of this profile, another profile (save, export, import: command bar)
     if (window.ProfileLib) {
-      const nw = ProfileLib.newer(h), up = sp('update'); up.hidden = !nw; if (nw) { sp('update-text').textContent = tr('plib.newer', { v: nw.version, cur: L.version || 1 }); $q('[data-modern-action="script-update"]', box).disabled = !!h.locked; }
+      const nw = ProfileLib.newer(h), up = sp('update'); up.hidden = !nw; if (nw) sp('update-text').textContent = tr('plib.newer', { v: nw.version, cur: L.version || 1 });
       const lib = ProfileLib.list().filter(e => e.id), ls = sp('lib'), cur = lib.some(e => e.id === L.id) ? L.id : '', key = lib.map(e => e.id + ':' + e.version + ':' + e.name).join('|') + '/' + cur + '/' + I18n.lang;
       if (ls.dataset.key !== key) {
         ls.dataset.key = key; ls.innerHTML = (cur ? '' : `<option value="">${esc(L.id || tr('script.unnamed'))}</option>`) + lib.map(e => `<option value="${esc(e.id)}">${esc(e.name || e.id)}${e.builtin ? '' : ' ★'}</option>`).join(''); ls.value = cur;
         ls.onchange = () => { const e = ProfileLib.find(ls.value); if (!e || e.id === h.layout.profile.id && e.source === h.layout.profile.source) return; if (!confirm(tr('plib.replaceConfirm', { name: e.name || e.id }))) { ls.value = cur; return; } A.setScriptProfile(h, e.source).then(() => refresh()); };
       }
       ls.disabled = !!h.locked;
-      $q('[data-modern-action="script-lib-save"]', box).disabled = !res.ok || !(P && P.id);
-      $q('[data-modern-action="script-import"]', box).disabled = !!h.locked;
     }
     const list = [...res.errors, ...res.warnings].slice(0, 6);
     sp('errors').innerHTML = list.map(e => `<li class="${res.errors.includes(e) ? 'bad' : 'warn'}"><span class="sp-at">${esc(tr('script.at', { line: e.line, col: e.col }))}</span> ${esc(e.message)}</li>`).join('') + (res.errors.length + res.warnings.length > list.length ? `<li class="more">${esc(tr('script.more', { n: res.errors.length + res.warnings.length - list.length }))}</li>` : '');
@@ -353,6 +351,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   scriptCommand('script.updateProfile', 'plib.update', (h) => { const e = ProfileLib.newer(h); if (e && !h.locked) App.setScriptProfile(h, e.source).then(() => { refresh(); App.toast(tr('plib.updated', { name: e.name || e.id, v: e.version })); }); });
   scriptCommand('script.saveToLibrary', 'plib.save', (h) => ProfileLib.save(h.layout.profile.source).then(r => App.toast(r.message)));
   scriptCommand('script.exportProfile', 'plib.export', (h) => ProfileLib.exportFile(h.layout.profile.source));
+  // the conditions the inspector's buttons had (phase U3: the buttons are only in the command bar)
+  Commands.define('script.saveToLibrary', { enabled: () => { const h = script(), r = h && App.scriptProfile(h); return !!(r && r.ok && r.profile && r.profile.id); } });
+  Commands.define('script.importProfile', { enabled: () => !!script() && !script().locked });
   scriptCommand('script.importProfile', 'plib.import', (h) => { if (h.locked) return; ProfileLib.pick().then(async f => { if (!f) return; const r = await ProfileLib.readFile(f); if (!r.ok) { App.toast(r.message); return; } await App.setScriptProfile(h, r.source); const s = await ProfileLib.save(r.source); refresh(); App.toast(s.message); }); });
   scriptCommand('script.restyle', 'script.restyle', (h) => App.scriptRestyle(h));
 })();

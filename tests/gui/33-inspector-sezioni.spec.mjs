@@ -95,7 +95,7 @@ test.describe('3.7 Sezioni dell\'inspector', () => {
     await pick(omni, page, [c.id, d.id]);
     expect((await state(page)).fill, 'la selezione multipla ha la sua memoria (chiuso)').toBe(false);
     await toggle(omni, 'fill');
-    await omni.pane('group').getByRole('button', { name: 'Unione' }).click();
+    await omni.barRun('shape.union');
     await expect(omni.heading()).toContainText('Forma combinata');
     expect(await state(page), 'forma combinata: la sua memoria, Riempimento aperto').toEqual({ compound: true, fill: true, stroke: true });
     await pick(omni, page, [a.id, b.id]);

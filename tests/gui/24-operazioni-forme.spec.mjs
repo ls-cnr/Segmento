@@ -1,7 +1,8 @@
 // 2.11 Operazioni con le forme (sezione del riquadro Gruppo): Unione, Intersezione, Sottrai; forma combinata ripristinabile.
 import { test, expect, MOD } from './support/omni.mjs';
 
-const btn = (omni, name) => omni.pane('group').getByRole('button', { name });
+const OPS = { Unione: 'shape.union', Intersezione: 'shape.intersection', Sottrai: 'shape.difference' };   // nella barra dei Comandi (U3)
+const can = async (omni, name) => (await omni.barState(OPS[name])).enabled;
 /** Oggetto sotto un punto della pagina (id) o null. */
 async function hit(omni, x, y) {
   const p = await omni.pt(x, y);
@@ -22,13 +23,13 @@ test.describe('2.11 Operazioni con le forme', () => {
     const a = await omni.drawShape(100, 100, 120, 100), b = await circle(omni, page, 180, 150, 100);
     await selectAll(omni, page, [a.id, b.id]);
     await expect(omni.pane('group')).toContainText('Operazioni con le forme');
-    for (const n of ['Unione', 'Intersezione', 'Sottrai']) await expect(btn(omni, n)).toBeEnabled();
+    for (const n of ['Unione', 'Intersezione', 'Sottrai']) expect(await can(omni, n)).toBe(true);
   });
 
   test('2.11.2 forme che non si toccano: operazioni disabilitate', async ({ omni, page }) => {
     const a = await omni.drawShape(60, 60, 80, 60), b = await omni.drawShape(300, 300, 80, 60);
     await selectAll(omni, page, [a.id, b.id]);
-    for (const n of ['Unione', 'Intersezione', 'Sottrai']) await expect(btn(omni, n)).toBeDisabled();
+    for (const n of ['Unione', 'Intersezione', 'Sottrai']) expect(await can(omni, n)).toBe(false);
     await expect(omni.pane('group').locator('[data-shape-ops-hint]')).toContainText('non si toccano');
   });
 
@@ -36,14 +37,14 @@ test.describe('2.11 Operazioni con le forme', () => {
     const a = await omni.drawShape(100, 100, 120, 100), b = await omni.drawShape(150, 150, 120, 100);
     const t = await omni.addText(400, 420, 'Testo'); await omni.key('Escape');
     await selectAll(omni, page, [a.id, b.id, t.id]);
-    await expect(btn(omni, 'Unione')).toBeDisabled();
+    expect(await can(omni, 'Unione')).toBe(false);
   });
 
   test('2.11.4 Unione: un\'unica forma con il contorno complessivo e lo stile della forma più indietro', async ({ omni, page }) => {
     const a = await omni.drawShape(100, 100, 120, 100), b = await circle(omni, page, 180, 150, 100);
     await page.evaluate((id) => { const o = App.find(id); o.fill = { ...o.fill, type: 'solid', color: '#ff0000' }; o.shadow = { type: 'drop', color: '#000000', opacity: .3, blur: 4, distance: 3, angle: 225, spread: 0 }; App.changed(); }, a.id);
     await selectAll(omni, page, [a.id, b.id]);
-    await btn(omni, 'Unione').click();
+    await omni.barRun(OPS['Unione']);
     const objs = await omni.objects();
     expect(objs).toHaveLength(1);
     const u = objs[0];
@@ -61,12 +62,12 @@ test.describe('2.11 Operazioni con le forme', () => {
   test('2.11.5 l\'inspector dice che è una forma combinata e permette di ripristinare', async ({ omni, page }) => {
     const a = await omni.drawShape(100, 100, 120, 100), b = await circle(omni, page, 180, 150, 100);
     await selectAll(omni, page, [a.id, b.id]);
-    await btn(omni, 'Unione').click();
+    await omni.barRun(OPS['Unione']);
     await expect(omni.heading()).toContainText('Forma combinata');
     await expect(omni.heading()).toContainText('Unione di 2 forme');
     expect((await omni.panes())[0]).toBe('compound');
     await omni.openPane('compound');
-    await omni.pane('compound').getByRole('button', { name: 'Ripristina forme originali' }).click();
+    await omni.barRun('shape.restore');
     const objs = await omni.objects();
     expect(objs.map(o => o.id).sort()).toEqual([a.id, b.id].sort());
     expect(await omni.obj(b.id)).toMatchObject({ shape: 'Circle', x: 180, y: 150, w: 100, h: 100 });
@@ -76,7 +77,7 @@ test.describe('2.11 Operazioni con le forme', () => {
   test('2.11.6 Intersezione: resta solo l\'area comune', async ({ omni, page }) => {
     const a = await omni.drawShape(100, 100, 120, 100), b = await circle(omni, page, 180, 150, 100);
     await selectAll(omni, page, [a.id, b.id]);
-    await btn(omni, 'Intersezione').click();
+    await omni.barRun(OPS['Intersezione']);
     const [o] = await omni.objects();
     expect(o.shape).toBe('Compound');
     expect(await hit(omni, 205, 185)).toBe(o.id);
@@ -88,7 +89,7 @@ test.describe('2.11 Operazioni con le forme', () => {
   test('2.11.7 Sottrai: la forma davanti morde quella dietro', async ({ omni, page }) => {
     const a = await omni.drawShape(100, 100, 120, 100), b = await circle(omni, page, 180, 150, 100);
     await selectAll(omni, page, [a.id, b.id]);
-    await btn(omni, 'Sottrai').click();
+    await omni.barRun(OPS['Sottrai']);
     const [o] = await omni.objects();
     expect(await hit(omni, 110, 110)).toBe(o.id);
     expect(await hit(omni, 205, 185)).toBeNull();      // morso
@@ -99,7 +100,7 @@ test.describe('2.11 Operazioni con le forme', () => {
   test('2.11.8 Sottrai con la forma davanti tutta dentro: un buco', async ({ omni, page }) => {
     const a = await omni.drawShape(100, 100, 200, 160), b = await circle(omni, page, 160, 140, 80);
     await selectAll(omni, page, [a.id, b.id]);
-    await btn(omni, 'Sottrai').click();
+    await omni.barRun(OPS['Sottrai']);
     const [o] = await omni.objects();
     expect(await hit(omni, 200, 180)).toBeNull();      // il buco
     expect(await hit(omni, 110, 110)).toBe(o.id);
@@ -110,8 +111,8 @@ test.describe('2.11 Operazioni con le forme', () => {
   test('2.11.9 forme che condividono un lato: Unione sì, Intersezione no', async ({ omni, page }) => {
     const a = await omni.drawShape(100, 100, 100, 80), b = await omni.drawShape(200, 100, 100, 80);
     await selectAll(omni, page, [a.id, b.id]);
-    await expect(btn(omni, 'Intersezione')).toBeDisabled();
-    await btn(omni, 'Unione').click();
+    expect(await can(omni, 'Intersezione')).toBe(false);
+    await omni.barRun(OPS['Unione']);
     const [o] = await omni.objects();
     expect([Math.round(o.x), Math.round(o.w), Math.round(o.h)]).toEqual([100, 200, 80]);
     expect(o.polygons).toHaveLength(1);
@@ -120,15 +121,15 @@ test.describe('2.11 Operazioni con le forme', () => {
   test('2.11.10 tre forme, una lontana: operazioni disabilitate', async ({ omni, page }) => {
     const a = await omni.drawShape(100, 100, 100, 80), b = await omni.drawShape(150, 130, 100, 80), c = await omni.drawShape(400, 400, 60, 60);
     await selectAll(omni, page, [a.id, b.id, c.id]);
-    await expect(btn(omni, 'Unione')).toBeDisabled();
+    expect(await can(omni, 'Unione')).toBe(false);
     await selectAll(omni, page, [a.id, b.id]);
-    await expect(btn(omni, 'Unione')).toBeEnabled();
+    expect(await can(omni, 'Unione')).toBe(true);
   });
 
   test('2.11.11 ⌘Z annulla l\'operazione', async ({ omni, page }) => {
     const a = await omni.drawShape(100, 100, 120, 100), b = await circle(omni, page, 180, 150, 100);
     await selectAll(omni, page, [a.id, b.id]);
-    await btn(omni, 'Unione').click();
+    await omni.barRun(OPS['Unione']);
     await omni.cmd('z');
     expect((await omni.objects()).map(o => o.id).sort()).toEqual([a.id, b.id].sort());
   });
@@ -136,7 +137,7 @@ test.describe('2.11 Operazioni con le forme', () => {
   test('2.11.12 ripristino dopo aver spostato e ridimensionato la forma combinata', async ({ omni, page }) => {
     const a = await omni.drawShape(100, 100, 100, 100), b = await omni.drawShape(150, 150, 100, 100);
     await selectAll(omni, page, [a.id, b.id]);
-    await btn(omni, 'Unione').click();
+    await omni.barRun(OPS['Unione']);
     const [u] = await omni.objects();
     await page.evaluate((id) => { const o = App.find(id); o.x += 50; o.w *= 2; App.changed(); }, u.id);
     await page.evaluate(() => App.restoreShapes());
@@ -151,7 +152,7 @@ test.describe('2.11 Operazioni con le forme', () => {
     expect(ln.to).toBe(a.id); expect(ln.toMagnet).toBe(3);
     await omni.key('Escape');
     await selectAll(omni, page, [a.id, b.id]);
-    await btn(omni, 'Unione').click();
+    await omni.barRun(OPS['Unione']);
     const u = (await omni.objects()).find(o => o.shape === 'Compound');
     expect((await omni.obj(ln.id)).to).toBe(u.id);
     await page.evaluate(() => App.restoreShapes());
@@ -162,7 +163,7 @@ test.describe('2.11 Operazioni con le forme', () => {
   test('2.11.14 la forma combinata si salva, si riapre e si copia', async ({ omni, page }) => {
     const a = await omni.drawShape(100, 100, 120, 100), b = await circle(omni, page, 180, 150, 100);
     await selectAll(omni, page, [a.id, b.id]);
-    await btn(omni, 'Sottrai').click();
+    await omni.barRun(OPS['Sottrai']);
     expect(await omni.reopen('combinata.oc')).toBe(true);
     const [o] = await omni.objects();
     expect(o.shape).toBe('Compound'); expect(o.combined.op).toBe('difference');
@@ -180,7 +181,7 @@ test.describe('2.11 Operazioni con le forme', () => {
   test('2.11.15 la forma combinata ha l\'Editor punti; l\'inspector ha solo Forma combinata, Riempimento e Tratto', async ({ omni, page }) => {
     const a = await omni.drawShape(100, 100, 120, 100), b = await circle(omni, page, 180, 150, 100);
     await selectAll(omni, page, [a.id, b.id]);
-    await btn(omni, 'Unione').click();
+    await omni.barRun(OPS['Unione']);
     await expect(page.locator('[data-bar-cmd="edit.pointEditor"]')).toBeVisible();
     expect(await omni.panes()).toEqual(['compound', 'fill', 'stroke']);
     expect(await page.$$eval('#inspector .ins-scroll > .pane.collapsed', ps => ps.length)).toBe(0);
@@ -190,7 +191,7 @@ test.describe('2.11 Operazioni con le forme', () => {
     const a = await omni.drawShape(100, 100, 120, 100), b = await circle(omni, page, 180, 150, 100);
     const c = await omni.drawShape(400, 400, 60, 60);
     await selectAll(omni, page, [a.id, b.id]);
-    await btn(omni, 'Unione').click();
+    await omni.barRun(OPS['Unione']);
     const [u] = (await omni.objects()).filter(o => o.shape === 'Compound');
     await omni.clickEmpty();
     await omni.openPanel('layers');

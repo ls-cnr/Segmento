@@ -491,6 +491,11 @@ flowchart LR
 - **Obiettivo:** nessun pulsante d'azione nell'inspector (restano solo quelli legati a un campo: scambia colori, ripristina al tema).
 - **Lavoro:** tolti Raggruppa/Separa, Unione/Intersezione/Sottrai, Contorno, Converti in disegno, Modifica script…, Modifica profilo…, Aggiorna profilo, Salva/Importa/Esporta profilo, Rendi copia, Inverti relazione, + Ramo, Stacca: sono già nella barra dei Comandi da U1.
 - **Test:** aggiornati i casi che usavano quei pulsanti.
+- **Stato (2026-12-12): fatto** sul branch `refactoring`. Diagrammi in [refactoring/](refactoring/README.md#u3--inspector-solo-proprietà).
+  - Usciti dall'inspector: Raggruppa, Separa, Collega (multipart), Esci dal gruppo, Unione/Intersezione/Sottrai, Ripristina forme originali, Modifica parti, Converti in disegno (oggetti complessi e Computed shape), Modifica script…, Modifica profilo…, Aggiorna, Salva nella libreria, Esporta, Importa, + Ramo, Inverti (UML), Stacca coda/punta, Rendi copia (sagome semplici e a più parti). Tutti erano già comandi della barra (U1).
+  - **Restano le note:** perché le operazioni con le forme si possono o no fare, di cosa è fatta una forma combinata, «Riferimento a «…»», «nella libreria c'è la versione N», «stai modificando le parti», a chi sono agganciati gli estremi di una linea.
+  - **Le condizioni dei pulsanti tolti** passano ai comandi: Converti e Modifica script disattivati se la Computed shape è bloccata (Converti anche se non disegna nulla); Salva nella libreria solo con un profilo valido e con un id; Importa disattivato se lo Script è bloccato.
+  - **Restano nell'inspector, di proposito:** i pulsanti legati a un campo (scambia colori, Stile del tema, togli immagine, punti dell'Editor), i Livelli (Disegna qui, Duplica, Elimina: un livello non è una selezione della barra), l'ereditarietà dei predefiniti, Linee guida e Contorno della sezione Navigazione (non sono ancora comandi, §6.2), e il pulsante «Layout» segnaposto è stato tolto (il caso 2.5.3 resta NON IMPL).
 
 #### U4 – Grammatica dei modificatori
 - **Obiettivo:** ⇧ vincola, ⌥ variante, ⌘ ignora le regole, ⇧⌥ speciale (§8.2).

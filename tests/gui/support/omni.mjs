@@ -113,6 +113,23 @@ export class Omni {
   get ins() { return this.page.locator('#inspector'); }
   heading() { return this.page.locator('#ins-heading'); }
   pane(id) { return this.page.locator(`#inspector .ins-scroll > [data-pane="${id}"]`); }
+  /** A command of the selection, in the command bar (U3: the actions are no longer in the inspector). */
+  barCmd(id) { return this.page.locator(`#command-row [data-bar-cmd="${id}"]`); }
+  /** Whether the command is offered for the selection, in sight or in «More», and whether it can be run. */
+  async barState(id) {
+    await this.page.evaluate(() => window.CommandBar?.render());
+    return this.page.evaluate((id) => { const s = CommandBar.state, c = Commands.get(id); return { offered: s.shown.includes(id) || s.more.includes(id), enabled: !!c && Commands.enabled(id) }; }, id);
+  }
+  /** Runs a command of the selection with a click: on its button, or from «More». */
+  async barRun(id) {
+    await this.page.evaluate(() => window.CommandBar?.render());
+    const b = this.barCmd(id);
+    if (await b.count()) { await b.click(); return; }
+    const text = await this.page.evaluate((id) => (document.querySelector('#command-bar .cb-commands')?._more || []).find(x => x.id === id)?.text, id);
+    if (!text) throw new Error(`il comando ${id} non è nella barra dei Comandi`);
+    await this.page.locator('#command-row [data-bar-more]').click();
+    await this.page.locator('.popup-menu .pm-item', { hasText: text }).first().click();
+  }
   async panes() { return this.page.$$eval('#inspector .ins-scroll > .pane', ps => ps.map(p => p.dataset.pane)); }
   async openPane(id) {
     const p = this.pane(id);

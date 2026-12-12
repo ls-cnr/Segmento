@@ -42,14 +42,14 @@ test.describe('11. Profili di dominio (fasi 6–7)', () => {
     const g = await createScript(omni, page);
     const v2 = (await services(page)).replace(/^version: 1$/m, 'version: 2').replace('name: { en: Service architecture, it: Architettura a servizi }', 'name: { en: My services, it: I miei servizi }');
     await page.evaluate(({ gid, src }) => App.setScriptProfile(App.host(gid), src), { gid: g.id, src: v2 });
-    await page.locator('#inspector [data-modern-action="script-lib-save"]').click();
+    await omni.barRun('script.saveToLibrary');
     await expect(toast(page)).toHaveText('«I miei servizi» è nella libreria.');
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('segmento.profiles')).length)).toBe(1);
     await omni.openPanel('stencil');
     await expect(tiles(page)).toHaveText(['Statechart', 'Entità-relazione', 'Diagramma di Gantt', 'Goal model', 'I miei servizi×', 'Profilo personale']);
     // un profilo con errori non si salva
     await page.evaluate(({ gid }) => App.setScriptProfile(App.host(gid), 'id: x\nnodes: 3\n'), { gid: g.id });
-    await expect(page.locator('#inspector [data-modern-action="script-lib-save"]')).toBeDisabled();
+    await expect.poll(async () => (await omni.barState('script.saveToLibrary')).enabled).toBe(false);
     // × toglie il profilo dell'utente (con conferma)
     await answer(page, true);
     await tiles(page).filter({ hasText: 'I miei servizi' }).hover();
@@ -66,7 +66,7 @@ test.describe('11. Profili di dominio (fasi 6–7)', () => {
     const up = page.locator('#inspector [data-sp="update"]');
     await expect(up).toBeVisible();
     await expect(up).toContainText('Nella libreria c’è la versione 2 di questo profilo (questo Script ha la 1).');
-    await up.locator('button').click();
+    await omni.barRun('script.updateProfile');   // «Aggiorna» è nella barra dei Comandi (U3); l'inspector dice solo che c'è
     await expect.poll(() => scriptGroup(page).then(x => x.layout.profile.version)).toBe(2);
     await expect(up).toBeHidden();
     await expect(toast(page)).toContainText('aggiornato alla versione 2');
@@ -92,19 +92,19 @@ test.describe('11. Profili di dominio (fasi 6–7)', () => {
 
   test('11.52 .ocprofile: «Esporta…» scarica il testo del profilo; «Importa…» lo dà allo Script e alla libreria; un file sbagliato non cambia nulla', async ({ omni, page }, info) => {
     const g = await createScript(omni, page);
-    const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('#inspector [data-modern-action="script-export"]').click()]);
+    const [dl] = await Promise.all([page.waitForEvent('download'), omni.barRun('script.exportProfile')]);
     expect(dl.suggestedFilename()).toBe('services.ocprofile');
     expect(fs.readFileSync(await dl.path(), 'utf8')).toBe(await services(page));
     // importa il goal model nello Script
     const good = info.outputPath('goal.ocprofile'), bad = info.outputPath('rotto.ocprofile');
     fs.writeFileSync(good, doc('goal-model.yaml')); fs.writeFileSync(bad, 'id: x\nnodes:\n  A: { extends: B }\n');
-    let [fc] = await Promise.all([page.waitForEvent('filechooser'), page.locator('#inspector [data-modern-action="script-import"]').click()]);
+    let [fc] = await Promise.all([page.waitForEvent('filechooser'), omni.barRun('script.importProfile')]);
     await fc.setFiles(good);
     await expect.poll(() => scriptGroup(page).then(x => x.layout.profile.id)).toBe('goal-model');
     await expect(toast(page)).toHaveText('«Goal model» è nella libreria.');
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('segmento.profiles')).length)).toBe(1);
     // un file che non è un profilo valido: il messaggio con la riga, lo Script resta com'era
-    [fc] = await Promise.all([page.waitForEvent('filechooser'), page.locator('#inspector [data-modern-action="script-import"]').click()]);
+    [fc] = await Promise.all([page.waitForEvent('filechooser'), omni.barRun('script.importProfile')]);
     await fc.setFiles(bad);
     await expect(toast(page)).toContainText('«rotto.ocprofile» non è un profilo valido (1 errori). Riga 3, colonna');
     expect((await scriptGroup(page)).layout.profile.id).toBe('goal-model');

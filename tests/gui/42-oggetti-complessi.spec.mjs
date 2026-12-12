@@ -127,7 +127,7 @@ test.describe('3.16 Oggetti complessi', () => {
     expect(await page.evaluate(() => App.focusGroup)).toBeFalsy();
     // anche dal pulsante dell'inspector
     await page.evaluate((gid) => { App.select(App.host(gid).objects.map(o => o.id), false, { raw: true }); App.render(); }, gid);
-    await page.locator('[data-modern-action="diagram-edit"]').click();
+    await omni.barRun('diagram.editParts');
     expect(await page.evaluate(() => App.focusGroup)).toBe(gid);
   });
 
@@ -136,7 +136,7 @@ test.describe('3.16 Oggetti complessi', () => {
     // lo stile non si cambia dall'inspector
     await expect(page.locator('[data-diagram-kind]')).toHaveCount(0);
     const d = await diagram(page, gid);
-    await page.locator('[data-modern-action="diagram-convert"]').click();
+    await omni.barRun('diagram.convert');
     expect(await page.evaluate((gid) => { const g = Model.groupById(App.canvas(), gid); return g && !g.layout; }, gid)).toBe(true);
     expect(await page.evaluate(() => App.selectedDiagram())).toBeNull();
     await expect(page.locator('#inspector strong').first()).toHaveText('Gerarchia');
@@ -149,7 +149,7 @@ test.describe('3.16 Oggetti complessi', () => {
     // attività: i corpi delle corsie diventano rettangoli dietro alle intestazioni, del colore dell'intestazione schiarito
     const a = await place(omni, page, 'activity', 100, 500);
     const lanes0 = await page.evaluate(() => [...document.querySelectorAll('#content .lane-body')].map(r => ['x', 'y', 'width', 'height'].map(k => +r.getAttribute(k))));
-    await page.locator('[data-modern-action="diagram-convert"]').click();
+    await omni.barRun('diagram.convert');
     await expect(page.locator('#content .lane-body')).toHaveCount(0);
     let parts = await page.evaluate((gid) => App.activeLayer().objects.filter(o => o.group === gid).map(o => ({ type: o.type, text: o.text, box: [o.x, o.y, o.w, o.h], fill: o.fill && o.fill.type !== 'none' ? o.fill.color : null })), a);
     const bodies = parts.filter(o => o.type !== 'line' && !o.text);
@@ -159,7 +159,7 @@ test.describe('3.16 Oggetti complessi', () => {
     // sequenza: le linee di vita diventano linee tratteggiate, non collegate, dell'oggetto
     const q = await place(omni, page, 'sequence', 800, 100);
     const life0 = await page.evaluate(() => [...document.querySelectorAll('#content .lane-lifeline')].slice(-3).map(l => ['x1', 'y1', 'x2', 'y2'].map(k => +l.getAttribute(k))));
-    await page.locator('[data-modern-action="diagram-convert"]').click();
+    await omni.barRun('diagram.convert');
     await expect(page.locator('#content .lane-lifeline')).toHaveCount(0);
     parts = await page.evaluate((gid) => App.activeLayer().objects.filter(o => o.group === gid && o.type === 'line').map(o => ({ pts: Model.routePoints(o, App.find).flatMap(p => [p.x, p.y]), pattern: o.stroke.pattern, from: o.from, to: o.to })), q);
     expect(parts.map(l => l.pts)).toEqual(life0);
@@ -308,7 +308,7 @@ test.describe('3.16 Oggetti complessi', () => {
     const gid = await place(omni, page, 'hierarchical', 200, 150);
     const enter = async () => {
       await page.evaluate((gid) => { App.select(App.host(gid).objects.map(o => o.id), false, { raw: true }); App.render(); }, gid);
-      await page.locator('[data-modern-action="diagram-edit"]').click();
+      await omni.barRun('diagram.editParts');
       const n = await page.evaluate((gid) => App.host(gid).objects.find(o => o.type !== 'line').id, gid);
       await omni.clickObj(n);
       expect(await page.evaluate(() => [App.focusGroup, App.selection.length])).toEqual([gid, 1]);

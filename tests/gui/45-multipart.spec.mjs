@@ -12,7 +12,7 @@ const branches = (page, hub) => page.evaluate((id) => App.hubBranches(App.find(i
 async function joined(omni, page) {
   const a = await omni.drawShape(250, 80, 100, 50), b = await omni.drawShape(120, 300, 100, 50), c = await omni.drawShape(380, 300, 100, 50);
   await omni.clickObj(a.id); await omni.clickObj(b.id, { mods: ['Shift'] }); await omni.clickObj(c.id, { mods: ['Shift'] });
-  await page.locator('#inspector [data-modern-action="multipart-join"]').click();
+  await omni.barRun('multipart.join');
   const hub = await hubOf(page);
   return { a: a.id, b: b.id, c: c.id, hub: hub.id };
 }
@@ -68,7 +68,7 @@ test.describe('3.19 Connessione multipart', () => {
     const ids = await joined(omni, page);
     const d = await omni.drawShape(600, 300, 100, 50), e2 = await omni.drawShape(600, 440, 100, 50);
     await omni.clickObj(ids.hub);
-    await page.locator('#inspector [data-modern-action="hub-add"]').click();
+    await omni.barRun('multipart.addBranch');
     const free = await page.evaluate(() => JSON.parse(JSON.stringify(App.selectedObjects()[0])));
     expect([free.type, free.from, free.to]).toEqual(['line', ids.hub, null]);
     // l'estremo libero si trascina sulla forma D

@@ -114,7 +114,7 @@ test.describe('12 Refactoring – registri', () => {
         layoutOps: ['add-child', 'add-node', 'add-sibling', 'collapse', 'compact', 'focus', 'root-auto', 'lane-add', 'lane-detach', 'pool-add', 'pool-remove'].filter(o => !Commands.has('layout.' + o)),
       };
     });
-    expect(r.actions).toBeGreaterThan(15); expect(r.cmds).toBeGreaterThan(10);
+    expect(r.actions).toBeGreaterThan(5); expect(r.cmds).toBeGreaterThan(10);   // U3: le azioni della selezione sono uscite dall'inspector
     expect(r.noAction).toEqual([]); expect(r.noCmd).toEqual([]); expect(r.ops).toEqual([]); expect(r.layoutOps).toEqual([]);
     // Un clic su «Converti in disegno» diventa Commands.run('computed.convert')
     await omni.openPanel('stencil');
@@ -125,7 +125,7 @@ test.describe('12 Refactoring – registri', () => {
       App.select([id]);
       window.__ran = []; const run = Commands.run; Commands.run = (cid, ...a) => { window.__ran.push(cid); return run(cid, ...a); };
     }, pie.id);
-    await page.locator('[data-modern-action="computed-convert"]').click();
+    await omni.barRun('computed.convert');
     expect(await page.evaluate(() => window.__ran)).toContain('computed.convert');
     expect(await page.evaluate(() => App.selectedObjects().some(o => o.shape === 'Computed'))).toBe(false);
     // Il pannello Comandi legge il registro: Seleziona ▸ Tutto seleziona tutto

@@ -255,7 +255,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
   // The Computed shape's commands (js/commands.js).
   const oneComputed = (sel) => sel.length === 1 && Kinds.is(sel[0], 'computed') && !!sel[0].computed;
-  Commands.define('computed.editScript', { label: 'computed.editScript', icon: 'code', group: 'domain', applies: oneComputed, run: (sel) => ScriptEditor.open(sel[0]) });
+  Commands.define('computed.editScript', { label: 'computed.editScript', icon: 'code', group: 'domain', applies: oneComputed, enabled: (sel) => !App.isLocked(sel[0]), run: (sel) => ScriptEditor.open(sel[0]) });
   // The Computed shape in the inspector (phase C4): its section and its layout. Fill, stroke and font give the
   // colours and the font its script draws with.
   {
@@ -263,15 +263,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     Inspector.section('computed', {
       body: () => `<div class="irow"><span class="ilabel"${tx('computed.preset')}</span><span class="ictl"><span class="computed-value" data-computed="preset"></span></span></div>` +
         `<div class="irow"><span class="ilabel"${tx('computed.state')}</span><span class="ictl"><span class="computed-value" data-computed="state"></span></span></div>` +
-        `<p class="uml-warning" data-computed="error" hidden></p><div data-computed="props"></div><div data-computed="data"></div>` +
-        `<div class="computed-actions"><button type="button" class="push" data-modern-action="computed-convert"${ta('title', 'computed.convertTitle')}${tx('diagram.convert')}</button><button type="button" class="push" data-modern-action="computed-edit"${tx('computed.editScript')}</button></div>`,
+        `<p class="uml-warning" data-computed="error" hidden></p><div data-computed="props"></div><div data-computed="data"></div>`,
       update(cp, ctx) {
         const A = window.App, o = ctx.o && ctx.o.shape === 'Computed' && ctx.o.computed && window.Computed ? ctx.o : null; if (!o) return;
         const st = Computed.status(o);
         $('[data-computed="preset"]', cp).textContent = Computed.presetName(o); $('[data-computed="state"]', cp).textContent = I18n.t('computed.status.' + st.state);
         const er = $('[data-computed="error"]', cp); er.hidden = !st.error; er.textContent = st.error || '';
-        $('[data-modern-action="computed-edit"]', cp).disabled = A.isLocked(o);
-        $('[data-modern-action="computed-convert"]', cp).disabled = A.isLocked(o) || !(o.computedCache && ((o.computedCache.items || []).length || (o.computedCache.labels || []).length));
         inspect(cp, o);
       },
     });
@@ -281,5 +278,5 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     });
   }
   window.Kinds?.bar('computed', { shown: ['computed.editScript', 'computed.convert', 'arrange.bringToFront', 'arrange.sendToBack'] });
-  Commands.define('computed.convert', { label: 'diagram.convert', icon: 'transform', group: 'domain', applies: oneComputed, run: (sel) => App.convertComputed(sel[0]) });
+  Commands.define('computed.convert', { label: 'diagram.convert', icon: 'transform', group: 'domain', applies: oneComputed, enabled: (sel) => { const o = sel[0], c = o.computedCache; return !App.isLocked(o) && !!(c && ((c.items || []).length || (c.labels || []).length)); }, run: (sel) => App.convertComputed(sel[0]) });
 })();

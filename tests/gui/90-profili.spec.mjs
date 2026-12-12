@@ -215,7 +215,7 @@ test.describe('11. Profili di dominio (fasi 0–5)', () => {
   const pe = (page, sel = '') => page.locator(`.profile-editor ${sel}`);
   async function openEditor(omni, page) {
     const g = await createScript(omni, page);
-    await page.locator('#inspector [data-modern-action="script-profile"]').click();
+    await omni.barRun('script.editProfile');
     await expect(pe(page, '.cm-content')).toBeVisible();
     await expect(pe(page, '[data-pe-problems]')).toHaveText('Nessun problema');
     return g;
@@ -273,7 +273,7 @@ test.describe('11. Profili di dominio (fasi 0–5)', () => {
     expect((await scriptGroup(page)).layout.rankSep).toBe(70);
     // livello bloccato: niente Applica, testo non modificabile
     await page.evaluate(() => { App.activeLayer().locked = true; App.changed(); });   // un oggetto complesso è bloccato con il suo livello
-    await page.locator('#inspector [data-modern-action="script-profile"]').click();
+    await omni.barRun('script.editProfile');
     await expect(pe(page, '.cm-content')).toHaveAttribute('contenteditable', 'false');
     await expect(pe(page, '[data-pe-apply]')).toHaveCount(0);
     await expect(pe(page, '.se-sub')).toHaveText('Lo Script è bloccato: solo lettura');
@@ -286,7 +286,7 @@ test.describe('11. Profili di dominio (fasi 0–5)', () => {
   /** Crea uno Script, entra in «Modifica parti» e seleziona la parte che soddisfa find. */
   async function editPart(omni, page, find) {
     await createScript(omni, page);
-    await page.locator('#inspector [data-modern-action="diagram-edit"]').click();
+    await omni.barRun('diagram.editParts');
     const id = (await parts(page)).find(find).id;
     await page.evaluate((id) => App.select([id]), id);
     await expect(page.locator('#inspector [data-pane="ptype"]')).toBeVisible();
@@ -372,7 +372,7 @@ test.describe('11. Profili di dominio (fasi 0–5)', () => {
 
   test('11.18 + Figlio crea il tipo a cui porta la relazione del genitore; + Fratello lo stesso tipo', async ({ omni, page }) => {
     await createScript(omni, page);
-    await page.locator('#inspector [data-modern-action="diagram-edit"]').click();
+    await omni.barRun('diagram.editParts');
     const ps = await parts(page), q = ps.find(o => o.ptype === 'Queue').id, s1 = ps.find(o => o.ptype === 'Service').id;
     await page.evaluate((id) => { App.select([id]); App.layoutOp('add-child'); }, q);
     let now = await parts(page), kid = now.find(o => o.id === (now.find(l => l.type === 'line' && l.from === q)?.to));
@@ -499,7 +499,7 @@ test.describe('11. Profili di dominio (fasi 0–5)', () => {
 
   test('11.23 mentre si disegna, una regola di errore non lascia agganciare la linea e dice perché', async ({ omni, page }) => {
     await createScript(omni, page);
-    await page.locator('#inspector [data-modern-action="diagram-edit"]').click();
+    await omni.barRun('diagram.editParts');
     await page.evaluate(() => App.scriptAddNode(App.paletteScript(), 'Database', { x: 760, y: 300 }));
     const ps = await parts(page), db = ps.find(o => o.ptype === 'Database').id, s1 = ps.find(o => o.ptype === 'Service').id;
     expect(await page.evaluate(([a, b]) => App.scriptBlocks(a, b), [db, s1])).toBe('Il profilo non ha relazioni da Database a Servizio');
@@ -528,7 +528,7 @@ test.describe('11. Profili di dominio (fasi 0–5)', () => {
   /** Uno Script con il profilo ER di docs/profili/er.yaml: Cliente (con chiave) → Ordine (senza), con una relazione. */
   async function erScript(omni, page) {
     const g = await createScript(omni, page);
-    await page.locator('#inspector [data-modern-action="diagram-edit"]').click();
+    await omni.barRun('diagram.editParts');
     return page.evaluate(async ({ gid, src }) => {
       const h = App.host(gid); const res = await App.setScriptProfile(h, src); if (!res.ok) return res.errors;
       const keep = h.objects.find(o => o.type !== 'line');
@@ -585,7 +585,7 @@ test.describe('11. Profili di dominio (fasi 0–5)', () => {
 
   test('11.26 lo stile cambiato a mano vince sul tema fino a «Stile del tema»; nel file restano le chiavi cambiate, non i valori del tema', async ({ omni, page }) => {
     await createScript(omni, page);
-    await page.locator('#inspector [data-modern-action="diagram-edit"]').click();
+    await omni.barRun('diagram.editParts');
     const s1 = (await look(page)).find(o => o.ptype === 'Service').id;
     await page.evaluate((id) => App.select([id]), s1);
     // a mano dall'inspector: il colore del riempimento
@@ -658,7 +658,7 @@ test.describe('11. Profili di dominio (fasi 0–5)', () => {
   /** Uno Script con il profilo src: tolte le parti di partenza, i nodi { chiave: [tipo, nome] } e le linee [da, a]. */
   async function build(omni, page, src, nodes, lines) {
     const g = await createScript(omni, page);
-    await page.locator('#inspector [data-modern-action="diagram-edit"]').click();
+    await omni.barRun('diagram.editParts');
     return page.evaluate(async ({ gid, src, nodes, lines }) => {
       const h = App.host(gid); const res = await App.setScriptProfile(h, src); if (!res.ok) return res.errors;
       const keep = h.objects.find(o => o.type !== 'line'), ids = {};
@@ -910,7 +910,7 @@ test.describe('11. Profili di dominio (fasi 0–5)', () => {
   // Uno Script col profilo dato, in «Modifica parti», con i nodi { chiave: [tipo, attributi, {x, y, w, h}] } e le linee.
   async function build5(omni, page, src, nodes, lines = []) {
     const g = await createScript(omni, page);
-    await page.locator('#inspector [data-modern-action="diagram-edit"]').click();
+    await omni.barRun('diagram.editParts');
     return page.evaluate(async ({ gid, src, nodes, lines }) => {
       const h = App.host(gid); const res = await App.setScriptProfile(h, src); if (!res.ok) return res.errors;
       const keep = h.objects.find(o => o.type !== 'line' && !o.layoutLane), ids = {};
@@ -1052,7 +1052,7 @@ test.describe('11. Profili di dominio (fasi 0–5)', () => {
   test('11.39 nel gerarchico uno Script rifiuta di trascinare un nodo sotto un padre che il profilo non ammette, e dice perché', async ({ omni, page }) => {
     await createScript(omni, page);
     const gid = (await scriptGroup(page)).id;
-    await page.locator('#inspector [data-modern-action="diagram-edit"]').click();
+    await omni.barRun('diagram.editParts');
     const ids = await page.evaluate((gid) => {
       const h = App.host(gid), [s1, s2] = h.objects.filter(o => o.ptype === 'Service'), q = h.objects.find(o => o.ptype === 'Queue');
       const db = App.scriptAddNode(h, 'Database', { x: 900, y: 300 }), s3 = App.scriptAddNode(h, 'Service', { x: 900, y: 500 });

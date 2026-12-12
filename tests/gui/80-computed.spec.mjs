@@ -351,13 +351,13 @@ end`;
 
   test('10.19 editor su un preset: avviso; Applica senza cambiare il testo lo lascia preset, cambiandolo diventa script personale; Esc chiede conferma', async ({ omni, page }) => {
     const o = await insertPie(omni, page);
-    await ins(page, '[data-modern-action="computed-edit"]').click();
+    await omni.barRun('computed.editScript');
     await expect(page.locator('.se-note')).toContainText('Questo è un preset di Segmento');
     await expect(page.locator('.se-title')).toHaveText('Script — Grafico a torta');
     await page.locator('[data-se-props] [data-prop="labels"] select').selectOption({ label: 'Nessuna' });
     await page.locator('[data-se-apply]').click();
     expect((await omni.obj(o.id)).computed).toMatchObject({ preset: 'pie', props: { labels: 'none' } });
-    await ins(page, '[data-modern-action="computed-edit"]').click();
+    await omni.barRun('computed.editScript');
     await page.locator('.script-editor .cm-content').click();
     await page.keyboard.press(`${await edMod(page)}+End`);
     await page.keyboard.insertText('\n-- mio\n');
@@ -375,7 +375,7 @@ end`;
 
   test('10.20 i tasti nell\'editor non arrivano al disegno: Backspace e ⌘Z non toccano la forma', async ({ omni, page }) => {
     const o = await insertPie(omni, page);
-    await ins(page, '[data-modern-action="computed-edit"]').click();
+    await omni.barRun('computed.editScript');
     await page.locator('.script-editor .cm-content').click();
     await page.keyboard.press('Backspace'); await page.keyboard.press(`${MOD}+z`); await page.keyboard.press(`${await edMod(page)}+z`); await page.keyboard.press('ArrowLeft');
     expect(await omni.count('all')).toBe(1);
@@ -664,7 +664,7 @@ end`;
     const end = await page.evaluate((id) => { const l = App.find(id); return Model.routePoints(l, App.find).at(-1); }, line);
     const before = await page.evaluate((id) => [...document.querySelectorAll(`[data-id="${id}"] .computed-body path`)].map(e => e.getAttribute('fill')), o.id);
     await page.evaluate((id) => App.select([id]), o.id);
-    const btn = ins(page, '[data-modern-action="computed-convert"]');
+    const btn = omni.barCmd('computed.convert');
     await expect(btn).toHaveText('Converti in disegno');
     await expect(btn).toBeEnabled();
     await btn.click();
@@ -715,11 +715,11 @@ end`;
     // bloccata, o uno script che non disegna nulla: il pulsante è disattivato
     await presetDoc(omni, page, [['pie', {}]]);
     await page.evaluate(() => { App.find('q0').locked = true; App.select(['q0']); App.changed(); });
-    await expect(ins(page, '[data-modern-action="computed-convert"]')).toBeDisabled();
+    await expect.poll(async () => (await omni.barState('computed.convert')).enabled).toBe(false);
     await omni.openDoc(await customDoc(page, ['shape = { api = 1 }\nfunction render(ctx) return {} end']));
     await expect(omni.svg('cs0')).toHaveAttribute('data-computed-state', 'ok', { timeout: 10000 });
     await page.evaluate(() => App.select(['cs0']));
-    await expect(ins(page, '[data-modern-action="computed-convert"]')).toBeDisabled();
+    await expect.poll(async () => (await omni.barState('computed.convert')).enabled).toBe(false);
     expect(await page.evaluate(() => App.convertComputed(App.find('cs0')))).toBe(false);
   });
   // ---------- esportazione .graffle (fase 5) ----------

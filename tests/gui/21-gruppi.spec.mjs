@@ -26,17 +26,14 @@ test.describe('2.8 Gruppi', () => {
     expect((await omni.panes())[0]).toBe('group');
   });
 
-  test('2.8.2 pulsanti Raggruppa / Separa nell\'inspector', async ({ omni, page }) => {
+  test('2.8.2 Raggruppa / Separa nella barra dei Comandi', async ({ omni, page }) => {
     const a = await omni.drawShape(60, 60, 80, 40), b = await omni.drawShape(220, 60, 80, 40);
     await omni.clickObj(a.id); await omni.clickObj(b.id, { mods: ['Shift'] });
-    await omni.openPane('group');
-    const raggruppa = omni.pane('group').getByRole('button', { name: 'Raggruppa' });
-    const separa = omni.pane('group').getByRole('button', { name: 'Separa' });
-    await expect(separa).toBeDisabled();
-    await raggruppa.click();
+    expect((await omni.barState('arrange.ungroup')).enabled).toBe(false);
+    await omni.barRun('arrange.group');
     expect(await groups(page)).toHaveLength(1);
-    await expect(raggruppa).toBeDisabled();
-    await separa.click();
+    expect((await omni.barState('arrange.group')).enabled).toBe(false);
+    await omni.barRun('arrange.ungroup');
     expect(await groups(page)).toHaveLength(0);
     expect(await groupOf(omni, a.id)).toBeNull();
     expect((await omni.selection()).sort()).toEqual([a.id, b.id].sort());

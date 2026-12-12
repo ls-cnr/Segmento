@@ -411,3 +411,13 @@ Casi aggiornati con la fase: 0.9.1–0.9.3 (Primo piano e Sfondo nella barra dei
   - 14.4 Esc finisce senza creare niente se c'è solo l'origine; con il doppio clic il Multipart resta attivo dopo ogni connessione.
   - 14.5 «Collega (multipart)» sulle forme selezionate, dalla barra dei Comandi.
   - 14.6 Linee guida nella barra in basso: clic, Esc e G tengono `aria-pressed` in sincronia.
+
+## 15. Inspector con solo proprietà (branch `refactoring`, fase U3)
+
+Casi aggiornati con la fase (i comandi si usano dalla barra con `omni.barRun(id)` e si leggono con `omni.barState(id)`): 2.5.1–2.5.3 (2.5.3 resta NON IMPL senza il pulsante segnaposto), 2.8.2, 2.9.x di 22-editor-punti, 24-operazioni-forme, 31-inspector-linea 3.3.x (Stacca), 33-inspector-sezioni, 37-layout-gerarchico, 42-oggetti-complessi, 43-classi-uml (Inverti), 45-multipart, 51-sagome-personali (Rendi copia), 80-computed, 90-profili, 91-profili-libreria (11.49, 11.50, 11.52), 12.5 (meno azioni nell'inspector).
+
+- 15.1–15.4 — `98-inspector-proprieta.spec.mjs`:
+  - 15.1 nessuno dei pulsanti spostati è rimasto nei sorgenti delle sezioni.
+  - 15.2 due forme, forma combinata, linea collegata: nessun pulsante d'azione nell'inspector, note presenti, comandi nella barra; Stacca coda funziona e poi si disattiva.
+  - 15.3 Computed shape (Converti e Modifica script disattivati se bloccata), Script (stato del profilo nell'inspector; Salva nella libreria disattivato con un profilo errato), multipart (+ Ramo dalla barra aggiunge un ramo).
+  - 15.4 riferimento a una sagoma personale: la nota resta, senza pulsante; «Rendi copia» dalla barra.

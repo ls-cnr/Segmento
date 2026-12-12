@@ -128,8 +128,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         body: () => `<div class="irow"><span class="ilabel"${tx('multipart.label')}</span><span class="ictl"><input class="field" type="text" data-hub="label"${ta('placeholder', 'multipart.labelNone')}${ta('aria-label', 'multipart.label')}></span></div>` +
           `<div class="irow"><span class="ilabel"${tx('multipart.head')}</span><span class="ictl"><select class="popup" data-hub="head"${ta('aria-label', 'multipart.head')}>${Inspector.HEADS.map(k => `<option value="${k}">${esc(tr('arrow.heads.' + k))}</option>`).join('')}</select></span></div>` +
           `<div class="irow"><span class="ilabel"${tx('multipart.source')}</span><span class="ictl"><select class="popup" data-hub="source"${ta('aria-label', 'multipart.source')}></select></span></div>` +
-          `<div class="irow"><span class="ilabel"></span><span class="ictl"><span class="hint" data-hub-count></span></span></div>` +
-          `<div class="group-actions"><button type="button" class="push" data-modern-action="hub-add"${ta('title', 'multipart.addTitle')}${tx('multipart.add')}</button></div>`,
+          `<div class="irow"><span class="ilabel"></span><span class="ictl"><span class="hint" data-hub-count></span></span></div>`,
         update(hp, ctx) {
           const App = A(), o = ctx.o && App.isHub(ctx.o) ? ctx.o : null; if (!o) return;
           const lab = hp.querySelector('[data-hub="label"]'); if (document.activeElement !== lab) lab.value = o.text || ''; lab.readOnly = !!(o.ptype && App.scriptOf(o));
@@ -137,7 +136,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           const bs = App.hubBranches(o), name = (l) => { const t = l.to && App.find(l.to); return t ? (objName(t) || '?') : tr('multipart.free'); };
           hp.querySelector('[data-hub="source"]').innerHTML = `<option value="">${esc(tr('multipart.noSource'))}</option>` + bs.map(l => `<option value="${l.id}"${l.branch === 'source' ? ' selected' : ''}>${esc(name(l))}</option>`).join('');
           hp.querySelector('[data-hub-count]').textContent = tr('multipart.branches', { n: bs.length });
-          for (const x of hp.querySelectorAll('[data-hub],[data-modern-action="hub-add"]')) x.disabled = App.isLocked(o);
+          for (const x of hp.querySelectorAll('[data-hub]')) x.disabled = App.isLocked(o);
         },
         on: { change(e) { const he = e.target.closest('[data-hub]'); if (!he) return false; const o = A().selectedObjects()[0]; if (A().isHub(o)) A().setHub(o, he.dataset.hub, he.value); return true; } },
       });

@@ -131,8 +131,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           `<div class="uml-ends"><datalist id="uml-mults">${M().UML_MULTS.map(m => `<option value="${m}">`).join('')}</datalist>` +
           `<div class="irow"><span class="ilabel" data-uml-end-label="from"${tx('uml.source')}</span><span class="ictl uml-end-pair"><input class="field" type="text" list="uml-mults" data-uml-end="from" data-uml-end-k="mult"${ta('placeholder', 'uml.multShort')}${ta('aria-label', 'uml.sourceMult')}><input class="field" type="text" data-uml-end="from" data-uml-end-k="role"${ta('placeholder', 'uml.roleShort')}${ta('aria-label', 'uml.sourceRole')}></span></div>` +
           `<div class="irow"><span class="ilabel" data-uml-end-label="to"${tx('uml.target')}</span><span class="ictl uml-end-pair"><input class="field" type="text" list="uml-mults" data-uml-end="to" data-uml-end-k="mult"${ta('placeholder', 'uml.multShort')}${ta('aria-label', 'uml.targetMult')}><input class="field" type="text" data-uml-end="to" data-uml-end-k="role"${ta('placeholder', 'uml.roleShort')}${ta('aria-label', 'uml.targetRole')}></span></div>` +
-          `<p class="hint"${tx('uml.endsHint')}</p></div>` +
-          `<div class="group-actions"><button class="push" data-modern-action="uml-reverse"${ta('title', 'uml.reverseTitle')}${tx('uml.reverse')}</button></div>`,
+          `<p class="hint"${tx('uml.endsHint')}</p></div>`,
         update(rp, ctx) {
           const l = ctx.o && ctx.o.type === 'line' && ctx.o.umlRel ? ctx.o : null; if (!l) return;
           const App = A(), Model = M();

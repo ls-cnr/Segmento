@@ -111,3 +111,11 @@ La barra a sinistra contiene solo strumenti e pannelli e non cambia più con la 
 **Lo strumento Multipart** — [U2-sequenza-multipart.oc](U2-sequenza-multipart.oc)
 
 ![U2 – strumento Multipart](U2-sequenza-multipart.svg)
+
+## U3 – Inspector solo proprietà
+
+L'inspector mostra solo campi e note. Raggruppa, operazioni con le forme, Converti in disegno, Modifica script…, Modifica profilo…, la libreria dei profili, + Ramo, Inverti, Stacca e Rendi copia stanno solo nella barra dei Comandi; le condizioni che disattivavano i pulsanti sono passate ai comandi.
+
+**Sezioni e comandi** — [U3-inspector-barra.oc](U3-inspector-barra.oc)
+
+![U3 – inspector e barra](U3-inspector-barra.svg)

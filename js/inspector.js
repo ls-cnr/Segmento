@@ -153,13 +153,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // the ends of the selected lines: what they are attached to, and how to free them
     .section('line-connections', {
       title: 'pane.connections', late: true,
-      body: () => `<div class="connection-summary"></div><div class="detach-actions"><button class="push" data-modern-action="detach-from"${tx('connections.detachTail')}</button><button class="push" data-modern-action="detach-to"${tx('connections.detachHead')}</button></div>`,
+      body: () => `<div class="connection-summary"></div>`,
       update(pane, ctx) {
         const A = window.App, objName = (o) => window.UI.parts.objName(o), lines = ctx.sel.filter(o => o.type === 'line');
         if (!lines.length) return;
         const endName = field => { const names = lines.map(o => o[field] ? (A.find(o[field])?.text || objName(A.find(o[field]) || { type: 'shape', shape: 'Rectangle' })) : tr('connections.freeEnd')); return names.every(n => n === names[0]) ? names[0] : tr('common.mixed'); };
         $('.connection-summary', pane).innerHTML = `<div><span>${esc(tr('connections.tail'))}</span><b>${esc(endName('from'))}</b></div><div><span>${esc(tr('connections.head'))}</span><b>${esc(endName('to'))}</b></div>`;
-        for (const [action, field] of [['detach-from', 'from'], ['detach-to', 'to']]) $(`[data-modern-action="${action}"]`, pane).disabled = !lines.some(o => o[field] && !A.isLocked(o) && !A.laidOut(o));
       },
     });
 
