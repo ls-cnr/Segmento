@@ -42,3 +42,17 @@ themes:
           - { if: { from_card: zeroOrOne }, tail: zeroOrOne }
           - { if: { from_card: oneOrMany }, tail: oneOrMany }
           - { if: { from_card: zeroOrMany }, tail: zeroOrMany }
+
+# The diagram a new Script of this profile starts with: it breaks no rule.
+sample:
+  nodes:
+    - id: c
+      type: Entity
+      at: [0, 0]
+      attrs: { name: Customer, columns: [{ name: id, type: int, pk: true }, { name: name, type: text, pk: false }] }
+    - id: o
+      type: Entity
+      at: [240, 0]
+      attrs: { name: Order, columns: [{ name: id, type: int, pk: true }, { name: date, type: date, pk: false }] }
+  edges:
+    - { type: rel, from: c, to: o, attrs: { verb: places } }

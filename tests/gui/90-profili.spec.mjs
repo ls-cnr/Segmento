@@ -138,12 +138,12 @@ test.describe('11. Profili di dominio (fasi 0–5)', () => {
 
   test('11.5 il menu Oggetto crea uno Script con il profilo di partenza; l\'inspector mostra profilo e stato', async ({ omni, page }) => {
     await page.locator('[data-rail-object]').click();
-    await expect(page.locator('#object-flyout [data-object-kind]')).toHaveText(['Gerarchia', 'Radiale', 'Ortogonale', 'Classi UML', 'Attività', 'Sequenza', 'Script']);
+    await expect(page.locator('#object-flyout [data-object-kind]')).toHaveText(['Gerarchia', 'Radiale', 'Ortogonale', 'Classi UML', 'Attività', 'Sequenza', 'Metamodello']);
     await page.locator('#object-flyout [data-object-kind="script"]').click();
     await omni.clickAt(300, 200);
     await expect.poll(() => scriptGroup(page).then(g => !!g)).toBe(true);
     const g = await scriptGroup(page);
-    expect(g.name).toBe('Script');
+    expect(g.name).toBe('Metamodello');
     expect(g.layout).toMatchObject({ type: 'hierarchical', kind: 'script', direction: 'TB', rankSep: 70, profile: { id: 'services', version: 1 } });
     expect(g.layout.profile.source).toBe(await page.evaluate(() => Profile.template()));
     const box = page.locator('#inspector [data-script-profile]');
@@ -151,7 +151,7 @@ test.describe('11. Profili di dominio (fasi 0–5)', () => {
     await expect(box.locator('[data-sp="name"]')).toHaveText('Architettura a servizi');
     await expect(box.locator('[data-sp="id"]')).toHaveText('services · v1');
     await expect(box.locator('[data-sp="state"]')).toHaveText('Valido');
-    await expect(page.locator('#ins-heading')).toContainText('Script');
+    await expect(page.locator('#ins-heading')).toContainText('Metamodello');
     // la barra del layout è quella del Gerarchico, con i valori del profilo
     await expect(page.locator('#layout-bar')).toContainText('Gerarchico');
     // le altre cose degli oggetti complessi valgono anche qui: un solo passo di annullamento
@@ -175,7 +175,7 @@ test.describe('11. Profili di dominio (fasi 0–5)', () => {
     await page.evaluate(async (id) => { await App.setScriptProfile(App.host(id), 'id: plan\nextends: activity\nnodes:\n  Task: {}\nlayout: { orient: horizontal }\n'); }, g.id);
     const s = await page.evaluate((id) => { const h = App.host(id); return { type: h.layout.type, kind: h.layout.kind, orient: h.layout.orient, lanes: h.objects.filter(o => Layout.isHeader(o)).length >= 2 }; }, g.id);
     expect(s).toEqual({ type: 'swimlane', kind: 'script', orient: 'horizontal', lanes: true });
-    await expect(page.locator('#layout-bar [data-layout-set^="kind:"]')).toHaveCount(0);
+    await expect(page.locator('#layout-params [data-layout-set^="kind:"]')).toHaveCount(0);
     // ogni profilo è un passo di annullamento
     await page.evaluate(() => App.undo());
     expect((await scriptGroup(page)).layout).toMatchObject({ type: 'orthogonal', profile: { id: 'er' } });
@@ -880,7 +880,7 @@ test.describe('11. Profili di dominio (fasi 0–5)', () => {
     await omni.drawLine(await c(ids.g), await c(ids.a));
     // il profilo senza «decomposes»: il nodo centrale resta un nodo centrale, ma senza tipo né etichetta
     const r = await page.evaluate(async ({ gid, src }) => {
-      const res = await App.setScriptProfile(App.host(gid), src.replace(/\n  decomposes:[\s\S]*?(?=\n  realizes:)/, '').replace(/\n  - \{ edge: decomposes[^\n]*/g, '').replace(/\n      decomposes:[^\n]*/, ''));
+      const res = await App.setScriptProfile(App.host(gid), src.replace(/\n  decomposes:[\s\S]*?(?=\n  realizes:)/, '').replace(/\n  - \{ edge: decomposes[^\n]*/g, '').replace(/\n      decomposes:[^\n]*/, '').replace(/\n# The diagram a new Script[\s\S]*$/, '')); // senza l'esempio iniziale, che usa la decomposizione
       const hub = App.host(gid).objects.find(o => o.multipart);
       return { ok: res.ok, errors: res.errors.map(e => e.message), hub: hub && { ptype: hub.ptype || null, text: hub.text, shape: hub.shape } };
     }, { gid, src: GOAL_GRAPH });

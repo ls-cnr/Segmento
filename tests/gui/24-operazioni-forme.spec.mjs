@@ -178,13 +178,16 @@ test.describe('2.11 Operazioni con le forme', () => {
     expect(copy).toBeTruthy();
   });
 
-  test('2.11.15 la forma combinata ha l\'Editor punti; l\'inspector ha solo Forma combinata, Riempimento e Tratto', async ({ omni, page }) => {
+  test('2.11.15 la forma combinata ha l\'Editor punti; l\'inspector ha le sezioni di una forma, Testo compreso', async ({ omni, page }) => {
     const a = await omni.drawShape(100, 100, 120, 100), b = await circle(omni, page, 180, 150, 100);
     await selectAll(omni, page, [a.id, b.id]);
     await omni.barRun(OPS['Unione']);
     await expect(page.locator('[data-bar-cmd="edit.pointEditor"]')).toBeVisible();
-    expect(await omni.panes()).toEqual(['compound', 'fill', 'stroke']);
-    expect(await page.$$eval('#inspector .ins-scroll > .pane.collapsed', ps => ps.length)).toBe(0);
+    // dopo il refactoring: come le altre forme (prima mancavano Testo, Ombra, Magneti…)
+    expect(await omni.panes()).toEqual(expect.arrayContaining(['compound', 'geometry', 'fill', 'stroke', 'connections']));
+    await expect(page.locator('[data-add-property="text-group"]')).toBeVisible();
+    await page.locator('[data-add-property="text-group"]').click();
+    expect(await omni.panes()).toEqual(expect.arrayContaining(['font', 'textpos']));
   });
 
   test('2.11.16 in Livelli la forma combinata mostra le forme originali sotto di sé', async ({ omni, page }) => {

@@ -5,51 +5,62 @@ const bar = (page) => page.locator('#command-bar');
 const hints = (page) => page.locator('#command-hints');
 const shown = (page) => page.evaluate(() => CommandBar.state.shown);
 const more = (page) => page.evaluate(() => CommandBar.state.more);
+/** Fa un trascinamento fermandosi a metà: fn guarda la barra mentre il pulsante è premuto. */
+async function midDrag(page, from, to, fn) {
+  await page.mouse.move(from.x, from.y); await page.mouse.down(); await page.mouse.move(to.x, to.y, { steps: 6 });
+  try { await fn(); } finally { await page.mouse.up(); }
+}
 
 test.describe('13 Barra dei Comandi', () => {
-  test('13.1 gli strumenti di disegno mostrano solo i tasti: forma, linea, testo', async ({ omni, page }) => {
+  test('13.1 i tasti compaiono solo durante il trascinamento: forma, linea', async ({ omni, page }) => {
     await expect(bar(page)).toBeHidden(); // niente selezione, strumento Seleziona: la barra non c'è
     await omni.useTool('shape');
-    await expect(bar(page)).toBeVisible();
-    await expect(page.locator('#command-row')).toBeHidden();
-    await expect(hints(page)).toContainText('mantieni le proporzioni');
-    await expect(hints(page)).toContainText('dal centro');
-    await expect(hints(page)).toContainText('Esc');
+    await expect(bar(page)).toBeHidden();   // a riposo niente suggerimenti
+    await midDrag(page, await omni.pt(300, 300), await omni.pt(400, 380), async () => {
+      await expect(hints(page)).toBeVisible();
+      await expect(hints(page)).toContainText('mantieni le proporzioni');
+      await expect(hints(page)).toContainText('dal centro');
+    });
+    await expect(hints(page)).toBeHidden();
     await omni.useTool('line');
-    await expect(hints(page)).toContainText('retta');
-    await expect(hints(page)).toContainText('fino al bordo, senza collegare');
-    await expect(hints(page)).not.toContainText('proporzioni');
+    await midDrag(page, await omni.pt(100, 500), await omni.pt(260, 540), async () => {
+      await expect(hints(page)).toContainText('retta');
+      await expect(hints(page)).toContainText('fino al bordo, senza collegare');
+      await expect(hints(page)).not.toContainText('proporzioni');
+    });
     // i suggerimenti non stanno più in fondo all'inspector
     await expect(page.locator('#creation-help')).toHaveCount(0);
-    await omni.key('Escape');
-    await expect(bar(page)).toBeHidden();
   });
 
   test('13.2 una forma, un testo, una linea: i comandi del loro tipo, poi «Altro»', async ({ omni, page }) => {
     const { a, link, t } = await omni.scene();
     await omni.clickObj(a.id);
     await expect(bar(page)).toBeVisible();
-    await expect.poll(() => shown(page)).toEqual(['edit.pointEditor', 'arrange.bringToFront', 'arrange.sendToBack', 'edit.similarObjects']);
+    // l'ordine e l'importanza li dichiarano i comandi: Editor punti, Oggetti simili, Primo piano, Sfondo, … Elimina in fondo
+    await expect.poll(() => shown(page)).toEqual(['edit.pointEditor', 'edit.similarObjects', 'arrange.bringToFront', 'arrange.sendToBack', 'edit.delete']);
     await expect(page.locator('#command-row')).toContainText('Editor punti');
+    // i comandi con un'icona la mostrano accanto al nome
+    for (const id of ['edit.pointEditor', 'arrange.bringToFront', 'arrange.sendToBack', 'edit.delete']) await expect(page.locator(`[data-bar-cmd="${id}"] .cb-icon svg`)).toHaveCount(1);
     await expect.poll(() => more(page)).toEqual(expect.arrayContaining(['edit.connectedObjects', 'edit.duplicate', 'arrange.lock']));
-    await expect(hints(page)).toContainText('su un solo asse'); // i tasti dello spostamento
-    await expect(hints(page)).toContainText('duplica');
+    await expect(hints(page)).toBeHidden(); // i tasti solo trascinando
     await omni.clickObj(t.id);
-    await expect.poll(() => shown(page)).toEqual(['arrange.bringToFront', 'arrange.sendToBack', 'edit.similarObjects']);
+    await expect.poll(() => shown(page)).toEqual(['edit.similarObjects', 'arrange.bringToFront', 'arrange.sendToBack', 'edit.delete']);
     await page.evaluate((id) => App.select(id), link.id);
     await expect(page.locator('#command-row')).toContainText('Inverti coda e punta');
-    await expect.poll(() => shown(page)).toEqual(expect.arrayContaining(['line.detachFrom', 'line.detachTo']));
-    await expect(hints(page)).toContainText('fino al bordo'); // i tasti degli estremi della linea
+    await expect.poll(() => shown(page)).toEqual(expect.arrayContaining(['line.detachFrom', 'line.detachTo', 'edit.delete']));
+    // Elimina dalla barra
+    await page.locator('[data-bar-cmd="edit.delete"]').click();
+    expect(await page.evaluate((id) => !!App.find(id), link.id)).toBe(false);
   });
 
   test('13.3 più forme e un gruppo: Raggruppa, operazioni, Separa', async ({ omni, page }) => {
     const { a, b, c } = await omni.scene();
     await omni.clickObj(a.id); await omni.clickObj(b.id, { mods: ['Shift'] });
-    await expect.poll(() => shown(page)).toEqual(['arrange.group', 'shape.union', 'shape.difference', 'shape.intersection', 'multipart.join']);
+    await expect.poll(() => shown(page)).toEqual(['arrange.group', 'shape.union', 'shape.intersection', 'shape.difference', 'multipart.join', 'arrange.bringToFront', 'arrange.sendToBack', 'edit.delete']);
     await expect.poll(() => more(page)).toEqual(expect.arrayContaining(['arrange.leftEdges', 'arrange.distributeHorizontally']));
     await page.locator('[data-bar-cmd="arrange.group"]').click();
     expect(await page.evaluate(() => App.selectedGroup())).toBeTruthy();
-    await expect.poll(() => shown(page)).toEqual(['arrange.ungroup', 'arrange.bringToFront', 'arrange.sendToBack']);
+    await expect.poll(() => shown(page)).toEqual(['arrange.ungroup', 'edit.similarObjects', 'arrange.bringToFront', 'arrange.sendToBack', 'edit.delete']);
     await page.locator('[data-bar-cmd="arrange.ungroup"]').click();
     expect(await page.evaluate(() => App.selectedGroup())).toBeFalsy();
     // «Altro ▾» apre il menu con gli altri comandi, e un clic li esegue
@@ -74,10 +85,10 @@ test.describe('13 Barra dei Comandi', () => {
       return { pie: pie.id, hub: hub.id, ref: ref.id };
     });
     await page.evaluate((id) => App.select(id), ids.pie);
-    await expect.poll(() => shown(page)).toEqual(['computed.editScript', 'computed.convert', 'arrange.bringToFront', 'arrange.sendToBack']);
+    await expect.poll(() => shown(page)).toEqual(['computed.editScript', 'arrange.bringToFront', 'arrange.sendToBack', 'computed.convert', 'edit.delete']);
     await expect(page.locator('#command-row')).toContainText('Converti in disegno');
     await page.evaluate((id) => App.select(id), ids.hub);
-    await expect.poll(() => shown(page)).toEqual(['multipart.addBranch']);
+    await expect.poll(() => shown(page)).toContain('multipart.addBranch');
     const n = await page.evaluate((id) => App.hubBranches(App.find(id)).length, ids.hub);
     await page.locator('[data-bar-cmd="multipart.addBranch"]').click();
     expect(await page.evaluate((id) => App.hubBranches(App.find(id)).length, ids.hub)).toBe(n + 1);
@@ -92,11 +103,12 @@ test.describe('13 Barra dei Comandi', () => {
   test('13.5 oggetto complesso: comandi, poi la sua sezione con parametri e operazioni; Modifica parti ed Esci', async ({ omni, page }) => {
     await page.evaluate(() => App.createDiagram('hierarchical', { x: 200, y: 150 }));
     await expect(bar(page)).toBeVisible();
-    await expect.poll(() => shown(page)).toEqual(['diagram.editParts', 'diagram.convert']);
+    await expect.poll(() => shown(page)).toEqual(expect.arrayContaining(['diagram.editParts', 'diagram.convert', 'edit.delete']));
+    expect((await shown(page))[0]).toBe('diagram.editParts'); expect((await shown(page)).at(-1)).toBe('edit.delete');
     // la barra del layout è una sezione della barra dei Comandi, sotto i comandi
     await expect(page.locator('#command-bar > #layout-bar')).toBeVisible();
     await expect(page.locator('#layout-bar')).toContainText('Gerarchico');
-    await expect(hints(page)).toContainText('su un solo asse'); // i tasti dello spostamento dell'oggetto intero
+    await expect(hints(page)).toBeHidden();
     await page.locator('[data-bar-cmd="diagram.editParts"]').click();
     expect(await page.evaluate(() => !!App.focusGroup)).toBe(true);
     const node = await page.evaluate(() => App.diagramHosts()[0].objects.find(o => o.type !== 'line').id);

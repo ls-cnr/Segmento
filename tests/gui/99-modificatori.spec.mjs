@@ -58,24 +58,32 @@ test.describe('16 Grammatica dei modificatori', () => {
     expect(I).toEqual(mac ? [true, false] : [false, true]);
   });
 
-  test('16.4 la riga dei suggerimenti parla la nuova grammatica: linea (⌘ al bordo, ⇧⌥ retta fino al bordo), forma, nodo', async ({ omni, page }) => {
+  test('16.4 i suggerimenti, solo durante il trascinamento: linea (⌘ al bordo, ⇧⌥ retta fino al bordo), forma, nodo', async ({ omni, page }) => {
     const hints = page.locator('#command-hints');
-    await omni.useTool('line');
-    await expect(hints).toContainText('fino al bordo, senza collegare');
-    await expect(hints).toContainText('retta fino al bordo incrociato');
     const keyOf = (text) => hints.locator('.cb-hint', { hasText: text }).locator('kbd');
-    await expect(keyOf('fino al bordo, senza collegare')).toHaveText('⌘');
-    await omni.key('Escape');
+    const mid = async (from, to, fn) => { await page.mouse.move(from.x, from.y); await page.mouse.down(); await page.mouse.move(to.x, to.y, { steps: 6 }); try { await fn(); } finally { await page.mouse.up(); } };
+    await omni.useTool('line');
+    await mid(await omni.pt(100, 500), await omni.pt(260, 540), async () => {
+      await expect(hints).toContainText('fino al bordo, senza collegare');
+      await expect(hints).toContainText('retta fino al bordo incrociato');
+      await expect(keyOf('fino al bordo, senza collegare')).toHaveText('⌘');
+    });
     const a = await omni.drawShape(60, 60, 80, 40);
     await omni.clickEmpty(); await omni.clickObj(a.id);
-    await expect(hints).toContainText('duplica');
-    await expect(hints).toContainText('ignora aggancio, guide e «diventa figlio»');
-    await expect(keyOf('duplica')).toHaveText('⌥');
+    await expect(hints).toBeHidden();
+    await mid(await omni.center(a.id), await omni.pt(200, 140), async () => {
+      await expect(hints).toContainText('duplica');
+      await expect(hints).toContainText('ignora aggancio e guide');   // «diventa figlio» lo dice solo il trascinamento nei layout
+      await expect(hints).not.toContainText('diventa figlio');
+      await expect(keyOf('duplica')).toHaveText('⌥');
+    });
     await omni.clickEmpty();
     const ids = await tree(page);
     await omni.clickObj(ids.D);
-    await expect(hints).toContainText('diventa fratello invece di figlio');
-    await expect(hints).toContainText('non cambia genitore');
-    await expect(keyOf('non cambia genitore')).toHaveText('⌘');
+    await mid(await omni.center(ids.D), await omni.center(ids.C), async () => {
+      await expect(hints).toContainText('diventa fratello invece di figlio');
+      await expect(hints).toContainText('non cambia genitore');
+      await expect(keyOf('non cambia genitore')).toHaveText('⌘');
+    });
   });
 });

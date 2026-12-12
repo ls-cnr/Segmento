@@ -5,6 +5,8 @@
 import { test, expect } from './support/omni.mjs';
 
 const bar = (page) => page.locator('#layout-bar');
+// the layout's operations are in the command bar, its parameters in the inspector (fixes after the refactoring)
+const ui = (page) => page.locator('#layout-bar, #layout-params');
 const flyout = (page) => page.locator('#object-flyout');
 /** Inserisce un oggetto del tipo dato con un clic nel punto (x, y) della pagina. */
 async function place(omni, page, kind, x, y) {
@@ -29,7 +31,7 @@ test.describe('3.16 Oggetti complessi', () => {
     expect(items.at(-1)).toBe('Computed'); // l'ultimo strumento: l'Editor punti è nella barra dei Comandi (U2)
     await page.locator('[data-rail-object]').click();
     const kinds = flyout(page).locator('[data-object-kind]');
-    await expect(kinds).toHaveText(['Gerarchia', 'Radiale', 'Ortogonale', 'Classi UML', 'Attività', 'Sequenza', 'Script']);   // Script: 11.5
+    await expect(kinds).toHaveText(['Gerarchia', 'Radiale', 'Ortogonale', 'Classi UML', 'Attività', 'Sequenza', 'Metamodello']);   // Script: 11.5
     // in riga, a destra del pulsante
     const bb = await kinds.evaluateAll(bs => bs.map(b => b.getBoundingClientRect().toJSON())), rb = await page.locator('[data-rail-object]').boundingBox();
     expect(new Set(bb.map(b => Math.round(b.top))).size).toBe(1);
@@ -86,7 +88,7 @@ test.describe('3.16 Oggetti complessi', () => {
     expect(await page.evaluate(() => App.activeLayer().layout)).toBeFalsy();
     // la sequenza: ＋ Attivazione, entrando nell'oggetto e selezionata una corsia, aggiunge un'attivazione all'oggetto
     await page.evaluate((gid) => { const h = App.host(gid); App.enterFocus(gid, h.objects[0]); App.render(); }, s);
-    await bar(page).locator('[data-layout-op="add-node"]').click();
+    await ui(page).locator('[data-layout-op="add-node"]').click();
     const act = await page.evaluate(() => { const o = App.selectedObjects()[0]; return { group: o.group, magnets: o.magnets }; });
     expect(act).toEqual({ group: s, magnets: 'lr' });
   });
@@ -114,7 +116,7 @@ test.describe('3.16 Oggetti complessi', () => {
     expect(await page.evaluate(() => App.focusGroup)).toBe(gid);
     await omni.clickAt(root.x + root.w / 2, root.y + root.h / 2);
     expect(await page.evaluate(() => App.selection)).toEqual([root.id]);
-    await bar(page).locator('[data-layout-op="add-child"]').click();
+    await ui(page).locator('[data-layout-op="add-child"]').click();
     const d = await diagram(page, gid);
     expect(nodes(d).length).toBe(4);
     const child = await page.evaluate(() => App.selectedObjects()[0]);

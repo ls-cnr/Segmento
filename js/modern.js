@@ -67,7 +67,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       $('.ictl',sizeRow).insertAdjacentHTML('beforeend','<span class="num"><input type="number" min="0.5" max="3" step="0.1" data-k="headScale" data-i18n-aria-label="arrow.headSize"><span class="unit">×</span></span>');
       $('[type="range"]',sizeRow).dataset.i18nAriaLabel='arrow.headSize';
       const tailSize=sizeRow.cloneNode(true);$('.ilabel',tailSize).dataset.i18n='arrow.tailSizeShort';$$('[data-k]',tailSize).forEach(el=>{el.dataset.k='tailScale';el.dataset.i18nAriaLabel='arrow.tailSize';});sizeRow.after(tailSize);tailSize.insertAdjacentHTML('afterend',`<div class="irow"><span class="ilabel"${tx('arrow.sizes')}</span><button class="push end-size-link" data-modern-action="link-end-sizes" aria-pressed="false">${icon('lock_open')}<span data-end-size-state${tx('arrow.independent')}</span></button></div>`);
-      const reverse=$('[data-cmd="reverseLine"]',paneMap.get('line'));reverse.dataset.cmd='swapLineEnds';reverse.dataset.i18n='arrow.swapEnds';arrowBody.append(reverse.closest('.irow'));
+      // Reverse / swap ends is a command of the bar (line.swapEnds): the inspector keeps only properties
+      $('[data-cmd="reverseLine"]',paneMap.get('line')).closest('.irow').remove();
       const editLabel=$('[data-cmd="editLabel"]',paneMap.get('line'));paneMap.get('label').querySelector('.pane-body').append(editLabel.closest('.irow'));
       const magnets=$('[data-k="magnets"]',paneMap.get('connections'));paneMap.get('magnets').querySelector('.pane-body').append(magnets.closest('.irow'));
       stencil.classList.remove('ins-page');$('#sidebar').append(stencil);stencil.hidden=true;
@@ -99,7 +100,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       },true);
       const select=A.select.bind(A);A.select=(...args)=>{this.resetSelectionView();select(...args);};
       const beginTextEdit=A.beginTextEdit.bind(A);A.beginTextEdit=(o,field)=>{if(o?.type==='line'&&!A.isLocked(o))extraPanes.add(o.id+':label');const result=beginTextEdit(o,field);if(o?.type==='line'&&A.editingId===o.id){this.inspector();paneMap.get('label').classList.remove('collapsed');paneMap.get('font').classList.remove('collapsed');}return result;};
-      const setTool=A.setTool.bind(A);A.setTool=(...args)=>{this.inspectorOverride=null;this.stencilSelection=null;this.entity=null;if(['shape','line','multipart','text','pen','object'].includes(args[0])&&args[0]!==A.tool)A.select([]);if(args[0]!=='object')$('#object-flyout')?.remove();$('#line-flyout')?.remove();if(args[0]==='line'||args[0]==='multipart')this.lineTool=args[0];setTool(...args);this.inspector();};
+      const setTool=A.setTool.bind(A);A.setTool=(...args)=>{this.inspectorOverride=null;this.stencilSelection=null;this.entity=null;if(['shape','line','multipart','text','pen','object','computed'].includes(args[0])&&args[0]!==A.tool)A.select([]);if(args[0]!=='object')$('#object-flyout')?.remove();$('#line-flyout')?.remove();if(args[0]==='line'||args[0]==='multipart')this.lineTool=args[0];setTool(...args);this.inspector();};
       const scroller=$('#scroller');scroller.addEventListener('scroll',()=>this.context(),{passive:true});
       const label=document.createElement('button');label.id='area-caption';label.className='area-caption';label.onclick=()=>this.selectEntity('area');$('#stage').prepend(label);
       // the command bar at the top (js/commandbar.js): the commands of the selection, the complex object, the keys
@@ -107,12 +108,16 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       cbar.innerHTML='<div class="cb-commands" id="command-row"></div><div class="cb-hints" id="command-hints" aria-live="polite"></div>';$('.editor').append(cbar);
       const lbar=document.createElement('div');lbar.id='layout-bar';lbar.hidden=true;lbar.setAttribute('role','group');lbar.dataset.i18nAriaLabel='layoutBar.aria';$('#command-hints',cbar).before(lbar);
       window.CommandBar?.init();
+      // the layout's parameters live in the inspector (a section at the top), its operations in the command bar
+      const lpar=document.createElement('section');lpar.id='layout-params';lpar.className='ins-section layout-params';lpar.hidden=true;lpar.setAttribute('role','group');
+      for(const lbar of [cbar.querySelector('#layout-bar'),lpar]){
       lbar.addEventListener('change',e=>{const k=e.target.dataset.layoutK;if(!k)return;if(e.target.type==='range'){e.target._live=false;return;}A.setLayoutParam(A.workingLayoutLayer(),k,e.target.value);});
       // sliders: the diagram follows while dragging, a single ⌘Z step for the whole drag
       lbar.addEventListener('input',e=>{const el=e.target,k=el.dataset.layoutK,layer=A.workingLayoutLayer();if(el.type!=='range'||!k||!layer)return;if(!el._live){A.checkpoint();el._live=true;}const t=A.layoutParamTarget(layer,k);t.obj[t.key]=+el.value;const out=$(`[data-layout-out="${k}"]`,lbar);if(out)out.textContent=window.ModernUI.sliderText(+el.value,el.dataset.unit);A.changed();});
       lbar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.layoutSet){const [k,v]=b.dataset.layoutSet.split(':');Commands.run('layout.set',k,v);}else if(b.dataset.layoutOp){const id='layout.'+b.dataset.layoutOp;if(Commands.has(id))Commands.run(id);else A.layoutOp(b.dataset.layoutOp);}});
       lbar.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.layoutK){e.target.blur();}if(!e.metaKey&&!e.ctrlKey)e.stopPropagation();});
-      const multi=document.createElement('div');multi.id='selection-chips';$('#ins-heading').after(multi);
+      }
+      const multi=document.createElement('div');multi.id='selection-chips';$('#ins-heading').after(multi);scroll.before(lpar);
       const add=document.createElement('div');add.id='add-properties';scroll.after(add);
       ins.addEventListener('click',e=>{
         if(e.target.closest('.pane > header')&&this.paneCategory){for(const p of $$('.ins-scroll > .pane',ins))rememberPane(this.paneCategory,p.dataset.pane,!p.classList.contains('collapsed'));savePaneMemory();}
@@ -423,8 +428,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     },
     // Bar of the automatic layout: parameters and operations of the layer being worked on.
     layoutBar(){
-      const bar=$('#layout-bar');if(!bar)return;const layer=A.workingLayoutLayer(),L=layer&&Layout.config(layer);
-      bar.hidden=!L||!!A.editingId||!!A.gridCopy||!!A.guideMode;/* one bar at the top at a time */if(bar.hidden){bar._key='';return;}
+      const bar=$('#layout-bar');if(!bar)return;const params=$('#layout-params'),layer=A.workingLayoutLayer(),L=layer&&Layout.config(layer);
+      bar.hidden=!L||!!A.editingId||!!A.gridCopy||!!A.guideMode;/* one bar at the top at a time */if(params)params.hidden=!L;if(bar.hidden){bar._key='';if(!L&&params)params.innerHTML='';return;}
       const radial=L.type==='radial',n=A.layoutNode(),kids=n?Layout.children(layer,n.id).length:0;
       const SLIDERS={rankSep:['lb.slider.rankSep',0,240,2,'len','lb.slider.rankSep.t'],nodeSep:['lb.slider.nodeSep',0,240,2,'len','lb.slider.nodeSep.t'],
         radius:['lb.slider.radius',20,400,2,'len','lb.slider.radius.t'],
@@ -470,10 +475,19 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
             slider('rankSep')+slider('nodeSep')+`</div>`+
             `<div class="lb-row lb-ops"><label class="lb-item">${esc(tr('lb.label.align'))} ${seg('align',[['left',alignIcon(2),tr('lb.align.left.t')],['center',alignIcon(7),tr('lb.align.center.t')],['right',alignIcon(12),tr('lb.align.right.t')]])}</label>`+
             sep+grow+sep+collapse+`</div>`;
+        // the parameters (the items with a choice or a slider) go to the inspector, under a title; the operations stay
+        if(params){
+          const items=$$('.lb-item',bar).filter(it=>it.querySelector('[data-layout-set],[data-layout-k]'));
+          params.innerHTML=`<header class="ins-section-head"><h3>${esc(tr('lb.params'))}</h3></header><div class="lp-body"></div>`;
+          const body=$('.lp-body',params);for(const it of items){it.classList.add('lp-row');body.append(it);}
+          for(const s of $$('.lb-sep',bar))if(!s.previousElementSibling||!s.nextElementSibling||s.previousElementSibling.classList.contains('lb-sep'))s.remove();
+          for(const r of $$('.lb-row',bar))if(!r.children.length)r.remove();
+        }
       }
-      for(const r of $$('input[type="range"]',bar)){const k=r.dataset.layoutK,v=A.layoutParamTarget(layer,k).value;if(!r._live&&+r.value!==+v){r.value=v;$(`[data-layout-out="${k}"]`,bar).textContent=this.sliderText(v,r.dataset.unit);}}
+      const pr=params||bar;
+      for(const r of $$('input[type="range"]',pr)){const k=r.dataset.layoutK,v=A.layoutParamTarget(layer,k).value;if(!r._live&&+r.value!==+v){r.value=v;$(`[data-layout-out="${k}"]`,pr).textContent=this.sliderText(v,r.dataset.unit);}}
       // the unit can change while the bar stays: distances are shown in the area's unit
-      for(const o of $$('output[data-layout-out]',bar)){const r=$(`[data-layout-k="${o.dataset.layoutOut}"]`,bar);if(r&&r.dataset.unit==='len'&&!r._live)o.textContent=this.sliderText(+r.value,'len');}
+      for(const o of $$('output[data-layout-out]',pr)){const r=$(`[data-layout-k="${o.dataset.layoutOut}"]`,pr);if(r&&r.dataset.unit==='len'&&!r._live)o.textContent=this.sliderText(+r.value,'len');}
       const root=radial&&Layout.rootOf(layer);
       const dis=(o,v)=>{const b=$(`[data-layout-op="${o}"]`,bar);if(b)b.disabled=!v||layer.locked;};
       dis('add-node',true);dis('add-child',!!n);dis('add-sibling',!!n);dis('collapse',!!n&&kids>0);

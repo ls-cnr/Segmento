@@ -38,7 +38,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
   /* ---------- the language ---------- */
   const BASES = { hierarchical: 'hierarchical', radial: 'radial', orthogonal: 'orthogonal', graph: 'orthogonal', activity: 'swimlane' };
-  const ROOT_KEYS = ['id', 'version', 'name', 'description', 'extends', 'nodes', 'edges', 'rules', 'layout', 'themes', 'check'];
+  const ROOT_KEYS = ['id', 'version', 'name', 'description', 'extends', 'nodes', 'edges', 'rules', 'layout', 'themes', 'check', 'sample'];
   const NODE_KEYS = ['abstract', 'extends', 'label', 'attributes', 'ports', 'text', 'container'];
   const EDGE_KEYS = ['from', 'to', 'role', 'directed', 'label', 'attributes', 'ports', 'ends', 'multipart'];
   const ATTR_KEYS = ['type', 'label', 'required', 'default', 'min', 'max', 'values', 'of', 'compute'];
@@ -643,6 +643,39 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       }
     }
 
+    // sample: the diagram a new Script of this profile starts with (it should break no rule)
+    const sample = get(root, 'sample');
+    if (sample) {
+      if (!isMap(sample)) err(sample.at, 'badType', { key: 'sample', expected: word('map') });
+      else {
+        keys(sample, ['nodes', 'edges'], 'sample');
+        const S = { nodes: [], edges: [] }, ids = new Set();
+        const sn = get(sample, 'nodes'), se = get(sample, 'edges');
+        if (sn && !list(sn)) err(sn.at, 'badType', { key: 'nodes', expected: word('list') });
+        if (sn && list(sn)) for (const N of sn.a) {
+          if (!isMap(N)) { err(N.at, 'badType', { key: 'nodes', expected: word('map') }); continue; }
+          keys(N, ['id', 'type', 'at', 'attrs', 'size'], 'sample.nodes');
+          const T = get(N, 'type'), I = get(N, 'id'), A = get(N, 'at'), V = get(N, 'attrs'), Z = get(N, 'size');
+          if (!T || !str(T) || !out.nodes || !out.nodes[T.v] || out.nodes[T.v].abstract) { err((T || N).at, 'unknownNode', { name: T ? plain(T) : '', hint: '' }); continue; }
+          const at = A && list(A) && A.a.length === 2 && A.a.every(x => typeof x.v === 'number') ? A.a.map(x => x.v) : [0, 0];
+          if (A && at === undefined) err(A.at, 'badType', { key: 'at', expected: '[x, y]' });
+          const nid = I && str(I) ? I.v : 'n' + S.nodes.length; ids.add(nid);
+          S.nodes.push({ id: nid, type: T.v, at, attrs: V && isMap(V) ? plain(V) : {}, size: Z && list(Z) && Z.a.length === 2 ? Z.a.map(x => +x.v) : null });
+        }
+        if (se && !list(se)) err(se.at, 'badType', { key: 'edges', expected: word('list') });
+        if (se && list(se)) for (const E of se.a) {
+          if (!isMap(E)) { err(E.at, 'badType', { key: 'edges', expected: word('map') }); continue; }
+          keys(E, ['type', 'from', 'to', 'attrs'], 'sample.edges');
+          const T = get(E, 'type'), F = get(E, 'from'), To = get(E, 'to'), V = get(E, 'attrs');
+          if (!T || !str(T) || !out.edges || !out.edges[T.v]) { err((T || E).at, 'unknownEdge', { name: T ? plain(T) : '', hint: '' }); continue; }
+          if (!F || !str(F) || !ids.has(F.v)) { err((F || E).at, 'missing', { key: 'from' }); continue; }
+          const tos = To && str(To) ? [To.v] : To && list(To) ? To.a.map(x => x.v) : [];
+          if (!tos.length || !tos.every(t => ids.has(t))) { err((To || E).at, 'missing', { key: 'to' }); continue; }
+          S.edges.push({ type: T.v, from: F.v, to: tos, attrs: V && isMap(V) ? plain(V) : {} });
+        }
+        out.sample = S;
+      }
+    }
     const check = get(root, 'check');
     if (check && expect(check, str, 'check', 'text')) { // Lua: its lines count from the line after `check: |`
       out.check = check.v;

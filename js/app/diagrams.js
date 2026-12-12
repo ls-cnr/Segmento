@@ -117,7 +117,27 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const node = (x, y, text) => { const o = this.makeShape(p.x + x, p.y + y, 100, 50); o.text = text; return put(o); };
       const link = (a, b) => put(this.makeLine(M.center(a), M.center(b), a.id, b.id));
       const SP = kind === 'script' ? Profile.parse(L.profile.source).profile : null;
-      if (SP) { // a node of the first type that starts a tree relation, and two of the types it leads to
+      if (SP && SP.sample && SP.sample.nodes.length) { // the profile's own starting diagram
+        const h = this.host(gid), made = {};
+        // a value may be given per language ({ en: …, it: … })
+        const loc = (a) => Object.fromEntries(Object.entries(a || {}).map(([k, v]) => [k, v && typeof v === 'object' && !Array.isArray(v) && ('en' in v || 'it' in v) ? (v[I18n.lang] ?? v.en ?? v.it) : v]));
+        // lanes: made from the nodes when the profile says which attribute picks the lane (lane_by), three otherwise
+        if (type === 'swimlane' && !(SP.layout && SP.layout.lane_by)) for (let i = 0; i < 3; i++) { const hd = this.laneHeader(tr('diagram.lane', { n: i + 1 })); Object.assign(hd, { layoutOrder: i, x: p.x + i * 200, y: p.y, w: 200, h: 40 }); put(hd); }
+        for (const n of SP.sample.nodes) {
+          const o = put(this.makeShape(p.x + n.at[0], p.y + n.at[1], 120, 60));
+          o.pattrs = { ...Profile.defaults(SP.nodes[n.type]), ...loc(n.attrs) };
+          this.scriptTypeShape(h, SP, o, n.type);
+          o.pattrs = { ...o.pattrs, ...loc(n.attrs) };
+          if (n.size) { o.w = n.size[0]; o.h = n.size[1]; }
+          const T = SP.nodes[n.type]; if (T && T.text) { o.text = Profile.render(T.text, o.pattrs); o._ptext = o.text; }
+          made[n.id] = o;
+        }
+        for (const e of SP.sample.edges) for (const t of e.to) {
+          const a = made[e.from], b = made[t]; if (!a || !b) continue;
+          const E = SP.edges[e.type], l = link(a, b); l.ptype = e.type; l.pattrs = { ...Profile.defaults(E), ...loc(e.attrs) };
+          if (E.label) l.text = Profile.render(E.label, l.pattrs);
+        }
+      } else if (SP) { // a node of the first type that starts a tree relation, and two of the types it leads to
         const h = this.host(gid), tree = Object.values(SP.edges).find(e => e.role === 'tree' && e.from.length && e.to.length) || Object.values(SP.edges).find(e => e.from.length && e.to.length);
         const typed = (type, x, y) => { const o = put(this.makeShape(p.x + x, p.y + y, 120, 60)); this.scriptTypeShape(h, SP, o, type); return o; };
         if (type === 'swimlane') for (let i = 0; i < 3; i++) { const hd = this.laneHeader(tr('diagram.lane', { n: i + 1 })); Object.assign(hd, { layoutOrder: i, x: p.x + i * 200, y: p.y, w: 200, h: 40 }); put(hd); }
@@ -127,14 +147,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         } else if (SP.concrete.length) typed(SP.concrete[0], 0, 0);
       } else if (type === 'swimlane') {
         for (let i = 0; i < 3; i++) { const h = this.laneHeader(tr('diagram.lane', { n: i + 1 })); Object.assign(h, { layoutOrder: i, x: p.x + i * 200, y: p.y, w: 200, h: 40 }); put(h); }
-      } else if (kind === 'class') { // an interface, a class that implements it and one associated with it
+      } else if (kind === 'class') { // two classes, one attribute and one operation each, and an association between them
         const x = Math.round(p.x / 10) * 10, y = Math.round(p.y / 10) * 10;
-        const i = put(this.umlClass(x + 260, y, { kind: 'interface', name: tr('diagram.uml.payable'), ops: tr('diagram.uml.payableOps') }));
-        const o = put(this.umlClass(x + 260, y + 140, { name: tr('diagram.uml.order'), attrs: tr('diagram.uml.orderAttrs'), ops: tr('diagram.uml.orderOps') }));
-        const k = put(this.umlClass(x, y + 140, { name: tr('diagram.uml.customer'), attrs: tr('diagram.uml.customerAttrs'), ops: tr('diagram.uml.customerOps') }));
-        k.y = o.y + Math.round((o.h - k.h) / 20) * 10; // centred on Ordine: the association runs straight
-        i.x = o.x + Math.round((o.w - i.w) / 20) * 10;  // the interface right above the class that realises it
-        link(o, i).umlRel = 'realization'; const ko = link(k, o); ko.umlRel = 'association'; ko.umlEnds = { from: { mult: '1' }, to: { mult: '0..*', role: tr('diagram.uml.ordersRole') } };
+        const a = put(this.umlClass(x, y, { name: tr('diagram.uml.classA'), attrs: '-id : Integer', ops: '+ operation() : void' }));
+        const b = put(this.umlClass(x + 260, y, { name: tr('diagram.uml.classB'), attrs: '-id : Integer', ops: '+ operation() : void' }));
+        link(a, b).umlRel = 'association';
       } else if (type === 'orthogonal') {
         const a = node(0, 0, tr('diagram.sample.a')), b = node(220, 0, tr('diagram.sample.b')); link(a, b);
       } else {
@@ -142,6 +159,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         (type === 'radial' ? ['one', 'two', 'three', 'four'].map(k => tr('diagram.sample.' + k)) : [1, 2].map(n => tr('diagram.sample.child', { n }))).forEach((t, i) => link(r, node(i * 120, 120, t)));
       }
       this.selection = this.host(gid).objects.map(o => o.id);
+      this.changed();
+      this.selection = this.host(gid).objects.map(o => o.id); // with the parts the layout made (lanes from the nodes)
       this.changed();
       return gid;
     },
@@ -493,6 +512,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     Commands.define('layout.' + op, { label: 'lb.op.' + op, group: 'structure', run: () => App.layoutOp(op) });
   Commands.define('layout.set', { label: 'layout.set', group: 'structure', run: (sel, k, v) => App.setLayoutParam(App.workingLayoutLayer(), k, v) });
   Commands.define('diagram.convert', { label: 'diagram.convert', group: 'structure', applies: () => !!App.selectedDiagram(), run: () => App.convertDiagram(App.selectedDiagram()) });
+  Commands.decorate('diagram.editParts', { icon: 'pencil', order: 10, important: true }).decorate('diagram.exitParts', { order: 11, important: true }).decorate('diagram.convert', { order: 80, important: true });
 
   // The inspector's sections and layouts of complex objects (js/inspector.js, js/kinds.js); in js/inspector-sections.js until
   // phase C6 of the refactoring.

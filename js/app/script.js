@@ -486,6 +486,39 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       this.changed();
       return o;
     },
+    // What a node of a Script can grow: for each relation of the profile that may start or end at its type, each concrete
+    // type at the other end. «+ Subgoal» (the same type, going out), «+ Task» (a Task that realizes it), «+ Resource»…
+    scriptGrowOptions(o) {
+      const h = o && o.type !== 'line' && this.scriptOf(o), P = h && this.scriptP(h); if (!P || !o.ptype || this.isHub(o) || h.locked) return [];
+      const is = (t, list) => { for (let x = t; x; x = P.nodes[x] && P.nodes[x].extends) if (list.includes(x)) return true; return false; };
+      const concrete = (list) => Object.keys(P.nodes).filter(t => !P.nodes[t].abstract && is(t, list));
+      const out = [], seen = new Set();
+      for (const [name, E] of Object.entries(P.edges)) {
+        if (is(o.ptype, E.from)) for (const t of concrete(E.to)) if (!seen.has('o' + t)) { seen.add('o' + t); out.push({ edge: name, type: t, dir: 'out' }); }
+        if (is(o.ptype, E.to)) for (const t of concrete(E.from)) if (!seen.has('i' + t) && !seen.has('o' + t)) { seen.add('i' + t); out.push({ edge: name, type: t, dir: 'in' }); }
+      }
+      return out.slice(0, 6);
+    },
+    scriptGrowLabel(o, g) {
+      const P = this.scriptP(this.scriptOf(o)), T = P.nodes[g.type], name = Profile.typeLabel(T) || g.type;
+      return g.dir === 'out' && g.type === o.ptype ? tr('script.growSub', { type: String(name).toLowerCase() }) : tr('script.grow', { type: name });
+    },
+    // A new node grown from o (one step of ⌘Z): below it when it goes out, above when it leads to o; linked to o.
+    scriptGrow(o, g) {
+      const h = this.scriptOf(o), P = h && this.scriptP(h); if (!P || !g) return null;
+      this.checkpoint();
+      const n = this.scriptTypeShape(h, P, this.makeShape(0, 0, 120, 60), g.type);
+      const kin = h.objects.filter(x => x.type === 'line' && (g.dir === 'out' ? x.from === o.id : x.to === o.id)).length;
+      const cx = o.x + o.w / 2 + (kin % 2 ? 1 : -1) * Math.ceil(kin / 2) * 160, cy = o.y + o.h / 2 + (g.dir === 'out' ? 140 : -140);
+      n.x = Math.round(cx - n.w / 2); n.y = Math.round(cy - n.h / 2);
+      this.addObject(n, h);
+      const [a, b] = g.dir === 'out' ? [o, n] : [n, o], E = P.edges[g.edge], l = this.makeLine(M.center(a), M.center(b), a.id, b.id);
+      l.ptype = g.edge; l.pattrs = Profile.defaults(E); if (E.label) l.text = Profile.render(E.label, l.pattrs);
+      this.addObject(l, h);
+      this.selection = [n.id];
+      this.changed();
+      return n;
+    },
     // A node just made by the layout's own commands (+ Node, + Child, + Sibling): the type of the node it was made from,
     // if its parent may be linked to it (a sibling); else the type its parent's tree relation leads to; else the type
     // of the node it was made from, or the first one of the profile.
@@ -510,6 +543,13 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       for (const [k, a] of Object.entries(T.attributes)) { const v = Profile.fit(a, old[k]); if (v !== undefined) at[k] = v; }
       o.ptype = type; o.pattrs = at;
       const tpl = rel ? T.label : T.text; if (tpl) { o.text = Profile.render(tpl, at); o._ptext = o.text; }
+      if (!rel && !this.isHub(o)) {
+        const look = Profile.look(P, this.scriptTheme(h, P), 'node', type), c = { x: o.x + o.w / 2, y: o.y + o.h / 2 };
+        if (look.shape && M.SHAPE_NAMES.includes(look.shape)) o.shape = look.shape;
+        if (look.radius !== undefined) o.radius = look.radius;
+        o.w = (look.size && look.size.w) || 120; o.h = (look.size && look.size.h) || 60;
+        o.x = c.x - o.w / 2; o.y = c.y - o.h / 2;
+      }
       if (this.isHub(o)) this.fitHub(o);
       this.changed();
     },
@@ -543,6 +583,16 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     },
   });
 
+  // A bar of a Script placed along the time (place.length): only the length can change by hand, the other side is the lane's.
+  Kinds.trait('timebar', { match: o => o.type !== 'line' && !!o.ptype && !!window.App && (() => { const h = App.scriptOf(o), P = h && App.scriptP(h), pl = P && P.layout && P.layout.place; return !!(pl && pl.length && P.nodes[o.ptype] && P.nodes[o.ptype].attributes[pl.length]); })(),
+    caps: { resizeAcross: false } });
+  // + Subgoal, + Task, + Resource…: what the selected node of a Script can grow, as buttons of the command bar
+  for (let k = 0; k < 6; k++) {
+    const opt = (sel) => sel.length === 1 && App.scriptGrowOptions(sel[0])[k];
+    Commands.define('script.grow.' + k, { group: 'structure', order: 30 + k / 10, important: true,
+      label: () => { const sel = App.selectedObjects(), g = opt(sel); return g ? App.scriptGrowLabel(sel[0], g) : ''; },
+      applies: (sel) => !!opt(sel), run: (sel) => App.scriptGrow(sel[0], opt(sel)) });
+  }
   // Kinds of the parts of a Script (js/kinds.js): a part that is also a multipart centre or a Computed shape is a part first.
   const inScript = (o) => !o.isText && !o.layoutLane && !!App.scriptOf(o);
   Kinds.kind('phub', { order: 60, match: o => Kinds.is(o, 'hub') && inScript(o) })
@@ -563,8 +613,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       // a node and a relation of a Script complex object: its type and attributes from the profile first
       .layout('pnode', { sections: () => [['ptype', 'open'], ...shapeRows()], heading: scriptHeading })
       .layout('pline', { sections: () => [['ptype', 'open'], ...lineRows()], heading: scriptHeading })
-      .bar('pnode', { shown: ['script.restyle', 'diagram.exitParts'], more: ['edit.connectedObjects'] })
-      .bar('pline', { shown: ['script.restyle', 'diagram.exitParts'], more: ['edit.connectedObjects'] })
+      .bar('pnode', { shown: ['script.grow.0', 'script.grow.1', 'script.grow.2', 'script.grow.3', 'script.grow.4', 'script.grow.5', 'script.restyle', 'diagram.exitParts'], more: ['edit.connectedObjects'] })
+      .bar('pline', { shown: ['line.reverse', 'script.restyle', 'diagram.exitParts'], more: ['edit.connectedObjects'] })
       .bar('phub', { shown: ['multipart.addBranch', 'diagram.exitParts'] })
       .layout('phub', { sections: [['ptype', 'open'], ['multipart', 'open'], ['stroke', 'closed'], ['data', 'opt'], ['note', 'opt']], heading: scriptHeading });
   }

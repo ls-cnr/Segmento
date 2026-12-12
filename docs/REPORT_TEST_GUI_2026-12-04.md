@@ -2526,3 +2526,49 @@ Ogni sezione dell'inspector è una descrizione nel registro `js/inspector.js` (t
 |---|---:|---:|---:|---:|
 | chromium | 843 | 0 | 2 | 845 |
 | webkit | 843 | 0 | 2 | 845 |
+
+## 2026-12-12 — Correzioni dopo il refactoring (branch `refactoring`)
+
+**Barra dei Comandi**
+- I comandi dichiarano, quando si registrano, icona, ordine e importanza (`Commands.decorate`): i più importanti sono pulsanti, gli altri vanno in «Altro». Icone per Editor punti, Primo piano, Sfondo, Elimina, Modifica parti/script, Inverti verso…
+- **Elimina** nella barra per forme, linee, gruppi e oggetti.
+- I suggerimenti dei tasti compaiono solo durante il trascinamento; fuori dai layout ⌘ dice «ignora aggancio e guide» (niente «diventa figlio»).
+- Con i righelli la barra sta sotto il righello.
+
+**Inspector**
+- Giunzioni: funzionavano già (si vedono con tratti spessi); ora c'è un test.
+- Forme combinate: Testo, Ombra, Magneti, Link e azioni, Dati, Note come le altre forme.
+- Parametri del layout (direzione, spazi, corsie…) in una sezione dell'inspector; la barra tiene le operazioni.
+- «Inverti verso» è solo nella barra dei Comandi.
+
+**Barra in basso:** «+» aggiunge un'area; doppio clic su un'area la rinomina (Invio conferma, Esc annulla).
+
+**Multipart:** il nodo centrale non si ridimensiona; i rami restano attaccati al centro, si sposta solo l'altro estremo.
+
+**Incolla stile:** una barra di scelta (riempimento, tratto, ombra, testo, sagoma, frecce, dimensioni) come per la copia su griglia; la scelta è ricordata e cambiarla non aggiunge passi di ⌘Z.
+
+**Diagrammi**
+- Ortogonale: Nodo A, Nodo B. UML: Classe A e Classe B con `-id : Integer` e `+ operation() : void`, collegate da un'associazione.
+- Sequenza: messaggi con freccia aperta. Sequenza e attività: l'estremo di un messaggio si stacca e si riaggancia a un'altra attivazione.
+- Profili: nuova chiave `sample` (PROFILO_LINGUAGGIO §2.1); statechart, ER, Gantt e goal model partono senza problemi.
+- Cambiare tipo a un nodo prende sagoma e misura del nuovo tipo (attorno al centro).
+- «Inverti verso» nella barra delle relazioni di un metamodello: le regole si ricontrollano.
+- Gantt orizzontale, traguardo senza testo, barre che si allungano solo lungo il tempo.
+- Goal model: + Sottogoal, + Task, + Softgoal, + Risorsa dal nodo selezionato (dalle relazioni del profilo).
+
+**Metamodello e Computed**
+- Oggetto ▸ Script diventa **Metamodello**. La barra dei Comandi mostra il menu dei metamodelli (con «Metamodello vuoto»), «Importa…», «Togli dalla libreria» e «Apri gli stencil» (ricordato); il suggerimento dice dove cliccare.
+- Gli stencil non hanno più la sezione «Profili di Script»; mostrano i tipi di nodo del metamodello su cui si lavora.
+- Computed: la barra sceglie lo script da inserire (vuoto, preset, personale), ricordato; l'editor si apre solo per gli script vuoti o personali.
+- Torta: incollare da foglio di calcolo o CSV funziona già (test 17.15). L'importazione CSV con scelta delle colonne è un TODO (ANALISI_COMPUTED_SHAPE §11).
+
+**Test aggiornati (fase di correzione):** vedi PIANO §17. **Casi nuovi 17.1–17.15** (`A0-dopo-refactoring.spec.mjs`): tutti OK in chromium e webkit.
+
+**Suite completa:**
+- primo giro: 1708 OK, 10 DIFETTO, tutti test che usavano la vecchia sezione degli stencil o la voce «Script»: aggiornati;
+- secondo giro: 1717 OK, 1 DIFETTO, cioè 10.13 in WebKit, «Page crashed» durante il caricamento della pagina, un guasto del browser. Rieseguito 3 volte da solo: sempre OK.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 859 | 0 | 2 | 861 |
+| webkit | 859 | 0 | 2 | 861 |

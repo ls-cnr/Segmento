@@ -862,7 +862,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (['shape', 'diagram', 'line', 'multipart', 'text', 'pen', 'stamp', 'computed'].includes(tool) && !App.writableLayer()) return;
     if (tool === 'multipart') { App.multipartPick(shapeAtPoint(e)); return; }
     if (tool === 'object') { // a complex object (diagram with an automatic layout) where the click is
-      App.createDiagram(App.objectKind || 'hierarchical', snapPt(p)); App.toolDone(); return;
+      if (App.objectKind === 'script' && window.Chooser) Chooser.placeMetamodel(snapPt(p)); else App.createDiagram(App.objectKind || 'hierarchical', snapPt(p)); App.toolDone(); return;
     }
     if (tool === 'shape' || tool === 'computed' || (tool === 'diagram' && !objAt(target))) {
       const q0 = snapPt(p);
@@ -982,7 +982,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const o = App.find(target.dataset.id);
       if (!o || App.isLocked(o)) return;
       // arrows of an automatic layout cannot be detached or reshaped; in a free orthogonal graph an end can be moved to another shape
-      const reconnect = o.type === 'line' && target.dataset.handle === 'pt' && Layout.config(App.autoLayer(o) || {})?.type === 'orthogonal' && [0, o.points.length - 1].includes(+target.dataset.index);
+      // the centre of a multipart does not resize; a branch's end at the centre stays there
+      if (target.dataset.handle && target.dataset.handle.length <= 2 && o.type !== 'line' && !Kinds.can(o, 'resize') && target.dataset.handle !== 'pt' && target.dataset.handle !== 'bz') return;
+      if (o.type === 'line' && target.dataset.handle === 'pt' && +target.dataset.index === 0 && !Kinds.can(o, 'detachFrom')) return;
+      const reconnect = o.type === 'line' && target.dataset.handle === 'pt' && ['orthogonal', 'swimlane'].includes(Layout.config(App.autoLayer(o) || {})?.type) && [0, o.points.length - 1].includes(+target.dataset.index);
       if (o.type === 'line' && App.laidOut(o) && !reconnect) return;
       App.checkpoint();
       if (target.dataset.handle === 'pt') {
@@ -992,7 +995,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           // Option-drag on a Bézier point pulls out a fresh pair of symmetric handles
           M.ensureHandles(o, App.find);
           drag = { kind: 'pull', o, index, moved: false, pulled: true };
-        } else drag = { kind: 'point', o, index, moved: false };
+        } else drag = { kind: 'point', o, index, moved: false, reattach: reconnect && Layout.config(App.autoLayer(o)).type === 'swimlane' ? { from: o.from, to: o.to, points: M.clone(o.points) } : null };
         App.renderOverlay();
         App.listeners.forEach(fn => fn({ selection: true }));
       } else if (target.dataset.handle === 'bz') {

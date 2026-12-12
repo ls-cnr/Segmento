@@ -29,6 +29,7 @@
   const value = (v, ...a) => (typeof v === 'function' ? v(...a) : v);
   const selection = () => (window.App && App.selectedObjects ? App.selectedObjects() : []);
 
+  const pending = new Map(); // decorations of commands not declared yet
   const Commands = {
     // Declares a command, or completes one already declared. A menu item object may be passed as spec: the same object
     // becomes the command (its `action` is what it runs), so the menus keep reading it as before.
@@ -36,11 +37,16 @@
       if (!id) throw new Error('Commands.define: id mancante');
       const c = spec && spec.__menuItem ? spec : { ...(all.get(id) || {}), ...spec };
       c.id = id;
+      if (pending.has(id)) { Object.assign(c, pending.get(id)); pending.delete(id); }
       if (!c.run && c.action) c.run = () => c.action();
       if (!c.action && c.run) c.action = () => c.run(selection());
       all.set(id, c);
       return c;
     },
+    // Completes a command already declared without making a new object (the menu items stay the same objects): used for
+    // the place of a command in the command bar — icon, order (left to right), important (a button; otherwise «More»).
+    // A command not declared yet gets the values when it is.
+    decorate(id, props) { const c = all.get(id); if (c) Object.assign(c, props); else pending.set(id, { ...(pending.get(id) || {}), ...props }); return Commands; },
     get(id) { return all.get(id) || null; },
     has(id) { return all.has(id); },
     // Does the command concern the selection, and can it run now?

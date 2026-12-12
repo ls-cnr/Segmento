@@ -235,7 +235,7 @@ test.describe('3.5 Inspector Area', () => {
     expect((await canvas(omni)).scale).toBeCloseTo(0.5, 6);
     // le distanze della barra del layout sono nell'unità
     await page.evaluate(() => { App.canvas().units = 'cm'; App.canvas().scale = 5; App.diagramFrom(null, 'hierarchical'); App.select(App.diagramHosts()[0].objects.map(o => o.id), false, { raw: true }); App.render(); });
-    await expect(page.locator('#layout-bar [data-layout-out="rankSep"]')).toHaveText('12 cm');
+    await expect(page.locator('#layout-params [data-layout-out="rankSep"]')).toHaveText('12 cm');
   });
   test('3.5.15 Documento: i margini sono nell\'unità del Documento', async ({ omni, page }) => {
     await page.evaluate(() => { const m = Model.ensureInheritance(App.doc).master; m.units = 'cm'; m.scale = 10; Model.applyMaster(App.doc); App.doc.margins.top = 50; App.changed(); });

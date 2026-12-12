@@ -5,11 +5,28 @@
 import { test, expect, MOD } from './support/omni.mjs';
 
 const bar = (page) => page.locator('#layout-bar');
-/** Inserisce un diagramma delle classi nel punto (x, y) con lo strumento Oggetto e ci entra. */
-async function place(omni, page, x = 60, y = 120) {
+// the layout's operations are in the command bar, its parameters in the inspector (fixes after the refactoring)
+const ui = (page) => page.locator('#layout-bar, #layout-params');
+/** Inserisce un diagramma delle classi nel punto (x, y) con lo strumento Oggetto. Il diagramma nuovo ha due classi
+ *  (vedi 3.17.1); per gli altri casi lo si riempie con l'esempio di prova: un'interfaccia IPagabile, Ordine che la
+ *  realizza e Cliente associato a Ordine (fresh: true lascia il diagramma come nasce). */
+async function place(omni, page, x = 60, y = 120, { fresh = false } = {}) {
   await page.locator('[data-rail-object]').click();
   await page.locator('#object-flyout [data-object-kind="class"]').click();
   await omni.clickAt(x, y);
+  if (!fresh) await page.evaluate(() => {
+    const h = App.selectedDiagram(), layer = h.layer, gid = h.id, ids = new Set(h.objects.map(o => o.id));
+    layer.objects = layer.objects.filter(o => !ids.has(o.id));
+    const put = (o) => { o.group = gid; layer.objects.push(o); return o; };
+    const link = (a, b) => put(App.makeLine(Model.center(a), Model.center(b), a.id, b.id));
+    const org = App.canvas().groups.find(g => g.id === gid).layout.origin, x0 = Math.round(org.x / 10) * 10, y0 = Math.round(org.y / 10) * 10;
+    const i = put(App.umlClass(x0 + 260, y0, { kind: 'interface', name: 'IPagabile', ops: '+ paga(importo : Double) : Boolean' }));
+    const o = put(App.umlClass(x0 + 260, y0 + 140, { name: 'Ordine', attrs: '- numero : Integer\n- totale : Double', ops: '+ calcolaTotale(iva : Float) : Double\n+ conta() : Integer {static}' }));
+    const k = put(App.umlClass(x0, y0 + 140, { name: 'Cliente', attrs: '- nome : String\n- codiceFiscale : String', ops: '+ ordina() : Ordine' }));
+    k.y = o.y + Math.round((o.h - k.h) / 20) * 10; i.x = o.x + Math.round((o.w - i.w) / 20) * 10;
+    link(o, i).umlRel = 'realization'; const ko = link(k, o); ko.umlRel = 'association'; ko.umlEnds = { from: { mult: '1' }, to: { mult: '0..*', role: 'ordini' } };
+    App.selection = App.host(gid).objects.map(x => x.id); App.changed();
+  });
   return page.evaluate(() => App.selectedDiagram()?.id);
 }
 const ids = (page) => page.evaluate(() => Object.fromEntries(App.diagramHosts()[0].objects.filter(o => o.uml).map(o => [o.uml.name, o.id])));
@@ -25,20 +42,23 @@ const texts = (page, id) => page.evaluate((id) => [...document.querySelectorAll(
 const seps = (page, id) => page.locator(`#content [data-id="${id}"] .uml-sep`).count();
 
 test.describe('3.17 Classi UML', () => {
-  test('3.17.1 Oggetto ▸ Classi UML inserisce un\'interfaccia e due classi, con realizzazione e associazione; barra Classi UML con ＋ Classe', async ({ omni, page }) => {
-    const gid = await place(omni, page);
+  test('3.17.1 Oggetto ▸ Classi UML inserisce due classi (un attributo e un metodo ciascuna) e un\'associazione; barra Classi UML con ＋ Classe', async ({ omni, page }) => {
+    const gid = await place(omni, page, 60, 120, { fresh: true });
     expect(gid).toBeTruthy();
     expect(await page.evaluate(() => App.diagramHosts()[0].layout)).toMatchObject({ type: 'orthogonal', kind: 'class' });
     await expect(page.locator('#inspector .ins-heading')).toContainText('Classi UML');
     const n = await ids(page);
-    expect(Object.keys(n).sort()).toEqual(['Cliente', 'IPagabile', 'Ordine']);
-    expect(await page.evaluate((id) => App.find(id).uml.kind, n.IPagabile)).toBe('interface');
+    expect(Object.keys(n).sort()).toEqual(['Classe A', 'Classe B']);
+    for (const id of Object.values(n)) {
+      const u = await page.evaluate((id) => App.find(id).uml, id);
+      expect(u.kind).toBe('class');
+      expect(String(u.attrs)).toContain('-id : Integer');
+      expect(String(u.ops)).toContain('+ operation() : void');
+    }
     const r = await rels(page);
-    expect(r).toEqual(expect.arrayContaining([
-      expect.objectContaining({ from: 'Ordine', to: 'IPagabile', rel: 'realization', head: 'hollowArrow', pattern: 'dash', invalid: false }),
-      expect.objectContaining({ from: 'Cliente', to: 'Ordine', rel: 'association', head: 'none', pattern: 'solid', invalid: false })]));
+    expect(r).toEqual([expect.objectContaining({ from: 'Classe A', to: 'Classe B', rel: 'association', head: 'none', pattern: 'solid', invalid: false })]);
     await expect(bar(page)).toContainText('Classi UML');
-    await expect(bar(page).locator('[data-layout-op="add-node"]')).toHaveText('＋ Classe');
+    await expect(ui(page).locator('[data-layout-op="add-node"]')).toHaveText('＋ Classe');
   });
 
   test('3.17.2 la classe: tre compartimenti impilati, nome in grassetto al centro, membri a sinistra, {static} sottolineato', async ({ omni, page }) => {
@@ -211,7 +231,7 @@ test.describe('3.17 Classi UML', () => {
     await place(omni, page);
     const { Cliente } = await ids(page);
     await sel(page, Cliente);
-    await bar(page).locator('[data-layout-op="add-node"]').click();
+    await ui(page).locator('[data-layout-op="add-node"]').click();
     const n = await ids(page);
     expect(n.NuovaClasse).toBeTruthy();
     expect((await rels(page)).find(x => x.to === 'NuovaClasse')).toMatchObject({ from: 'Cliente', rel: 'association' });

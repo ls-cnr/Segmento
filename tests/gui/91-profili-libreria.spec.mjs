@@ -18,24 +18,34 @@ async function createScript(omni, page) {
   await expect.poll(() => scriptGroup(page).then(g => !!g)).toBe(true);
   return scriptGroup(page);
 }
-const tiles = (page) => page.locator('#stencil-browser .profile-lib .stencil-tile');
+// la libreria dei metamodelli è nella barra dei Comandi dello strumento Oggetto ▸ Metamodello (js/chooser.js)
+const chooser = (page) => page.locator('#command-choose');
+const options = (page) => chooser(page).locator('select option');
+async function metaTool(page) {
+  await page.evaluate(() => { App.selection = []; App.render(); });
+  await page.locator('[data-rail-object]').click();
+  await page.locator('#object-flyout [data-object-kind="script"]').click();
+  await expect(chooser(page)).toBeVisible();
+}
 // le finestre di conferma: l'ambiente dei test le rifiuta tutte; qui si sceglie la risposta
 const answer = (page, yes) => page.evaluate((yes) => { window.confirm = () => yes; }, yes);
 
 test.describe('11. Profili di dominio (fasi 6–7)', () => {
-  test('11.48 Stencil ▸ Profili di Script: i cinque profili inclusi e «Profilo personale»; un doppio clic crea lo Script con quel profilo', async ({ omni, page }) => {
-    await omni.openPanel('stencil');
-    await expect(tiles(page)).toHaveText(['Architettura a servizi', 'Statechart', 'Entità-relazione', 'Diagramma di Gantt', 'Goal model', 'Profilo personale']);
-    await tiles(page).filter({ hasText: 'Entità-relazione' }).dblclick();
+  test('11.48 Oggetto ▸ Metamodello: i cinque profili inclusi e «Metamodello vuoto» nella barra dei Comandi; il clic crea lo Script con quel profilo', async ({ omni, page }) => {
+    await metaTool(page);
+    await expect(options(page)).toHaveText(['Architettura a servizi', 'Statechart', 'Entità-relazione', 'Diagramma di Gantt', 'Goal model', 'Metamodello vuoto']);
+    await chooser(page).locator('select').selectOption('er');
+    await omni.clickAt(300, 200);
     await expect.poll(() => scriptGroup(page).then(g => g && g.layout.profile.id)).toBe('er');
     const g = await scriptGroup(page);
     expect(g.layout.profile.source).toBe(doc('er.yaml'));
     expect(await page.evaluate((gid) => [...new Set(App.host(gid).objects.filter(o => o.ptype).map(o => o.ptype))].sort(), g.id)).toEqual(['Entity', 'rel']);
-    // «Profilo personale»: lo Script con il profilo di partenza commentato, e l'editor del profilo aperto
-    await page.evaluate(() => { App.selection = []; App.render(); });
-    await tiles(page).filter({ hasText: 'Profilo personale' }).dblclick();
+    // «Metamodello vuoto»: lo Script con un nodo e una relazione generici, e l'editor del profilo aperto
+    await metaTool(page);
+    await chooser(page).locator('select').selectOption('__empty');
+    await omni.clickAt(700, 500);
     await expect(page.locator('.profile-editor')).toBeVisible();
-    expect(await page.evaluate(() => App.canvas().groups.filter(g => g.layout?.kind === 'script').map(g => g.layout.profile.id))).toEqual(['er', 'services']);
+    expect(await page.evaluate(() => App.canvas().groups.filter(g => g.layout?.kind === 'script').map(g => g.layout.profile.id))).toEqual(['er', 'metamodel']);
   });
 
   test('11.49 «Salva nella libreria»: un profilo modificato prende il posto di quello incluso con lo stesso id; × lo toglie e torna quello incluso', async ({ omni, page }) => {
@@ -45,16 +55,21 @@ test.describe('11. Profili di dominio (fasi 6–7)', () => {
     await omni.barRun('script.saveToLibrary');
     await expect(toast(page)).toHaveText('«I miei servizi» è nella libreria.');
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('segmento.profiles')).length)).toBe(1);
-    await omni.openPanel('stencil');
-    await expect(tiles(page)).toHaveText(['Statechart', 'Entità-relazione', 'Diagramma di Gantt', 'Goal model', 'I miei servizi×', 'Profilo personale']);
+    await metaTool(page);
+    await expect(options(page)).toHaveText(['Statechart', 'Entità-relazione', 'Diagramma di Gantt', 'Goal model', 'I miei servizi', 'Metamodello vuoto']);
+    await page.evaluate(() => App.setTool('select'));
+    await page.evaluate((gid) => App.select(App.host(gid).objects.map(o => o.id)), g.id);
     // un profilo con errori non si salva
     await page.evaluate(({ gid }) => App.setScriptProfile(App.host(gid), 'id: x\nnodes: 3\n'), { gid: g.id });
     await expect.poll(async () => (await omni.barState('script.saveToLibrary')).enabled).toBe(false);
-    // × toglie il profilo dell'utente (con conferma)
+    // «Togli dalla libreria» toglie il profilo dell'utente (con conferma); per quelli inclusi è disattivato
+    await metaTool(page);
+    await chooser(page).locator('select').selectOption('statechart');
+    await expect(chooser(page).locator('[data-choose-act="remove"]')).toBeDisabled();
+    await chooser(page).locator('select').selectOption('services');
     await answer(page, true);
-    await tiles(page).filter({ hasText: 'I miei servizi' }).hover();
-    await tiles(page).filter({ hasText: 'I miei servizi' }).locator('[data-profile-remove]').click();
-    await expect(tiles(page).first()).toHaveText('Architettura a servizi');
+    await chooser(page).locator('[data-choose-act="remove"]').click();
+    await expect(options(page).first()).toHaveText('Architettura a servizi');
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('segmento.profiles')))).toEqual([]);
   });
 
@@ -108,12 +123,15 @@ test.describe('11. Profili di dominio (fasi 6–7)', () => {
     await fc.setFiles(bad);
     await expect(toast(page)).toContainText('«rotto.ocprofile» non è un profilo valido (1 errori). Riga 3, colonna');
     expect((await scriptGroup(page)).layout.profile.id).toBe('goal-model');
-    // «Importa…» nello Stencil: solo nella libreria
-    await omni.openPanel('stencil');
+    // «Importa…» dello strumento Metamodello: solo nella libreria
+    const keep = (await scriptGroup(page)).id;
+    await metaTool(page);
     fs.writeFileSync(good, doc('statechart.yaml').replace(/^id: statechart$/m, 'id: my-states'));
-    [fc] = await Promise.all([page.waitForEvent('filechooser'), page.locator('#stencil-browser [data-profile-import]').click()]);
+    [fc] = await Promise.all([page.waitForEvent('filechooser'), chooser(page).locator('[data-choose-act="import"]').click()]);
     await fc.setFiles(good);
-    await expect(tiles(page).filter({ hasText: 'Statechart×' })).toHaveCount(1);
+    await expect.poll(() => options(page).allTextContents()).toContain('Statechart');
+    await expect.poll(() => page.evaluate(() => ProfileLib.list().some(e => e.id === 'my-states'))).toBe(true);
+    expect(keep).toBeTruthy();
     expect((await scriptGroup(page)).layout.profile.id).toBe('goal-model');
   });
 

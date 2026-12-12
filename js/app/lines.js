@@ -104,7 +104,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
   // Commands of lines (js/commands.js).
   const detach = (which) => () => { const field = which ? 'to' : 'from', lines = App.selectedObjects().filter(o => o.type === 'line' && !App.isLocked(o) && !App.laidOut(o) && o[field]); if (!lines.length) return; App.checkpoint(); for (const line of lines) App.detachEnd(line, which); App.changed(); };
-  const attached = (field) => (sel) => sel.some(o => o.type === 'line' && !App.laidOut(o) && o[field]);
+  const attached = (field) => (sel) => sel.some(o => o.type === 'line' && !App.laidOut(o) && o[field] && (field !== 'from' || Kinds.can(o, 'detachFrom')));
   Commands.define('line.detachFrom', { label: 'connections.detachTail', group: 'edit', applies: attached('from'), run: detach(0) });
   Commands.define('line.detachTo', { label: 'connections.detachHead', group: 'edit', applies: attached('to'), run: detach(1) });
+  Commands.decorate('line.detachFrom', { order: 45, important: true }).decorate('line.detachTo', { order: 46, important: true }).decorate('line.reverse', { icon: 'swap', order: 40, important: true }).decorate('line.swapEnds', { icon: 'swap', order: 40, important: true });
 })();

@@ -97,7 +97,7 @@ test.describe('3.7 Sezioni dell\'inspector', () => {
     await toggle(omni, 'fill');
     await omni.barRun('shape.union');
     await expect(omni.heading()).toContainText('Forma combinata');
-    expect(await state(page), 'forma combinata: la sua memoria, Riempimento aperto').toEqual({ compound: true, fill: true, stroke: true });
+    expect(await state(page), 'forma combinata: la sua memoria, Riempimento aperto').toEqual({ compound: true, geometry: false, fill: true, stroke: true, connections: false }); // ora con le sezioni di una forma (dopo il refactoring)
     await pick(omni, page, [a.id, b.id]);
     expect((await state(page)).fill, 'il gruppo ricorda la sua scelta').toBe(false);
   });

@@ -794,9 +794,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         if(multi)return;
         const r = g.route;
         if (app.laidOut && app.laidOut(o)) { // automatic layout: selected but not editable, the ends stay attached
-          const ll = app.autoLayer(o), free = ll && Layout.config(ll).type === 'orthogonal' && !ll.locked;
+          const ll = app.autoLayer(o), free = ll && ['orthogonal', 'swimlane'].includes(Layout.config(ll).type) && !ll.locked;
           // a free orthogonal graph: the ends can be dragged onto another shape; otherwise they stay attached
-          [r[0], r[r.length - 1]].forEach((q, i) => { s += free ? `<circle class="handle" data-handle="pt" data-index="${i ? o.points.length - 1 : 0}" data-id="${o.id}" cx="${q.x}" cy="${q.y}" r="${4.5 / z}" fill="#36c25b" stroke="#2f7cf6" stroke-width="${sw}" style="cursor:move"><title>${esc(tr('render.dragEnd'))}</title></circle>` : `<circle cx="${q.x}" cy="${q.y}" r="${4.5 / z}" fill="#36c25b" stroke="#2f7cf6" stroke-width="${sw}" pointer-events="none"/>`; });
+          [r[0], r[r.length - 1]].forEach((q, i) => { if (!i && !Kinds.can(o, 'detachFrom')) return; s += free ? `<circle class="handle" data-handle="pt" data-index="${i ? o.points.length - 1 : 0}" data-id="${o.id}" cx="${q.x}" cy="${q.y}" r="${4.5 / z}" fill="#36c25b" stroke="#2f7cf6" stroke-width="${sw}" style="cursor:move"><title>${esc(tr('render.dragEnd'))}</title></circle>` : `<circle cx="${q.x}" cy="${q.y}" r="${4.5 / z}" fill="#36c25b" stroke="#2f7cf6" stroke-width="${sw}" pointer-events="none"/>`; });
           // orthogonal layout: the middle segments can be moved across (the end stubs stay with their ports)
           if (ll && Layout.config(ll).type === 'orthogonal' && !ll.locked) for (let k = 1; k < r.length - 2; k++) {
             const a = r[k], b = r[k + 1], hz = Math.abs(a.y - b.y) < .01, m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, L2 = 14 / z, T = 6 / z;
@@ -819,6 +819,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           });
         }
         pts.forEach((p, i) => {
+          if (i === 0 && !Kinds.can(o, 'detachFrom')) return; // a multipart branch: its end at the centre stays there
           const end = i === 0 || i === pts.length - 1;
           const attached = (i === 0 && o.from) || (i === pts.length - 1 && o.to);
           const sel = i === selPt, k = sel ? 1.5 : 1;
@@ -835,7 +836,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const margin=(multi?3:4)/z;
       s += `<g ${xf}><rect x="${o.x-margin}" y="${o.y-margin}" width="${o.w+margin*2}" height="${o.h+margin*2}" fill="none" stroke="#2f7cf6" stroke-width="${sw}" pointer-events="none"/>`;
       const locked = app.layerOf(o.id)?.locked || o.locked;
-      if(!multi) [['nw', 0, 0], ['n', .5, 0], ['ne', 1, 0], ['e', 1, .5], ['se', 1, 1], ['s', .5, 1], ['sw', 0, 1], ['w', 0, .5]].forEach(([h, fx, fy]) => {
+      // a time bar (Gantt) resizes only along the time: the handles of its two ends
+      const along = Kinds.can(o, 'resizeAcross') ? null : (window.Layout && app.autoLayer(o) && Layout.config(app.autoLayer(o)).orient === 'vertical' ? ['n', 's'] : ['e', 'w']);
+      if(!multi && Kinds.can(o, 'resize')) [['nw', 0, 0], ['n', .5, 0], ['ne', 1, 0], ['e', 1, .5], ['se', 1, 1], ['s', .5, 1], ['sw', 0, 1], ['w', 0, .5]].filter(([h]) => !along || along.includes(h)).forEach(([h, fx, fy]) => {
         const x = o.x-margin + (o.w+margin*2) * fx - hs / 2, y = o.y-margin + (o.h+margin*2) * fy - hs / 2;
         s += locked
           ? `<rect x="${x}" y="${y}" width="${hs}" height="${hs}" fill="#bbb" stroke="#888" stroke-width="${sw}" pointer-events="none"/>`

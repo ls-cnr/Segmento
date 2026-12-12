@@ -38,3 +38,13 @@ themes:
       Final: { shape: Circle, fill: "#ffffff", stroke: "#1d1d1f", width: 3, size: { w: 24, h: 24 } }
     edges:
       transition: { head: openArrow }
+
+# The diagram a new Script of this profile starts with: it breaks no rule.
+sample:
+  nodes:
+    - { id: i, type: Initial, at: [50, 0] }
+    - { id: a, type: State, at: [0, 80], attrs: { name: { en: Idle, it: Attesa } } }
+    - { id: b, type: State, at: [220, 80], attrs: { name: { en: Running, it: In corso } } }
+  edges:
+    - { type: transition, from: i, to: a }
+    - { type: transition, from: a, to: b, attrs: { event: start } }

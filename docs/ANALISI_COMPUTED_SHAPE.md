@@ -335,3 +335,4 @@ Per la classe UML servono due aggiunte al contratto, da progettare allora:
 - ~~D6~~ Editor degli script: **CodeMirror 6** (deciso il 2026-12-10), in una finestra che copre l'app con anteprima, proprietà e dati.
 - **D7** Libreria di script personali riusabili tra documenti (come gli stencil), oppure solo script dentro il documento.
 - **D8** Etichette spostabili a mano: servono già nella prima versione?
+- **TODO (2026-12-12) Importa CSV:** un comando «Importa CSV…» nella barra dei Comandi delle Computed shape con dati, gestito come procedura di importazione: si sceglie il file, si vede un'anteprima delle colonne e si indica quale colonna dà le etichette e quale i valori (per i grafici a più serie, una o più colonne di valori). Oggi i dati si possono già incollare nella tabella dell'inspector da un foglio di calcolo o da un CSV (tabulazioni, `;` o `,`; la prima riga con i nomi delle colonne viene saltata), ma le colonne devono essere già nell'ordine giusto.

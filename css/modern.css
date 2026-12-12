@@ -382,3 +382,11 @@ button.sk-shape{cursor:pointer}.sk-shape:hover{border-color:var(--accent);color:
 /* U1: room above the sheet for the command bar (two rows) and the area caption, so that at rest the bar covers neither */
 .modern .stage{padding-top:108px}
 .rail-group{position:relative}.rail-group-mark{position:absolute;right:3px;bottom:3px;width:0;height:0;border-left:5px solid transparent;border-bottom:5px solid #8a8a93;cursor:pointer;padding:0}.rail-group-mark::after{content:'';position:absolute;right:-3px;bottom:-8px;width:14px;height:14px}#guides-toggle.mode-on{background:var(--accent-soft);color:var(--accent)}
+
+.cb-commands button{display:inline-flex;align-items:center;gap:5px}.cb-commands .cb-icon{display:inline-flex;width:15px;height:15px}.cb-commands .cb-icon svg{width:15px;height:15px}
+#layout-params{padding:10px 14px;border-bottom:1px solid #ececef}#layout-params .ins-section-head h3{margin:0 0 8px;font-size:12px;font-weight:600}#layout-params .lp-body{display:flex;flex-direction:column;gap:8px}#layout-params .lp-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:#55555c}#layout-params input[type=range]{width:110px}#layout-params output{min-width:38px;color:#5b34b8;font-variant-numeric:tabular-nums}#layout-params .seg{flex:none}#layout-params .seg button .lb-align-icon{display:block;margin:1px 0}#layout-params .seg button.on .lb-align-icon{color:#5b34b8}
+.area-switch .area-add{font-size:15px;font-weight:500;line-height:1}.area-tab .area-rename{width:110px;font:inherit;padding:1px 4px;border:1px solid #5b34b8;border-radius:5px;outline:none}
+.area-switch .area-arrow.area-add{display:inline-flex}
+#layout-params .lp-row{flex-wrap:wrap}#layout-params .seg{max-width:100%;flex-wrap:wrap}#layout-params .seg button{flex:none}
+#layout-params .lp-row{flex-direction:column;align-items:stretch;gap:4px}#layout-params .lp-row .seg{display:flex;flex-wrap:nowrap}#layout-params .lp-row .seg button{flex:1 1 auto;width:auto;min-width:0;padding:0 6px;white-space:nowrap;font:inherit;font-size:11px}#layout-params .lp-row:has(input[type=range]){flex-direction:row;align-items:center}
+.cb-chooser{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.cb-chooser[hidden]{display:none}.cb-choose{display:inline-flex;align-items:center;gap:6px;color:#3a3a3f;white-space:nowrap}.cb-choose select{min-width:180px}

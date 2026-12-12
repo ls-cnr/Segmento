@@ -324,7 +324,7 @@ Fasi 2 e 4: proprietà, dati e script personali. Lo script dichiara `shape.props
 - 11.46 Goal model: impatto dei softgoal con l'etichetta; task senza goal segnalato; un profilo senza decomposizione toglie il tipo al nodo centrale.
 - 11.47 `.oc`: il nodo centrale tipizzato si salva e si rilegge con tipo, attributi e rami.
 - 11.48–11.55 — `91-profili-libreria.spec.mjs` (fasi 6 e 7):
-  - 11.48 Stencil ▸ Profili di Script: i cinque inclusi e «Profilo personale»; un doppio clic crea lo Script con quel profilo; «Profilo personale» apre l'editor.
+  - 11.48 Oggetto ▸ Metamodello: i cinque inclusi e «Metamodello vuoto» nella barra dei Comandi; il clic crea lo Script con quel profilo; «Metamodello vuoto» apre l'editor (prima: Stencil ▸ Profili di Script).
   - 11.49 «Salva nella libreria»: il profilo dell'utente prende il posto di quello incluso con lo stesso id; con errori non si salva; × lo toglie.
   - 11.50 Versione più nuova nella libreria: l'avviso nell'inspector, «Aggiorna», ⌘Z.
   - 11.51 Menu *Profilo*: un altro profilo con conferma (rifiutata: nulla cambia); i tipi che non ha si azzerano.
@@ -431,3 +431,25 @@ Casi aggiornati con la fase: 4.13.4, 4.13.5 e 4.13.18 (l'estremo libero sul bord
   - 16.2 una forma libera trascinata con ⌘ su un nodo resta libera.
   - 16.3 ⌘-clic aggiunge e toglie dalla selezione; sul Mac Ctrl non è più «ignora le regole».
   - 16.4 riga dei suggerimenti: linea (⌘ fino al bordo, ⇧⌥ retta fino al bordo incrociato), forma (⌥ duplica, ⌘ ignora), nodo (⌥ fratello, ⌘ non cambia genitore).
+
+## 17. Correzioni dopo il refactoring (branch `refactoring`, 2026-12-12)
+
+Casi aggiornati con le correzioni: 0.2.6, 13.1, 13.2, 16.4 (suggerimenti solo durante il trascinamento, «⌘ ignora aggancio e guide», nuovo ordine dei comandi), 2.11.15 e 3.7.4 (sezioni delle forme combinate), 3.3.arrows-swap (Inverti nella barra), 3.11.15 e i casi dei layout (parametri nell'inspector, `#layout-params`), 3.15.17 (freccia aperta), 3.17.1 e la sezione 43 (nuovo esempio UML), 11.46 (profilo senza l'esempio iniziale), 3.16.1 e 11.5 (Script → Metamodello), 11.48, 11.49 e 11.52 (la libreria dei metamodelli è nella barra dello strumento Metamodello, non più negli stencil).
+
+- 17.1–17.15 — `A0-dopo-refactoring.spec.mjs`:
+  - 17.1 icone, ordine e importanza dichiarati dai comandi; Elimina nella barra.
+  - 17.2 con i righelli la barra dei Comandi sta sotto il righello.
+  - 17.3 Giunzioni: il modello e il disegno cambiano.
+  - 17.4 forma combinata: Testo e le altre sezioni delle forme.
+  - 17.5 barra in basso: «+» aggiunge un'area, doppio clic la rinomina (Invio, Esc).
+  - 17.6 multipart: il nodo centrale non si ridimensiona, i rami non si staccano dal centro.
+  - 17.7 Incolla stile: barra di scelta delle parti, ricordata, un solo passo di ⌘Z.
+  - 17.8 sequenza e attività: l'estremo di un messaggio si riaggancia a un'altra attivazione.
+  - 17.9 esempi iniziali: Nodo A / Nodo B; ogni profilo incluso parte senza problemi e selezionato per intero.
+  - 17.10 statechart: cambiare tipo prende la misura del nuovo tipo; Inverti verso ricontrolla le regole.
+  - 17.11 Gantt orizzontale, traguardo senza testo, barre che si allungano solo lungo il tempo.
+  - 17.12 goal model: + Sottogoal, + Task, + Softgoal, + Risorsa; un solo passo di ⌘Z.
+  - 17.13 Oggetto ▸ Metamodello: scelta nella barra, «Apri gli stencil» ricordato, metamodello vuoto.
+  - 17.14 Computed: scelta dello script nella barra, ricordata.
+  - 17.15 torta: incollare da foglio di calcolo o CSV riempie la tabella.
+

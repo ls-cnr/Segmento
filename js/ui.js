@@ -163,8 +163,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       ] },
       { label: 'menu.format.shape', sub: M.SHAPE_NAMES.map(n => ({ label: () => M.shapeLabel(n), action: () => applyAll('shape', n) })) },
       '-',
-      { label: 'menu.format.copyStyle', sc: 'cmd+alt+c', scWeb: 'cmd+shift+alt+c', enabled: has, action: () => { App.copiedStyle = App.styleOf(App.selectedObjects()[0]); flash(tr('flash.styleCopied', { keys: window.native ? '⌥⌘V' : '⌥⇧⌘V' })); App.listeners.forEach(fn => fn({ selection: true })); } },
-      { label: 'menu.format.pasteStyle', sc: 'cmd+alt+v', scWeb: 'cmd+shift+alt+v', enabled: () => has() && !!App.copiedStyle, action: () => { App.checkpoint(); App.selectedObjects().forEach(o => App.applyStyle(o, App.copiedStyle)); App.changed(); } },
+      { label: 'menu.format.copyStyle', sc: 'cmd+alt+c', scWeb: 'cmd+shift+alt+c', enabled: has, action: () => { { const o0 = App.selectedObjects()[0]; App.copiedSize = o0 && o0.type !== 'line' ? { w: o0.w, h: o0.h } : null; } App.copiedStyle = App.styleOf(App.selectedObjects()[0]); flash(tr('flash.styleCopied', { keys: window.native ? '⌥⌘V' : '⌥⇧⌘V' })); App.listeners.forEach(fn => fn({ selection: true })); } },
+      { label: 'menu.format.pasteStyle', sc: 'cmd+alt+v', scWeb: 'cmd+shift+alt+v', enabled: () => has() && !!App.copiedStyle, action: () => window.PasteStyle ? PasteStyle.run() : (App.checkpoint(), App.selectedObjects().forEach(o => App.applyStyle(o, App.copiedStyle)), App.changed()) },
     ] },
     { label: 'menu.arrange', items: [
       { label: 'menu.arrange.bringToFront', sc: 'cmd+shift+f', enabled: has, action: () => App.arrange('front') },
@@ -261,6 +261,16 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   ];
   // The menu items are the commands of js/commands.js: MENUS is only the menus' layout from now on (phase C2).
   Commands.adoptMenus(MENUS);
+  // Their place in the command bar: icon, order from left to right, and whether they are a button (important) or in «More».
+  for (const [id, props] of Object.entries({
+    'edit.similarObjects': { order: 60, important: true }, 'edit.connectedObjects': { order: 61 },
+    'arrange.bringToFront': { icon: 'front', order: 70, important: true }, 'arrange.sendToBack': { icon: 'back', order: 71, important: true },
+    'arrange.bringForward': { order: 72, important: false }, 'arrange.sendBackward': { order: 73, important: false },
+    'arrange.group': { order: 20, important: true }, 'arrange.ungroup': { order: 21, important: true },
+    'edit.duplicate': { order: 90, important: false }, 'format.copyStyle': { order: 91, important: false }, 'format.pasteStyle': { order: 92, important: false },
+    'arrange.lock': { icon: 'lockClosed', order: 93, important: false }, 'arrange.unlock': { icon: 'lockOpen', order: 94, important: false },
+    'edit.delete': { icon: 'trash', order: 99, important: true },
+  })) Commands.decorate(id, props);
   // The inspector's generic buttons (data-cmd): commands too. Their code stays in runCmd until phase C6.
   const INSPECTOR_COMMANDS = {
     swapFill: 'fill.swapColors', swapLineEnds: 'line.swapEnds', reverseLine: 'line.reverse', flipH: 'shape.flipH', flipV: 'shape.flipV',
@@ -270,7 +280,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   };
   for (const [name, id] of Object.entries(INSPECTOR_COMMANDS)) Commands.define(id, { group: 'inspector', run: () => runCmd(name) });
   // The rail's modes.
-  Commands.define('edit.pointEditor', { label: 'rail.points', icon: 'polyline', group: 'edit', applies: () => !!App.pointTarget(), checked: () => !!App.pointEdit, run: () => App.togglePointEdit() });
+  Commands.define('edit.pointEditor', { label: 'rail.points', icon: 'pointEditor', order: 10, important: true, group: 'edit', applies: () => !!App.pointTarget(), checked: () => !!App.pointEdit, run: () => App.togglePointEdit() });
   Commands.define('view.guideMode', { label: 'rail.guides', icon: 'straighten', group: 'view', run: () => App.toggleGuideMode() });
   const ALL_SHORTCUTS = [];
   (function collect(items) { items.forEach(it => { if (it && it.sc && it.action && !(it.appOnly && !window.native)) ALL_SHORTCUTS.push(it); if (it && Array.isArray(it.sub)) collect(it.sub); }); })(MENUS.flatMap(m => m.items));
@@ -818,6 +828,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         <button id="area-prev" class="area-arrow" ${ta('title','status.areasPrev')}${ta('aria-label','status.areasPrev')}>${SVG_PREV}</button>
         <span id="area-list" class="area-list" role="tablist"></span>
         <button id="area-next" class="area-arrow" ${ta('title','status.areasNext')}${ta('aria-label','status.areasNext')}>${SVG_NEXT}</button>
+        <button id="area-add" class="area-arrow area-add" ${ta('title','status.areaAdd')}${ta('aria-label','status.areaAdd')}>+</button>
       </span><i class="status-sep"></i>
       <button id="rulers-toggle" class="status-btn" ${ta('title','status.rulers')}${ta('aria-label','status.rulers')} aria-pressed="false">${SVG_RULERS}</button><button id="guides-toggle" class="status-btn" ${ta('title','rail.guidesTitle')}${ta('aria-label','rail.guides')} aria-pressed="false">${SVG_GUIDES}</button><i class="status-sep"></i>
       <span class="zoom-ctl"><button id="zoom-out"${ta('title','status.zoomOut')}>−</button><button id="zoom-pop" class="zoom-pop">100%</button><button id="zoom-in"${ta('title','status.zoomIn')}>+</button></span><i class="status-sep"></i>
@@ -839,7 +850,27 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     $('#area-next').onclick = () => { list.scrollLeft += step(); areaArrows(); };
     list.addEventListener('scroll', areaArrows);
     list.addEventListener('wheel', (e) => { const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; if (!d || list.scrollWidth <= list.clientWidth) return; e.preventDefault(); list.scrollLeft += d; }, { passive: false });
-    list.addEventListener('click', (e) => { const t = e.target.closest('.area-tab'); if (t) { hideAreaThumb(); App.switchCanvas(+t.dataset.areaIndex); } });
+    list.addEventListener('click', (e) => { const t = e.target.closest('.area-tab'); if (t && !t.querySelector('input')) { hideAreaThumb(); App.switchCanvas(+t.dataset.areaIndex); } });
+    // «+» adds an area after the last one; a double click on a tab renames the area there
+    $('#area-add').onclick = () => { hideAreaThumb(); App.addCanvas(); };
+    list.addEventListener('dblclick', (e) => {
+      const t = e.target.closest('.area-tab'); if (!t || t.querySelector('input')) return;
+      const c = App.doc.canvases[+t.dataset.areaIndex]; if (!c) return;
+      hideAreaThumb();
+      const inp = document.createElement('input');
+      inp.className = 'rename-input area-rename'; inp.value = areaName(c); inp.setAttribute('aria-label', I18n.t('status.areaRename'));
+      t.textContent = ''; t.append(inp); inp.focus(); inp.select();
+      let over = false;
+      const done = (ok) => {
+        if (over) return; over = true;
+        const v = inp.value.trim();
+        if (ok && v && v !== areaName(c)) { App.checkpoint(); c.name = v; App.changed(); }
+        areaSig = ''; refreshAreaBar();
+      };
+      inp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') done(true); if (ev.key === 'Escape') done(false); ev.stopPropagation(); });
+      inp.addEventListener('blur', () => done(true));
+      inp.addEventListener('click', (ev) => ev.stopPropagation());
+    });
     list.addEventListener('mouseover', (e) => { const t = e.target.closest('.area-tab'); if (t) showAreaThumb(t); });
     list.addEventListener('mouseleave', hideAreaThumb);
     window.addEventListener('resize', areaArrows);
@@ -1021,8 +1052,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     { label: 'Move to Layer', sub: App.canvas().layers.map(l => ({ label: l.name, checked: () => App.selectedObjects().every(o => App.layerOf(o.id) === l), action: () => moveSelectionToLayer(l.id) })) },
   ];
   const styleItems = () => [
-    { label: 'Copy Style', sc: 'cmd+alt+c', scWeb: 'cmd+shift+alt+c', action: () => { App.copiedStyle = App.styleOf(App.selectedObjects()[0]); flash(tr('flash.styleCopied', { keys: window.native ? '⌥⌘V' : '⌥⇧⌘V' })); App.listeners.forEach(fn => fn({ selection: true })); } },
-    { label: 'Paste Style', sc: 'cmd+alt+v', scWeb: 'cmd+shift+alt+v', enabled: () => !!App.copiedStyle, action: () => { App.checkpoint(); App.selectedObjects().forEach(o => App.applyStyle(o, App.copiedStyle)); App.changed(); } },
+    { label: 'Copy Style', sc: 'cmd+alt+c', scWeb: 'cmd+shift+alt+c', action: () => { { const o0 = App.selectedObjects()[0]; App.copiedSize = o0 && o0.type !== 'line' ? { w: o0.w, h: o0.h } : null; } App.copiedStyle = App.styleOf(App.selectedObjects()[0]); flash(tr('flash.styleCopied', { keys: window.native ? '⌥⌘V' : '⌥⇧⌘V' })); App.listeners.forEach(fn => fn({ selection: true })); } },
+    { label: 'Paste Style', sc: 'cmd+alt+v', scWeb: 'cmd+shift+alt+v', enabled: () => !!App.copiedStyle, action: () => window.PasteStyle ? PasteStyle.run() : (App.checkpoint(), App.selectedObjects().forEach(o => App.applyStyle(o, App.copiedStyle)), App.changed()) },
   ];
   const lockItem = () => App.selectedObjects().some(o => o.locked)
     ? { label: 'Unlock', sc: 'cmd+alt+l', action: () => App.lockSelection(false) }

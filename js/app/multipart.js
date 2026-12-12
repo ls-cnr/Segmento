@@ -112,10 +112,13 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
   // Kinds and commands of multipart connections (js/kinds.js, js/commands.js).
   // The centre has no points of its own to edit: the Point editor would turn it into a blot away from its branches.
-  Kinds.trait('hub', { match: o => o.type !== 'line' && !!o.multipart, caps: { pointEdit: false } })
+  Kinds.trait('hub', { match: o => o.type !== 'line' && !!o.multipart, caps: { pointEdit: false, resize: false } })
+    // a branch: its end at the centre does not move by hand
+    .trait('branch', { match: o => o.type === 'line' && !!o.from && !!window.App && App.isHub(App.find(o.from)), caps: { detachFrom: false } })
     .kind('hub', { order: 90, match: o => Kinds.is(o, 'hub') && !(o.ptype && App.scriptOf(o)) });
   Commands.define('multipart.addBranch', { label: 'multipart.add', group: 'structure', applies: (sel) => sel.length === 1 && App.isHub(sel[0]), run: (sel) => App.multipartAdd(sel[0]) });
   Commands.define('multipart.join', { label: 'multipart.join', group: 'structure', applies: (sel) => sel.filter(o => o.type !== 'line' && !o.multipart).length >= 2, run: () => App.multipartJoin() });
+  Commands.decorate('multipart.addBranch', { icon: 'plus', order: 35, important: true }).decorate('multipart.join', { icon: 'multipart', order: 35, important: true });
 
   // The inspector's sections and layouts of multipart connections (js/inspector.js, js/kinds.js); in js/inspector-sections.js until
   // phase C6 of the refactoring.

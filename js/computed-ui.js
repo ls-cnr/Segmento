@@ -255,7 +255,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
   // The Computed shape's commands (js/commands.js).
   const oneComputed = (sel) => sel.length === 1 && Kinds.is(sel[0], 'computed') && !!sel[0].computed;
-  Commands.define('computed.editScript', { label: 'computed.editScript', icon: 'code', group: 'domain', applies: oneComputed, enabled: (sel) => !App.isLocked(sel[0]), run: (sel) => ScriptEditor.open(sel[0]) });
+  Commands.define('computed.editScript', { label: 'computed.editScript', icon: 'pencil', order: 10, important: true, group: 'domain', applies: oneComputed, enabled: (sel) => !App.isLocked(sel[0]), run: (sel) => ScriptEditor.open(sel[0]) });
   // The Computed shape in the inspector (phase C4): its section and its layout. Fill, stroke and font give the
   // colours and the font its script draws with.
   {
@@ -278,5 +278,5 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     });
   }
   window.Kinds?.bar('computed', { shown: ['computed.editScript', 'computed.convert', 'arrange.bringToFront', 'arrange.sendToBack'] });
-  Commands.define('computed.convert', { label: 'diagram.convert', icon: 'transform', group: 'domain', applies: oneComputed, enabled: (sel) => { const o = sel[0], c = o.computedCache; return !App.isLocked(o) && !!(c && ((c.items || []).length || (c.labels || []).length)); }, run: (sel) => App.convertComputed(sel[0]) });
+  Commands.define('computed.convert', { label: 'diagram.convert', order: 80, important: true, group: 'domain', applies: oneComputed, enabled: (sel) => { const o = sel[0], c = o.computedCache; return !App.isLocked(o) && !!(c && ((c.items || []).length || (c.labels || []).length)); }, run: (sel) => App.convertComputed(sel[0]) });
 })();

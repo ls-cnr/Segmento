@@ -22,6 +22,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // the end shared by label, move, multi-resize, vertex, resize, rotate, point, bz, pull
   function end_label(d, p, e, I, K) {
     if (d.kind === 'move') App._freezeCanvas = false;
+    if (d.kind === 'point' && d.moved && d.reattach) {
+      const o = d.o, key = d.index === 0 ? 'from' : 'to', t = App.find(o[key]);
+      if (!t || t.type === 'line' || Layout.isHeader(t) || App.autoLayer(t) !== App.autoLayer(o)) { o.from = d.reattach.from; o.to = d.reattach.to; o.points = d.reattach.points; }
+    }
     if(d.kind==='point'&&d.moved)App.ensureSelfLoop(d.o);
     if (d.kind === 'move' && d.adopt) { App.ghost = ''; if (d.moved) App.adoptChild(d.objs[0], d.adopt.host, d.adopt.node); }
     if (d.moved || d.inserted) App.changed(); else { if (!['move','label'].includes(d.kind)) M.History.undo.pop(); App.renderOverlay(); }
@@ -30,7 +34,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   }
   Interact
     .handler('move', {
-      hints: { constrain: 'hint.oneAxis', alternate: 'hint.duplicate', free: 'hint.ignoreRules', special: 'hint.gridCopies' },
+      hints: { constrain: 'hint.oneAxis', alternate: 'hint.duplicate', free: 'hint.noSnap', special: 'hint.gridCopies' },
       move(drag, p, e, I, K) {
         const { snap, smartSnap } = K;
         if (!drag.objs.length) return;

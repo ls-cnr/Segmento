@@ -22,6 +22,8 @@ async function lanes(page, params = {}) {
   }, params);
 }
 const bar = (page) => page.locator('#layout-bar');
+// the layout's operations are in the command bar, its parameters in the inspector (fixes after the refactoring)
+const ui = (page) => page.locator('#layout-bar, #layout-params');
 const box = (page, id) => page.evaluate((id) => { const o = App.find(id), b = Model.bbox([o], App.find); return { x: b.x, y: b.y, w: b.w, h: b.h, cx: b.x + b.w / 2, cy: b.y + b.h / 2, lane: o.layoutLaneId, rot: o.rotation || 0 }; }, id);
 const geo = (page) => page.evaluate(() => { const g = Layout.lanes(T()); return g && JSON.parse(JSON.stringify({ ...g, lanes: g.lanes.map(l => ({ id: l.id, body: l.body, line: l.line, pool: l.pool && l.pool.id })), pools: g.pools.map(p => ({ id: p.id, box: p.box })) })); });
 const state = (page) => page.evaluate(() => JSON.stringify(App.activeLayer().objects.map(o => [o.id, o.x, o.y, o.w, o.h, o.layoutLaneId, o.layoutOrder, o.points])));
@@ -40,10 +42,10 @@ test.describe('3.15 Layout a corsie', () => {
     for (let i = 0; i < 3; i++) { expect(hs[i].w).toBe(200); expect(hs[i].h).toBe(40); expect(hs[i].y).toBe(hs[0].y); if (i) expect(hs[i].x).toBe(hs[i - 1].x + 200); }
     await page.evaluate(() => { App.select([]); App.render(); });
     await expect(bar(page)).toContainText('Corsie');
-    await expect(bar(page).locator('.lb-row')).toHaveCount(2);
-    for (const v of ['kind:activity', 'kind:sequence', 'orient:vertical', 'orient:horizontal', 'sizing:fixed', 'sizing:adaptive', 'header:start', 'header:repeat', 'routing:orthogonal', 'routing:free']) await expect(bar(page).locator(`[data-layout-set="${v}"]`)).toHaveCount(1);
-    await expect(bar(page).locator('input[type="range"][data-layout-k="laneSize"]')).toBeVisible();
-    for (const o of ['lane-add', 'pool-add', 'pool-remove', 'add-node']) await expect(bar(page).locator(`[data-layout-op="${o}"]`)).toHaveCount(1);
+    await expect(ui(page).locator('.lb-row')).toHaveCount(2);
+    for (const v of ['kind:activity', 'kind:sequence', 'orient:vertical', 'orient:horizontal', 'sizing:fixed', 'sizing:adaptive', 'header:start', 'header:repeat', 'routing:orthogonal', 'routing:free']) await expect(ui(page).locator(`[data-layout-set="${v}"]`)).toHaveCount(1);
+    await expect(ui(page).locator('input[type="range"][data-layout-k="laneSize"]')).toBeVisible();
+    for (const o of ['lane-add', 'pool-add', 'pool-remove', 'add-node']) await expect(ui(page).locator(`[data-layout-op="${o}"]`)).toHaveCount(1);
     expect(await bar(page).evaluate(b => b.getBoundingClientRect().height)).toBeLessThan(90);
     // le corsie sono disegnate: tre corpi sotto le intestazioni
     await expect(page.locator('#content .lane-body')).toHaveCount(3);
@@ -95,7 +97,7 @@ test.describe('3.15 Layout a corsie', () => {
     for (const l of [ids.bc, ids.cd]) expect(await orthogonal(page, l)).toBe(true);
     // la nuova corsia vale come attributo del nodo e si vede nella barra
     await page.evaluate((id) => { App.select([id]); App.render(); }, ids.Prepara);
-    await expect(bar(page).locator('[data-lane-of]')).toHaveText('Corsia: Logistica');
+    await expect(ui(page).locator('[data-lane-of]')).toHaveText('Corsia: Logistica');
     // un passo di annullamento per trascinamento
     for (let i = 0; i < 3; i++) await omni.cmd('z');
     expect(await state(page)).toBe(s0);
@@ -152,7 +154,7 @@ test.describe('3.15 Layout a corsie', () => {
     const ids = await lanes(page, { kind: 'sequence' });
     await expect(page.locator('#content .lane-lifeline')).toHaveCount(3);
     await expect(page.locator('#content .lane-body')).toHaveCount(0);
-    await expect(bar(page).locator('[data-layout-set^="routing:"]')).toHaveCount(0);
+    await expect(ui(page).locator('[data-layout-set^="routing:"]')).toHaveCount(0);
     const g = await geo(page);
     for (const k of ['Ordina', 'Ricevi', 'Prepara', 'Spedisci', 'Merce']) { const b = await box(page, ids[k]), ln = g.lanes.find(l => l.id === b.lane).line; expect(b.cx).toBeCloseTo(ln.x1, 5); }
     // Ordina → Ricevi si sovrappongono lungo il flusso: messaggio orizzontale
@@ -181,13 +183,13 @@ test.describe('3.15 Layout a corsie', () => {
 
   test('3.15.7 corsie orizzontali: righe con intestazione ruotata a sinistra; tornando verticali la rotazione sparisce', async ({ page }) => {
     const ids = await lanes(page);
-    await bar(page).locator('[data-layout-set="orient:horizontal"]').click();
+    await ui(page).locator('[data-layout-set="orient:horizontal"]').click();
     const hs = await Promise.all(ids.lanes.map(id => box(page, id)));
     for (let i = 0; i < 3; i++) { expect(hs[i].rot).toBe(-90); expect(hs[i].w).toBeCloseTo(40, 5); expect(hs[i].h).toBeCloseTo(200, 5); expect(hs[i].x).toBeCloseTo(hs[0].x, 5); if (i) expect(hs[i].y).toBeCloseTo(hs[i - 1].y + 200, 5); }
     const g = await geo(page);
     for (const k of ['Ordina', 'Ricevi', 'Spedisci']) { const b = await box(page, ids[k]); expect(inside(b, laneBody(g, b.lane))).toBe(true); expect(b.x).toBeGreaterThan(hs[0].x + 40); }
     for (const l of [ids.ab, ids.bc, ids.cd, ids.de]) expect(await orthogonal(page, l)).toBe(true);
-    await bar(page).locator('[data-layout-set="orient:vertical"]').click();
+    await ui(page).locator('[data-layout-set="orient:vertical"]').click();
     expect((await box(page, ids.lanes[0])).rot).toBe(0);
     expect(await page.evaluate((id) => App.find(id).layoutRotated, ids.lanes[0])).toBeUndefined();
   });
@@ -196,7 +198,7 @@ test.describe('3.15 Layout a corsie', () => {
     const ids = await lanes(page);
     // due nodi affiancati nella corsia Vendite
     await page.evaluate((id) => { const o = App.find(id); App.checkpoint(); o.layoutPos.v = 40; App.changed(); }, ids.Prepara);
-    await bar(page).locator('[data-layout-set="sizing:adaptive"]').click();
+    await ui(page).locator('[data-layout-set="sizing:adaptive"]').click();
     let ws = await page.evaluate(() => Layout.laneList(T()).flat.map(f => f.lane.w));
     expect(ws[1]).toBeGreaterThanOrEqual(2 * 120 + 3 * 20); // due attività da 120 con i margini
     expect(ws[2]).toBeLessThan(200);                       // una sola attività: più stretta
@@ -206,8 +208,8 @@ test.describe('3.15 Layout a corsie', () => {
     await omni.cmd('z');
     ws = await page.evaluate(() => Layout.laneList(T()).flat.map(f => f.lane.w));
     expect(ws).toEqual([200, 200, 200]);
-    await bar(page).locator('[data-layout-k="laneSize"]').fill('260');
-    await expect(bar(page).locator('[data-layout-out="laneSize"]')).toHaveText('260 pt');
+    await ui(page).locator('[data-layout-k="laneSize"]').fill('260');
+    await expect(ui(page).locator('[data-layout-out="laneSize"]')).toHaveText('260 pt');
     ws = await page.evaluate(() => Layout.laneList(T()).flat.map(f => f.lane.w));
     expect(ws).toEqual([260, 260, 260]);
     await omni.cmd('z');
@@ -218,7 +220,7 @@ test.describe('3.15 Layout a corsie', () => {
     const ids = await lanes(page);
     const s0 = await state(page);
     await page.evaluate((a) => { App.select(a); App.render(); }, [ids.lanes[1], ids.lanes[2]]);
-    await bar(page).locator('[data-layout-op="pool-add"]').click();
+    await ui(page).locator('[data-layout-op="pool-add"]').click();
     const pool = await page.evaluate(() => App.activeLayer().objects.find(o => o.layoutLane === 'pool'));
     expect(pool.text).toBe('Pool');
     const pb = await box(page, pool.id), v = await box(page, ids.lanes[1]), l = await box(page, ids.lanes[2]), c = await box(page, ids.lanes[0]);
@@ -227,14 +229,14 @@ test.describe('3.15 Layout a corsie', () => {
     expect(c.y).toBe(pb.y); expect(c.h).toBe(pb.h + v.h);
     expect(await page.evaluate((id) => App.find(id).layoutPool, ids.lanes[1])).toBe(pool.id);
     await expect(page.locator('#content .lane-pool')).toHaveCount(1);
-    await expect(bar(page).locator('[data-layout-op="pool-remove"]')).toBeEnabled();
+    await expect(ui(page).locator('[data-layout-op="pool-remove"]')).toBeEnabled();
     // trascinare il pool lo sposta con le sue corsie
     const pc = await omni.center(pool.id), z = await omni.zoom();
     await omni.dragScreen(pc, { x: pc.x - 360 * z, y: pc.y + 10 * z });
     expect(await page.evaluate(() => Layout.laneList(T()).flat.map(f => f.lane.text))).toEqual(['Vendite', 'Logistica', 'Cliente']);
     await omni.cmd('z');
     await page.evaluate((id) => { App.select([id]); App.render(); }, pool.id);
-    await bar(page).locator('[data-layout-op="pool-remove"]').click();
+    await ui(page).locator('[data-layout-op="pool-remove"]').click();
     expect(await page.evaluate(() => App.activeLayer().objects.some(o => o.layoutLane === 'pool'))).toBe(false);
     expect(await page.evaluate(() => Layout.laneList(T()).flat.map(f => f.lane.text))).toEqual(['Cliente', 'Vendite', 'Logistica']);
     expect((await box(page, ids.lanes[1])).y).toBe(c.y);
@@ -246,7 +248,7 @@ test.describe('3.15 Layout a corsie', () => {
     const ids = await lanes(page, { length: 1200 });
     await expect(page.locator('#content .lane-repeat')).toHaveCount(0);
     await page.evaluate((id) => { const o = App.find(id); o.layoutPos.v = 640; App.changed(); }, ids.Merce);
-    await bar(page).locator('[data-layout-set="header:repeat"]').click();
+    await ui(page).locator('[data-layout-set="header:repeat"]').click();
     const g = await geo(page);
     expect(g.strips.length).toBeGreaterThanOrEqual(1);
     await expect(page.locator('#content .lane-repeat')).toHaveCount(3 * g.strips.length);
@@ -264,20 +266,20 @@ test.describe('3.15 Layout a corsie', () => {
   test('3.15.11 ＋ Corsia dopo la selezionata, ＋ Attività nella corsia e collegata al nodo selezionato', async ({ page }) => {
     const ids = await lanes(page);
     await page.evaluate((id) => { App.select([id]); App.render(); }, ids.lanes[0]);
-    await bar(page).locator('[data-layout-op="lane-add"]').click();
+    await ui(page).locator('[data-layout-op="lane-add"]').click();
     const order = await page.evaluate(() => Layout.laneList(T()).flat.map(f => f.lane.text));
     expect(order).toEqual(['Cliente', 'Corsia 4', 'Vendite', 'Logistica']);
     // i nodi delle corsie spostate restano nelle loro corsie
     const g = await geo(page);
     for (const k of ['Ricevi', 'Spedisci']) { const b = await box(page, ids[k]); expect(inside(b, laneBody(g, b.lane))).toBe(true); }
     await page.evaluate((id) => { App.select([id]); App.render(); }, ids.Spedisci);
-    await bar(page).locator('[data-layout-op="add-node"]').click();
+    await ui(page).locator('[data-layout-op="add-node"]').click();
     const made = await page.evaluate(() => App.selectedObjects()[0]);
     expect(made.layoutLaneId).toBe(ids.lanes[2]);
     const sp = await box(page, ids.Spedisci), nb = await box(page, made.id);
     expect(nb.y).toBeGreaterThan(sp.y + sp.h);
     expect(await page.evaluate(([a, b]) => App.activeLayer().objects.some(o => o.type === 'line' && o.from === a && o.to === b), [ids.Spedisci, made.id])).toBe(true);
-    await expect(bar(page).locator('[data-lane-of]')).toHaveText('Corsia: Logistica');
+    await expect(ui(page).locator('[data-lane-of]')).toHaveText('Corsia: Logistica');
   });
 
   test('3.15.12 la cornice sposta tutto e allarga le corsie; tornando a Manuale le intestazioni restano forme normali', async ({ omni, page }) => {
@@ -322,7 +324,7 @@ test.describe('3.15 Layout a corsie', () => {
     const ids = await lanes(page, { kind: 'sequence' });
     const h0 = await Promise.all(ids.lanes.map(id => box(page, id))), g0 = await geo(page);
     await page.evaluate((id) => { App.select([id]); App.render(); }, ids.lanes[0]);
-    const btn = bar(page).locator('[data-layout-op="lane-detach"]');
+    const btn = ui(page).locator('[data-layout-op="lane-detach"]');
     await expect(btn).toHaveText('⇹ Stacca');
     await btn.click();
     const h1 = await Promise.all(ids.lanes.map(id => box(page, id))), g1 = await geo(page);
@@ -336,15 +338,15 @@ test.describe('3.15 Layout a corsie', () => {
     await omni.cmd('z'); await omni.cmd('z');
     expect(await Promise.all(ids.lanes.map(id => box(page, id)))).toEqual(h0);
     // in un diagramma di attività il pulsante non c'è
-    await bar(page).locator('[data-layout-set="kind:activity"]').click();
-    await expect(bar(page).locator('[data-layout-op="lane-detach"]')).toHaveCount(0);
+    await ui(page).locator('[data-layout-set="kind:activity"]').click();
+    await expect(ui(page).locator('[data-layout-op="lane-detach"]')).toHaveCount(0);
   });
 
   test('3.15.15 larghezza Fissa: il cursore cambia solo la corsia selezionata; Costante: tutte uguali', async ({ omni, page }) => {
     const ids = await lanes(page);
     const widths = () => page.evaluate(() => Layout.laneList(T()).flat.map(f => f.lane.w));
     await page.evaluate((id) => { App.select([id]); App.render(); }, ids.Ricevi); // un nodo della corsia Vendite
-    const slider = bar(page).locator('[data-layout-k="laneSize"]');
+    const slider = ui(page).locator('[data-layout-k="laneSize"]');
     await slider.fill('300');
     expect(await widths()).toEqual([200, 300, 200]);
     expect(await page.evaluate((id) => App.find(id).layoutLaneSize, ids.lanes[1])).toBe(300);
@@ -353,19 +355,19 @@ test.describe('3.15 Layout a corsie', () => {
     for (const k of ['Ricevi', 'Spedisci']) { const b = await box(page, ids[k]); expect(inside(b, laneBody(g, b.lane))).toBe(true); }
     // selezionando un'altra corsia il cursore mostra la sua larghezza
     await page.evaluate((id) => { App.select([id]); App.render(); }, ids.lanes[0]);
-    await expect(bar(page).locator('[data-layout-out="laneSize"]')).toHaveText('200 pt');
+    await expect(ui(page).locator('[data-layout-out="laneSize"]')).toHaveText('200 pt');
     await page.evaluate((id) => { App.select([id]); App.render(); }, ids.lanes[1]);
-    await expect(bar(page).locator('[data-layout-out="laneSize"]')).toHaveText('300 pt');
+    await expect(ui(page).locator('[data-layout-out="laneSize"]')).toHaveText('300 pt');
     await omni.cmd('z');
     expect(await widths()).toEqual([200, 200, 200]);
     await slider.fill('300');
     // Costante: tutte uguali, il cursore le cambia tutte
-    await bar(page).locator('[data-layout-set="sizing:constant"]').click();
+    await ui(page).locator('[data-layout-set="sizing:constant"]').click();
     expect(await widths()).toEqual([200, 200, 200]);
     await slider.fill('240');
     expect(await widths()).toEqual([240, 240, 240]);
     // tornando a Fissa la corsia ritrova la sua larghezza
-    await bar(page).locator('[data-layout-set="sizing:fixed"]').click();
+    await ui(page).locator('[data-layout-set="sizing:fixed"]').click();
     expect(await widths()).toEqual([240, 300, 240]);
   });
 
@@ -412,7 +414,7 @@ test.describe('3.15 Layout a corsie', () => {
     });
     const a = await box(page, ids.A), b = await box(page, ids.B);
     const l = await omni.drawLine({ x: a.x + a.w, y: a.y + 60 }, { x: b.x, y: b.y + 60 });
-    expect(l.head).toBe('filledArrow');
+    expect(l.head).toBe('openArrow');   // freccia aperta (correzioni dopo il refactoring)
     const withHead = await omni.svgHTML(l.id);
     await page.evaluate((id) => { App.checkpoint(); App.find(id).head = 'none'; App.changed(); }, l.id);
     expect((await omni.obj(l.id)).head).toBe('none');

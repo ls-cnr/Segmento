@@ -21,6 +21,8 @@ async function ortho(page, params = {}) {
   }, [POS, EDGES, params]);
 }
 const bar = (page) => page.locator('#layout-bar');
+// the layout's operations are in the command bar, its parameters in the inspector (fixes after the refactoring)
+const ui = (page) => page.locator('#layout-bar, #layout-params');
 /** Nodi e percorsi completi delle linee del livello. */
 const geo = (page) => page.evaluate(() => {
   const L = App.activeLayer(), nodes = {}, lines = {};
@@ -60,12 +62,12 @@ test.describe('3.14 Layout ortogonale (grafo libero)', () => {
     await ortho(page);
     expect(await page.evaluate(() => T()?.layout)).toMatchObject({ type: 'orthogonal', grid: 10, minDist: 10, bendPenalty: 3, jumps: 'arc', ports: 'sides' });
     await expect(bar(page)).toContainText('Ortogonale');
-    await expect(bar(page).locator('.lb-row')).toHaveCount(2);
-    for (const k of ['grid', 'minDist', 'bendPenalty']) await expect(bar(page).locator(`input[type="range"][data-layout-k="${k}"]`)).toBeVisible();
-    for (const v of ['jumps:none', 'jumps:arc', 'jumps:gap', 'jumps:dot', 'ports:sides', 'ports:flow', 'ports:perimeter']) await expect(bar(page).locator(`[data-layout-set="${v}"]`)).toHaveCount(1);
-    for (const o of ['compact', 'add-node']) await expect(bar(page).locator(`[data-layout-op="${o}"]`)).toHaveCount(1);
-    for (const o of ['add-child', 'add-sibling', 'collapse', 'promote']) await expect(bar(page).locator(`[data-layout-op="${o}"]`)).toHaveCount(0);
-    await expect(bar(page).locator('[data-layout-set^="direction:"]')).toHaveCount(0);
+    await expect(ui(page).locator('.lb-row')).toHaveCount(2);
+    for (const k of ['grid', 'minDist', 'bendPenalty']) await expect(ui(page).locator(`input[type="range"][data-layout-k="${k}"]`)).toBeVisible();
+    for (const v of ['jumps:none', 'jumps:arc', 'jumps:gap', 'jumps:dot', 'ports:sides', 'ports:flow', 'ports:perimeter']) await expect(ui(page).locator(`[data-layout-set="${v}"]`)).toHaveCount(1);
+    for (const o of ['compact', 'add-node']) await expect(ui(page).locator(`[data-layout-op="${o}"]`)).toHaveCount(1);
+    for (const o of ['add-child', 'add-sibling', 'collapse', 'promote']) await expect(ui(page).locator(`[data-layout-op="${o}"]`)).toHaveCount(0);
+    await expect(ui(page).locator('[data-layout-set^="direction:"]')).toHaveCount(0);
     expect(await bar(page).evaluate(b => b.getBoundingClientRect().height)).toBeLessThan(90);
   });
 
@@ -122,7 +124,7 @@ test.describe('3.14 Layout ortogonale (grafo libero)', () => {
     expect(g.lines[made.l].pts.length).toBeGreaterThan(2);
     checkRoutes(g);
     await page.evaluate((id) => { App.select([id]); App.render(); }, ids.Aula);
-    await bar(page).locator('[data-layout-op="add-node"]').click();
+    await ui(page).locator('[data-layout-op="add-node"]').click();
     const n = await page.evaluate(() => App.selectedObjects()[0]);
     g = await geo(page);
     const a = g.nodes[ids.Aula], b = g.nodes[n.id];
@@ -153,14 +155,14 @@ test.describe('3.14 Layout ortogonale (grafo libero)', () => {
   test('3.14.6 passo della griglia e distanza minima con i cursori, un ⌘Z per cursore', async ({ page }) => {
     await ortho(page);
     const g0 = await geo(page);
-    await bar(page).locator('[data-layout-k="grid"]').fill('20');
-    await expect(bar(page).locator('[data-layout-out="grid"]')).toHaveText('20 pt');
+    await ui(page).locator('[data-layout-k="grid"]').fill('20');
+    await expect(ui(page).locator('[data-layout-out="grid"]')).toHaveText('20 pt');
     const g1 = await geo(page);
     for (const n of Object.values(g1.nodes)) for (const v of [n.x, n.y, n.w, n.h]) expect(near(v, 20)).toBe(true);
     for (const l of Object.values(g1.lines)) for (const p of l.pts.slice(1, -1)) expect(near(p.x, 20) || near(p.y, 20)).toBe(true);
     await page.keyboard.press(`${MOD}+z`);
     expect(await geo(page)).toEqual(g0);
-    await bar(page).locator('[data-layout-k="minDist"]').fill('20');
+    await ui(page).locator('[data-layout-k="minDist"]').fill('20');
     checkRoutes(await geo(page), 20);
     await page.keyboard.press(`${MOD}+z`);
     expect(await page.evaluate(() => T()?.layout)).toMatchObject({ grid: 10, minDist: 10 });
@@ -169,8 +171,8 @@ test.describe('3.14 Layout ortogonale (grafo libero)', () => {
   test('3.14.7 penalità di piega: più alta, meno pieghe', async ({ page }) => {
     await ortho(page, { bendPenalty: 0 });
     const loose = (await stats(page)).bends;
-    await bar(page).locator('[data-layout-k="bendPenalty"]').fill('10');
-    await expect(bar(page).locator('[data-layout-out="bendPenalty"]')).toHaveText('10');
+    await ui(page).locator('[data-layout-k="bendPenalty"]').fill('10');
+    await expect(ui(page).locator('[data-layout-out="bendPenalty"]')).toHaveText('10');
     const strict = (await stats(page)).bends;
     expect(strict).toBeLessThanOrEqual(loose);
     const g = await geo(page);
@@ -183,14 +185,14 @@ test.describe('3.14 Layout ortogonale (grafo libero)', () => {
     // Lati: Studente sta sotto Persona, la linea esce dall'alto ed entra dal basso
     const sp = g.lines[ids['Studente-Persona']];
     expect(sp.pts[0].y).toBeCloseTo(g.nodes[ids.Studente].y, 1); expect(sp.pts.at(-1).y).toBeCloseTo(g.nodes[ids.Persona].y + 60, 1);
-    await bar(page).locator('[data-layout-set="ports:flow"]').click();
+    await ui(page).locator('[data-layout-set="ports:flow"]').click();
     g = await geo(page);
     for (const l of Object.values(g.lines)) {
       const f = g.nodes[l.from], t = g.nodes[l.to];
       expect(l.pts[0].x).toBeCloseTo(f.x + f.w, 1); expect(l.pts.at(-1).x).toBeCloseTo(t.x, 1);
     }
     checkRoutes(g);
-    await bar(page).locator('[data-layout-set="ports:perimeter"]').click();
+    await ui(page).locator('[data-layout-set="ports:perimeter"]').click();
     g = await geo(page);
     const used = {};
     for (const l of Object.values(g.lines)) for (const [id, p] of [[l.from, l.pts[0]], [l.to, l.pts.at(-1)]]) { expect(onEdge(p, g.nodes[id])).toBe(true); (used[id] ||= []).push(`${p.x},${p.y}`); }
@@ -203,13 +205,13 @@ test.describe('3.14 Layout ortogonale (grafo libero)', () => {
     const hops = async () => [...new Set(Object.values((await geo(page)).lines).map(l => l.hops))];
     expect(await hops()).toEqual(['arc']);
     await expect(page.locator('.layout-junctions circle')).toHaveCount(0);
-    await bar(page).locator('[data-layout-set="jumps:gap"]').click();
+    await ui(page).locator('[data-layout-set="jumps:gap"]').click();
     expect(await hops()).toEqual(['gap']);
-    await bar(page).locator('[data-layout-set="jumps:none"]').click();
+    await ui(page).locator('[data-layout-set="jumps:none"]').click();
     expect(await hops()).toEqual(['none']);
     // con le uscite sullo stesso lato (Flusso) le linee di una forma condividono il tronco
-    await bar(page).locator('[data-layout-set="ports:flow"]').click();
-    await bar(page).locator('[data-layout-set="jumps:dot"]').click();
+    await ui(page).locator('[data-layout-set="ports:flow"]').click();
+    await ui(page).locator('[data-layout-set="jumps:dot"]').click();
     expect(await hops()).toEqual(['none']);
     const dots = page.locator('.layout-junctions circle');
     expect(await dots.count()).toBeGreaterThan(0);
@@ -220,7 +222,7 @@ test.describe('3.14 Layout ortogonale (grafo libero)', () => {
       expect(new Set(through.map(l => l.from)).size).toBe(1);
     }
     expect(await page.evaluate(() => Render.canvasSVG(App.canvas(), { svgText: true, clean: true, noBackground: true, zoom: 1 }).includes('layout-junctions'))).toBe(true);
-    await bar(page).locator('[data-layout-set="jumps:arc"]').click();
+    await ui(page).locator('[data-layout-set="jumps:arc"]').click();
     await expect(dots).toHaveCount(0);
   });
 
@@ -229,7 +231,7 @@ test.describe('3.14 Layout ortogonale (grafo libero)', () => {
     // una forma lontana: tanto spazio vuoto
     await page.evaluate((id) => { const o = App.find(id); App.checkpoint(); o.x += 300; o.y += 200; App.changed(); }, ids.Esame);
     const g0 = await geo(page);
-    await bar(page).locator('[data-layout-op="compact"]').click();
+    await ui(page).locator('[data-layout-op="compact"]').click();
     const g1 = await geo(page), b0 = bbox(g0), b1 = bbox(g1);
     expect(b1.w * b1.h).toBeLessThan(b0.w * b0.h * .8);
     const ns = Object.keys(g0.nodes);

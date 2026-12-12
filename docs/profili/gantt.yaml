@@ -21,7 +21,6 @@ nodes:
       duration: { type: number, min: 0, default: 3, label: { en: Duration (days), it: Durata (giorni) } }
   Milestone:
     label: { en: Milestone, it: Traguardo }
-    text: "{name}"
     attributes:
       name: { type: text, label: { en: Name, it: Nome } }
       phase: { type: text, label: { en: Phase, it: Fase } }
@@ -40,3 +39,13 @@ themes:
       Milestone: { shape: Diamond, fill: "#1d1d1f", stroke: "#1d1d1f", size: { w: 18, h: 18 } }
     edges:
       depends: { head: filledArrow }
+
+# The diagram a new Script of this profile starts with: it breaks no rule.
+sample:
+  nodes:
+    - { id: a, type: Task, attrs: { name: { en: Analysis, it: Analisi }, phase: { en: Design, it: Progetto }, start: "2027-01-04", duration: 5 } }
+    - { id: b, type: Task, attrs: { name: { en: Development, it: Sviluppo }, phase: { en: Build, it: Realizzazione }, start: "2027-01-11", duration: 10 } }
+    - { id: m, type: Milestone, attrs: { name: { en: Release, it: Rilascio }, phase: { en: Build, it: Realizzazione }, start: "2027-01-25" } }
+  edges:
+    - { type: depends, from: a, to: b }
+    - { type: depends, from: b, to: m }

@@ -20,6 +20,8 @@ async function radial(page, names = NAMES, edges = TREE, params = {}) {
   }, [names, edges, params]);
 }
 const bar = (page) => page.locator('#layout-bar');
+// the layout's operations are in the command bar, its parameters in the inspector (fixes after the refactoring)
+const ui = (page) => page.locator('#layout-bar, #layout-params');
 /** Centro, distanza dal centro del diagramma e angolo (gradi, in senso orario da ore 12) di ogni nodo. */
 const polar = (page, ids, centreId) => page.evaluate(([ids, c]) => {
   const C = Model.center(App.find(ids[c]));
@@ -39,9 +41,9 @@ test.describe('3.12 Layout radiale', () => {
     expect(await page.evaluate(() => T()?.layout)).toMatchObject({ type: 'radial', radius: 140, span: 360, gap: 6, rotation: 0, text: 'horizontal' });
     await expect(bar(page)).toBeVisible();
     await expect(bar(page)).toContainText('Radiale');
-    await expect(bar(page).locator('.lb-row')).toHaveCount(2);
-    for (const k of ['radius', 'gap', 'rotation']) await expect(bar(page).locator(`input[type="range"][data-layout-k="${k}"]`)).toBeVisible();
-    await expect(bar(page).locator('[data-layout-op="promote"]')).toHaveCount(0);   // i livelli sono gli anelli
+    await expect(ui(page).locator('.lb-row')).toHaveCount(2);
+    for (const k of ['radius', 'gap', 'rotation']) await expect(ui(page).locator(`input[type="range"][data-layout-k="${k}"]`)).toBeVisible();
+    await expect(ui(page).locator('[data-layout-op="promote"]')).toHaveCount(0);   // i livelli sono gli anelli
     // passando a Gerarchico ognuno riparte dai suoi valori; il posto del diagramma resta
     const origin = await page.evaluate(() => T()?.layout.origin);
     await page.evaluate(() => App.setLayerLayout(T(), 'hierarchical'));
@@ -71,8 +73,8 @@ test.describe('3.12 Layout radiale', () => {
   test('3.12.3 raggio e separazione con i cursori, un solo ⌘Z', async ({ page }) => {
     const ids = await radial(page);
     const p0 = await polar(page, ids, 'R');
-    await bar(page).locator('[data-layout-k="radius"]').fill('220');
-    await expect(bar(page).locator('[data-layout-out="radius"]')).toHaveText('220 pt');
+    await ui(page).locator('[data-layout-k="radius"]').fill('220');
+    await expect(ui(page).locator('[data-layout-out="radius"]')).toHaveText('220 pt');
     const p1 = await polar(page, ids, 'R');
     expect(p1.A.r).toBeCloseTo(220, 0);
     expect(p1.A1.r).toBeGreaterThan(p0.A1.r + 100);
@@ -81,7 +83,7 @@ test.describe('3.12 Layout radiale', () => {
     const nearestOther = (p, k) => Math.min(...Object.keys(leaves).filter(j => leaves[j] !== leaves[k]).map(j => angDiff(p[k].a, p[j].a)));
     const inside0 = angDiff(p1.B1.a, p1.B2.a), extra0 = Math.min(nearestOther(p1, 'B1'), nearestOther(p1, 'B2')) - inside0;
     expect(extra0).toBeCloseTo(6, 0);
-    await bar(page).locator('[data-layout-k="gap"]').fill('24');
+    await ui(page).locator('[data-layout-k="gap"]').fill('24');
     const p2 = await polar(page, ids, 'R');
     const inside2 = angDiff(p2.B1.a, p2.B2.a);
     expect(Math.min(nearestOther(p2, 'B1'), nearestOther(p2, 'B2')) - inside2).toBeCloseTo(24, 0);
@@ -97,13 +99,13 @@ test.describe('3.12 Layout radiale', () => {
     const spread = (p) => { const as = Object.entries(p).filter(([k]) => k !== 'R').map(([, v]) => v.a); return as; };
     let as = spread(await polar(page, ids, 'R'));
     expect(Math.max(...as) - Math.min(...as)).toBeGreaterThan(250);      // tutto attorno
-    await bar(page).locator('[data-layout-set="span:180"]').click();
+    await ui(page).locator('[data-layout-set="span:180"]').click();
     as = spread(await polar(page, ids, 'R'));
     for (const a of as) expect(angDiff(a, 180)).toBeLessThanOrEqual(90 + .5); // ventaglio verso il basso
-    await bar(page).locator('[data-layout-set="span:90"]').click();
+    await ui(page).locator('[data-layout-set="span:90"]').click();
     as = spread(await polar(page, ids, 'R'));
     for (const a of as) expect(angDiff(a, 180)).toBeLessThanOrEqual(45 + .5);
-    await expect(bar(page).locator('[data-layout-set="span:90"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(ui(page).locator('[data-layout-set="span:90"]')).toHaveAttribute('aria-pressed', 'true');
     // nessuna sovrapposizione anche nel ventaglio stretto
     const all = await page.evaluate((ids) => Object.values(ids).map(id => { const o = App.find(id); return { x: o.x, y: o.y, w: o.w, h: o.h }; }), ids);
     for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) expect(overlap(all[i], all[j])).toBe(false);
@@ -111,7 +113,7 @@ test.describe('3.12 Layout radiale', () => {
 
   test('3.12.5 testo orizzontale o a raggiera', async ({ page }) => {
     const ids = await radial(page);
-    await bar(page).locator('[data-layout-set="text:radial"]').click();
+    await ui(page).locator('[data-layout-set="text:radial"]').click();
     let p = await polar(page, ids, 'R');
     expect(p.R.rot).toBe(0);                                              // la radice resta dritta
     for (const k of ['A', 'B', 'C', 'A1', 'B2']) {
@@ -119,28 +121,28 @@ test.describe('3.12 Layout radiale', () => {
       const d = angDiff(((p[k].rot + 90) % 360 + 360) % 360, p[k].a); expect(Math.min(d, 180 - d)).toBeLessThan(1);
       expect(Math.abs(p[k].rot)).toBeLessThanOrEqual(90);                // mai capovolto
     }
-    await bar(page).locator('[data-layout-set="text:horizontal"]').click();
+    await ui(page).locator('[data-layout-set="text:horizontal"]').click();
     p = await polar(page, ids, 'R');
     for (const k of Object.keys(ids)) expect(p[k].rot).toBe(0);
     // tornando a Manuale le rotazioni del layout spariscono
-    await bar(page).locator('[data-layout-set="text:radial"]').click();
+    await ui(page).locator('[data-layout-set="text:radial"]').click();
     await page.evaluate(() => App.diagramFrom(null, 'none'));
     expect(await page.evaluate((ids) => Object.values(ids).map(id => App.find(id).rotation || 0), ids)).toEqual(Object.values(ids).map(() => 0));
   });
 
   test('3.12.6 radice: porta al centro il nodo selezionato, poi di nuovo automatica', async ({ page }) => {
     const ids = await radial(page);
-    await expect(bar(page).locator('[data-layout-op="focus"]')).toBeDisabled();
+    await expect(ui(page).locator('[data-layout-op="focus"]')).toBeDisabled();
     await page.evaluate((id) => App.select([id]), ids.B1);
-    await bar(page).locator('[data-layout-op="focus"]').click();
+    await ui(page).locator('[data-layout-op="focus"]').click();
     expect(await page.evaluate(() => T()?.layout.root)).toBe(ids.B1);
     let p = await polar(page, ids, 'B1');
     // anelli attorno a B1: B sul primo, R e B2 sul secondo, A e C sul terzo
     expect(p.B.r).toBeCloseTo(140, 0);
     expect(p.R.r).toBeCloseTo(p.B2.r, 0); expect(p.R.r).toBeGreaterThan(p.B.r + 139);
     expect(p.A.r).toBeCloseTo(p.C.r, 0); expect(p.A.r).toBeGreaterThan(p.R.r + 139);
-    await expect(bar(page).locator('[data-layout-op="focus"]')).toHaveAttribute('aria-pressed', 'true');
-    await bar(page).locator('[data-layout-op="root-auto"]').click();
+    await expect(ui(page).locator('[data-layout-op="focus"]')).toHaveAttribute('aria-pressed', 'true');
+    await ui(page).locator('[data-layout-op="root-auto"]').click();
     expect(await page.evaluate(() => T()?.layout.root)).toBeUndefined();
     p = await polar(page, ids, 'R');
     expect(p.A.r).toBeCloseTo(140, 0);
@@ -149,44 +151,44 @@ test.describe('3.12 Layout radiale', () => {
   test('3.12.7 rotazione del diagramma e ramo sull\'asse', async ({ page }) => {
     const ids = await radial(page);
     const p0 = await polar(page, ids, 'R');
-    await bar(page).locator('[data-layout-k="rotation"]').fill('40');
-    await expect(bar(page).locator('[data-layout-out="rotation"]')).toHaveText('40°');
+    await ui(page).locator('[data-layout-k="rotation"]').fill('40');
+    await expect(ui(page).locator('[data-layout-out="rotation"]')).toHaveText('40°');
     const p1 = await polar(page, ids, 'R');
     for (const k of ['A', 'B', 'A1', 'C1']) expect(angDiff(p1[k].a, p0[k].a + 40)).toBeLessThan(.5);
     expect(p1.A.r).toBeCloseTo(p0.A.r, 0);
     // ramo sull'asse: C va in alto (ore 12), tutto il resto ruota con lui
     await page.evaluate((id) => App.select([id]), ids.C);
-    await bar(page).locator('[data-layout-op="branch-axis"]').click();
+    await ui(page).locator('[data-layout-op="branch-axis"]').click();
     const p2 = await polar(page, ids, 'R');
     expect(angDiff(p2.C.a, 0)).toBeLessThan(1);
     expect(angDiff(p2.C1.a, 0)).toBeLessThan(1);
     expect(angDiff(p2.A.a - p2.C.a, p0.A.a - p0.C.a)).toBeLessThan(1);
     // nel semicerchio l'asse è quello del ventaglio (verso il basso)
-    await bar(page).locator('[data-layout-set="span:180"]').click();
-    await bar(page).locator('[data-layout-op="branch-axis"]').click();
+    await ui(page).locator('[data-layout-set="span:180"]').click();
+    await ui(page).locator('[data-layout-op="branch-axis"]').click();
     expect(angDiff((await polar(page, ids, 'R')).C.a, 180)).toBeLessThan(1);
   });
 
   test('3.12.8 operazioni sulla struttura: figlio, fratello, collassa, trascina come figlio', async ({ omni, page }) => {
     const ids = await radial(page);
     await page.evaluate((id) => App.select([id]), ids.C1);
-    await bar(page).locator('[data-layout-op="add-child"]').click();
+    await ui(page).locator('[data-layout-op="add-child"]').click();
     await expect(page.locator('#text-editor')).toBeHidden();
     const kid = await page.evaluate(() => App.selection[0]);
     let p = await polar(page, { ...ids, K: kid }, 'R');
     expect(p.K.r).toBeCloseTo(p.A11.r, 0);                                // terzo anello
-    await bar(page).locator('[data-layout-op="add-sibling"]').click();
+    await ui(page).locator('[data-layout-op="add-sibling"]').click();
     const sib = await page.evaluate(() => App.selection[0]);
     expect(await page.evaluate(([c, s]) => App.activeLayer().objects.some(o => o.type === 'line' && o.from === c && o.to === s), [ids.C1, sib])).toBe(true);
     // collassa A: spariscono A1, A2, A11; il badge dice +3 ed è sul lato esterno di A
     await page.evaluate((id) => App.select([id]), ids.A);
-    await bar(page).locator('[data-layout-op="collapse"]').click();
+    await ui(page).locator('[data-layout-op="collapse"]').click();
     await expect(omni.svg(ids.A1)).toHaveCount(0);
     await expect(page.locator('.layout-badge text')).toHaveText('+3');
     const badge = await page.evaluate((id) => Layout.badgeCenter(T(), App.find(id)), ids.A);
     const pa = (await polar(page, ids, 'R')).A, R = (await polar(page, ids, 'R')).R;
     expect(Math.hypot(badge.x - R.x, badge.y - R.y)).toBeGreaterThan(pa.r);
-    await bar(page).locator('[data-layout-op="collapse"]').click();
+    await ui(page).locator('[data-layout-op="collapse"]').click();
     // trascinare B2 su C lo rende figlio di C
     await page.evaluate(() => App.select([]));
     await omni.dragScreen(await omni.center(ids.B2), await omni.center(ids.C));

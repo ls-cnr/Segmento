@@ -21,6 +21,8 @@ function ranksOf(b, axis = 'cy') { const vals = [...new Set(Object.values(b).map
 const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const lineOf = (page, from, to) => page.evaluate(([f, t]) => App.canvas().layers.flatMap(l => l.objects).find(o => o.type === 'line' && o.from === f && o.to === t), [from, to]);
 const bar = (page) => page.locator('#layout-bar');
+// the layout's operations are in the command bar, its parameters in the inspector (fixes after the refactoring)
+const ui = (page) => page.locator('#layout-bar, #layout-params');
 const TREE = [['A', 'B'], ['A', 'C'], ['B', 'D'], ['B', 'E']];
 
 test.describe('3.11 Layout gerarchico', () => {
@@ -64,33 +66,33 @@ test.describe('3.11 Layout gerarchico', () => {
 
   test('3.11.3 direzione del flusso: basso-alto, sinistra-destra, destra-sinistra', async ({ page }) => {
     const ids = await diagram(page, ['A', 'B', 'C'], [['A', 'B'], ['B', 'C']]);
-    await bar(page).locator('[data-layout-set="direction:BT"]').click();
+    await ui(page).locator('[data-layout-set="direction:BT"]').click();
     let b = await boxes(page, ids);
     expect(b.A.y).toBeGreaterThan(b.B.y); expect(b.B.y).toBeGreaterThan(b.C.y);
-    await bar(page).locator('[data-layout-set="direction:LR"]').click();
+    await ui(page).locator('[data-layout-set="direction:LR"]').click();
     b = await boxes(page, ids);
     expect(b.B.x - (b.A.x + b.A.w)).toBeCloseTo(60, 0); expect(b.A.cy).toBeCloseTo(b.B.cy, 0);
-    await bar(page).locator('[data-layout-set="direction:RL"]').click();
+    await ui(page).locator('[data-layout-set="direction:RL"]').click();
     b = await boxes(page, ids);
     expect(b.A.x).toBeGreaterThan(b.B.x); expect(b.B.x).toBeGreaterThan(b.C.x);
-    await expect(bar(page).locator('[data-layout-set="direction:RL"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(ui(page).locator('[data-layout-set="direction:RL"]')).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('3.11.4 distanza tra livelli e tra nodi con i cursori della barra', async ({ page }) => {
     const ids = await diagram(page, ['A', 'B', 'C'], [['A', 'B'], ['A', 'C']]);
-    await expect(bar(page).locator('input[type="range"][data-layout-k="rankSep"]')).toBeVisible();
-    await bar(page).locator('[data-layout-k="rankSep"]').fill('100');
-    await bar(page).locator('[data-layout-k="nodeSep"]').fill('16');
-    await expect(bar(page).locator('[data-layout-out="rankSep"]')).toHaveText('100 pt');
+    await expect(ui(page).locator('input[type="range"][data-layout-k="rankSep"]')).toBeVisible();
+    await ui(page).locator('[data-layout-k="rankSep"]').fill('100');
+    await ui(page).locator('[data-layout-k="nodeSep"]').fill('16');
+    await expect(ui(page).locator('[data-layout-out="rankSep"]')).toHaveText('100 pt');
     const b = await boxes(page, ids);
     expect(b.B.y - (b.A.y + b.A.h)).toBeCloseTo(100, 0);
     expect(Math.abs(b.C.x - b.B.x) - 100).toBeCloseTo(16, 0);
     await page.keyboard.press(`${MOD}+z`);
     expect(await page.evaluate(() => T()?.layout.nodeSep)).toBe(40);
-    await expect(bar(page).locator('[data-layout-out="nodeSep"]')).toHaveText('40 pt');
+    await expect(ui(page).locator('[data-layout-out="nodeSep"]')).toHaveText('40 pt');
     // trascinando il cursore il diagramma segue dal vivo; tutto il trascinamento è un solo passo di ⌘Z
     const undo0 = await page.evaluate(() => Model.History.undo.length);
-    const rb = await bar(page).locator('[data-layout-k="rankSep"]').boundingBox();
+    const rb = await ui(page).locator('[data-layout-k="rankSep"]').boundingBox();
     await page.mouse.move(rb.x + rb.width * 0.4, rb.y + rb.height / 2); await page.mouse.down();
     const ys = [];
     for (const f of [0.6, 0.8, 0.95]) { await page.mouse.move(rb.x + rb.width * f, rb.y + rb.height / 2, { steps: 3 }); ys.push((await box(page, ids.B)).y); }
@@ -105,7 +107,7 @@ test.describe('3.11 Layout gerarchico', () => {
   test('3.11.5 livelli: frecce il più corte possibile, nessuna scelta nella barra', async ({ page }) => {
     // A→B→C→D è la catena lunga; E è una foglia di A; S è una seconda radice che punta a C
     const ids = await diagram(page, ['A', 'B', 'C', 'D', 'E', 'S'], [['A', 'B'], ['B', 'C'], ['C', 'D'], ['A', 'E'], ['S', 'C']]);
-    await expect(bar(page).locator('[data-layout-k="ranking"]')).toHaveCount(0);
+    await expect(ui(page).locator('[data-layout-k="ranking"]')).toHaveCount(0);
     await expect(bar(page)).not.toContainText('Livelli');
     const r = ranksOf(await boxes(page, ids));
     expect(r.A).toBe(0); expect(r.E).toBe(1); expect(r.S, 'la radice S scende accanto a suo figlio').toBe(r.C - 1);
@@ -117,16 +119,16 @@ test.describe('3.11 Layout gerarchico', () => {
     const ids = await diagram(page, ['A', 'B', 'C'], [['A', 'B'], ['A', 'C']]);
     await page.evaluate((id) => { App.find(id).w = 240; App.changed(); }, ids.A);
     for (const v of ['left', 'center', 'right']) {   // icone, non scritte
-      const b = bar(page).locator(`[data-layout-set="align:${v}"]`);
+      const b = ui(page).locator(`[data-layout-set="align:${v}"]`);
       await expect(b.locator('svg')).toHaveCount(1); await expect(b).toHaveText(''); await expect(b).toHaveAttribute('title', /Genitore/);
     }
-    await bar(page).locator('[data-layout-set="align:left"]').click();
+    await ui(page).locator('[data-layout-set="align:left"]').click();
     let b = await boxes(page, ids);
     expect(Math.min(b.B.x, b.C.x)).toBeCloseTo(b.A.x, 0);
-    await bar(page).locator('[data-layout-set="align:right"]').click();
+    await ui(page).locator('[data-layout-set="align:right"]').click();
     b = await boxes(page, ids);
     expect(Math.max(b.B.x + b.B.w, b.C.x + b.C.w)).toBeCloseTo(b.A.x + b.A.w, 0);
-    await bar(page).locator('[data-layout-set="align:center"]').click();
+    await ui(page).locator('[data-layout-set="align:center"]').click();
     b = await boxes(page, ids);
     expect((Math.min(b.B.x, b.C.x) + Math.max(b.B.x + b.B.w, b.C.x + b.C.w)) / 2).toBeCloseTo(b.A.cx, 0);
   });
@@ -156,15 +158,15 @@ test.describe('3.11 Layout gerarchico', () => {
 
   test('3.11.9 nodo, figlio e fratello dalla barra, senza entrare nel testo', async ({ omni, page }) => {
     const ids = await diagram(page, ['A', 'B'], [['A', 'B']]);
-    await expect(bar(page).locator('[data-layout-op="add-child"]')).toBeDisabled();
+    await expect(ui(page).locator('[data-layout-op="add-child"]')).toBeDisabled();
     await page.evaluate((id) => App.select([id]), ids.B);
-    await bar(page).locator('[data-layout-op="add-child"]').click();
+    await ui(page).locator('[data-layout-op="add-child"]').click();
     // il nuovo nodo è selezionato, non in modifica: la barra resta e si continua con la struttura
     await expect(page.locator('#text-editor')).toBeHidden();
     await expect(bar(page)).toBeVisible();
     const child = await page.evaluate(() => App.selection[0]);
     expect(await lineOf(page, ids.B, child)).toBeTruthy();
-    await bar(page).locator('[data-layout-op="add-child"]').click();   // subito un nipote
+    await ui(page).locator('[data-layout-op="add-child"]').click();   // subito un nipote
     const grand = await page.evaluate(() => App.selection[0]);
     expect(await lineOf(page, child, grand)).toBeTruthy();
     let b = await boxes(page, { ...ids, F: child, N: grand });
@@ -172,12 +174,12 @@ test.describe('3.11 Layout gerarchico', () => {
     // stile copiato dal nodo di partenza
     expect(await page.evaluate(([a, b]) => [App.find(a).w, App.find(a).h], [grand, ids.B])).toEqual([100, 50]);
     await page.evaluate((id) => App.select([id]), ids.B);
-    await bar(page).locator('[data-layout-op="add-sibling"]').click();
+    await ui(page).locator('[data-layout-op="add-sibling"]').click();
     const sib = await page.evaluate(() => App.selection[0]);
     expect(await lineOf(page, ids.A, sib)).toBeTruthy();
     b = await boxes(page, { ...ids, S: sib });
     expect(ranksOf(b).S).toBe(1); expect(b.S.x).toBeGreaterThan(b.B.x);   // subito a destra di B
-    await bar(page).locator('[data-layout-op="add-node"]').click();
+    await ui(page).locator('[data-layout-op="add-node"]').click();
     const root = await page.evaluate(() => App.selection[0]);
     expect(ranksOf(await boxes(page, { ...ids, R: root })).R).toBe(0);
     await expect(page.locator('#text-editor')).toBeHidden();
@@ -188,8 +190,8 @@ test.describe('3.11 Layout gerarchico', () => {
   test('3.11.10 niente Promuovi e Retrocedi: i livelli li decide la struttura', async ({ page }) => {
     const ids = await diagram(page, ['A', 'B', 'C'], [['A', 'B'], ['B', 'C']]);
     await page.evaluate((id) => App.select([id]), ids.C);
-    for (const o of ['promote', 'demote']) await expect(bar(page).locator(`[data-layout-op="${o}"]`)).toHaveCount(0);
-    await expect(bar(page).locator('.lb-row', { hasText: /Promuovi|Retrocedi/ })).toHaveCount(0);
+    for (const o of ['promote', 'demote']) await expect(ui(page).locator(`[data-layout-op="${o}"]`)).toHaveCount(0);
+    await expect(ui(page).locator('.lb-row', { hasText: /Promuovi|Retrocedi/ })).toHaveCount(0);
     // un vecchio spostamento di livello rimasto su un nodo non conta più
     await page.evaluate((id) => { App.find(id).layoutRankShift = 2; App.changed(); }, ids.C);
     const r = ranksOf(await boxes(page, ids));
@@ -199,11 +201,11 @@ test.describe('3.11 Layout gerarchico', () => {
   test('3.11.11 collassa ed espandi un sotto-albero, con il badge dei nodi nascosti', async ({ omni, page }) => {
     const ids = await diagram(page, ['A', 'B', 'C', 'D', 'E'], TREE);
     await page.evaluate((id) => App.select([id]), ids.B);
-    await bar(page).locator('[data-layout-op="collapse"]').click();
+    await ui(page).locator('[data-layout-op="collapse"]').click();
     expect(await page.evaluate(([d, e]) => [App.find(d).layoutHidden, App.find(e).layoutHidden], [ids.D, ids.E])).toEqual([true, true]);
     await expect(omni.svg(ids.D)).toHaveCount(0);
     await expect(page.locator('.layout-badge text')).toHaveText('+2');
-    await expect(bar(page).locator('[data-layout-op="collapse"]')).toContainText('Espandi');
+    await expect(ui(page).locator('[data-layout-op="collapse"]')).toContainText('Espandi');
     // ⌘A non seleziona i nascosti
     await page.evaluate(() => App.selectAll());
     expect(await page.evaluate(() => App.selection.length)).toBe(5 - 2 + 4 - 2);
@@ -251,21 +253,25 @@ test.describe('3.11 Layout gerarchico', () => {
     await expect(bar(page)).toBeHidden();
   });
 
-  test('3.11.15 barra in due righe: Allinea con le operazioni, niente Cicli né Scambia; spiegazioni nei tooltip', async ({ page }) => {
+  test('3.11.15 parametri nell\'inspector, operazioni nella barra; niente Cicli né Scambia; spiegazioni nei tooltip', async ({ page }) => {
     await diagram(page, ['A', 'B', 'C'], [['A', 'B'], ['A', 'C']]);
-    await expect(bar(page).locator('.lb-row')).toHaveCount(2);
-    await expect(bar(page).locator('[data-layout-k="cycles"]')).toHaveCount(0);
-    await expect(bar(page).locator('[data-layout-op="swap"]')).toHaveCount(0);
-    await expect(bar(page).locator('[data-layout-hint]')).toHaveCount(0);
-    // Allinea apre la seconda riga, subito seguito dalle operazioni
-    const row2 = bar(page).locator('.lb-row').nth(1);
-    await expect(row2.locator('[data-layout-set^="align:"]')).toHaveCount(3);
-    await expect(row2.locator('[data-layout-op="add-node"]')).toBeVisible();
-    const order = await row2.evaluate(r => [...r.querySelectorAll('[data-layout-set^="align:"], [data-layout-op]')].map(e => e.dataset.layoutSet ? 'align' : e.dataset.layoutOp));
-    expect(order).toEqual(['align', 'align', 'align', 'add-node', 'add-child', 'add-sibling', 'collapse']);
+    await expect(ui(page).locator('[data-layout-k="cycles"]')).toHaveCount(0);
+    await expect(ui(page).locator('[data-layout-op="swap"]')).toHaveCount(0);
+    await expect(ui(page).locator('[data-layout-hint]')).toHaveCount(0);
+    // i parametri (Direzione, distanze, Allinea) stanno nell'inspector, nella sezione «Parametri del layout»
+    const params = page.locator('#inspector #layout-params');
+    await expect(params).toBeVisible();
+    await expect(params).toContainText('Parametri del layout');
+    await expect(params.locator('[data-layout-set^="direction:"]')).toHaveCount(4);
+    await expect(params.locator('[data-layout-set^="align:"]')).toHaveCount(3);
+    await expect(params.locator('[data-layout-k="rankSep"]')).toHaveCount(1);
+    await expect(params.locator('[data-layout-op]')).toHaveCount(0);
+    // nella barra in alto restano le operazioni, in ordine
+    const order = await bar(page).evaluate(r => [...r.querySelectorAll('[data-layout-set], [data-layout-k], [data-layout-op]')].map(e => e.dataset.layoutOp || 'param'));
+    expect(order).toEqual(['add-node', 'add-child', 'add-sibling', 'collapse']);
     // le spiegazioni restano nei tooltip
-    await expect(bar(page).locator('[data-layout-op="add-child"]')).toHaveAttribute('title', /figlio/);
-    await expect(bar(page).locator('.lb-title')).toHaveAttribute('title', /con ⌥ suo fratello/);
+    await expect(ui(page).locator('[data-layout-op="add-child"]')).toHaveAttribute('title', /figlio/);
+    await expect(ui(page).locator('.lb-title')).toHaveAttribute('title', /con ⌥ suo fratello/);
     // la barra sta in due righe anche alla larghezza della finestra di prova
     const h = await bar(page).evaluate(b => b.getBoundingClientRect().height);
     expect(h).toBeLessThan(90);

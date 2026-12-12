@@ -50,3 +50,14 @@ themes:
       realizes: { head: filledArrow }
       impact: { head: openArrow, pattern: dash }
       uses: { head: openArrow, pattern: dot }
+
+# The diagram a new Script of this profile starts with: it breaks no rule.
+sample:
+  nodes:
+    - { id: g, type: Goal, at: [120, 0], attrs: { name: { en: Goal, it: Obiettivo } } }
+    - { id: s1, type: Goal, at: [0, 140], attrs: { name: { en: Subgoal 1, it: Sottogoal 1 } } }
+    - { id: s2, type: Goal, at: [240, 140], attrs: { name: { en: Subgoal 2, it: Sottogoal 2 } } }
+    - { id: t, type: Task, at: [0, 280], attrs: { name: { en: Task, it: Task } } }
+  edges:
+    - { type: decomposes, from: g, to: [s1, s2] }
+    - { type: realizes, from: t, to: s1 }

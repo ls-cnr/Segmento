@@ -115,7 +115,8 @@ test.describe('3.3 Inspector linea', () => {
       await omni.openPane('arrows');                       // aggiunge le Punte: punta piena
       const o0 = await omni.obj(id);
       expect(o0.head).toBe('filledArrow');
-      await omni.cmdButton('swapLineEnds');
+      await expect(page.locator('#inspector [data-cmd="swapLineEnds"], #inspector [data-cmd="reverseLine"]')).toHaveCount(0); // ora è nella barra dei Comandi
+      await omni.barRun('line.swapEnds');
       const o = await omni.obj(id);
       expect([o.head, o.tail]).toEqual([o0.tail, o0.head]);
       expect(o.points).toEqual(o0.points);

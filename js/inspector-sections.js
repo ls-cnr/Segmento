@@ -58,7 +58,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       heading: ctx => { const d = window.ShapeLib.find(M().groupById(A().canvas(), ctx.group).sagoma); return { title: d.name, subtitle: tr('ins.sagomaSubtitle', { n: d.parts.length }), glyph: 'category' }; },
     })
     .layout('compound', {
-      sections: [['compound', 'open'], ['fill', 'open'], ['stroke', 'open']],
+      // a combined shape is a shape: text, shadow, magnets and the rest, like the others (they were missing)
+      sections: [['compound', 'open'], ['geometry', 'closed'], ['fill', 'open'], ['stroke', 'open'], ['text-group', 'opt'], ['typo', 'opt', 'text'], ['textshadow', 'opt', 'text'], ['shadow', 'opt'], ['magnets', 'opt'], ['connections', 'closed'], ['action', 'opt'], ['data', 'opt'], ['note', 'opt']],
       heading: ctx => { const c = ctx.o.combined; return { title: tr('pane.compound'), subtitle: tr('ins.compoundSubtitle', { op: opName(c), n: c.originals.length }), glyph: 'shape_line' }; },
     });
 })();

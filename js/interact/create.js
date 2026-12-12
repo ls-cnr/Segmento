@@ -41,7 +41,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       end(d, p, e, I, K) {
         if (!App.writableLayer()) { App.renderOverlay(); return; }
         let {x,y,w,h}=d.box||{x:Math.min(d.x0,d.x1),y:Math.min(d.y0,d.y1),w:Math.abs(d.x1-d.x0),h:Math.abs(d.y1-d.y0)};
-        const cs = d.computed && window.Computed ? Computed.create('template') : null;
+        const cs = d.computed && window.Computed ? (window.Chooser ? Chooser.computedSpec() : Computed.create('template')) : null;
         if (!d.moved || w < 3 || h < 3) { const s = cs || App.styles.shape; w = s.w; h = s.h; x = d.x0 - w / 2; y = d.y0 - h / 2; }
         App.checkpoint();
         // the Computed tool: a Computed shape with the empty template, then the script editor
@@ -49,7 +49,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         App.selection = [o.id];
         App.changed();
         App.toolDone();
-        if (cs && window.ScriptEditor) ScriptEditor.open(o);
+        if (cs && !cs.computed.preset && window.ScriptEditor) ScriptEditor.open(o); // an empty or personal script: straight to the editor; a preset is ready
       },
     })
     .handler('newline', {
@@ -99,7 +99,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         const ln = App.addObject(made);
         // a message of a sequence diagram (between two activations): it points to where it goes
         const dg = App.diagramOf(ln), A = ln.from && App.find(ln.from), B = ln.to && App.find(ln.to);
-        if (dg && dg.layout.kind === 'sequence' && A && B && !A.layoutLane && !B.layoutLane && (!ln.head || ln.head === 'none')) ln.head = 'filledArrow';
+        if (dg && dg.layout.kind === 'sequence' && A && B && !A.layoutLane && !B.layoutLane && (!ln.head || ln.head === 'none')) ln.head = 'openArrow';
         App.selection = [ln.id];
         App.changed();
         App.toolDone();

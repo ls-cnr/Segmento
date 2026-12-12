@@ -31,10 +31,30 @@ Un profilo è un documento **YAML 1.2** (schema core: `yes`, `no`, `on`, `off` s
 | `layout` | parametri del layout (§7) | facoltativo |
 | `themes` | temi (§8) | facoltativo |
 | `check` | testo Lua con una funzione `check(graph)`, per le regole fuori catalogo (§6.6) | facoltativo |
+| `sample` | il diagramma con cui parte un nuovo oggetto del metamodello (§2.1) | facoltativo |
 
 `extends` sceglie l'algoritmo del layout ereditato: Gerarchia, Radiale, Ortogonale, Attività (corsie). `graph` è un grafo semplice: i nodi stanno dove li mette l'utente e le linee sono dritte (l'Ortogonale con `routing: straight`, senza griglia né instradamento).
 
 ---
+
+### 2.1 Diagramma iniziale (`sample`, 2026-12-12)
+
+Il diagramma che compare quando si inserisce un oggetto con questo metamodello (Oggetto ▸ Metamodello). Deve rispettare tutte le regole del profilo: un oggetto nuovo nasce senza problemi.
+
+```yaml
+sample:
+  nodes:
+    - { id: i, type: Initial, at: [0, 0] }
+    - { id: a, type: State, at: [0, 120], attrs: { name: { en: Idle, it: Attesa } } }
+  edges:
+    - { type: transition, from: i, to: a }
+    - { type: decomposes, from: g, to: [s1, s2] }   # un tipo multipart: un nodo centrale con un ramo per destinazione
+```
+
+- `nodes`: `id` (per le relazioni), `type` (un tipo concreto), `at` (posizione relativa, in pt), `attrs` (valori degli attributi; un testo può essere tradotto con `{en, it}`), `size` (facoltativa, `[w, h]`: altrimenti quella del tema).
+- `edges`: `type`, `from`, `to` (un id o, per i tipi multipart, una lista), `attrs`.
+- Un riferimento a un id inesistente o a un tipo che non c'è è un errore del profilo, con riga e colonna.
+- Senza `sample`, il diagramma iniziale ha un nodo per ciascuno dei primi tipi concreti, come prima.
 
 ## 3. Tipi di nodo (`nodes`)
 
@@ -296,7 +316,7 @@ Ogni messaggio ha la riga e la colonna del valore sbagliato (o della chiave, se 
 - **Profili inclusi:** l'architettura a servizi (il profilo di partenza) e i file di `docs/profili/` (statechart, ER, Gantt, goal model), copiati in `js/profile-builtin.js` da `node scripts/build-profiles.mjs` (`--check` dice se è aggiornato).
 - **Profili dell'utente:** si salvano dallo Script («Salva nella libreria», solo profili validi con un `id`) o si importano; stanno nel browser o nell'app (per utente). Uno dell'utente con l'`id` di uno incluso ne prende il posto nell'elenco.
 - **File `.ocprofile`:** il testo YAML del profilo, in UTF-8, così com'è. «Esporta…» lo salva con il nome `<id>.ocprofile`; «Importa…» lo controlla prima (un file non valido non cambia nulla).
-- **Stencil ▸ Profili di Script:** uno Script nuovo per ogni profilo della libreria, e «Profilo personale» (il profilo di partenza, nell'editor). «Importa…» aggiunge un file alla libreria; × toglie un profilo dell'utente.
+- **Oggetto ▸ Metamodello** (dal 2026-12-12, prima negli stencil): la barra dei Comandi ha il menu dei metamodelli della libreria e «Metamodello vuoto» (un nodo e una relazione generici, con l'editor del profilo aperto), «Importa…» (un file nella libreria), «Togli dalla libreria» (solo i profili dell'utente) e «Apri gli stencil». Scelta e casella sono ricordate; il clic sul disegno inserisce il metamodello scelto con il suo diagramma iniziale (§2.1). Mentre si lavora su un metamodello, gli stencil mostrano i suoi tipi di nodo.
 - **Inspector dello Script:** il menu *Profilo* dà allo Script un altro profilo della libreria (con conferma; i tipi che non ha si azzerano). Se la libreria ha una `version` più alta dello stesso `id`, l'inspector lo dice e «Aggiorna» dà il profilo nuovo allo Script (un passo di annullamento): non cambia altro da solo, i problemi nuovi compaiono nell'elenco.
 - Lo Script tiene sempre la **sua copia** del profilo (§17 del formato): togliere un profilo dalla libreria non cambia gli Script che lo usano.
 

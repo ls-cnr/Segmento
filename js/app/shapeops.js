@@ -95,4 +95,5 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const operands = (sel) => sel.length >= 2 && sel.every(o => Kinds.can(o, 'operand'));
   for (const op of ['union', 'difference', 'intersection']) Commands.define('shape.' + op, { label: 'group.' + op, group: 'structure', applies: operands, enabled: () => !!App.shapeOpState()?.[op]?.ok, run: () => App.combineShapes(op) });
   Commands.define('shape.restore', { label: 'compound.restore', group: 'structure', applies: (sel) => sel.length === 1 && !!sel[0].combined, run: () => App.restoreShapes() });
+  Commands.decorate('shape.union', { order: 30, important: true }).decorate('shape.intersection', { order: 31, important: true }).decorate('shape.difference', { order: 32, important: true }).decorate('shape.restore', { order: 33, important: true });
 })();
