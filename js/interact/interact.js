@@ -26,9 +26,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
  * phase U4 changes the map, not the handlers):
  *   constrain  ⇧         keep the axis, the proportions, steps of 15°
  *   alternate  ⌥         the variant: duplicate, from the centre, a sibling instead of a child
- *   free       ⌘ or Ctrl ignore the rules: no snapping, no guides
- *   special    ⇧⌥        the special action: copies on a grid
- *   meta       ⌘ alone   (where the app still reads ⌘ without Ctrl: smart guides, adding to the selection)
+ *   free       ⌘ (Ctrl outside the Mac)  ignore the rules: no snapping, no guides, no magnets, no «becomes a child»
+ *   special    ⇧⌥        the special action: copies on a grid, a straight line up to the outline it crosses
+ * (phase U4: one meaning per key; on the Mac Ctrl is left to the context menu)
  *
  * Who writes here: js/interact/view.js, create.js, edit.js, layout.js.
  */
@@ -36,13 +36,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   'use strict';
   const handlers = new Map();
   const INTENTS = ['constrain', 'alternate', 'free', 'special'];
+  const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
 
   const Interact = {
     INTENTS,
     // The intentions of an event (or of anything with its modifier keys).
     intents(e) {
-      const shift = !!e?.shiftKey, alt = !!e?.altKey, meta = !!e?.metaKey, ctrl = !!e?.ctrlKey;
-      return { constrain: shift, alternate: alt, free: meta || ctrl, special: shift && alt, meta };
+      const shift = !!e?.shiftKey, alt = !!e?.altKey, primary = MAC ? !!e?.metaKey : !!e?.ctrlKey;
+      return { constrain: shift, alternate: alt, free: primary, special: shift && alt };
     },
     // A handler for one kind of drag. Describing it again replaces it.
     handler(kind, spec) { handlers.set(kind, { kind, hints: {}, ...spec }); return Interact; },

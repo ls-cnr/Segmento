@@ -2502,3 +2502,27 @@ Ogni sezione dell'inspector è una descrizione nel registro `js/inspector.js` (t
 |---|---:|---:|---:|---:|
 | chromium | 839 | 0 | 2 | 841 |
 | webkit | 839 | 0 | 2 | 841 |
+
+## 2026-12-12 — Refactoring U4: grammatica dei modificatori (branch `refactoring`)
+
+- **⌘ ignora le regole** (Ctrl negli altri sistemi): niente griglia, guide, magnete, «diventa figlio». L'estremo di una linea libero sul bordo, mentre si disegna o si sposta, ora si ottiene con ⌘ (prima ⌥). ⇧⌥ (o ⇧⌘): retta fino al bordo incrociato. ⌥ resta la variante (duplica, dal centro, fratello, nuovo ramo, angolo ↔ curva).
+- **Una sola intenzione per ⌘:** tolta `meta`; sul Mac Ctrl resta al menu contestuale (prima toglieva l'aggancio ma non le guide).
+- **Suggerimenti nuovi** nella barra e righe della grammatica nel manuale (Scorciatoie), ricostruito.
+- **Difetto trovato dalla suite e corretto:** il popup Copia | Riferimento delle sagome personali compariva sopra la barra dei Comandi (in alto da U1) e ne copriva i pulsanti; ora si apre sotto la barra.
+- **Test intermittente corretto:** 2.13.1 (26-selezione-estesa) cercava «Oggetti simili» prima che la barra si aggiornasse e falliva a volte in WebKit; ora usa `omni.barRun`. Ripetuto 5 volte nei due browser: 40 su 40.
+- **Test aggiornati (fase U):** 4.13.4, 4.13.5, 4.13.18 (⌥ → ⌘), 12.8 (intenzioni).
+- **Casi nuovi 16.1–16.4** (`99-modificatori.spec.mjs`):
+
+| Caso | chromium | webkit |
+|---|---|---|
+| 16.1 ⌘ su un nodo del layout: niente «diventa figlio» | OK | OK |
+| 16.2 forma libera con ⌘ su un nodo: resta libera | OK | OK |
+| 16.3 ⌘-clic sulla selezione; Ctrl sul Mac non ignora | OK | OK |
+| 16.4 suggerimenti della nuova grammatica | OK | OK |
+
+**Suite completa:** primo giro 1683 OK e 3 DIFETTO (15.4 ×2 per il popup che copriva la barra, 2.13.1 WebKit intermittente), corretti; secondo giro:
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 843 | 0 | 2 | 845 |
+| webkit | 843 | 0 | 2 | 845 |

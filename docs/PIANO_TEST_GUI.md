@@ -421,3 +421,13 @@ Casi aggiornati con la fase (i comandi si usano dalla barra con `omni.barRun(id)
   - 15.2 due forme, forma combinata, linea collegata: nessun pulsante d'azione nell'inspector, note presenti, comandi nella barra; Stacca coda funziona e poi si disattiva.
   - 15.3 Computed shape (Converti e Modifica script disattivati se bloccata), Script (stato del profilo nell'inspector; Salva nella libreria disattivato con un profilo errato), multipart (+ Ramo dalla barra aggiunge un ramo).
   - 15.4 riferimento a una sagoma personale: la nota resta, senza pulsante; «Rendi copia» dalla barra.
+
+## 16. Grammatica dei modificatori (branch `refactoring`, fase U4)
+
+Casi aggiornati con la fase: 4.13.4, 4.13.5 e 4.13.18 (l'estremo libero sul bordo si ottiene con ⌘, prima ⌥), 12.8 (intenzioni: niente `meta`; ⌘ sul Mac, Ctrl altrove).
+
+- 16.1–16.4 — `99-modificatori.spec.mjs`:
+  - 16.1 nel layout un nodo trascinato su un altro con ⌘ non mostra «diventa figlio» e non cambia genitore; senza ⌘ sì.
+  - 16.2 una forma libera trascinata con ⌘ su un nodo resta libera.
+  - 16.3 ⌘-clic aggiunge e toglie dalla selezione; sul Mac Ctrl non è più «ignora le regole».
+  - 16.4 riga dei suggerimenti: linea (⌘ fino al bordo, ⇧⌥ retta fino al bordo incrociato), forma (⌥ duplica, ⌘ ignora), nodo (⌥ fratello, ⌘ non cambia genitore).

@@ -149,12 +149,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       },
     })
     .handler('layout-reparent', {
-      hints: { alternate: 'hint.sibling' },
+      hints: { alternate: 'hint.sibling', free: 'hint.noDrop' },
       move(drag, p, e, I, K) {
         const o = drag.o, dx = p.x - drag.p0.x, dy = p.y - drag.p0.y;
         if (!drag.moved && Math.hypot(dx, dy) * App.zoom < 4) return;
         drag.moved = true;
-        const t = App.layoutDropTarget(o, p), z = App.zoom; drag.target = t; drag.last = { clientX: e.clientX, clientY: e.clientY };
+        const t = I.free ? null : App.layoutDropTarget(o, p), z = App.zoom; drag.target = t; drag.last = { clientX: e.clientX, clientY: e.clientY };
         const no = t ? App.layoutDropBlock(o, t, I.alternate) : ''; drag.blocked = no;
         const word = String(no || tr(I.alternate ? 'layout.dropSibling' : 'layout.dropChild')).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), mark = no ? '#e5484d' : '#7a4dd8';
         App.ghost = `<rect x="${o.x + dx}" y="${o.y + dy}" width="${o.w}" height="${o.h}" fill="rgba(122,77,216,.08)" stroke="#7a4dd8" stroke-width="${1 / z}" stroke-dasharray="${4 / z} ${3 / z}" pointer-events="none"/>` +

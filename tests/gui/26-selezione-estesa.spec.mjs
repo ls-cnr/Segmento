@@ -7,9 +7,7 @@ const sorted = (a) => [...a].sort();
 /** Usa i comandi della barra dei Comandi (Oggetti simili in vista, Oggetti connessi anche in «Altro»); le direzioni restano nella barra Connessi. */
 async function command(omni, page, label) {
   const id = label === 'Oggetti simili' ? 'edit.similarObjects' : 'edit.connectedObjects';
-  const direct = page.locator(`[data-bar-cmd="${id}"]`);
-  if (await direct.count()) await direct.click();
-  else { await page.locator('[data-bar-more]').click(); await page.locator('.popup-menu .pm-item', { hasText: label === 'Oggetti simili' ? 'Oggetti simili' : 'Oggetti connessi' }).click(); }
+  await omni.barRun(id);   // in vista o in «Altro»: la barra si aggiorna prima di cercarlo
   if (label === 'Antenati' || label === 'Discendenti')
     await bar(page).locator(`[data-dir="${label === 'Antenati' ? 'up' : 'down'}"]`).click();
 }

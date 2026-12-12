@@ -1021,9 +1021,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (App.focusGroup && M.unitOf(cv, o, App.focusGroup) === null) App.exitFocus(false); // a click outside the group ends the focus
       const unit = M.unitOf(cv, o, App.focusGroup), unitIds = M.unitObjects(cv, unit).map(x => x.id);
       const groupWasSelected = M.isGroupId(cv, unit) && App.selection.length === unitIds.length && unitIds.every(id => App.selection.includes(id));
-      const multiCopy = I.special && !I.meta; // Shift+Option drag: multiple copy, never a selection toggle
+      const multiCopy = I.special && !I.free; // Shift+Option drag: multiple copy, never a selection toggle
       if (multiCopy) { if (!App.selection.includes(o.id)) App.select(o.id); }
-      else if (I.constrain || I.meta) {
+      else if (I.constrain || I.free) {
         if (unitIds.every(id => App.selection.includes(id))) App.select(App.selection.filter(id => !unitIds.includes(id)), false, { raw: true });
         else App.select(unitIds, true, { raw: true });
       } else if (!App.selection.includes(o.id)) App.select(o.id);
@@ -1034,7 +1034,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         return;
       }
       // a complex object selected as a whole moves as one (its layout follows); a click without moving enters it
-      const dh = !multiCopy && !I.constrain && !I.meta && !I.alternate ? App.selectedDiagram() : null;
+      const dh = !multiCopy && !I.constrain && !I.free && !I.alternate ? App.selectedDiagram() : null;
       if (dh && M.unitOf(cv, o, App.focusGroup) === dh.id) {
         if (dh.locked || !Layout.config(dh)) return;
         App.checkpoint();
@@ -1045,7 +1045,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         // Locked objects stay put: with nothing movable there is no drag to start.
         // nodes and lines placed by an automatic layout do not move by hand
         const objs = App.selectedObjects().filter(x => !App.isLocked(x) && !App.laidOut(x));
-        const focusOn = groupWasSelected && !I.constrain && !I.meta ? { unit, o } : null;
+        const focusOn = groupWasSelected && !I.constrain && !I.free ? { unit, o } : null;
         if (objs.length || focusOn) drag = { kind: 'move', p0: p, last: p, moved: false, dup: I.alternate, multi: multiCopy, objs, focusOn };
         else if (App.laidOut(o) && o.type !== 'line' && !App.isLocked(o) && App.selection.length === 1)
           drag = { kind: 'layout-reparent', o, p0: p, moved: false };

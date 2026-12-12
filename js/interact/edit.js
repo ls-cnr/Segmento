@@ -30,7 +30,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   }
   Interact
     .handler('move', {
-      hints: { constrain: 'hint.oneAxis', alternate: 'hint.duplicate', free: 'hint.noSnap', special: 'hint.gridCopies' },
+      hints: { constrain: 'hint.oneAxis', alternate: 'hint.duplicate', free: 'hint.ignoreRules', special: 'hint.gridCopies' },
       move(drag, p, e, I, K) {
         const { snap, smartSnap } = K;
         if (!drag.objs.length) return;
@@ -59,7 +59,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         App.smartGuides = null;
         if (square) {} // already exact
         else if (App.canvas().grid.snap) { nx = snap(nx); ny = snap(ny); }
-        else if (App.smartGuidesOn && !I.meta) {
+        else if (App.smartGuidesOn && !I.free) {
           const sg = smartSnap({ x: nx, y: ny, w: bb.w, h: bb.h }, new Set(drag.objs.map(o => o.id)));
           nx = sg.x; ny = sg.y; App.smartGuides = sg.lines;
         }
@@ -75,7 +75,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         else App.renderTranslation(drag.objs);
         // one free shape over a node of a tree: it will become its child
         if (drag.objs.length === 1 && !drag.dup) {
-          const t = App.freeDropTarget(drag.objs[0], p), had = !!drag.adopt; drag.adopt = t;
+          const t = I.free ? null : App.freeDropTarget(drag.objs[0], p), had = !!drag.adopt; drag.adopt = t;
           if (t) {
             const z = App.zoom, n = t.node, word = tr('layout.dropChild').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
             App.ghost = `<rect x="${n.x - 4 / z}" y="${n.y - 4 / z}" width="${n.w + 8 / z}" height="${n.h + 8 / z}" rx="${4 / z}" fill="none" stroke="#7a4dd8" stroke-width="${2.5 / z}" pointer-events="none"/><text x="${n.x + n.w / 2}" y="${n.y - 9 / z}" text-anchor="middle" font-size="${11 / z}" font-family="-apple-system, Helvetica, sans-serif" fill="#7a4dd8" pointer-events="none">${word}</text>`;
@@ -184,7 +184,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       end: end_label,
     })
     .handler('point', {
-      hints: { constrain: 'hint.straight', alternate: 'hint.toOutline', free: 'hint.noSnap' },
+      hints: { constrain: 'hint.straight', free: 'hint.toOutline', special: 'hint.straightToOutline' },
       move(drag, p, e, I, K) {
         const { snapPt, lineBadge, shapeAtPoint } = K;
         drag.moved = true;
@@ -193,16 +193,16 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         let q = snapPt(p);
         const key = drag.index === 0 ? 'from' : 'to';
         if (isEnd && !App.autoLayer(o)) delete o[key + 'Port']; // an imported fixed end point: moving the end frees it
-        if (I.constrain || (I.alternate && !drag.pulled)) {
-          // Shift: the segment to the neighbouring point stays straight (0°, 45°, 90°…); Option: onto the nearest
+        if (I.constrain || I.free) {
+          // Shift: the segment to the neighbouring point stays straight (0°, 45°, 90°…); ⌘: onto the nearest
           // shape outline or line, as a free point. Either way the end is not attached.
           if (isEnd) { o[key] = null; delete o[key + 'Magnet']; }
           App.hoverMagnet = null; App.hoverTarget = null;
           if (I.constrain) {
             const nb = M.lineGeometry(o, App.find).P[drag.index === 0 ? 1 : drag.index - 1];
             const c = App.constrainFrom(nb, p); q = c.q;
-            // Shift+Option: straight, and onto the outline or line that the straight direction crosses
-            const sn = I.alternate && !drag.pulled && App.rayOutlineSnap(nb, c.u, p, [o.id]);
+            // Shift+Option (or ⇧⌘): straight, and onto the outline or line that the straight direction crosses
+            const sn = (I.special || I.free) && !drag.pulled && App.rayOutlineSnap(nb, c.u, p, [o.id]);
             if (sn) { q = sn.p; App.hoverTarget = sn.id; }
           } else {
             const sn = App.outlineSnap(p, [o.id]);

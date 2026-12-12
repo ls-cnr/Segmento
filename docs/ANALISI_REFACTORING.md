@@ -501,6 +501,12 @@ flowchart LR
 - **Obiettivo:** ⇧ vincola, ⌥ variante, ⌘ ignora le regole, ⇧⌥ speciale (§8.2).
 - **Lavoro:** nella mappa delle intenzioni di C5, «estremo di linea libero sul contorno / senza magnete» passa da ⌥ a ⌘; ⌘ toglie anche il «diventa figlio» al rilascio nei layout; i suggerimenti della barra si aggiornano da soli. Manuale e finestra delle scorciatoie aggiornati.
 - **Test:** aggiornati i casi delle linee con ⌥; nuovi casi per ⌘ sugli estremi e per la riga dei suggerimenti.
+- **Stato (2026-12-12): fatto** sul branch `refactoring`. Diagramma in [refactoring/](refactoring/README.md#u4--grammatica-dei-modificatori). Con U4 il refactoring (C1–C6, U1–U4) è completo.
+  - **⌘ ignora le regole, ovunque:** niente griglia, niente guide, niente magnete (l'estremo di una linea, disegnata o spostata, resta libero sul bordo: prima era ⌥), niente «diventa figlio» al rilascio (nodo su nodo nei layout, forma libera su un nodo).
+  - **⇧⌥ speciale:** copia su griglia; per una linea, retta fino al bordo incrociato (anche ⇧⌘).
+  - **⌥ variante:** duplica, dal centro, fratello invece di figlio, nuovo ramo, angolo ↔ curva — invariati.
+  - **Una sola intenzione per ⌘:** sparisce `meta`. «Ignora le regole» è ⌘ sul Mac e Ctrl negli altri sistemi, come le scorciatoie; sul Mac Ctrl resta al menu contestuale (prima Ctrl toglieva l'aggancio ma non le guide né aggiungeva alla selezione). ⌘-clic aggiunge e toglie dalla selezione come prima.
+  - Suggerimenti nuovi nella barra: «ignora aggancio, guide e «diventa figlio»», «retta fino al bordo incrociato», «non cambia genitore»; il manuale (Scorciatoie) ha le righe della grammatica.
 
 ### 10.3 Rischi e come si contengono
 

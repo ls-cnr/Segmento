@@ -411,4 +411,24 @@ export const diagrams = [
       { from: 'script.saveToLibrary', to: 'Comando', type: 'generalization' },
     ],
   },
+  {
+    name: 'U4-grammatica-tasti', kind: 'class',
+    title: 'U4 · Grammatica dei modificatori: un significato per tasto',
+    note: 'Interact.intents(e) traduce i tasti in quattro intenzioni; ogni gestore le legge e dichiara il suo suggerimento, che la barra dei Comandi mostra nella seconda riga. ⌘ (Ctrl fuori dal Mac) è l\'unico tasto che ignora le regole: sostituisce ⌥ per l\'estremo di linea libero sul bordo e toglie il «diventa figlio».',
+    classes: [
+      { name: '⇧ vincola', x: 0, y: 0, stereotype: 'constrain', color: MOD, attrs: ['un solo asse · 0/45/90°', 'proporzioni · scatti di 15°', 'segmento ortogonale'] },
+      { name: '⌥ variante', x: 300, y: 0, stereotype: 'alternate', color: MOD, attrs: ['duplica · dal centro', 'fratello invece di figlio', 'nuovo ramo · angolo ↔ curva'] },
+      { name: '⌘ ignora le regole', x: 600, y: 0, stereotype: 'free', color: REG, attrs: ['niente griglia né guide', 'niente magnete (era ⌥)', 'niente «diventa figlio»'] },
+      { name: '⇧⌥ speciale', x: 900, y: 0, stereotype: 'special', color: MOD, attrs: ['copia su griglia', 'retta fino al bordo incrociato'] },
+      { name: 'Interact.intents(e)', x: 300, y: 260, stereotype: 'js/interact/interact.js', color: USE, ops: ['constrain · alternate · free · special'] },
+      { name: 'Riga dei suggerimenti', x: 700, y: 260, stereotype: 'js/commandbar.js', color: USE, ops: ['hints del gestore', 'tasto premuto acceso'] },
+    ],
+    relations: [
+      { from: 'Interact.intents(e)', to: '⇧ vincola', type: 'dependency' },
+      { from: 'Interact.intents(e)', to: '⌥ variante', type: 'dependency' },
+      { from: 'Interact.intents(e)', to: '⌘ ignora le regole', type: 'dependency' },
+      { from: 'Interact.intents(e)', to: '⇧⌥ speciale', type: 'dependency' },
+      { from: 'Riga dei suggerimenti', to: 'Interact.intents(e)', type: 'dependency', label: 'legge' },
+    ],
+  },
 ];

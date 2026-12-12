@@ -119,3 +119,11 @@ L'inspector mostra solo campi e note. Raggruppa, operazioni con le forme, Conver
 **Sezioni e comandi** — [U3-inspector-barra.oc](U3-inspector-barra.oc)
 
 ![U3 – inspector e barra](U3-inspector-barra.svg)
+
+## U4 – Grammatica dei modificatori
+
+Un significato per tasto: ⇧ vincola, ⌥ variante, ⌘ ignora le regole (anche il magnete delle linee, prima su ⌥, e il «diventa figlio»), ⇧⌥ speciale. «Ignora le regole» è ⌘ sul Mac e Ctrl negli altri sistemi.
+
+**I quattro tasti** — [U4-grammatica-tasti.oc](U4-grammatica-tasti.oc)
+
+![U4 – grammatica dei tasti](U4-grammatica-tasti.svg)

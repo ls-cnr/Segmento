@@ -218,6 +218,13 @@
     const el = bar();
     el.innerHTML = `<span class="sg-name">${icon(def, 18)}${escH(def.name)}</span><div class="seg">${['copy', 'ref'].map(k => `<button type="button" data-sg-mode="${k}" class="${k === m ? 'on' : ''}" aria-pressed="${k === m}" title="${escH(tr('shp.mode.' + k + 'Hint'))}">${escH(tr('shp.mode.' + k))}</button>`).join('')}</div>`;
     el.hidden = false;
+    // below the command bar (phase U1 put it at the top): the choice must not cover the selection's commands
+    const place = () => {
+      const cb = document.getElementById('command-bar'), host = el.offsetParent; if (el.hidden) return;
+      const r = cb && !cb.hidden && cb.offsetHeight ? cb.getBoundingClientRect() : null;
+      el.style.top = r && host ? `${Math.round(r.bottom - host.getBoundingClientRect().top + 8)}px` : '';
+    };
+    place(); requestAnimationFrame(place);
   }
   function switchTo(m) {
     if (!pending || m === pending.mode) return;

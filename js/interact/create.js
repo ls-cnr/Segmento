@@ -53,20 +53,20 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       },
     })
     .handler('newline', {
-      hints: { constrain: 'hint.straight', alternate: 'hint.toOutline', free: 'hint.noSnap' },
+      hints: { constrain: 'hint.straight', free: 'hint.toOutline', special: 'hint.straightToOutline' },
       move(drag, p, e, I, K) {
         const { snap, snapPt, lineBadge, lineRoute, shapeAtPoint } = K;
         if (!App.writableLayer()) return;
         drag.moved = true;
-        if (I.constrain || (I.alternate && !drag.hub)) { // a branch dragged out of a multipart centre with ⌥ attaches as usual
-          // Shift: straight from the start (0°, 45°, 90°…); Option: onto the nearest outline or line; Shift+Option: both,
-          // where the straight direction crosses an outline or a line. The end stays free (not attached).
+        if (I.constrain || I.free) {
+          // Shift: straight from the start (0°, 45°, 90°…); ⌘: onto the nearest outline or line, without a magnet;
+          // Shift+Option (or ⇧⌘): straight, up to where the direction crosses an outline or a line. The end stays free.
           const ex = drag.from ? [drag.from] : [];
           let q = { x: snap(p.x), y: snap(p.y) };
           App.hoverMagnet = null; App.hoverTarget = null;
           if (I.constrain) {
             const c = App.constrainFrom(drag.start, p); q = c.q;
-            const sn = I.alternate && App.rayOutlineSnap(drag.start, c.u, p, ex);
+            const sn = (I.special || I.free) && App.rayOutlineSnap(drag.start, c.u, p, ex);
             if (sn) { q = sn.p; App.hoverTarget = sn.id; }
           } else {
             const sn = App.outlineSnap(p, ex);

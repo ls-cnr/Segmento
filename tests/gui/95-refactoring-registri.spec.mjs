@@ -233,10 +233,11 @@ test.describe('12 Refactoring – registri', () => {
     });
     expect(r.missing).toEqual([]); expect(r.empty).toEqual([]);
     expect(r.badHints).toEqual([]); expect(r.badIntents).toEqual([]);
-    // la mappa di oggi: ⇧ vincola, ⌥ variante, ⌘ o Ctrl ignora le regole, ⇧⌥ speciale
+    // la grammatica di U4: ⇧ vincola, ⌥ variante, ⌘ (Ctrl fuori dal Mac) ignora le regole, ⇧⌥ speciale; niente più «meta»
     const pick = (i) => [i.constrain, i.alternate, i.free, i.special];
-    expect(r.intents.map(pick)).toEqual([[false, false, false, false], [true, false, false, false], [false, true, false, false], [false, false, true, false], [false, false, true, false], [true, true, false, true]]);
-    expect(r.intents[4].meta).toBe(true); expect(r.intents[3].meta).toBe(false);
+    const mac = await page.evaluate(() => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || ''));
+    expect(r.intents.map(pick)).toEqual([[false, false, false, false], [true, false, false, false], [false, true, false, false], [false, false, !mac, false], [false, false, mac, false], [true, true, false, true]]);
+    expect(r.intents.every(i => !('meta' in i))).toBe(true);
     // app.js smista soltanto; nessuno legge più i tasti direttamente
     expect(r.moveSwitch).toBe(false);
     expect(r.moveLines).toBeLessThan(30); expect(r.upLines).toBeLessThan(12);

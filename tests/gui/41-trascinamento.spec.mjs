@@ -32,10 +32,10 @@ test.describe('4.13 Trascinamento con modificatori', () => {
       const o = await omni.obj(ln.id);
       expect(o.to).toBeNull();
     });
-    test('4.13.4 ⌥ porta il punto sul bordo della forma, senza agganciarlo', async ({ omni, page }) => {
+    test('4.13.4 ⌘ porta il punto sul bordo della forma, senza agganciarlo (U4: era ⌥)', async ({ omni, page }) => {
       const a = await omni.drawShape(300, 60, 120, 80);
       const ln = await line(omni, { x: 100, y: 300 }, { x: 200, y: 300 });
-      await omni.dragScreen(await centerOf(endHandle(page, 1)), await omni.pt(308, 125), { lateMods: ['Alt'] });
+      await omni.dragScreen(await centerOf(endHandle(page, 1)), await omni.pt(308, 125), { lateMods: ['Meta'] });
       const o = await omni.obj(ln.id);
       expect(o.to).toBeNull(); expect(o.toMagnet).toBeUndefined();
       expect(o.points[1].x).toBeCloseTo(300, 1); expect(o.points[1].y).toBeCloseTo(125, 1);
@@ -44,10 +44,10 @@ test.describe('4.13 Trascinamento con modificatori', () => {
       await omni.dragObj(a.id, 50, 0);
       expect((await omni.obj(ln.id)).points[1].x).toBeCloseTo(300, 1);
     });
-    test('4.13.5 ⌥ porta il punto su un\'altra linea, senza agganciarlo', async ({ omni, page }) => {
+    test('4.13.5 ⌘ porta il punto su un\'altra linea, senza agganciarlo (U4: era ⌥)', async ({ omni, page }) => {
       await line(omni, { x: 100, y: 100 }, { x: 400, y: 100 }); await omni.key('Escape');
       const ln = await line(omni, { x: 250, y: 300 }, { x: 250, y: 200 });
-      await omni.dragScreen(await centerOf(endHandle(page, 1)), await omni.pt(262, 108), { lateMods: ['Alt'] });
+      await omni.dragScreen(await centerOf(endHandle(page, 1)), await omni.pt(262, 108), { lateMods: ['Meta'] });
       const o = await omni.obj(ln.id);
       expect(o.to).toBeNull();
       expect(o.points[1].y).toBeCloseTo(100, 1); expect(o.points[1].x).toBeCloseTo(262, 1);
@@ -225,9 +225,9 @@ test.describe('4.13 Trascinamento con modificatori', () => {
       const [, e] = await ends(page, ln.id);
       expect(e.x).toBeCloseTo(360, 0); expect(e.y).toBeCloseTo(100, 1);
     });
-    test('4.13.18 ⌥ mentre si disegna: la fine va sul bordo della forma, senza agganciarsi', async ({ omni, page }) => {
+    test('4.13.18 ⌘ mentre si disegna: la fine va sul bordo della forma, senza agganciarsi (U4: era ⌥)', async ({ omni, page }) => {
       await omni.drawShape(300, 60, 120, 80);
-      const ln = await line(omni, { x: 100, y: 300 }, { x: 308, y: 125 }, { lateMods: ['Alt'] });
+      const ln = await line(omni, { x: 100, y: 300 }, { x: 308, y: 125 }, { lateMods: ['Meta'] });
       expect(ln.to).toBeNull();
       expect(ln.points[1].x).toBeCloseTo(300, 1); expect(ln.points[1].y).toBeCloseTo(125, 1);
     });
