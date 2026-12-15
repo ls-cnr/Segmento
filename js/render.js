@@ -695,7 +695,13 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const fill = c.fill.type === 'none' ? 'none' : c.fill.color;
     if (!ctx.noBackground) body += `<rect class="canvas-bg" width="${c.width}" height="${c.height}" fill="${fill}"/>`;
     if (c.background && isMissing(c.background.src)) body += `<g pointer-events="none">${missingImage(c.width, c.height)}</g>`;
-    else if (c.background && c.background.src) body += `<image href="${c.background.src}" width="${c.width}" height="${c.height}" preserveAspectRatio="${c.background.mode === 'stretch' ? 'none' : 'xMidYMid meet'}" opacity="${c.background.opacity ?? 1}" pointer-events="none"/>`;
+    else if (c.background && c.background.src) {
+      // a fixed area of several pages may repeat the image on every page (background.repeat 'page'); otherwise one image over the area
+      const b = c.background, img = (x, y, w, h) => `<image href="${b.src}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="${b.mode === 'stretch' ? 'none' : 'xMidYMid meet'}" opacity="${b.opacity ?? 1}" pointer-events="none"/>`;
+      if (b.repeat === 'page' && c.mode === 'fixed' && (c.pagesX > 1 || c.pagesY > 1)) {
+        for (let j = 0; j < c.pagesY; j++) for (let i = 0; i < c.pagesX; i++) body += img(i * M.PAGE_W, j * M.PAGE_H, M.PAGE_W, M.PAGE_H);
+      } else body += img(0, 0, c.width, c.height);
+    }
     if (ctx.showGrid && (ctx.printGrid || ctx.forPrint || c.grid.show) && !c.grid.front) body += gridSVG(c, ctx.zoom || 1);
     if (ctx.showPageBreaks) body += pageBreaksSVG(c, ctx.zoom || 1);
     const underLines=[];

@@ -161,9 +161,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         row('ins.color', `${well('fill.color', 'ck')}${swatches('fill.color', Fields.CANVAS_PALETTE, 'swatch-c')}`), 'canvas'),
       sec('bgimage', 'ins.backgroundImage', 'pImage',
         row('', `<button class="push" data-cmd="setBg" data-i18n="ins.setImage"></button><button class="push" data-cmd="removeBg" data-i18n="ins.remove"></button>`) +
-        row('ins.opacity', `${Fields.range('background.opacity', 0, 1, 0.05, 'ck')}<output class="range-out" data-pct></output>`), 'canvas'),
+        row('ins.opacity', `${Fields.range('background.opacity', 0, 1, 0.05, 'ck')}<output class="range-out" data-pct></output>`) +
+        // an area of several pages: one image over the whole area, or the same image on every page
+        row('ins.bgSpread', popup('background.repeat', [['area', 'ins.bgOnce'], ['page', 'ins.bgEveryPage']], 'ck'), 'when-fixed'), 'canvas'),
       sec('units', 'ins.units', 'pUnits',
-        row('ins.rulerUnits', popup('units', Object.entries(M.UNITS).map(([k, u]) => [k, `${u.label} (${u.abbr})`]), 'ck')) +
+        row('ins.rulerUnits', popup('units', Object.keys(M.UNITS).map(k => [k, 'unit.option.' + k]), 'ck')) +
         row('ins.scale', `<span class="scale-eq">1 <i data-len-unit>pt</i> =</span>${num('scale', 'px', 'ck', 'min="0.001" data-i18n-aria-label="ins.pixelsPerUnit"')}`) +
         `<p class="hint" data-i18n="ins.howManyDrawingPixelsAt100"></p>`, 'canvas'),
       sec('grid', 'ins.grid', 'pGrid',
@@ -437,6 +439,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   function setCanvas(path, v) {
     App.checkpoint();
     if (path === 'units') { M.setUnits(canvasTarget(), v); inheritanceAfterEdit(path); App.changed(); return; }
+    // the background image belongs to the area (as «Set Image…» does): its options go to the area too
+    if (path.startsWith('background.')) { const c = App.canvas(); if (!c.background) { if (path !== 'background.repeat') return; c.background = {}; } setPath(c, path, v); App.changed(); return; }
     if (path === 'scale') { const t = canvasTarget(); if (!(v > 0)) return; const real = M.UNITS[t.units]?.f || 1; if (Math.abs(v - real) < 1e-9) delete t.scale; else t.scale = v; inheritanceAfterEdit(path); App.changed(); return; }
     if (editingMaster()) {
       const m = canvasTarget();
@@ -495,7 +499,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         break;
       }
       case 'removeImage': App.checkpoint(); editable.forEach(o => { delete o.image; }); App.changed(); break;
-      case 'setBg': pickImage((src) => { App.checkpoint(); App.canvas().background = { src, opacity: 1, mode: 'fit' }; App.changed(); }); break;
+      case 'setBg': pickImage((src) => { App.checkpoint(); const old = App.canvas().background; App.canvas().background = { src, opacity: 1, mode: 'fit', ...(old?.repeat ? { repeat: old.repeat } : {}) }; App.changed(); }); break;
       case 'removeBg': App.checkpoint(); delete App.canvas().background; App.changed(); break;
       case 'setDefaults': setAsDefaults(); break;
       case 'restoreDefaults': restoreDefaults(); break;

@@ -381,7 +381,6 @@ button.sk-shape{cursor:pointer}.sk-shape:hover{border-color:var(--accent);color:
 
 /* U1: room above the sheet for the command bar (two rows) and the area caption, so that at rest the bar covers neither */
 .modern .stage{padding-top:108px}
-.rail-group{position:relative}.rail-group-mark{position:absolute;right:3px;bottom:3px;width:0;height:0;border-left:5px solid transparent;border-bottom:5px solid #8a8a93;cursor:pointer;padding:0}.rail-group-mark::after{content:'';position:absolute;right:-3px;bottom:-8px;width:14px;height:14px}#guides-toggle.mode-on{background:var(--accent-soft);color:var(--accent)}
 
 .cb-commands button{display:inline-flex;align-items:center;gap:5px}.cb-commands .cb-icon{display:inline-flex;width:15px;height:15px}.cb-commands .cb-icon svg{width:15px;height:15px}
 #layout-params{padding:10px 14px;border-bottom:1px solid #ececef}#layout-params .ins-section-head h3{margin:0 0 8px;font-size:12px;font-weight:600}#layout-params .lp-body{display:flex;flex-direction:column;gap:8px}#layout-params .lp-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:#55555c}#layout-params input[type=range]{width:110px}#layout-params output{min-width:38px;color:#5b34b8;font-variant-numeric:tabular-nums}#layout-params .seg{flex:none}#layout-params .seg button .lb-align-icon{display:block;margin:1px 0}#layout-params .seg button.on .lb-align-icon{color:#5b34b8}
@@ -390,3 +389,13 @@ button.sk-shape{cursor:pointer}.sk-shape:hover{border-color:var(--accent);color:
 #layout-params .lp-row{flex-wrap:wrap}#layout-params .seg{max-width:100%;flex-wrap:wrap}#layout-params .seg button{flex:none}
 #layout-params .lp-row{flex-direction:column;align-items:stretch;gap:4px}#layout-params .lp-row .seg{display:flex;flex-wrap:nowrap}#layout-params .lp-row .seg button{flex:1 1 auto;width:auto;min-width:0;padding:0 6px;white-space:nowrap;font:inherit;font-size:11px}#layout-params .lp-row:has(input[type=range]){flex-direction:row;align-items:center}
 .cb-chooser{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.cb-chooser[hidden]{display:none}.cb-choose{display:inline-flex;align-items:center;gap:6px;color:#3a3a3f;white-space:nowrap}.cb-choose select{min-width:180px}
+/* the list of the Model and Computed tools: a picture of each choice, «Empty» last without one */
+.chooser-flyout{position:fixed;z-index:1000;display:grid;grid-template-columns:repeat(2,176px);gap:4px;padding:6px;max-height:calc(100vh - 16px);overflow:auto;background:#fff;border:1px solid #dcdce2;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.14)}
+.chooser-flyout button{display:flex;flex-direction:column;align-items:stretch;gap:5px;padding:6px;border:1px solid transparent;border-radius:8px;background:transparent;color:#44444a;font-size:11px;text-align:center;cursor:default}
+.chooser-flyout button:hover{background:#f2f2f6}.chooser-flyout button.on{border-color:oklch(.6 .15 255);background:oklch(.96 .025 255);color:oklch(.42 .16 255)}
+.chooser-flyout .cf-picture{display:flex;align-items:center;justify-content:center;height:112px;border-radius:6px;background:#fafafc;border:1px solid #ececf1;overflow:hidden}
+.chooser-flyout .cf-picture svg{width:100%;height:100%}
+.chooser-flyout .cf-empty,.chooser-flyout .cf-none{background:repeating-linear-gradient(135deg,#fafafc 0 8px,#f3f3f7 8px 16px)}
+.chooser-flyout .cf-wait::after{content:"";width:16px;height:16px;border:2px solid #d0d0d8;border-top-color:#8a8a93;border-radius:50%;animation:cf-spin .8s linear infinite}
+@keyframes cf-spin{to{transform:rotate(360deg)}}
+.chooser-flyout .cf-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

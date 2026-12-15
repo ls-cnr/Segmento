@@ -27,11 +27,12 @@ test.describe('3.16 Oggetti complessi', () => {
   test('3.16.1 Oggetto, sotto Penna, apre in orizzontale i cinque tipi; un clic sul disegno inserisce una gerarchia già disposta e selezionata', async ({ omni, page }) => {
     const items = await page.locator('.rail-tools > .rail-item').evaluateAll(bs => bs.map(b => b.querySelector('span:not(.ms)')?.textContent));
     expect(items.indexOf('Oggetto')).toBe(items.indexOf('Penna') + 1);
-    expect(items.indexOf('Computed')).toBe(items.indexOf('Oggetto') + 1);     // lo strumento Computed (10.30)
+    expect(items.indexOf('Modello')).toBe(items.indexOf('Oggetto') + 1);      // lo strumento Modello (19.1)
+    expect(items.indexOf('Computed')).toBe(items.indexOf('Modello') + 1);     // lo strumento Computed (10.30)
     expect(items.at(-1)).toBe('Computed'); // l'ultimo strumento: l'Editor punti è nella barra dei Comandi (U2)
     await page.locator('[data-rail-object]').click();
     const kinds = flyout(page).locator('[data-object-kind]');
-    await expect(kinds).toHaveText(['Gerarchia', 'Radiale', 'Ortogonale', 'Classi UML', 'Attività', 'Sequenza', 'Metamodello']);   // Script: 11.5
+    await expect(kinds).toHaveText(['Gerarchia', 'Radiale', 'Ortogonale', 'Classi UML', 'Attività', 'Sequenza']);   // il metamodello ha il suo strumento, Modello (19.1)
     // in riga, a destra del pulsante
     const bb = await kinds.evaluateAll(bs => bs.map(b => b.getBoundingClientRect().toJSON())), rb = await page.locator('[data-rail-object]').boundingBox();
     expect(new Set(bb.map(b => Math.round(b.top))).size).toBe(1);

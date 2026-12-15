@@ -49,7 +49,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         App.selection = [o.id];
         App.changed();
         App.toolDone();
-        if (cs && !cs.computed.preset && window.ScriptEditor) ScriptEditor.open(o); // an empty or personal script: straight to the editor; a preset is ready
+        if (cs && !cs.computed.preset && window.ScriptEditor && (window.Chooser ? Chooser.opensEditor() : true)) ScriptEditor.open(o); // the empty script: straight to the editor; the others draw at once
       },
     })
     .handler('newline', {

@@ -10,37 +10,37 @@ const scriptGroup = (page) => page.evaluate(() => { const g = (App.canvas().grou
 const toast = (page) => page.locator('.app-toast.on');
 const services = (page) => page.evaluate(() => Profile.template());
 
-/** Uno Script dal menu Oggetto, poi selezionato intero. */
+/** Uno Script dallo strumento Modello, poi selezionato intero. */
 async function createScript(omni, page) {
-  await page.locator('[data-rail-object]').click();
-  await page.locator('#object-flyout [data-object-kind="script"]').click();
+  await page.locator('[data-rail-model]').click();
+  await page.locator('#chooser-flyout button.on').click();
   await omni.clickAt(300, 200);
   await expect.poll(() => scriptGroup(page).then(g => !!g)).toBe(true);
   return scriptGroup(page);
 }
-// la libreria dei metamodelli è nella barra dei Comandi dello strumento Oggetto ▸ Metamodello (js/chooser.js)
+// la libreria dei metamodelli è nella barra dei Comandi dello strumento Modello (js/chooser.js)
 const chooser = (page) => page.locator('#command-choose');
 const options = (page) => chooser(page).locator('select option');
 async function metaTool(page) {
   await page.evaluate(() => { App.selection = []; App.render(); });
-  await page.locator('[data-rail-object]').click();
-  await page.locator('#object-flyout [data-object-kind="script"]').click();
+  await page.locator('[data-rail-model]').click();
+  await page.locator('#chooser-flyout button.on').click();
   await expect(chooser(page)).toBeVisible();
 }
 // le finestre di conferma: l'ambiente dei test le rifiuta tutte; qui si sceglie la risposta
 const answer = (page, yes) => page.evaluate((yes) => { window.confirm = () => yes; }, yes);
 
 test.describe('11. Profili di dominio (fasi 6–7)', () => {
-  test('11.48 Oggetto ▸ Metamodello: i cinque profili inclusi e «Metamodello vuoto» nella barra dei Comandi; il clic crea lo Script con quel profilo', async ({ omni, page }) => {
+  test('11.48 Modello: i cinque profili inclusi e «Vuoto» nella barra dei Comandi; il clic crea lo Script con quel profilo', async ({ omni, page }) => {
     await metaTool(page);
-    await expect(options(page)).toHaveText(['Architettura a servizi', 'Statechart', 'Entità-relazione', 'Diagramma di Gantt', 'Goal model', 'Metamodello vuoto']);
+    await expect(options(page)).toHaveText(['Architettura a servizi', 'Statechart', 'Entità-relazione', 'Diagramma di Gantt', 'Goal model', 'Vuoto']);
     await chooser(page).locator('select').selectOption('er');
     await omni.clickAt(300, 200);
     await expect.poll(() => scriptGroup(page).then(g => g && g.layout.profile.id)).toBe('er');
     const g = await scriptGroup(page);
     expect(g.layout.profile.source).toBe(doc('er.yaml'));
     expect(await page.evaluate((gid) => [...new Set(App.host(gid).objects.filter(o => o.ptype).map(o => o.ptype))].sort(), g.id)).toEqual(['Entity', 'rel']);
-    // «Metamodello vuoto»: lo Script con un nodo e una relazione generici, e l'editor del profilo aperto
+    // «Vuoto»: lo Script con un nodo e una relazione generici, e l'editor del profilo aperto
     await metaTool(page);
     await chooser(page).locator('select').selectOption('__empty');
     await omni.clickAt(700, 500);
@@ -56,7 +56,7 @@ test.describe('11. Profili di dominio (fasi 6–7)', () => {
     await expect(toast(page)).toHaveText('«I miei servizi» è nella libreria.');
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('segmento.profiles')).length)).toBe(1);
     await metaTool(page);
-    await expect(options(page)).toHaveText(['Statechart', 'Entità-relazione', 'Diagramma di Gantt', 'Goal model', 'I miei servizi', 'Metamodello vuoto']);
+    await expect(options(page)).toHaveText(['Statechart', 'Entità-relazione', 'Diagramma di Gantt', 'Goal model', 'I miei servizi', 'Vuoto']);
     await page.evaluate(() => App.setTool('select'));
     await page.evaluate((gid) => App.select(App.host(gid).objects.map(o => o.id)), g.id);
     // un profilo con errori non si salva

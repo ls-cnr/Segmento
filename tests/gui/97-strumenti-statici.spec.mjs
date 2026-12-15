@@ -1,7 +1,7 @@
 // Sezione 14 – Strumenti statici (docs/ANALISI_REFACTORING.md §10, fase U2).
 import { test, expect } from './support/omni.mjs';
 
-const railItems = (page) => page.locator('#tool-rail .rail-tools > button').evaluateAll(bs => bs.map(b => b.dataset.railTool || ('railObject' in b.dataset ? 'object' : '?')));
+const railItems = (page) => page.locator('#tool-rail .rail-tools > button').evaluateAll(bs => bs.map(b => b.dataset.railTool || ('railObject' in b.dataset ? 'object' : 'railModel' in b.dataset ? 'model' : '?')));
 const shapes = (page) => page.evaluate(() => {
   const a = App.makeShape(80, 80, 100, 60), b = App.makeShape(360, 40, 100, 60), c = App.makeShape(360, 240, 100, 60), d = App.makeShape(80, 300, 100, 60);
   [a, b, c, d].forEach(o => App.addObject(o)); App.select([]); App.render();
@@ -11,7 +11,7 @@ const shapes = (page) => page.evaluate(() => {
 test.describe('14 Strumenti statici', () => {
   test('14.1 la barra a sinistra non cambia con la selezione: solo strumenti e pannelli', async ({ omni, page }) => {
     const empty = await railItems(page);
-    expect(empty).toEqual(['select', 'shape', 'line', 'text', 'pen', 'object', 'computed']);
+    expect(empty).toEqual(['select', 'shape', 'line', 'multipart', 'text', 'pen', 'object', 'model', 'computed']);
     const { a, b } = await shapes(page);
     for (const sel of [[a], [a, b]]) {
       await page.evaluate((ids) => App.select(ids), sel);
@@ -23,24 +23,17 @@ test.describe('14 Strumenti statici', () => {
     for (const id of ['edit.pointEditor', 'arrange.bringToFront', 'arrange.sendToBack', 'edit.similarObjects']) await expect(page.locator(`[data-bar-cmd="${id}"]`)).toBeVisible();
   });
 
-  test('14.2 Linea è un gruppo: il segno nell\'angolo (o il clic destro) apre Linea e Multipart; il pulsante mostra lo strumento scelto', async ({ omni, page }) => {
-    const line = page.locator('[data-rail-tool="line"]');
-    await page.locator('[data-rail-group="line"]').click();
-    const fly = page.locator('#line-flyout');
-    await expect(fly.locator('[data-line-tool] span:not(.ms)')).toHaveText(['Linea', 'Multipart']);
-    await fly.locator('[data-line-tool="multipart"]').click();
-    await expect(fly).toHaveCount(0);
+  test('14.2 Linea e Multipart sono due strumenti separati della barra, ognuno con il suo pulsante', async ({ omni, page }) => {
+    const line = page.locator('[data-rail-tool="line"]'), mp = page.locator('[data-rail-tool="multipart"]');
+    await expect(line).toContainText('Linea'); await expect(mp).toContainText('Multipart');
+    await expect(page.locator('[data-rail-group], #line-flyout')).toHaveCount(0);
+    await mp.click();
     expect(await omni.tool()).toBe('multipart');
-    await expect(line).toHaveClass(/active/);
-    await expect(line).toContainText('Multipart');
-    // un clic sul pulsante riprende lo strumento scelto nel gruppo
+    await expect(mp).toHaveClass(/active/); await expect(line).not.toHaveClass(/active/);
     await omni.key('Escape'); expect(await omni.tool()).toBe('select');
-    await line.click(); expect(await omni.tool()).toBe('multipart');
-    // clic destro: di nuovo il gruppo; si torna a Linea
-    await line.click({ button: 'right' });
-    await page.locator('#line-flyout [data-line-tool="line"]').click();
+    await line.click();
     expect(await omni.tool()).toBe('line');
-    await expect(line).toContainText('Linea');
+    await expect(line).toHaveClass(/active/); await expect(mp).not.toHaveClass(/active/);
     // il tasto C resta lo strumento Linea
     await omni.key('Escape'); await page.locator('#paper').hover(); await omni.key('c');
     expect(await omni.tool()).toBe('line');
@@ -80,9 +73,8 @@ test.describe('14 Strumenti statici', () => {
     await omni.clickObj(ids.a); await omni.key('Escape');
     expect(await omni.tool()).toBe('select');
     expect(await page.evaluate(() => App.allObjects().some(o => o.multipart))).toBe(false);
-    // dal gruppo, poi doppio clic: lo strumento resta dopo aver finito
-    await page.locator('[data-rail-group="line"]').click(); await page.locator('#line-flyout [data-line-tool="multipart"]').click();
-    await page.locator('[data-rail-tool="line"]').dblclick();
+    // doppio clic sul pulsante: lo strumento resta dopo aver finito
+    await page.locator('[data-rail-tool="multipart"]').dblclick();
     await omni.clickObj(ids.a); await omni.clickObj(ids.b); await omni.key('Escape');
     expect(await omni.tool()).toBe('multipart');
     await omni.clickObj(ids.c); await omni.clickObj(ids.d); await omni.clickEmpty();

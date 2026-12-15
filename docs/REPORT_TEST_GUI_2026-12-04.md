@@ -2587,3 +2587,24 @@ Ogni sezione dell'inspector è una descrizione nel registro `js/inspector.js` (t
 |---|---:|---:|---:|---:|
 | chromium | 869 | 0 | 2 | 871 |
 | webkit | 869 | 0 | 2 | 871 |
+
+## 2026-12-15 — Strumento Modello, scelta di Computed con anteprime, sfondo per pagina, unità tradotte (branch `refactoring`)
+
+**Barra degli strumenti.** Linea e Multipart tornano due pulsanti separati (niente più gruppo con il segno nell'angolo o il clic destro). Sotto Oggetto c'è il nuovo pulsante **Modello**; Oggetto non ha più la voce Metamodello. Ordine: Selezione, Forma, Linea, Multipart, Testo, Penna, Oggetto, Modello, Computed.
+
+**Modello e Computed: elenco con anteprime.** Il clic sul pulsante attiva lo strumento con l'ultima scelta e apre accanto un elenco a due colonne con un'anteprima di ogni scelta. Per Modello l'anteprima è il diagramma di partenza del profilo (`sample`), costruito e disposto in un documento di appoggio (`App.diagramPreview`): il documento aperto non cambia (⌘Z, stato modificato e titolo restano com'erano). Per Computed l'anteprima è il disegno dello script con i suoi valori di esempio. **Vuoto** è l'ultima voce e non ha anteprima. Le anteprime si fanno una volta per lingua e profilo, una alla volta. La barra dei Comandi ripete la scelta; per i metamodelli tiene anche Importa…, Togli dalla libreria e Apri gli stencil.
+
+**Stella.** «Script personale» (lo script di partenza che disegna una stella) si chiama **Stella / Star**, negli stencil e nell'elenco di Computed. Come le altre forme, disegna subito: non apre più l'editor, che si apre da «Modifica script…» nella barra dei Comandi. Solo «Vuoto» apre l'editor, perché non disegna ancora nulla.
+
+**Immagine di sfondo.** In un'area fissa di più pagine, il riquadro Immagine di sfondo ha «Più pagine»: **Unica su tutta l'area** (come prima) o **Ripetuta in ogni pagina**. È salvata in `background.repeat` (FORMATO_OGCLONE §2) e vale anche nell'esportazione. Cambiando immagine, la scelta resta.
+
+**Unità di misura.** I nomi delle unità (Punti/Points, Pollici/Inches, …) vengono dalle tabelle delle lingue, nell'inspector dell'area e nel menu.
+
+**Test aggiornati:** vedi PIANO §19. **Casi nuovi 19.1–19.5** (`B1-modello-computed-sfondo.spec.mjs`): tutti OK in chromium e webkit.
+
+**Suite completa:** 1744 OK, 4 DIFETTO: 0.9.1 e 3.16.1 in entrambi i browser, che si aspettavano la barra di prima (Metamodello dentro Oggetto, Computed subito dopo Oggetto). Aggiornati e rieseguiti: OK.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 874 | 0 | 2 | 876 |
+| webkit | 874 | 0 | 2 | 876 |

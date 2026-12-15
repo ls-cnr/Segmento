@@ -295,9 +295,13 @@ end`;
     expect((await rows(page, o.id))[0]).toEqual(['Ricerca', 58]);
   });
 
-  test('10.17 Script personale dallo Stencil: la forma nasce con uno script di partenza e l\'editor si apre a tutta finestra, con anteprima', async ({ omni, page }) => {
+  test('10.17 Stella dallo Stencil: la forma nasce con uno script di partenza e disegna subito; «Modifica script…» apre l\'editor a tutta finestra, con anteprima', async ({ omni, page }) => {
     await omni.openPanel('stencil');
     await page.locator('#stencil-browser .stencil-tile[data-name="Custom Script"]').dblclick();
+    // la Stella disegna subito, come le altre forme: l'editor si apre da «Modifica script…»
+    await expect.poll(() => page.evaluate(() => Computed.status(App.selectedObjects()[0]).state)).toBe('ok');
+    await expect(editor(page)).toHaveCount(0);
+    await omni.barRun('computed.editScript');
     await expect(editor(page)).toBeVisible();
     const o = await omni.last();
     expect(o.computed).toMatchObject({ preset: null });
@@ -325,6 +329,7 @@ end`;
   test('10.18 nell\'editor: scrivere aggiorna anteprima e proprietà; un errore segna la riga; Applica cambia lo script in un passo', async ({ omni, page }) => {
     await omni.openPanel('stencil');
     await page.locator('#stencil-browser .stencil-tile[data-name="Custom Script"]').dblclick();
+    await omni.barRun('computed.editScript');
     await expect(page.locator('.script-editor .cm-editor')).toBeVisible();
     const o = await omni.last();
     await typeCode(page, 'shape = { props = { { name = "n", type = "integer", min = 1, max = 9, default = 3, label = "Quanti" } } }\nfunction render(ctx)\n  local t = {}\n  for i = 1, ctx.props.n do t[i] = { k = "rect", x = (i - 1) * 20, y = 0, w = 16, h = ctx.h, fill = "series." .. i } end\n  return { items = t }\nend\n');
@@ -580,13 +585,14 @@ end`;
   });
   // ---------- lo strumento Computed e gli script di esempio (docs/scripts) ----------
   test('10.30 strumento Computed nella barra, dopo Oggetto: clic o trascinamento creano una forma con lo script modello e aprono l\'editor', async ({ omni, page }) => {
-    const rail = await page.locator('#tool-rail .rail-tools > .rail-item').evaluateAll(b => b.map(x => x.dataset.railTool || (x.hasAttribute('data-rail-object') ? 'object' : x.dataset.railMode || x.dataset.railArrange || '?')));
-    expect(rail.slice(0, 7)).toEqual(['select', 'shape', 'line', 'text', 'pen', 'object', 'computed']);
+    const rail = await page.locator('#tool-rail .rail-tools > .rail-item').evaluateAll(b => b.map(x => x.dataset.railTool || (x.hasAttribute('data-rail-object') ? 'object' : x.hasAttribute('data-rail-model') ? 'model' : x.dataset.railMode || x.dataset.railArrange || '?')));
+    expect(rail.slice(0, 9)).toEqual(['select', 'shape', 'line', 'multipart', 'text', 'pen', 'object', 'model', 'computed']);
     const btn = page.locator('[data-rail-tool="computed"]');
     await expect(btn).toHaveAttribute('title', /Computed shape/);
     await expect(btn.locator('svg')).toHaveCount(1);
-    // trascinamento: la forma prende la misura del rettangolo tracciato
+    // trascinamento: la forma prende la misura del rettangolo tracciato; «Vuoto» (l'ultimo) apre l'editor
     await btn.click();
+    await page.locator('#chooser-flyout [data-choose-item="template"]').click();
     await expect(btn).toHaveAttribute('aria-pressed', 'true');
     const box = await page.locator('#paper').boundingBox();
     await page.mouse.move(box.x + 200, box.y + 200); await page.mouse.down();

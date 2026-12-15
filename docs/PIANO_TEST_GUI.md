@@ -462,3 +462,15 @@ Caso aggiornato: 3.9.6 (la crenatura mentre si scrive passa a ⌃⌥←/⌃⌥�
   - 18.2 linea curva fra due forme (rettangolo in varie posizioni, cerchio, rombo, esagono, rettangolo ruotato, triangolo riflesso e ruotato): entrambe le estremità sono sul contorno, perpendicolari al lato toccato e rivolte verso l'esterno.
   - 18.3 linea curva su un magnete (alto, destra, basso, sinistra): arriva ortogonale a quel lato, da qualunque parte venga.
   - 18.4 spostando una forma col mouse la linea passa dal lato sinistro a quello superiore e resta ortogonale.
+
+## 19. Strumento Modello, scelta di Computed con anteprime, sfondo per pagina, unità tradotte (branch `refactoring`, 2026-12-15)
+
+Casi aggiornati: 14.1 e 10.30 (barra: Selezione, Forma, Linea, Multipart, Testo, Penna, Oggetto, Modello, Computed), 14.2 (Linea e Multipart sono due pulsanti: niente più gruppo), 14.4 (doppio clic su Multipart), 11.5 (Oggetto senza Metamodello; lo Script nasce dallo strumento Modello), 11.48–11.52, 17.13 e i test dei profili (Modello al posto di Oggetto ▸ Metamodello; «Vuoto»), 17.14–17.15 (Computed apre l'elenco; «Vuoto», «Stella»), 10.17–10.18 (la Stella dagli stencil disegna subito; l'editor si apre da «Modifica script…»).
+
+- 19.1–19.5 — `B1-modello-computed-sfondo.spec.mjs`:
+  - 19.1 Modello sotto Oggetto: elenco dei metamodelli con l'anteprima del diagramma di partenza (`sample`), «Vuoto» per ultimo senza anteprima; le anteprime non toccano il documento (⌘Z, stato modificato, oggetti, titolo); la scelta inserisce quel metamodello ed è ricordata.
+  - 19.2 Computed: elenco con anteprime grandi, «Stella» e «Vuoto» per ultimi; la Stella disegna subito senza editor, «Vuoto» apre l'editor.
+  - 19.3 la Stella dagli stencil disegna subito, senza editor.
+  - 19.4 immagine di sfondo in un'area fissa di 2 × 2 pagine: unica (un'immagine) o ripetuta in ogni pagina (quattro, anche nell'esportazione); ⌘Z; un'area flessibile ne ha sempre una.
+  - 19.5 le unità di misura dell'area tradotte in inglese e in italiano.
+

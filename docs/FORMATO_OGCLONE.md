@@ -141,7 +141,7 @@ Identificatori: stringhe opache, uniche **in tutto il documento** (non solo nell
 - `width` e `height` sono **derivati** da pagine e modo. Si scrivono per comodità di chi legge e si ricalcolano in apertura.
 - `inherit[sezione] = true`: l'area usa i valori di `document.master` per quella sezione. I valori sono copiati anche nell'area, che resta leggibile da sola.
 - `guides`: linee guida dell'area. `axis` è `"h"` (orizzontale, `pos` = y) oppure `"v"` (verticale, `pos` = x).
-- `background`: immagine di sfondo facoltativa, con riferimento a una risorsa (§6).
+- `background`: immagine di sfondo facoltativa, con riferimento a una risorsa (§6). `repeat` facoltativo: `"area"` (predefinito, un'immagine su tutta l'area) o `"page"` (in un'area fissa di più pagine, la stessa immagine in ogni pagina).
 - **Livelli:** `layers[0]` è il livello in cima (davanti), l'ultimo è quello in fondo. È l'ordine del pannello Livelli.
 - **Gruppi:** sono dell'area (§5.2), non dei livelli.
 

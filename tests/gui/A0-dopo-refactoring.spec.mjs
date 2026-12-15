@@ -202,13 +202,12 @@ test.describe('17 Correzioni dopo il refactoring', () => {
     expect(await page.evaluate((id) => !!App.find(id), t.id)).toBe(false);
   });
 
-  test('17.13 Oggetto ▸ Metamodello: la barra dei Comandi sceglie il metamodello e ricorda «Apri gli stencil»; il clic lo inserisce senza errori', async ({ omni, page }) => {
-    await page.locator('[data-rail-object]').click();
-    await expect(page.locator('#object-flyout [data-object-kind="script"]')).toContainText('Metamodello');
-    await page.locator('#object-flyout [data-object-kind="script"]').click();
+  test('17.13 Modello: la barra dei Comandi sceglie il metamodello e ricorda «Apri gli stencil»; il clic lo inserisce senza errori', async ({ omni, page }) => {
+    await page.locator('[data-rail-model]').click();
+    await page.locator('#chooser-flyout button.on').click();
     const ch = page.locator('#command-choose');
     await expect(ch).toBeVisible();
-    expect(await ch.locator('select option').allInnerTexts()).toEqual(expect.arrayContaining(['Statechart', 'Entità-relazione', 'Diagramma di Gantt', 'Goal model', 'Metamodello vuoto']));
+    expect(await ch.locator('select option').allInnerTexts()).toEqual(expect.arrayContaining(['Statechart', 'Entità-relazione', 'Diagramma di Gantt', 'Goal model', 'Vuoto']));
     await expect(page.locator('#command-hints')).toContainText('Clicca nel punto in cui vuoi inserire il layout');
     await expect(ch.locator('[data-choose="stencils"]')).toBeChecked();
     await ch.locator('select').selectOption('statechart');
@@ -217,7 +216,7 @@ test.describe('17 Correzioni dopo il refactoring', () => {
     expect(r).toEqual({ id: 'statechart', problems: 0, panel: 'stencil', palette: true, libs: false });
     // la scelta e la casella restano: senza stencil, metamodello vuoto
     await omni.clickEmpty(); await page.evaluate(() => ModernUI.panel(null));
-    await page.locator('[data-rail-object]').click(); await page.locator('#object-flyout [data-object-kind="script"]').click();
+    await page.locator('[data-rail-model]').click(); await page.locator('#chooser-flyout button.on').click();
     await expect(ch.locator('select')).toHaveValue('statechart');
     await ch.locator('[data-choose="stencils"]').uncheck();
     await ch.locator('select').selectOption('__empty');
@@ -229,20 +228,24 @@ test.describe('17 Correzioni dopo il refactoring', () => {
 
   test('17.14 Computed: la barra dei Comandi sceglie lo script da inserire; il clic inserisce quello scelto', async ({ omni, page }) => {
     await page.locator('[data-rail-tool="computed"]').click();
+    await page.locator('#chooser-flyout button.on').click();
     const ch = page.locator('#command-choose');
     await expect(ch).toBeVisible();
     await expect(page.locator('#command-hints')).toContainText('inserire l’oggetto');
-    expect(await ch.locator('select option').allInnerTexts()).toEqual(expect.arrayContaining(['Script vuoto', 'Grafico a torta', 'Grafico a barre', 'Script personale']));
+    expect(await ch.locator('select option').allInnerTexts()).toEqual(expect.arrayContaining(['Vuoto', 'Grafico a torta', 'Grafico a barre', 'Stella']));
     await ch.locator('select').selectOption('bars');
     await omni.clickAt(400, 300);
     expect(await page.evaluate(() => App.selectedObjects()[0].computed.preset)).toBe('bars');
     await omni.clickEmpty();
     await page.locator('[data-rail-tool="computed"]').click();
+    await expect(page.locator('#chooser-flyout button.on')).toHaveAttribute('data-choose-item', 'bars');
+    await page.locator('#chooser-flyout button.on').click();
     await expect(ch.locator('select')).toHaveValue('bars');
   });
 
   test('17.15 torta: incollare righe da un foglio di calcolo o un CSV riempie la tabella dei dati', async ({ omni, page }) => {
     await page.locator('[data-rail-tool="computed"]').click();
+    await page.locator('#chooser-flyout button.on').click();
     await page.locator('#command-choose select').selectOption('pie');
     await omni.clickAt(400, 300);
     const cell = page.locator('[data-cell="0:0"]').first();

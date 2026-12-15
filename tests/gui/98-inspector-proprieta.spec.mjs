@@ -67,8 +67,8 @@ test.describe('15 Inspector con solo proprietà', () => {
     await expect.poll(async () => (await omni.barState('computed.editScript')).enabled).toBe(false);
     // Script: lo stato del profilo resta nell'inspector; Modifica profilo, libreria e Converti nella barra
     await omni.clickEmpty();
-    await page.locator('[data-rail-object]').click();
-    await page.locator('#object-flyout [data-object-kind="script"]').click();
+    await page.locator('[data-rail-model]').click();
+    await page.locator('#chooser-flyout button.on').click();
     await omni.clickAt(300, 420);
     await expect.poll(() => page.evaluate(() => App.isScript(App.selectedDiagram()))).toBe(true);
     await expect(page.locator('#inspector [data-sp="state"]')).toHaveText('Valido');

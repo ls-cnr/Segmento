@@ -164,6 +164,33 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       this.changed();
       return gid;
     },
+    // The picture of a metamodel's starting diagram (its sample), for the Model tool's list: the diagram is made and
+    // laid out in a scratch document, drawn to SVG, and the real document comes back untouched (history, edited state).
+    async diagramPreview(source, pfx = 'pv-') {
+      if (!window.YAML) await Profile.load();
+      const keep = { doc: this.doc, ci: this.ci, selection: this.selection, activeLayerId: this.activeLayerId, focusGroup: this.focusGroup, sigs: this._layoutSigs,
+        undo: M.History.undo.length, redo: M.History.redo.slice(), own: ['render', 'setDirty', 'listeners'].map(k => [k, Object.prototype.hasOwnProperty.call(this, k), this[k]]) };
+      let out = '';
+      try {
+        this.doc = M.newDocument(); this.ci = 0; this.selection = []; this.focusGroup = null; this._layoutSigs = {};
+        this.activeLayerId = this.doc.canvases[0].layers[0].id;
+        this.render = () => {}; this.setDirty = () => {}; this.listeners = [];
+        if (!this.createDiagram('script', { x: 40, y: 40, source })) return '';
+        const c = this.canvas(), body = R.canvasSVG(c, { noBackground: true, pfx, zoom: 1 });
+        // the size of what was drawn (lanes and texts included), measured in the page
+        const NS = 'http://www.w3.org/2000/svg', probe = document.createElementNS(NS, 'svg');
+        probe.setAttribute('style', 'position:absolute;left:-10000px;top:0;width:10px;height:10px;visibility:hidden');
+        probe.innerHTML = `<g>${body}</g>`; document.body.append(probe);
+        let b; try { b = probe.firstChild.getBBox(); } finally { probe.remove(); }
+        const pad = 6;
+        out = `<svg viewBox="${b.x - pad} ${b.y - pad} ${b.width + pad * 2} ${b.height + pad * 2}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${body}</svg>`;
+      } finally {
+        Object.assign(this, { doc: keep.doc, ci: keep.ci, selection: keep.selection, activeLayerId: keep.activeLayerId, focusGroup: keep.focusGroup, _layoutSigs: keep.sigs });
+        for (const [k, own, v] of keep.own) { if (own) this[k] = v; else delete this[k]; }
+        M.History.undo.length = keep.undo; M.History.redo.splice(0, M.History.redo.length, ...keep.redo);
+      }
+      return out;
+    },
     // A complex object becomes an ordinary drawing (a plain group): every part can be edited, nothing is automatic any more.
     // What the layout draws by itself (lane bodies, lifelines, pools) becomes shapes of the drawing, behind the rest.
     convertDiagram(h) {

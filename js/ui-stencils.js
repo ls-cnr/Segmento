@@ -186,9 +186,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     objs.forEach(o => { o.x += p.x - bb.x - bb.w / 2; o.y += p.y - bb.y - bb.h / 2; App.addObject(o); });
     App.selection = objs.map(o => o.id);
     if(window.ModernUI?.ready){ModernUI.resetSelectionView();ModernUI.stencilSelection={sec,name};}
-    App.changed();
-    // a custom script starts in the script editor
-    if (objs.length === 1 && objs[0].computed && !objs[0].computed.preset && window.ScriptEditor) ScriptEditor.open(objs[0]);
+    App.changed(); // a script draws at once, like the other shapes: «Edit Script…» in the command bar opens the editor
   }
   function canvasDropEvents() {
     const sc = $('#scroller');

@@ -10,10 +10,11 @@ Segmento is distributed WITHOUT ANY WARRANTY; without even the implied warranty
 of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 */
 
-/* Segmento — what the Metamodel and Computed tools insert, chosen in the command bar.
- * Object ▸ Metamodel: the bar shows the metamodels (the profiles of the library, and an empty one) and «Open the
- * stencils»; the hint says to click where the layout goes. Computed: the bar shows the scripts (the presets, an empty
- * script, a personal one). The choice and the checkbox are remembered. The click then inserts what was chosen. */
+/* Segmento — what the Model and Computed tools insert.
+ * A click on the rail button opens a list next to it, with a picture of each choice (a metamodel's starting diagram,
+ * a script's drawing) and «Empty» last, without a picture. The command bar repeats the choice, and for the
+ * metamodels has «Import…», «Remove from the library» and «Open the stencils». The choice and the checkbox are
+ * remembered. The click on the canvas then inserts what was chosen. */
 (function () {
   const $ = (s, r = document) => r.querySelector(s);
   const tr = (k, p) => I18n.t(k, p);
@@ -45,10 +46,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     scripts() {
       const P = (window.Computed && Computed.PRESETS) || {};
       const presets = Object.entries(P).filter(([, p]) => !p.hidden).map(([id]) => ({ id, name: I18n.has('computed.preset.' + id) ? tr('computed.preset.' + id) : id }));
-      return [{ id: 'template', name: tr('chooser.emptyScript') }, ...presets, { id: 'custom', name: tr('computed.userScript') }];
+      // 'custom' is the starter script (a star, the example of every kind of property): its own script, ready to draw
+      return [...presets, { id: 'custom', name: tr('chooser.star') }, { id: 'template', name: tr('chooser.emptyScript') }];
     },
     metaChoice() { const all = this.metamodels(), v = read(KEY.meta, ''); return all.find(m => m.id === v) || all[0]; },
-    scriptChoice() { const all = this.scripts(), v = read(KEY.script, 'template'); return all.find(s => s.id === v) || all[0]; },
+    scriptChoice() { const all = this.scripts(), v = read(KEY.script, 'template'); return all.find(s => s.id === v) || all[all.length - 1]; },
+    isEmpty(mode, id) { return id === (mode === 'meta' ? EMPTY : 'template'); },
     openStencils() { return read(KEY.stencils, '1') === '1'; },
     // The row of the command bar: a menu, and for the metamodels the stencils checkbox.
     html(mode) {
@@ -87,6 +90,56 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     },
     // The Computed tool: what it inserts.
     computedSpec() { const c = this.scriptChoice(); return window.Computed ? Computed.create(c.id) || Computed.create('template') : null; },
+    // Whether the inserted script opens in the editor: only the empty one, which has nothing to draw yet.
+    opensEditor() { return this.scriptChoice().id === 'template'; },
+
+    /* ---------- the list next to the rail button, with pictures ---------- */
+    _pictures: new Map(),
+    // The picture of a choice (an SVG string, '' when there is none), made once per language and text.
+    picture(mode, item) {
+      if (this.isEmpty(mode, item.id)) return Promise.resolve('');
+      const key = mode + '|' + item.id + '|' + I18n.lang + '|' + (mode === 'meta' ? (window.Computed ? Computed.hashText(item.source) : item.source.length) : '');
+      if (!this._pictures.has(key)) this._pictures.set(key, (this._queue = (this._queue || Promise.resolve()).then(() => this.draw(mode, item)).catch(() => '')));
+      return this._pictures.get(key);
+    },
+    // One at a time: a metamodel borrows the document for a moment, a script the Lua engine.
+    async draw(mode, item) {
+      if (mode === 'meta') return window.App.diagramPreview(item.source, 'pv' + this._pictures.size + '-');
+      const spec = window.Computed && Computed.create(item.id); if (!spec) return '';
+      const t = Object.assign(window.App.makeShape(0, 0, spec.w, spec.h), window.Model.clone(spec), { id: 'preview-' + item.id });
+      const r = await Computed.execute(t); if (r.error) return '';
+      const pad = 4;
+      return `<svg viewBox="${-pad} ${-pad} ${t.w + pad * 2} ${t.h + pad * 2}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g class="computed-body">${Computed.body(t, r.result)}</g></svg>`;
+    },
+    // Opens (or closes) the list of the Model ('meta') or Computed ('script') tool next to its button.
+    flyout(mode, btn) {
+      const old = document.getElementById('chooser-flyout');
+      if (old) { const same = old.dataset.mode === mode; old.remove(); if (same) return; }
+      const items = mode === 'meta' ? this.metamodels() : this.scripts(), cur = (mode === 'meta' ? this.metaChoice() : this.scriptChoice()).id;
+      const f = document.createElement('div'); f.id = 'chooser-flyout'; f.className = 'chooser-flyout'; f.dataset.mode = mode;
+      f.setAttribute('role', 'menu'); f.setAttribute('aria-label', tr(mode === 'meta' ? 'chooser.metamodel' : 'chooser.script'));
+      f.innerHTML = items.map(it => `<button type="button" role="menuitemradio" aria-checked="${it.id === cur}" data-choose-item="${esc(it.id)}" class="${it.id === cur ? 'on' : ''}">` +
+        `<span class="cf-picture${this.isEmpty(mode, it.id) ? ' cf-empty' : ' cf-wait'}" data-picture></span><span class="cf-name">${esc(it.name)}</span></button>`).join('');
+      const r = btn.getBoundingClientRect();
+      f.style.left = (r.right + 6) + 'px'; f.style.top = '8px';
+      document.body.append(f);
+      f.style.top = Math.max(8, Math.min(r.top, innerHeight - f.offsetHeight - 8)) + 'px';
+      f.onclick = (e) => {
+        const b = e.target.closest('[data-choose-item]'); if (!b) return;
+        write(mode === 'meta' ? KEY.meta : KEY.script, b.dataset.chooseItem);
+        f.remove();
+        const ch = document.getElementById('command-choose'); if (ch) ch._key = '';
+        window.CommandBar?.render();
+      };
+      f.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); f.remove(); btn.focus(); } });
+      const away = (e) => { if (!f.isConnected) { document.removeEventListener('pointerdown', away, true); return; } if (!f.contains(e.target) && !btn.contains(e.target)) { f.remove(); document.removeEventListener('pointerdown', away, true); } };
+      document.addEventListener('pointerdown', away, true);
+      items.forEach((it) => {
+        const slot = f.querySelector(`[data-choose-item="${CSS.escape(it.id)}"] [data-picture]`);
+        this.picture(mode, it).then((svg) => { slot.classList.remove('cf-wait'); if (svg) slot.innerHTML = svg; else slot.classList.add('cf-none'); });
+      });
+      return f;
+    },
   };
   window.Chooser = Chooser;
 })();

@@ -19,13 +19,15 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // One Letter page worth of canvas, measured in points.
   const PAGE_W = 576, PAGE_H = 733;
 
+  // the name of a unit in the interface language
+  const unitName = (k) => (window.I18n && I18n.has('unit.' + k) ? I18n.t('unit.' + k) : k);
   const UNITS = {
-    pt: { label: 'Punti', abbr: 'pt', f: 1 },
-    px: { label: 'Pixel', abbr: 'px', f: 1 },
-    pc: { label: 'Pica', abbr: 'p', f: 12 },
-    in: { label: 'Pollici', abbr: 'in', f: 72 },
-    cm: { label: 'Centimetri', abbr: 'cm', f: 28.3465 },
-    mm: { label: 'Millimetri', abbr: 'mm', f: 2.83465 },
+    pt: { get label() { return unitName('pt'); }, abbr: 'pt', f: 1 },
+    px: { get label() { return unitName('px'); }, abbr: 'px', f: 1 },
+    pc: { get label() { return unitName('pc'); }, abbr: 'p', f: 12 },
+    in: { get label() { return unitName('in'); }, abbr: 'in', f: 72 },
+    cm: { get label() { return unitName('cm'); }, abbr: 'cm', f: 28.3465 },
+    mm: { get label() { return unitName('mm'); }, abbr: 'mm', f: 2.83465 },
   };
   // The unit lengths are shown in for an area (or the Document's master values): its unit and its scale, the
   // points (px at 100%) that make one unit. Without a scale it is the unit's real size (1 cm = 28.35 pt).

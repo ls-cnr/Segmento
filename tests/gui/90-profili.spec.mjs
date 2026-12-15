@@ -18,8 +18,8 @@ const check = (page, src) => page.evaluate(async (src) => {
 const scriptGroup = (page) => page.evaluate(() => { const g = (App.canvas().groups || []).find(g => g.layout && g.layout.kind === 'script'); return g ? JSON.parse(JSON.stringify(g)) : null; });
 /** Crea uno Script dal menu Oggetto con un clic nel disegno. */
 async function createScript(omni, page) {
-  await page.locator('[data-rail-object]').click();
-  await page.locator('#object-flyout [data-object-kind="script"]').click();
+  await page.locator('[data-rail-model]').click();
+  await page.locator('#chooser-flyout button.on').click();
   await omni.clickAt(300, 200);
   await expect.poll(() => scriptGroup(page).then(g => !!g)).toBe(true);
   return scriptGroup(page);
@@ -136,10 +136,11 @@ test.describe('11. Profili di dominio (fasi 0–5)', () => {
     ]);
   });
 
-  test('11.5 il menu Oggetto crea uno Script con il profilo di partenza; l\'inspector mostra profilo e stato', async ({ omni, page }) => {
+  test('11.5 lo strumento Modello crea uno Script con il profilo di partenza; l\'inspector mostra profilo e stato', async ({ omni, page }) => {
     await page.locator('[data-rail-object]').click();
-    await expect(page.locator('#object-flyout [data-object-kind]')).toHaveText(['Gerarchia', 'Radiale', 'Ortogonale', 'Classi UML', 'Attività', 'Sequenza', 'Metamodello']);
-    await page.locator('#object-flyout [data-object-kind="script"]').click();
+    await expect(page.locator('#object-flyout [data-object-kind]')).toHaveText(['Gerarchia', 'Radiale', 'Ortogonale', 'Classi UML', 'Attività', 'Sequenza']);
+    await page.locator('[data-rail-model]').click();
+    await page.locator('#chooser-flyout button.on').click();
     await omni.clickAt(300, 200);
     await expect.poll(() => scriptGroup(page).then(g => !!g)).toBe(true);
     const g = await scriptGroup(page);

@@ -280,7 +280,7 @@ test.describe('0 Interfaccia generale', () => {
   test.describe('0.9 Primo piano e sfondo nella barra dei Comandi', () => {
     test('0.9.1 i pulsanti compaiono nella barra dei Comandi con una selezione; la barra a sinistra non cambia', async ({ omni, page }) => {
       const front = page.locator('[data-bar-cmd="arrange.bringToFront"]'), back = page.locator('[data-bar-cmd="arrange.sendToBack"]');
-      const rail = () => page.locator('.rail-tools > button').evaluateAll(bs => bs.map(b => b.dataset.railTool || 'object'));
+      const rail = () => page.locator('.rail-tools > button').evaluateAll(bs => bs.map(b => b.dataset.railTool || ('railModel' in b.dataset ? 'model' : 'object')));
       const before = await rail();
       await expect(front).toBeHidden(); await expect(back).toBeHidden();
       const a = await omni.drawShape(100, 100, 120, 80);
@@ -288,7 +288,7 @@ test.describe('0 Interfaccia generale', () => {
       await expect(front).toHaveText('Porta in primo piano');
       await expect(back).toHaveText('Porta sullo sfondo');
       expect(await rail()).toEqual(before);
-      expect(before).toEqual(['select', 'shape', 'line', 'text', 'pen', 'object', 'computed']);
+      expect(before).toEqual(['select', 'shape', 'line', 'multipart', 'text', 'pen', 'object', 'model', 'computed']);
       await omni.clickEmpty();
       await expect(front).toBeHidden();
     });
