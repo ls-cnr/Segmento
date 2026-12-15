@@ -11,8 +11,8 @@ const ui = (page) => page.locator('#layout-bar, #layout-params');
  *  (vedi 3.17.1); per gli altri casi lo si riempie con l'esempio di prova: un'interfaccia IPagabile, Ordine che la
  *  realizza e Cliente associato a Ordine (fresh: true lascia il diagramma come nasce). */
 async function place(omni, page, x = 60, y = 120, { fresh = false } = {}) {
-  await page.locator('[data-rail-object]').click();
-  await page.locator('#object-flyout [data-object-kind="class"]').click();
+  await page.locator('[data-rail-model]').click();
+  await page.locator('#chooser-flyout [data-choose-item="uml:class"]').click();
   await omni.clickAt(x, y);
   if (!fresh) await page.evaluate(() => {
     const h = App.selectedDiagram(), layer = h.layer, gid = h.id, ids = new Set(h.objects.map(o => o.id));

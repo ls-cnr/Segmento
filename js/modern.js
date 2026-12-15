@@ -232,7 +232,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         sequence:g('<rect x="2.5" y="3" width="6" height="4" rx="1"/><rect x="15.5" y="3" width="6" height="4" rx="1"/><path d="M5.5 7v14M18.5 7v14" stroke-dasharray="2 2"/><path d="M5.5 11h11m-2-2 2 2-2 2M18.5 16h-11m2-2-2 2 2 2"/>')};
       const f=document.createElement('div');f.id='object-flyout';f.className='object-flyout';f.setAttribute('role','menu');
       f.style.left=(r.right+6)+'px';f.style.top=r.top+'px';
-      f.innerHTML=Object.keys(A.DIAGRAM_KINDS).filter(k=>k!=='script').map(k=>{const label=esc(A.diagramLabel(k));return `<button role="menuitem" data-object-kind="${k}" class="${A.tool==='object'&&A.objectKind===k?'on':''}" title="${esc(tr('object.placeTitle',{kind:A.diagramLabel(k)}))}">${ICONS[k]}<span>${label}</span></button>`;}).join('');
+      f.innerHTML=Object.keys(A.DIAGRAM_KINDS).filter(k=>!['script','class','activity','sequence'].includes(k)).map(k=>{const label=esc(A.diagramLabel(k));return `<button role="menuitem" data-object-kind="${k}" class="${A.tool==='object'&&A.objectKind===k?'on':''}" title="${esc(tr('object.placeTitle',{kind:A.diagramLabel(k)}))}">${ICONS[k]}<span>${label}</span></button>`;}).join('');
       f.onclick=e=>{const b=e.target.closest('[data-object-kind]');if(!b)return;A.objectKind=b.dataset.objectKind;f.remove();this.resetSelectionView();A.setTool('object');this.refresh();};
       document.body.append(f);
       const away=e=>{if(!f.isConnected){document.removeEventListener('pointerdown',away,true);return;}if(!f.contains(e.target)&&!e.target.closest('[data-rail-object]')){f.remove();document.removeEventListener('pointerdown',away,true);}};

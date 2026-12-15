@@ -19,13 +19,13 @@ test.describe('19 Modello, Computed, sfondo e unità', () => {
     await page.locator('[data-rail-model]').click();
     await expect(page.locator('[data-rail-model]')).toHaveClass(/active/);
     await expect(page.locator('[data-rail-object]')).not.toHaveClass(/active/);
-    await expect(items(page).locator('.cf-name')).toHaveText(['Architettura a servizi', 'Statechart', 'Entità-relazione', 'Diagramma di Gantt', 'Goal model', 'Vuoto']);
+    await expect(items(page).locator('.cf-name')).toHaveText(['Classi UML', 'Attività', 'Sequenza', 'Architettura a servizi', 'Statechart', 'Entità-relazione', 'Diagramma di Gantt', 'Goal model', 'Vuoto']);   // i modelli UML in testa (32.1)
     await pictured(page);
-    for (let i = 0; i < 5; i++) await expect(items(page).nth(i).locator('.cf-picture svg')).toHaveCount(1);
+    for (let i = 0; i < 8; i++) await expect(items(page).nth(i).locator('.cf-picture svg')).toHaveCount(1);
     await expect(items(page).last().locator('.cf-picture')).toHaveClass(/cf-empty/);
     await expect(items(page).last().locator('.cf-picture svg')).toHaveCount(0);
     // l'anteprima è il diagramma di partenza del profilo (sample): per lo statechart, i suoi stati
-    expect(await items(page).nth(1).locator('svg').innerHTML()).toContain('Attesa');
+    expect(await items(page).nth(4).locator('.cf-picture svg').innerHTML()).toContain('Attesa');
     expect(await page.evaluate(() => [Model.History.undo.length, App.dirty, App.allObjects().length, document.title])).toEqual(before);
     // scelta, poi un clic nel disegno
     await fly(page).locator('[data-choose-item="er"]').click();

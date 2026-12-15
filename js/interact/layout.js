@@ -47,7 +47,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           if (I.constrain) { if (Math.abs(dx) > Math.abs(dy)) ny = bb.y; else nx = bb.x; }
           if (L.type === 'orthogonal') { // positions are the user's: everything shifts, in grid steps
             const gs = L.type === 'orthogonal' ? Math.max(1, +L.grid || 10) : 1, ax = Math.round((nx - bb.x) / gs) * gs, ay = Math.round((ny - bb.y) / gs) * gs, ddx = ax - (drag.applied?.x || 0), ddy = ay - (drag.applied?.y || 0);
-            drag.layer.objects.forEach(o => { if (o.type !== 'line') { o.x += ddx; o.y += ddy; } });
+            App.shiftFreeGraph(drag.layer, ddx, ddy);
             if (L.center) L.center = { x: L.center.x + ddx, y: L.center.y + ddy };
             drag.applied = { x: ax, y: ay };
           } else L.origin = { x: Math.round(drag.origin.x + nx - bb.x), y: Math.round(drag.origin.y + ny - bb.y) };

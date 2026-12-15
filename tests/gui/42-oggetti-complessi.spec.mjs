@@ -10,8 +10,13 @@ const ui = (page) => page.locator('#layout-bar, #layout-params');
 const flyout = (page) => page.locator('#object-flyout');
 /** Inserisce un oggetto del tipo dato con un clic nel punto (x, y) della pagina. */
 async function place(omni, page, kind, x, y) {
-  await page.locator('[data-rail-object]').click();
-  await flyout(page).locator(`[data-object-kind="${kind}"]`).click();
+  if (['class', 'activity', 'sequence'].includes(kind)) { // i modelli UML sono nello strumento Modello
+    await page.locator('[data-rail-model]').click();
+    await page.locator(`#chooser-flyout [data-choose-item="uml:${kind}"]`).click();
+  } else {
+    await page.locator('[data-rail-object]').click();
+    await flyout(page).locator(`[data-object-kind="${kind}"]`).click();
+  }
   await omni.clickAt(x, y);
   return page.evaluate(() => { const h = App.selectedDiagram(); return h && h.id; });
 }
@@ -32,7 +37,7 @@ test.describe('3.16 Oggetti complessi', () => {
     expect(items.at(-1)).toBe('Computed'); // l'ultimo strumento: l'Editor punti è nella barra dei Comandi (U2)
     await page.locator('[data-rail-object]').click();
     const kinds = flyout(page).locator('[data-object-kind]');
-    await expect(kinds).toHaveText(['Gerarchia', 'Radiale', 'Ortogonale', 'Classi UML', 'Attività', 'Sequenza']);   // il metamodello ha il suo strumento, Modello (19.1)
+    await expect(kinds).toHaveText(['Gerarchia', 'Radiale', 'Ortogonale']);   // metamodelli e UML nello strumento Modello (19.1, 32.1)
     // in riga, a destra del pulsante
     const bb = await kinds.evaluateAll(bs => bs.map(b => b.getBoundingClientRect().toJSON())), rb = await page.locator('[data-rail-object]').boundingBox();
     expect(new Set(bb.map(b => Math.round(b.top))).size).toBe(1);

@@ -23,6 +23,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const read = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } };
   const write = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode: this session only */ } };
   const EMPTY = '__empty';
+  // The badge of what a script draws (a metamodel's Script, a Computed shape): in the top-left corner of its picture.
+  const SCRIPT_ICON = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 2.5h7l2 2v9h-9z"/><path d="M6 7 4.8 8.5 6 10M10 7l1.2 1.5L10 10M8.6 6.5l-1.2 4.5"/></svg>';
   // An empty metamodel: one generic kind of node and one relation, to start a profile of one's own.
   const emptyProfile = () => [
     'id: metamodel', 'name: { en: Metamodel, it: Metamodello }', 'extends: graph', 'nodes:',
@@ -39,17 +41,20 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (A.tool === 'computed') return 'script';
       return null;
     },
+    // The models of the Model tool: the UML diagrams (laid out by the application), the metamodels of the library
+    // (Scripts, marked with the script badge), and the empty metamodel.
     metamodels() {
       const lib = window.ProfileLib ? ProfileLib.list().filter(e => e.id) : [];
-      return [...lib.map(e => ({ id: e.id, name: e.name || e.id, source: e.source })), { id: EMPTY, name: tr('chooser.emptyMeta'), source: emptyProfile() }];
+      const uml = ['class', 'activity', 'sequence'].map(k => ({ id: 'uml:' + k, kind: k, name: window.App ? App.diagramLabel(k) : k }));
+      return [...uml, ...lib.map(e => ({ id: e.id, name: e.name || e.id, source: e.source, script: true })), { id: EMPTY, name: tr('chooser.emptyMeta'), source: emptyProfile(), script: true }];
     },
     scripts() {
       const P = (window.Computed && Computed.PRESETS) || {};
       const presets = Object.entries(P).filter(([, p]) => !p.hidden).map(([id]) => ({ id, name: I18n.has('computed.preset.' + id) ? tr('computed.preset.' + id) : id }));
       // 'custom' is the starter script (a star, the example of every kind of property): its own script, ready to draw
-      return [...presets, { id: 'custom', name: tr('chooser.star') }, { id: 'template', name: tr('chooser.emptyScript') }];
+      return [...presets, { id: 'custom', name: tr('chooser.star') }, { id: 'template', name: tr('chooser.emptyScript') }].map(s => ({ ...s, script: true }));
     },
-    metaChoice() { const all = this.metamodels(), v = read(KEY.meta, ''); return all.find(m => m.id === v) || all[0]; },
+    metaChoice() { const all = this.metamodels(), v = read(KEY.meta, ''); return all.find(m => m.id === v) || all.find(m => !m.kind) || all[0]; }, // at first: the first metamodel, as before the UML models came here
     scriptChoice() { const all = this.scripts(), v = read(KEY.script, 'template'); return all.find(s => s.id === v) || all[all.length - 1]; },
     isEmpty(mode, id) { return id === (mode === 'meta' ? EMPTY : 'template'); },
     openStencils() { return read(KEY.stencils, '1') === '1'; },
@@ -66,7 +71,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       return `<label class="cb-choose">${esc(tr('chooser.script'))} <select class="popup" data-choose="script">${this.scripts().map(s => `<option value="${esc(s.id)}"${s.id === cur.id ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>`;
     },
     // The chosen metamodel when it is one of the user's (it can be removed from the library).
-    userChoice() { const m = this.metaChoice(), e = m && m.id !== EMPTY && window.ProfileLib ? ProfileLib.find(m.id) : null; return e && !e.builtin ? e : null; },
+    userChoice() { const m = this.metaChoice(), e = m && m.id !== EMPTY && !m.kind && window.ProfileLib ? ProfileLib.find(m.id) : null; return e && !e.builtin ? e : null; },
     // «Import…» and «Remove from the library»: the library of the metamodels lives here, not in the stencils.
     async act(what) {
       if (what === 'import') { await SegmentoStencil.importProfile(); }
@@ -83,6 +88,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // The click of the Metamodel tool: the chosen metamodel's starting layout, then the stencils if asked.
     placeMetamodel(p) {
       const m = this.metaChoice();
+      if (m.kind) return window.App.createDiagram(m.kind, p);   // a UML diagram: no metamodel, no stencils
       const gid = window.App.createDiagram('script', { ...p, source: m.source });
       if (this.openStencils() && window.ModernUI) ModernUI.panel('stencil');
       if (gid && m.id === EMPTY && window.ProfileUI) ProfileUI.open(gid);
@@ -98,13 +104,13 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // The picture of a choice (an SVG string, '' when there is none), made once per language and text.
     picture(mode, item) {
       if (this.isEmpty(mode, item.id)) return Promise.resolve('');
-      const key = mode + '|' + item.id + '|' + I18n.lang + '|' + (mode === 'meta' ? (window.Computed ? Computed.hashText(item.source) : item.source.length) : '');
+      const key = mode + '|' + item.id + '|' + I18n.lang + '|' + (mode === 'meta' && item.source ? (window.Computed ? Computed.hashText(item.source) : item.source.length) : '');
       if (!this._pictures.has(key)) this._pictures.set(key, (this._queue = (this._queue || Promise.resolve()).then(() => this.draw(mode, item)).catch(() => '')));
       return this._pictures.get(key);
     },
     // One at a time: a metamodel borrows the document for a moment, a script the Lua engine.
     async draw(mode, item) {
-      if (mode === 'meta') return window.App.diagramPreview(item.source, 'pv' + this._pictures.size + '-');
+      if (mode === 'meta') return item.kind ? window.App.diagramPreview(null, 'pv' + this._pictures.size + '-', item.kind) : window.App.diagramPreview(item.source, 'pv' + this._pictures.size + '-');
       const spec = window.Computed && Computed.create(item.id); if (!spec) return '';
       const t = Object.assign(window.App.makeShape(0, 0, spec.w, spec.h), window.Model.clone(spec), { id: 'preview-' + item.id });
       const r = await Computed.execute(t); if (r.error) return '';
@@ -119,7 +125,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const f = document.createElement('div'); f.id = 'chooser-flyout'; f.className = 'chooser-flyout'; f.dataset.mode = mode;
       f.setAttribute('role', 'menu'); f.setAttribute('aria-label', tr(mode === 'meta' ? 'chooser.metamodel' : 'chooser.script'));
       f.innerHTML = items.map(it => `<button type="button" role="menuitemradio" aria-checked="${it.id === cur}" data-choose-item="${esc(it.id)}" class="${it.id === cur ? 'on' : ''}">` +
-        `<span class="cf-picture${this.isEmpty(mode, it.id) ? ' cf-empty' : ' cf-wait'}" data-picture></span><span class="cf-name">${esc(it.name)}</span></button>`).join('');
+        `<span class="cf-frame"><span class="cf-picture${this.isEmpty(mode, it.id) ? ' cf-empty' : ' cf-wait'}" data-picture></span>${it.script ? `<span class="cf-script" title="${esc(tr('chooser.scriptBadge'))}" aria-label="${esc(tr('chooser.scriptBadge'))}">${SCRIPT_ICON}</span>` : ''}</span><span class="cf-name">${esc(it.name)}</span></button>`).join('');
       const r = btn.getBoundingClientRect();
       f.style.left = (r.right + 6) + 'px'; f.style.top = '8px';
       document.body.append(f);

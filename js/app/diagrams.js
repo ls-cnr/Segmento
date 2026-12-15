@@ -166,7 +166,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     },
     // The picture of a metamodel's starting diagram (its sample), for the Model tool's list: the diagram is made and
     // laid out in a scratch document, drawn to SVG, and the real document comes back untouched (history, edited state).
-    async diagramPreview(source, pfx = 'pv-') {
+    async diagramPreview(source, pfx = 'pv-', kind = 'script') {
       if (!window.YAML) await Profile.load();
       const keep = { doc: this.doc, ci: this.ci, selection: this.selection, activeLayerId: this.activeLayerId, focusGroup: this.focusGroup, sigs: this._layoutSigs,
         undo: M.History.undo.length, redo: M.History.redo.slice(), own: ['render', 'setDirty', 'listeners'].map(k => [k, Object.prototype.hasOwnProperty.call(this, k), this[k]]) };
@@ -175,7 +175,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         this.doc = M.newDocument(); this.ci = 0; this.selection = []; this.focusGroup = null; this._layoutSigs = {};
         this.activeLayerId = this.doc.canvases[0].layers[0].id;
         this.render = () => {}; this.setDirty = () => {}; this.listeners = [];
-        if (!this.createDiagram('script', { x: 40, y: 40, source })) return '';
+        if (!this.createDiagram(kind, { x: 40, y: 40, source })) return '';
         const c = this.canvas(), body = R.canvasSVG(c, { noBackground: true, pfx, zoom: 1 });
         // the size of what was drawn (lanes and texts included), measured in the page
         const NS = 'http://www.w3.org/2000/svg', probe = document.createElementNS(NS, 'svg');
@@ -228,9 +228,19 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // The whole complex object moves: its origin (or, for a free graph, its shapes).
     shiftDiagram(h, dx, dy) {
       const L = h.layout;
-      if (L.type === 'orthogonal') h.objects.forEach(o => { if (o.type !== 'line') { o.x += dx; o.y += dy; } });
+      if (L.type === 'orthogonal') this.shiftFreeGraph(h, dx, dy);
       else if (L.origin) L.origin = { x: L.origin.x + dx, y: L.origin.y + dy };
       if (L.center) L.center = { x: L.center.x + dx, y: L.center.y + dy };
+    },
+    // A free graph (orthogonal layout) moves whole: its shapes, and its lines with their bends and labels (the ends
+    // follow the shapes; a bend or a free label would stay behind).
+    shiftFreeGraph(h, dx, dy) {
+      if (!dx && !dy) return;
+      h.objects.forEach(o => {
+        if (o.type !== 'line') { o.x += dx; o.y += dy; return; }
+        (o.points || []).forEach(q => { q.x += dx; q.y += dy; if (q.c1) { q.c1.x += dx; q.c1.y += dy; } if (q.c2) { q.c2.x += dx; q.c2.y += dy; } });
+        if (o.labelAt) o.labelAt = { x: o.labelAt.x + dx, y: o.labelAt.y + dy };
+      });
     },
     // State of a drag of the frame of an automatic layout (layer or complex object): move, or resize.
     layoutDragState(kind, layer, p) {
