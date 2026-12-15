@@ -187,6 +187,15 @@ function chart.axis(out, ctx, box, side, s, ticks, dec, grid, size)
   if side == "left" then items[#items + 1] = { k = "path", d = fmt("M%.3f %.3fV%.3f", box.x0, box.y0, box.y1), stroke = "axis", width = 1 }
   else items[#items + 1] = { k = "path", d = fmt("M%.3f %.3fH%.3f", box.x0, box.y1, box.x1), stroke = "axis", width = 1 } end
 end
+-- The grid lines alone, at the ticks: "left" draws horizontal lines (values up the left side), "bottom" vertical ones.
+function chart.grid(out, box, side, s, ticks)
+  local items = out.items
+  for _, v in ipairs(ticks) do
+    local q = s(v)
+    if side == "left" then items[#items + 1] = { k = "path", d = fmt("M%.3f %.3fH%.3f", box.x0, q, box.x1), stroke = "muted", width = 0.5 }
+    else items[#items + 1] = { k = "path", d = fmt("M%.3f %.3fV%.3f", q, box.y0, box.y1), stroke = "muted", width = 0.5 } end
+  end
+end
 -- the widest label of some numbers
 function chart.labelWidth(ctx, ticks, dec, size)
   local w = 0

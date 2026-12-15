@@ -223,7 +223,8 @@ function render(ctx)
   end
   if box.x1 - box.x0 < 10 or box.y1 - box.y0 < 10 then return out end
   local s = horiz and chart.scale(vlo, vhi, box.x0, box.x1) or chart.scale(vlo, vhi, box.y1, box.y0)
-  if P.axes then chart.axis(out, ctx, box, horiz and "bottom" or "left", s, ticks, dec, P.grid, size) end
+  if P.grid then chart.grid(out, box, horiz and "bottom" or "left", s, ticks) end
+  if P.axes then chart.axis(out, ctx, box, horiz and "bottom" or "left", s, ticks, dec, false, size) end
   local band = chart.band(#rows, horiz and box.y0 or box.x0, horiz and box.y1 or box.x1, P.gap)
   for i, r in ipairs(rows) do
     local b0, bw = band(i)
@@ -301,7 +302,6 @@ function render(ctx)
     local v = tonumber(r[s]); if v then lo = lo and math.min(lo, v) or v; hi = hi and math.max(hi, v) or v end
   end end
   if not lo then lo, hi = 0, 1 end
-  if P.area then lo, hi = math.min(lo, 0), math.max(hi, 0) end
   local size = 0.8
   local _, lh = ctx.measure("Mg", size)
   local top = 4
@@ -325,12 +325,11 @@ function render(ctx)
     if a == b then a, b = a - 1, b + 1 end
     sx = chart.scale(a, b, box.x0, box.x1)
     for i, r in ipairs(rows) do xs[i] = sx(tonumber(r.x)) end
-    if P.axes then
-      local all, step = chart.ticks(a, b, math.max(2, math.floor((box.x1 - box.x0) / 60)))
-      local xt = {}
-      for _, v in ipairs(all) do if v >= a - 1e-9 and v <= b + 1e-9 then xt[#xt + 1] = v end end
-      chart.axis(out, ctx, box, "bottom", sx, xt, chart.decimals(step), P.grid, size)
-    end
+    local all, step = chart.ticks(a, b, math.max(2, math.floor((box.x1 - box.x0) / 60)))
+    local xt = {}
+    for _, v in ipairs(all) do if v >= a - 1e-9 and v <= b + 1e-9 then xt[#xt + 1] = v end end
+    if P.grid then chart.grid(out, box, "bottom", sx, xt) end
+    if P.axes then chart.axis(out, ctx, box, "bottom", sx, xt, chart.decimals(step), false, size) end
   else
     local n = #rows
     for i = 1, n do xs[i] = n == 1 and (box.x0 + box.x1) / 2 or box.x0 + (i - 1) * (box.x1 - box.x0) / (n - 1) end
@@ -342,7 +341,8 @@ function render(ctx)
       end
     end
   end
-  if P.axes then chart.axis(out, ctx, box, "left", sy, yt, ydec, P.grid, size) end
+  if P.grid then chart.grid(out, box, "left", sy, yt) end
+  if P.axes then chart.axis(out, ctx, box, "left", sy, yt, ydec, false, size) end
   local base = sy(math.max(ylo, math.min(yhi, 0)))
   for j, name in ipairs(series) do
     -- one run of points per stretch without gaps
@@ -412,9 +412,11 @@ function render(ctx)
   local nx = math.max(2, math.floor((box.x1 - box.x0) / 60))
   local c, d, xs = chart.nice(xlo, xhi, nx)
   local sx, sy = chart.scale(c, d, box.x0, box.x1), chart.scale(a, b, box.y1, box.y0)
+  local xt = chart.ticks(c, d, nx)
+  if P.grid then chart.grid(out, box, "left", sy, yt); chart.grid(out, box, "bottom", sx, xt) end
   if P.axes then
-    chart.axis(out, ctx, box, "left", sy, yt, ydec, P.grid, size)
-    chart.axis(out, ctx, box, "bottom", sx, chart.ticks(c, d, nx), chart.decimals(xs), P.grid, size)
+    chart.axis(out, ctx, box, "left", sy, yt, ydec, false, size)
+    chart.axis(out, ctx, box, "bottom", sx, xt, chart.decimals(xs), false, size)
   end
   -- sizes: the size column scales the area of the points
   local smax = 0
@@ -487,11 +489,12 @@ function render(ctx)
   if P.axes then box.x0 = box.x0 + chart.labelWidth(ctx, yt, ydec, size) + 8; box.y1 = box.y1 - lh - 8 end
   if box.x1 - box.x0 < 10 or box.y1 - box.y0 < 10 then return out end
   local sx, sy = chart.scale(a, b, box.x0, box.x1), chart.scale(ylo, yhi, box.y1, box.y0)
+  local nx = math.max(2, math.floor((box.x1 - box.x0) / 60))
+  local xt, step = chart.ticks(a, b, nx)
+  if P.grid then chart.grid(out, box, "left", sy, yt); chart.grid(out, box, "bottom", sx, xt) end
   if P.axes then
-    local nx = math.max(2, math.floor((box.x1 - box.x0) / 60))
-    local xt, step = chart.ticks(a, b, nx)
-    chart.axis(out, ctx, box, "left", sy, yt, ydec, P.grid, size)
-    chart.axis(out, ctx, box, "bottom", sx, xt, chart.decimals(step), P.grid, size)
+    chart.axis(out, ctx, box, "left", sy, yt, ydec, false, size)
+    chart.axis(out, ctx, box, "bottom", sx, xt, chart.decimals(step), false, size)
     -- the x axis (y = 0) when it is inside
     if ylo < 0 and yhi > 0 then out.items[#out.items + 1] = { k = "path", d = string.format("M%.3f %.3fH%.3f", box.x0, sy(0), box.x1), stroke = "axis", width = 0.75 } end
   end

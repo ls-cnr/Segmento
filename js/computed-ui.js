@@ -57,6 +57,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const sc = Computed.schema(o), c = o.computed;
     const key = JSON.stringify([o.id, I18n.lang, !!sc, sc && Computed.hashOf({ ...o, computed: { ...c, props: {}, data: {} } }), sc?.error, c.props, c.data, c.preset, c.source]);
     if (pane.dataset.computedKey === key) return;
+    if (gesture === o.id && pane.dataset.computedId === o.id) return; // a slider is moving: rebuilt when it is let go
     if (pane.contains(document.activeElement) && document.activeElement.matches('input, select, textarea') && pane.dataset.computedId === o.id) return;
     pane.dataset.computedKey = key; pane.dataset.computedId = o.id;
     props.replaceChildren(propsForm(o, sc, (d) => Computed.propValue(o, d), (d, v, live) => store(o, (cc) => { cc.props = { ...(cc.props || {}), [d.name]: v }; }, live)));
