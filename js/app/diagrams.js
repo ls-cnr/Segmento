@@ -27,6 +27,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       for (const l of this.diagramHosts()) { // only complex objects have an automatic layout
         if (!Layout.config(l)) { delete this._layoutSigs[l.id]; continue; }
         if (this.isClassDiagram(l)) this.umlEnforce(l);
+        if (this.isSequenceDiagram(l)) this.seqEnforce(l);
         if (this.isScript(l)) this.scriptEnforce(l);
         const sig = Layout.signature(l);
         if (this._layoutSigs[l.id] === sig) continue;
@@ -203,6 +204,38 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       this.selection = h.objects.map(o => o.id);
       this.changed(); return true;
     },
+    isSequenceDiagram(h) { return !!(h && h.layout && h.layout.type === 'swimlane' && h.layout.kind === 'sequence'); },
+    // The sequence diagram a message belongs to.
+    sequenceDiagramOf(o) { const g = this.diagramOf(o), h = g && this.host(g.id); return this.isSequenceDiagram(h) ? h : null; },
+    // The kind a message of a sequence diagram must have: create to the head of an object, self between two
+    // activations of the same lifeline, otherwise the one chosen (sync when none). null: not a message.
+    seqKindOf(l) {
+      const a = this.find(l.from), b = this.find(l.to);
+      if (l.type !== 'line' || !a || !b || a === b || Layout.isHeader(a)) return null;
+      if (Layout.isHeader(b)) return b.layoutLane === 'lane' && a.layoutLaneId !== b.id ? 'create' : null;
+      if (a.layoutLaneId === b.layoutLaneId) return 'self';
+      if (['sync', 'async', 'reply', 'destroy'].includes(l.seqMsg)) return l.seqMsg;
+      if (l.seqMsg) return 'sync';
+      return l.head === 'openArrow' ? (l.stroke && l.stroke.pattern === 'dash' ? 'reply' : 'async') : 'sync'; // drawn before the kinds
+    },
+    // Every message shows its kind: head, dashes, and «create» / «destroy» above its label.
+    seqEnforce(h) {
+      for (const l of h.objects) {
+        const k = l.type === 'line' ? this.seqKindOf(l) : null;
+        if (!k) { if (l.seqMsg) delete l.seqMsg; continue; }
+        const r = M.SEQ_MSGS[k];
+        l.seqMsg = k; l.head = r.head; l.tail = 'none';
+        if (!l.stroke || l.stroke.pattern !== r.pattern) l.stroke = { ...l.stroke, pattern: r.pattern };
+        const bare = String(l.text || '').replace(/^«(create|destroy)»\s*/, '');
+        const text = r.stereo ? (bare ? r.stereo + '\n' + bare : r.stereo) : bare;
+        if ((l.text || '') !== text) l.text = text;
+      }
+    },
+    setSeqMsg(line, k) {
+      if (!line || this.isLocked(line) || !['sync', 'async', 'reply', 'destroy'].includes(k)) return;
+      const now = this.seqKindOf(line); if (!now || M.SEQ_MSGS[now].auto || now === k) return;
+      this.checkpoint(); line.seqMsg = k; this.changed();
+    },
     // The lanes of a swimlane layout as ordinary shapes, drawn as the layout draws them.
     lanesAsShapes(h) {
       const g = window.Layout && Layout.lanes(h); if (!g) return [];
@@ -220,6 +253,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           const q = ln.line, l = this.makeLine({ x: q.x1, y: q.y1 }, { x: q.x2, y: q.y2 });
           l.stroke = { ...l.stroke, color: col(o), width: sw(o), pattern: 'dash' }; l.head = 'none'; l.tail = 'none'; l.layoutLaneOf = o.id;
           out.push(l);
+          if (ln.cross) [[-1, -1, 1, 1], [1, -1, -1, 1]].forEach(([a, b, c, d]) => { // the X of a destroyed object
+            const x = ln.cross, k = this.makeLine({ x: x.x + a * 7, y: x.y + b * 7 }, { x: x.x + c * 7, y: x.y + d * 7 });
+            k.stroke = { ...k.stroke, color: col(o), width: sw(o) * 1.5, pattern: 'solid' }; k.head = 'none'; k.tail = 'none'; k.layoutLaneOf = o.id;
+            out.push(k);
+          });
         } else out.push(box(ln.body, o, tint(o), sw(o)));
       });
       g.pools.forEach(p => out.push(box(p.box, p.header, null, sw(p.header) * 1.5)));

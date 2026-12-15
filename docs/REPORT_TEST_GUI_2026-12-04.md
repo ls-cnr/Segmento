@@ -2872,3 +2872,28 @@ Decisioni in ANALISI_TESTO_V2 (§2–3); questa è la fase 1 (§4).
 |---|---:|---:|---:|---:|
 | chromium | 943 | 0 | 2 | 945 |
 | webkit | 943 | 0 | 2 | 945 |
+
+## 2026-12-15 — Computed: cursori, griglia e assi; Sequenza: tipi di messaggio (branch `refactoring`)
+
+**Cursori delle forme Computed**
+- Causa: a ogni passo del cursore il pannello Computed si ridisegnava e sostituiva il cursore sotto il puntatore, così il trascinamento si fermava. Il controllo che doveva impedirlo guardava il fuoco, ma in WebKit (Safari) un cursore non prende il fuoco al clic. Valeva per tutti i cursori (Spazio, Foro, Spessore, Punti, Campioni…).
+- Ora il pannello non si ridisegna mentre un cursore si muove; si aggiorna al rilascio. Il test 34.1 fallisce in WebKit senza la correzione (verificato).
+
+**Griglia, Assi e Area**
+- Griglia non dipende più da Assi: senza Assi spariscono solo i due assi e le loro etichette (linee, dispersione, funzione, barre). Nuova funzione `chart.grid` nell'API degli script; `chart.axis` resta com'era.
+- Area nel grafico a linee non allarga più l'intervallo fino a 0, quindi la griglia resta dov'è; l'area scende fino al fondo del grafico.
+
+**Sequenza: tipi di messaggio** (`seqMsg` sulle linee, FORMATO §5)
+- Sincrono (punta piena), asincrono (punta aperta), ritorno (tratteggio, punta aperta), distruzione («destroy», la linea di vita finisce su una X): si scelgono nel nuovo pannello «Messaggio» dell'inspector.
+- Creazione: una linea verso la testa di un oggetto; la testa scende all'altezza del messaggio, che arriva orizzontale; tratteggio e «create».
+- Automessaggio: una linea fra due attivazioni della stessa linea di vita (o da un'attivazione a sé stessa, che crea l'attivazione annidata): l'attivazione chiamata è annidata mezza larghezza a destra, la linea è una U ortogonale con punta aperta. Fra attivazioni della stessa corsia non c'è altro messaggio possibile.
+- L'aspetto segue il tipo (come le relazioni UML). Un file senza `seqMsg` prende il tipo dalla punta.
+
+**Primo giro: 4 difetti, tutti nei test** (3.15.6 e 3.15.17, in entrambi i browser): si aspettavano Prepara centrata sulla linea di vita (ora annidata, perché chiamata da Ricevi) e un messaggio nuovo con punta aperta che si toglie a mano (ora nasce sincrono e la punta la decide il tipo). Aggiornati.
+
+**Test nuovi:** 34.1–34.11 (`BD-computed-sequenza`); PIANO §34. **Suite completa rilanciata:** nessun difetto.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 954 | 0 | 2 | 956 |
+| webkit | 954 | 0 | 2 | 956 |

@@ -637,3 +637,21 @@ File: `tests/gui/BC-graffle-testo-v2.spec.mjs`.
 | 33.3 | Una formula con un errore resta il suo sorgente; il testo semplice non cambia |
 | 33.4 | «Adatta il testo alla forma» scrive nel file la misura del disegno |
 | 33.5 | Il .graffle esportato si riapre: il testo Ricco torna come testo con gli elenchi |
+
+## 34. Computed: cursori, griglia e assi; Sequenza: tipi di messaggio (branch `refactoring`, 2026-12-15)
+
+File: `tests/gui/BD-computed-sequenza.spec.mjs`.
+
+| # | Caso |
+|---|---|
+| 34.1 | Il cursore «Spazio» delle barre si trascina a passi con il mouse: il pannello non sostituisce il cursore durante il trascinamento (in WebKit lo faceva); un solo passo di annulla |
+| 34.2 | I cursori di torta (Foro), linee (Spessore), dispersione (Punti), funzione (Campioni, Spessore) cambiano il valore e il disegno |
+| 34.3 | Senza Assi la griglia resta (linee, dispersione, funzione, barre); senza Griglia non c'è |
+| 34.4 | Area nel grafico a linee non sposta la griglia |
+| 34.5 | Aspetto dei messaggi: sincrono (punta piena), automessaggio (aperta), ritorno (tratteggio, aperta), creazione (tratteggio, «create»), distruzione («destroy») |
+| 34.6 | Creazione: la testa dell'oggetto creato scende al messaggio, che vi arriva orizzontale sul fianco; la linea di vita parte da lì; le sue attivazioni stanno sotto |
+| 34.7 | Automessaggio: attivazione chiamata annidata mezza larghezza a destra; linea a U ortogonale |
+| 34.8 | Distruzione: il messaggio finisce sulla linea di vita, che termina su una X |
+| 34.9 | Inspector: si sceglie il tipo (Asincrono, Distruzione), ⌘Z annulla; creazione e automessaggio non hanno scelta, solo la spiegazione |
+| 34.10 | Una linea da un'attivazione a sé stessa crea l'attivazione annidata e un automessaggio |
+| 34.11 | Il tipo resta salvando e riaprendo; una linea senza tipo lo prende dalla punta |

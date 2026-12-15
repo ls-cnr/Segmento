@@ -162,4 +162,39 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         heading: ctx => { const o = ctx.o; return { title: tr('pane.umlrel'), subtitle: (M().UML_RELS[o.umlRel] ? tr('uml.rels.' + o.umlRel) : '') + (o.umlInvalid ? tr('ins.umlNotAllowed') : ''), glyph: 'conversion_path' }; },
       });
   }
+
+  // A message of a sequence diagram: its kind (sync, async, reply, destroy; create and self follow from where the line
+  // goes) in the inspector, like the kind of a relation of a class diagram.
+  {
+    const { tr, tx, ta, $, $$ } = Inspector.helpers;
+    const A = () => window.App, M = () => window.Model;
+    const CHOSEN = ['sync', 'async', 'reply', 'destroy'];
+    const ICONS = {
+      sync: '<path d="M3 9h16"/><path d="M18 5l7 4-7 4z" fill="currentColor"/>',
+      async: '<path d="M3 9h21"/><path d="M18 5l7 4-7 4"/>',
+      reply: '<path d="M3 9h21" stroke-dasharray="3 2"/><path d="M18 5l7 4-7 4"/>',
+      destroy: '<path d="M3 9h12"/><path d="M12 5l7 4-7 4z" fill="currentColor"/><path d="M21 5l6 8M27 5l-6 8"/>',
+    };
+    Kinds.kind('seqline', { order: 50, match: o => o.type === 'line' && !!o.seqMsg && !!App.sequenceDiagramOf(o) });
+    Inspector.section('seqmsg', {
+      body: () => `<div class="uml-rels" role="group" data-seq-msgs${ta('aria-label', 'seq.msgKind')}>${CHOSEN.map(k => `<button type="button" class="uml-rel" data-seq-msg="${k}"><svg viewBox="0 0 28 18" width="34" height="20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true">${ICONS[k]}</svg><span${tx('seq.msgs.' + k)}</span></button>`).join('')}</div>` +
+        `<p class="hint" data-seq-msg-hint></p>`,
+      update(up, ctx) {
+        const l = ctx.o && ctx.o.type === 'line' && ctx.o.seqMsg ? ctx.o : null; if (!l) return;
+        const auto = !!M().SEQ_MSGS[l.seqMsg]?.auto;
+        $('[data-seq-msgs]', up).hidden = auto;
+        for (const b of $$('[data-seq-msg]', up)) { const on = l.seqMsg === b.dataset.seqMsg; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.disabled = A().isLocked(l); b.title = tr('seq.msgHints.' + b.dataset.seqMsg); }
+        $('[data-seq-msg-hint]', up).textContent = tr('seq.msgHints.' + l.seqMsg);
+      },
+      on: {
+        click(e) { const b = e.target.closest('[data-seq-msg]'); if (b && !b.disabled) { const l = A().selectedObjects()[0]; if (l) A().setSeqMsg(l, b.dataset.seqMsg); } return !!b; },
+      },
+    });
+    Kinds
+      .bar('seqline', { shown: ['line.editLabel'], more: ['edit.connectedObjects'] })
+      .layout('seqline', {
+        sections: [['seqmsg', 'open'], ['stroke', 'closed'], ['line', 'closed'], ['label', 'opt'], ['line-connections', 'closed'], ['data', 'opt'], ['note', 'opt']],
+        heading: ctx => ({ title: tr('pane.seqmsg'), subtitle: tr('seq.msgs.' + ctx.o.seqMsg), glyph: 'conversion_path' }),
+      });
+  }
 })();

@@ -216,7 +216,7 @@ Un oggetto complesso è un gruppo con un `layout`:
 - **Corsie:**
   - nell'intestazione: `layoutLane` (`"lane"` \| `"pool"`), `layoutPool`, `layoutOrder`, `layoutLaneSize` (larghezza propria con Larghezza fissa), `layoutLaneInset` (intestazione staccata, solo in Sequenza);
   - in un nodo: `layoutLaneId` (la sua corsia) e `layoutPos` `{ u, v }` (la posizione nella corsia).
-- **Messaggi di sequenza:** l'altezza del messaggio sull'attivazione di partenza è un dato dell'utente, scritto in `layoutMsgAt`.
+- **Messaggi di sequenza:** l'altezza del messaggio sull'attivazione di partenza è un dato dell'utente, scritto in `layoutMsgAt`. Un'intestazione raggiunta da un messaggio di creazione scende all'altezza del messaggio: di quanto, lo scrive il layout in `layoutCreated` (derivato). Un'attivazione chiamata da un automessaggio è annidata nel chiamante, mezza larghezza più in là. La linea di vita di un oggetto distrutto finisce su una X, dove arriva il primo messaggio `destroy`.
 
 **Fuori dal layout:**
 
@@ -267,6 +267,7 @@ Un oggetto complesso è un gruppo con un `layout`:
 | `head`, `tail`, `headScale`, `tailScale`, `linkEndSizes` | punte; dalla 1.1 anche quelle della notazione ER: `one`, `zeroOrOne`, `oneOrMany`, `zeroOrMany` |
 | `radius`, `hops` | raggio delle curve; salti agli incroci (`"none"`, …) |
 | `umlRel` | relazione UML: `"association"\|"aggregation"\|"composition"\|"generalization"\|"realization"\|"dependency"`. Punte e tratteggio derivano dal tipo. Il simbolo sta su `to`. `umlInvalid` è derivato e non si salva. |
+| `seqMsg` | messaggio di un diagramma di sequenza: `"sync"\|"async"\|"reply"\|"destroy"\|"create"\|"self"`. Punta, tratteggio e lo stereotipo «create» / «destroy» in testa a `text` derivano dal tipo. `create` (linea verso l'intestazione di una corsia) e `self` (fra due attivazioni della stessa corsia) si ricavano da dove va la linea; un file senza `seqMsg` prende il tipo dalla punta (aperta: asincrono, aperta e tratteggiata: ritorno, altrimenti sincrono). |
 | `umlEnds` | estremità facoltative di associazione, aggregazione e composizione: `{ from?: { mult?, role? }, to?: { mult?, role? } }`, testi liberi (es. `"0..*"`, `"ordini"`). Si conservano anche con gli altri tipi, ma non si disegnano. |
 | `stroke` | come nelle forme |
 | etichetta | `text`, `font`, `labelMode` (`"simple"\|"pinned"\|"leader"\|"path"\|"rainbow"\|"skew"`), `labelPosition`, `labelOffset`, `labelAt`, `labelSide` |
@@ -559,6 +560,7 @@ Avvisi: contorni doppi, riempimenti speciali, forme con più contorni (resta il 
 | 2026-12-10 | 1.1 | §17: `pparent` sulle parti e `layout.timeOrigin` (fase 5 del profilo di dominio). |
 | 2026-12-11 | 1.1 | §18: connessione multipart (`multipart` sulle forme, `branch` sulle linee). |
 | 2026-12-15 | 1.2 | §15: tre modi del testo (`textMode`: semplice, Markdown, LaTeX) anche per le etichette di linea; il sorgente resta in `text`; `textFit: "size"`. Versione 1.2 e non 2.0, perché i lettori 1.x aprano il file mostrando il sorgente. Lettura, scrittura e riparazione implementate (fase 1); il disegno di Markdown e LaTeX arriva nelle fasi 2–3. |
+| 2026-12-15 | 1.2 | Sequenza: `seqMsg` sulle linee (sincrono, asincrono, ritorno, distruzione, creazione, automessaggio) e `layoutCreated` sulle intestazioni. Campi nuovi che i lettori precedenti conservano senza usarli: la versione non cambia. |
 
 ---
 

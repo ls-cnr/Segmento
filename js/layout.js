@@ -820,7 +820,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     });
     // where the lanes are now (as last laid out): a node moved by hand joins the lane its centre is in
     const nowBox = (h) => h.layoutAt ? turned(h.layoutAt, h.layoutRotated ? h.rotation : 0) : M.bbox([h], () => null);
-    const prev = list.flat.map(f => ({ id: f.lane.id, ...A(nowBox(f.lane)) })), prevBody = Math.max(...list.flat.map(f => F(nowBox(f.lane)).e));
+    const prev = list.flat.map(f => ({ id: f.lane.id, ...A(nowBox(f.lane)) })), prevBody = Math.max(...list.flat.map(f => F(nowBox(f.lane)).e - (+f.lane.layoutCreated || 0)));
     if (!L.origin) { const b = M.bbox(headers, () => null); layer.layout.origin = { x: Math.round(b.x), y: Math.round(b.y) }; }
     const laneIds = new Set(prev.map(p => p.id));
     nodes.forEach(n => {
@@ -853,9 +853,24 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     };
     let a = oA; const at = new Map();
     list.flat.forEach((f, i) => { at.set(f.lane.id, { s: a, W: widths[i] }); a += widths[i]; });
+    // sequence: an activation called by a self message (a line between two activations of the same lifeline) is
+    // nested in its caller, half its width further across, one step for every caller above it
+    const nest = new Map();
+    if (seq) {
+      const selfs = g.edges.filter(e => { const p = g.byId[e.from], q = g.byId[e.to]; return !isHeader(p) && !isHeader(q) && p.layoutLaneId === q.layoutLaneId; });
+      const depth = (n, seen) => {
+        if (nest.has(n.id)) return nest.get(n.id);
+        if (seen.has(n.id)) return 0; seen.add(n.id);
+        const up = selfs.filter(e => e.to === n.id).map(e => g.byId[e.from]);
+        const d = up.length ? 1 + Math.max(...up.map(p => depth(p, seen))) : 0;
+        nest.set(n.id, d); return d;
+      };
+      nodes.forEach(n => depth(n, new Set()));
+    }
     nodes.forEach(n => {
       const ln = at.get(n.layoutLaneId), p = n.layoutPos, w = across(n);
       let u = seq || ln.W - 2 * pad < w ? (ln.W - w) / 2 : Math.max(pad, Math.min(p.u, ln.W - pad - w));
+      if (seq) u += (nest.get(n.id) || 0) * w / 2;
       let S = strip(bodyF + Math.max(pad, p.v), along(n));
       if (!seq) p.u = Math.round(u); p.v = Math.round(S - bodyF); // kept before the grid rounding: moving the lanes does not make them drift
       let x0 = ln.s + u; if (!seq) { x0 = snapG(x0); if (x0 < ln.s + Math.min(pad, (ln.W - w) / 2) - .01) x0 += G; if (x0 + w > ln.s + ln.W - Math.min(pad, (ln.W - w) / 2) + .01) x0 -= G; }
@@ -869,7 +884,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       else { const cx = f0 + T / 2, cy = a0 + W / 2; h.w = W; h.h = T; h.x = cx - W / 2; h.y = cy - T / 2; h.rotation = -90; h.layoutRotated = true; }
       h.layoutAt = { x: h.x, y: h.y, w: h.w, h: h.h };
     };
-    list.flat.forEach(f => { const l = at.get(f.lane.id), m = Math.min(inset(f.lane), l.W / 4); place(f.lane, l.s + m, f.pool ? oF + poolRow : oF, l.W - 2 * m, f.pool || !list.hasPool ? H : H + poolRow); });
+    const headF = (f) => f.pool ? oF + poolRow : oF, headT = (f) => f.pool || !list.hasPool ? H : H + poolRow;
+    const placeLane = (f, f0) => { const l = at.get(f.lane.id), m = Math.min(inset(f.lane), l.W / 4); place(f.lane, l.s + m, f0, l.W - 2 * m, headT(f)); };
+    list.flat.forEach(f => { delete f.lane.layoutCreated; placeLane(f, headF(f)); });
     list.groups.forEach(x => { const ls = x.lanes.map(l => at.get(l.id)); place(x.pool, ls[0].s, oF, ls.reduce((t, l) => t + l.W, 0), H); });
     // lines
     if (seq) { // messages: horizontal between two nodes whose spans along the flow overlap
@@ -878,6 +895,25 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const used = new Map(), take = (n, m) => { if (!used.has(n.id)) used.set(n.id, []); used.get(n.id).push(m); };
       const busy = (n, m) => (used.get(n.id) || []).some(x => Math.abs(x - m) < 5);
       const magnetAt = (n, k) => { if (k == null) return null; const pt = M.magnetPoints(n, (id) => g.byId[id])[k]; return pt ? (vert ? pt.y : pt.x) : null; };
+      // creation: a message to the head of an object, which comes down to it (its lifeline starts there)
+      const made = new Map(), headBox = (q) => turned({ x: q.x, y: q.y, w: q.w, h: q.h }, q.layoutRotated ? q.rotation : 0);
+      g.edges.forEach(e => {
+        const p = g.byId[e.from], q = g.byId[e.to], f = list.flat.find(x => x.lane === q);
+        if (isHeader(p) || !f || p.layoutLaneId === q.id) return;
+        let m = magnetAt(p, e.fromMagnet); if (m == null && e.layoutMsgAt != null) m = F(p).s + e.layoutMsgAt;
+        if (m == null) { m = F(p).s + Math.min(10, along(p) / 2); for (let t = m; t <= F(p).e; t += 10) if (!busy(p, t)) { m = t; break; } }
+        m = Math.min(F(p).e - Math.min(2, along(p) / 2), Math.max(F(p).s + Math.min(2, along(p) / 2), m));
+        e.layoutMsgAt = Math.round((m - F(p).s) * 100) / 100; take(p, m);
+        const f0 = Math.max(headF(f), m - headT(f) / 2);
+        if (f0 > headF(f) + .5) { placeLane(f, f0); q.layoutCreated = Math.round((f0 - headF(f)) * 100) / 100; }
+        // the activations of the new object start below its head
+        const top = F(headBox(q)).e + Math.max(pad, 6);
+        nodes.filter(n => n.layoutLaneId === q.id && F(n).s < top).forEach(n => {
+          const d = top - F(n).s; if (vert) n.y += d; else n.x += d;
+          n.layoutAt = { x: n.x, y: n.y }; n.layoutPos.v = Math.round(n.layoutPos.v + d);
+        });
+        made.set(e.id, m);
+      });
       const msgs = g.edges.filter(e => { const p = g.byId[e.from], q = g.byId[e.to]; return !isHeader(p) && !isHeader(q) && p.layoutLaneId !== q.layoutLaneId; });
       // the ones with a place of their own first, so the others make room for them
       msgs.sort((a, b) => (b.fromMagnet != null || b.toMagnet != null || b.layoutMsgAt != null) - (a.fromMagnet != null || a.toMagnet != null || a.layoutMsgAt != null));
@@ -888,6 +924,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         const clamp = (m) => Math.min(hi - Math.min(2, (hi - lo) / 2), Math.max(lo + Math.min(2, (hi - lo) / 2), m));
         let m = magnetAt(p, e.fromMagnet); if (m == null) m = magnetAt(q, e.toMagnet);
         if (m == null && e.layoutMsgAt != null) m = F(p).s + e.layoutMsgAt;
+        if (m == null && e.seqMsg === 'destroy') m = F(q).e;
         if (m != null) m = clamp(m);
         else {
           m = F(q).s >= F(p).s ? lo + Math.min(10, (hi - lo) / 2) : hi - Math.min(10, (hi - lo) / 2);
@@ -897,24 +934,43 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         e.layoutMsgAt = Math.round((m - F(p).s) * 100) / 100;
         take(p, m); take(q, m); place.set(e.id, m);
       });
+      const keep = (e) => { if (!('layoutOrig' in e)) e.layoutOrig = { hops: e.hops, lineType: e.lineType }; e.lineType = 'straight'; delete e.fromMagnet; delete e.toMagnet; };
+      const at2 = (n, port) => ({ x: n.x + port.fx * n.w, y: n.y + port.fy * n.h });
       g.edges.forEach(e => {
         const p = g.byId[e.from], q = g.byId[e.to];
-        if (isHeader(p) || isHeader(q)) return;
-        if (p.layoutLaneId === q.layoutLaneId) { // a call on the same lifeline: a loop out to the side, not over the nodes
-          if (p === q) return;
-          const out = Math.max(A(p).e, A(q).e) + 20, mp = (F(p).s + F(p).e) / 2, mq = (F(q).s + F(q).e) / 2;
-          if (!('layoutOrig' in e)) e.layoutOrig = { hops: e.hops, lineType: e.lineType };
-          e.fromPort = vert ? { fx: 1, fy: .5 } : { fx: .5, fy: 1 }; e.toPort = vert ? { fx: 1, fy: .5 } : { fx: .5, fy: 1 };
-          e.lineType = 'straight'; delete e.fromMagnet; delete e.toMagnet;
-          e.points = vert ? [{ x: A(p).e, y: mp }, { x: out, y: mp }, { x: out, y: mq }, { x: A(q).e, y: mq }] : [{ x: mp, y: A(p).e }, { x: mp, y: out }, { x: mq, y: out }, { x: mq, y: A(q).e }];
+        if (isHeader(p)) return;
+        if (isHeader(q)) { // creation: straight to the side of the head
+          if (!made.has(e.id)) return;
+          const hb = headBox(q), first = A(p).s < A(hb).s;
+          const m = Math.min(F(hb).e - 2, Math.max(F(hb).s + 2, made.get(e.id)));
+          keep(e);
+          e.fromPort = vert ? { fx: first ? 1 : 0, fy: (m - p.y) / p.h } : { fx: (m - p.x) / p.w, fy: first ? 1 : 0 };
+          // a turned header (horizontal lanes): its top side is the right one before the turn
+          e.toPort = vert ? { fx: first ? 0 : 1, fy: (m - hb.y) / hb.h } : { fx: first ? 1 : 0, fy: .5 };
+          e.points = [at2(p, e.fromPort), vert ? { x: first ? hb.x : hb.x + hb.w, y: m } : { x: m, y: first ? hb.y : hb.y + hb.h }];
+          return;
+        }
+        if (p.layoutLaneId === q.layoutLaneId) { // a self message: a U out to the side, from the caller to the nested activation
+          const m2 = F(q).s + Math.min(8, along(q) / 2);
+          const m1 = Math.max(F(p).s + Math.min(2, along(p) / 2), Math.min(F(p).e - Math.min(2, along(p) / 2), m2 - 16));
+          const out = Math.max(A(p).e, A(q).e) + 24;
+          keep(e);
+          e.fromPort = vert ? { fx: 1, fy: (m1 - p.y) / p.h } : { fx: (m1 - p.x) / p.w, fy: 1 };
+          e.toPort = vert ? { fx: 1, fy: (m2 - q.y) / q.h } : { fx: (m2 - q.x) / q.w, fy: 1 };
+          const a = at2(p, e.fromPort), b = at2(q, e.toPort);
+          e.points = vert ? [a, { x: out, y: a.y }, { x: out, y: b.y }, b] : [a, { x: a.x, y: out }, { x: b.x, y: out }, b];
           return;
         }
         if (!place.has(e.id)) return;
         const m = place.get(e.id), first = A(p).s < A(q).s;
         const port = (n, out) => { const side = out === first ? 1 : 0; return vert ? { fx: side, fy: (m - n.y) / n.h } : { fx: (m - n.x) / n.w, fy: side }; };
-        if (!('layoutOrig' in e)) e.layoutOrig = { hops: e.hops, lineType: e.lineType };
-        e.fromPort = port(p, true); e.toPort = port(q, false); e.lineType = 'straight'; delete e.fromMagnet; delete e.toMagnet;
-        e.points = [{ x: p.x + e.fromPort.fx * p.w, y: p.y + e.fromPort.fy * p.h }, { x: q.x + e.toPort.fx * q.w, y: q.y + e.toPort.fy * q.h }];
+        keep(e);
+        e.fromPort = port(p, true); e.toPort = port(q, false);
+        if (e.seqMsg === 'destroy') { // it ends on the lifeline, where the X is
+          const l = at.get(q.layoutLaneId), c = l.s + l.W / 2;
+          e.toPort = vert ? { fx: (c - q.x) / q.w, fy: e.toPort.fy } : { fx: e.toPort.fx, fy: (c - q.y) / q.h };
+        }
+        e.points = [at2(p, e.fromPort), at2(q, e.toPort)];
       });
     } else if (L.routing === 'orthogonal') applyOrtho(layer, { ...ORTHO, direction: vert ? 'TB' : 'LR', ports: 'sides', jumps: 'arc', grid: 10, minDist: 10, bendPenalty: 3 });
     return true;
@@ -926,12 +982,22 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const vert = L.orient !== 'horizontal', pad = Math.max(0, +L.pad || 0), H = Math.max(10, +L.headerSize || 40);
     const A = (b) => vert ? { s: b.x, e: b.x + b.w } : { s: b.y, e: b.y + b.h }, F = (b) => vert ? { s: b.y, e: b.y + b.h } : { s: b.x, e: b.x + b.w };
     const box = (o) => M.bbox([o], () => null);
-    const ls = list.flat.map(f => ({ ...f, hb: box(f.lane) }));
-    const bodyStart = Math.max(...ls.map(l => F(l.hb).e));
+    const ls = list.flat.map(f => ({ ...f, hb: box(f.lane), drop: L.kind === 'sequence' ? +f.lane.layoutCreated || 0 : 0 }));
+    const bodyStart = Math.max(...ls.map(l => F(l.hb).e - l.drop));
     const nodes = graph(layer).nodes.filter(n => !isHeader(n) && !n.layoutHidden);
     const end = Math.max(bodyStart + (+L.length || 0), ...nodes.map(n => F(n).e + pad));
     const rect = (a0, a1, f0, f1) => vert ? { x: a0, y: f0, w: a1 - a0, h: f1 - f0 } : { x: f0, y: a0, w: f1 - f0, h: a1 - a0 };
-    const out = ls.map(l => { const a = A(l.hb); return { id: l.lane.id, header: l.lane, pool: l.pool, body: rect(a.s, a.e, bodyStart, end), line: vert ? { x1: (a.s + a.e) / 2, y1: bodyStart, x2: (a.s + a.e) / 2, y2: end } : { x1: bodyStart, y1: (a.s + a.e) / 2, x2: end, y2: (a.s + a.e) / 2 } }; });
+    // sequence: the first destruction message of a lifeline ends it on an X
+    const lineObjs = L.kind === 'sequence' ? own(layer).filter(o => o.type === 'line' && o.seqMsg === 'destroy' && o.points && o.points.length >= 2) : [];
+    const byId = Object.fromEntries(own(layer).map(o => [o.id, o]));
+    const out = ls.map(l => {
+      const a = A(l.hb), c = (a.s + a.e) / 2, s0 = l.drop ? F(l.hb).e : bodyStart;
+      const ends = lineObjs.filter(o => byId[o.to] && byId[o.to].layoutLaneId === l.lane.id).map(o => { const q = o.points[o.points.length - 1]; return vert ? q.y : q.x; });
+      const e0 = ends.length ? Math.min(...ends) : end;
+      return { id: l.lane.id, header: l.lane, pool: l.pool, body: rect(a.s, a.e, bodyStart, end),
+        line: vert ? { x1: c, y1: s0, x2: c, y2: e0 } : { x1: s0, y1: c, x2: e0, y2: c },
+        cross: ends.length ? (vert ? { x: c, y: e0 } : { x: e0, y: c }) : null };
+    });
     const pools = list.groups.map(x => { const pb = box(x.pool), a = A(pb); return { id: x.pool.id, header: x.pool, box: rect(a.s, a.e, F(pb).s, end) }; });
     const all = [...ls.map(l => l.hb), ...out.map(l => l.body), ...pools.map(p => p.box)];
     const x0 = Math.min(...all.map(b => b.x)), y0 = Math.min(...all.map(b => b.y)), x1 = Math.max(...all.map(b => b.x + b.w)), y1 = Math.max(...all.map(b => b.y + b.h));
@@ -1016,7 +1082,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const L = config(layer); if (!L) return '';
     const g = graph(layer);
     const lane = (n) => L.type === 'swimlane' ? [n.layoutLane, n.layoutPool, n.layoutLaneSize, n.layoutLaneInset, n.layoutLaneId, isHeader(n) ? [n.text, n.font && n.font.size] : 0] : 0;
-    const msg = (e) => L.type === 'swimlane' ? [e.fromMagnet, e.toMagnet, e.layoutMsgAt] : 0;
+    const msg = (e) => L.type === 'swimlane' ? [e.fromMagnet, e.toMagnet, e.layoutMsgAt, e.seqMsg] : 0;
     return JSON.stringify([L, g.nodes.map(n => [n.id, n.x, n.y, n.w, n.h, n.rotation, n.layoutOrder, n.layoutCollapsed, lane(n), n.layoutRankKey, n.layoutBox, n.layoutLaneId, n.layoutPos]), g.edges.map(e => [e.id, e.from, e.to, e.layoutSegs, msg(e), e.layoutSides, e.layoutJoin]), g.cross.map(e => [e.id, e.from, e.to])]);
   }
 

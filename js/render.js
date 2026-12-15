@@ -808,7 +808,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (ctx.forPrint && !l.printable) continue;
       const objs = (ctx.onlyIds ? l.objects.filter(o => ctx.onlyIds.has(o.id)) : l.objects).filter(o => !o.layoutHidden);
       const hosts = window.App && App.diagramHosts && c === App.canvas() ? App.diagramHosts(c).filter(h => h.layer === l && window.Layout && Layout.config(h)) : []; // complex objects in this layer
-      body += `<g class="layer" data-layer="${l.id}">${hosts.map(h => layoutLanes(h, ctx)).join('')}${objs.map(o => {const svg=objectSVG(o,{...ctx,underLines});if(o.type==='line'&&o.stroke?.type!=='none'&&o.stroke?.width>0)underLines.push(o);return svg;}).join('')}${hosts.map(h => layoutJunctions(h)).join('')}${ctx.clean ? '' : hosts.map(h => layoutBadges(h)).join('')}</g>`;
+      body += `<g class="layer" data-layer="${l.id}">${hosts.map(h => layoutLanes(h, ctx)).join('')}${objs.map(o => {const svg=objectSVG(o,{...ctx,underLines});if(o.type==='line'&&o.stroke?.type!=='none'&&o.stroke?.width>0)underLines.push(o);return svg;}).join('')}${hosts.map(h => layoutJunctions(h)).join('')}${hosts.map(h => layoutCrosses(h)).join('')}${ctx.clean ? '' : hosts.map(h => layoutBadges(h)).join('')}</g>`;
     }
     if (ctx.showGrid && (ctx.printGrid || ctx.forPrint || c.grid.show) && c.grid.front) body += gridSVG(c, ctx.zoom || 1);
     return body;
@@ -823,6 +823,15 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   }
   // Lanes of a swimlane layout (part of the drawing): bodies tinted like their headers, or dashed lifelines (sequence),
   // pools around their lanes, and the headers repeated at the start of every page when asked.
+  // Sequence diagrams: the X that ends the lifeline of a destroyed object, over the activations
+  function layoutCrosses(l) {
+    if (!l.layout || l.layout.type !== 'swimlane' || l.layout.kind !== 'sequence' || !window.Layout) return '';
+    const g = Layout.lanes(l); if (!g) return '';
+    const col = (h) => h.stroke && h.stroke.type !== 'none' ? h.stroke.color : '#9aa3b2', sw = (h) => Math.max(1, (h.stroke && h.stroke.width) || 1);
+    const s = g.lanes.filter(ln => ln.cross).map(ln => { const x = ln.cross, h = ln.header;
+      return `<path class="lane-destroy" data-lane="${h.id}" d="M${x.x - 7} ${x.y - 7}L${x.x + 7} ${x.y + 7}M${x.x + 7} ${x.y - 7}L${x.x - 7} ${x.y + 7}" stroke="${col(h)}" stroke-width="${sw(h) * 1.5}" fill="none"/>`; }).join('');
+    return s ? `<g class="layout-crosses" pointer-events="none">${s}</g>` : '';
+  }
   function layoutLanes(l, ctx) {
     if (!l.layout || l.layout.type !== 'swimlane' || !window.Layout) return '';
     const g = Layout.lanes(l); if (!g) return '';
@@ -831,7 +840,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     let s = '';
     g.lanes.forEach(ln => {
       const h = ln.header, b = ln.body, q = ln.line;
-      if (g.kind === 'sequence') s += `<line class="lane-lifeline" data-lane="${h.id}" x1="${q.x1}" y1="${q.y1}" x2="${q.x2}" y2="${q.y2}" stroke="${col(h)}" stroke-width="${sw(h)}" stroke-dasharray="6 4"/>`;
+      if (g.kind === 'sequence') {
+        s += `<line class="lane-lifeline" data-lane="${h.id}" x1="${q.x1}" y1="${q.y1}" x2="${q.x2}" y2="${q.y2}" stroke="${col(h)}" stroke-width="${sw(h)}" stroke-dasharray="6 4"/>`;
+      }
       else s += `<rect class="lane-body" data-lane="${h.id}" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="${tint(h)}" fill-opacity=".18" stroke="${col(h)}" stroke-width="${sw(h)}"/>`;
     });
     g.pools.forEach(p => { const b = p.box; s += `<rect class="lane-pool" data-lane="${p.header.id}" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="none" stroke="${col(p.header)}" stroke-width="${sw(p.header) * 1.5}"/>`; });

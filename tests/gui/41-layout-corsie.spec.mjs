@@ -156,7 +156,8 @@ test.describe('3.15 Layout a corsie', () => {
     await expect(page.locator('#content .lane-body')).toHaveCount(0);
     await expect(ui(page).locator('[data-layout-set^="routing:"]')).toHaveCount(0);
     const g = await geo(page);
-    for (const k of ['Ordina', 'Ricevi', 'Prepara', 'Spedisci', 'Merce']) { const b = await box(page, ids[k]), ln = g.lanes.find(l => l.id === b.lane).line; expect(b.cx).toBeCloseTo(ln.x1, 5); }
+    // Prepara, chiamata da Ricevi sulla stessa linea di vita (automessaggio), è annidata mezza larghezza a destra
+    for (const k of ['Ordina', 'Ricevi', 'Prepara', 'Spedisci', 'Merce']) { const b = await box(page, ids[k]), ln = g.lanes.find(l => l.id === b.lane).line; expect(b.cx).toBeCloseTo(ln.x1 + (k === 'Prepara' ? b.w / 2 : 0), 5); }
     // Ordina → Ricevi si sovrappongono lungo il flusso: messaggio orizzontale
     let pts = await page.evaluate((id) => Model.routePoints(App.find(id), App.find), ids.ab);
     expect(pts[0].y).toBeCloseTo(pts.at(-1).y, 5);
@@ -404,7 +405,7 @@ test.describe('3.15 Layout a corsie', () => {
     expect(Math.abs((await ys(l2.id))[0] - a2.y - 140)).toBeLessThanOrEqual(6);
   });
 
-  test('3.15.17 sequenza: un messaggio disegnato tra due attivazioni nasce con la freccia; tolta a mano, resta tolta', async ({ omni, page }) => {
+  test('3.15.17 sequenza: un messaggio disegnato tra due attivazioni nasce sincrono, con la punta piena; la punta la decide il tipo', async ({ omni, page }) => {
     const ids = await page.evaluate(() => {
       const L = App.diagramFrom(null, 'swimlane'); App.focusGroup = L.id; L.layout.kind = 'sequence'; App.changed();
       const hs = Layout.laneList(L).flat.map(f => f.lane), ids = {};
@@ -414,10 +415,9 @@ test.describe('3.15 Layout a corsie', () => {
     });
     const a = await box(page, ids.A), b = await box(page, ids.B);
     const l = await omni.drawLine({ x: a.x + a.w, y: a.y + 60 }, { x: b.x, y: b.y + 60 });
-    expect(l.head).toBe('openArrow');   // freccia aperta (correzioni dopo il refactoring)
-    const withHead = await omni.svgHTML(l.id);
+    expect([l.seqMsg, l.head]).toEqual(['sync', 'filledArrow']); // messaggio sincrono (sezione 34)
+    // tolta a mano, la punta torna: l'aspetto segue il tipo del messaggio, come per le relazioni UML
     await page.evaluate((id) => { App.checkpoint(); App.find(id).head = 'none'; App.changed(); }, l.id);
-    expect((await omni.obj(l.id)).head).toBe('none');
-    expect((await omni.svgHTML(l.id)).length).toBeLessThan(withHead.length); // la punta era disegnata
+    expect((await omni.obj(l.id)).head).toBe('filledArrow');
   });
 });

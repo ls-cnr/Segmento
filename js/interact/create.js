@@ -97,9 +97,18 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         if (d.from && d.fromMagnet != null) made.fromMagnet = d.fromMagnet;
         if (d.to && d.toMagnet != null) made.toMagnet = d.toMagnet;
         const ln = App.addObject(made);
-        // a message of a sequence diagram (between two activations): it points to where it goes
+        // a message of a sequence diagram: its kind and look follow (App.seqEnforce); one drawn from an activation to
+        // itself is a self message, to a new activation nested in it a little further down
         const dg = App.diagramOf(ln), A = ln.from && App.find(ln.from), B = ln.to && App.find(ln.to);
-        if (dg && dg.layout.kind === 'sequence' && A && B && !A.layoutLane && !B.layoutLane && (!ln.head || ln.head === 'none')) ln.head = 'openArrow';
+        if (dg && dg.layout && dg.layout.kind === 'sequence' && A && A === B && !A.layoutLane && A.layoutPos) {
+          const vert = dg.layout.orient !== 'horizontal', N = M.clone(A);
+          N.id = M.uid(); N.text = ''; delete N.layoutAt;
+          if (vert) N.h = 40; else N.w = 40;
+          N.layoutPos = { u: A.layoutPos.u, v: Math.round(A.layoutPos.v + Math.min(20, (vert ? A.h : A.w) / 2)) };
+          N.x = A.x; N.y = A.y; N.layoutAt = { x: N.x, y: N.y };
+          App.addObject(N, App.host(dg.id));
+          ln.to = N.id; ln.points = [ln.points[0], ln.points[ln.points.length - 1]]; delete ln.toMagnet; delete ln.fromMagnet;
+        }
         App.selection = [ln.id];
         App.changed();
         App.toolDone();
