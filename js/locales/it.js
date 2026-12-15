@@ -1858,6 +1858,8 @@ SegmentoLocales.it = {
   "latex.loading": "Carico il motore delle formule…",
   "latex.error": "Errore nella formula: {msg}",
   "latex.empty": "Scrivi una formula LaTeX, per esempio \\frac{a}{b}",
+  "ins.fitTextToShape": "Adatta alla forma",
+  "ins.fitSizeHint": "Adatta alla forma: la dimensione è la più grande di serie con cui il testo ci sta (ora {size} pt)",
   "cb.more": "Altro",
   "cb.aria": "Comandi della selezione",
   "hint.multipartTool": "clic sulla forma di origine, poi sulle destinazioni; clic sul vuoto per finire",

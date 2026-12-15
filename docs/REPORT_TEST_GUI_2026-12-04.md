@@ -2786,3 +2786,21 @@ Decisioni in ANALISI_TESTO_V2 (§2–3); questa è la fase 1 (§4).
 |---|---:|---:|---:|---:|
 | chromium | 917 | 0 | 2 | 919 |
 | webkit | 917 | 0 | 2 | 919 |
+
+## 2026-12-15 — Testo v2, fase 5: Adatta alla forma (branch `refactoring`)
+
+- **La voce.** «Adatta alla forma» è la quarta scelta di «Testo» nella Posizione del testo (`textFit: "size"`).
+- **La misura.** Il testo prende la misura di serie più grande con cui sta nei margini: 6, 7, 8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 42, 48, 60, 72, 96, 120, 144.
+  - Va a capo senza spezzare le parole. Senza «A capo» tiene una riga per ogni a capo del testo.
+  - Se non ci sta nemmeno a 6, resta a 6.
+- **Quando si calcola.** La misura si calcola quando il testo si disegna, con una cache, quindi segue la forma quando la ridimensioni. La misura propria del testo resta nel file.
+- **Dove vale.** Per il testo semplice, il Markdown e il LaTeX; non con la distorsione.
+- **Nel riquadro e nell'uso.** Il campo dimensione è bloccato e mostra la misura scelta. La modifica avviene alla stessa misura, e le esportazioni usano la misura scelta.
+- **Verifica a vista** di cinque forme: testo semplice a capo, parola breve, Markdown con titolo, frazione LaTeX, frase lunga in una forma bassa.
+
+**Test nuovi:** 29.1–29.5 (`B8-adatta-alla-forma`, PIANO §29). **Suite completa:** nessun difetto.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 922 | 0 | 2 | 924 |
+| webkit | 922 | 0 | 2 | 924 |

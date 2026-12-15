@@ -110,7 +110,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       sec('textpos', 'ins.textPosition', 'pTextPos',
         row('ins.alignment', seg('textAlign', [['left', 'tLeft', 'ins.left'], ['center', 'tCenter', 'ins.center'], ['right', 'tRight', 'ins.right'], ['justify', 'tJustify', 'ins.justified']])) +
         row('ins.vertical', seg('vAlign', [['top', 'vTop', 'ins.top'], ['middle', 'vMiddle', 'ins.middle'], ['bottom', 'vBottom', 'ins.bottom']])) +
-        row('ins.text', popup('textFit', [['overflow', 'ins.overflow'], ['crop', 'ins.clipToShape'], ['resize', 'ins.resizeShapeToFit']])) +
+        row('ins.text', popup('textFit', [['overflow', 'ins.overflow'], ['crop', 'ins.clipToShape'], ['resize', 'ins.resizeShapeToFit'], ['size', 'ins.fitTextToShape']])) +
         row('', check('wrap', 'ins.wrapToShape'), 'tm-not-latex') +
         row('ins.innerMargins', `<span class="pad-pair"><span class="pad-l" data-i18n-title="ins.horizontalMarginLeftAndRight">↔</span>${num('textPaddingX', 'pt', 'k', 'min="0" step="1" placeholder="4" data-i18n-aria-label="ins.horizontalInnerMargin"')}<span class="pad-l" data-i18n-title="ins.verticalMarginTopAndBottom">↕</span>${num('textPaddingY', 'pt', 'k', 'min="0" step="1" placeholder="4" data-i18n-aria-label="ins.verticalInnerMargin"')}</span>`, 'label-above'), 'shape'),
       sec('typo', 'ins.typography', 'pFont',
@@ -638,7 +638,13 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     }
     { // with the envelope the text fills the shape: its size no longer matters
       const env = ts.length > 0 && ts.every(o => o.type !== 'line' && o.textEnvelope);
-      $$('[data-k="font.size"]', ins).forEach(el => { el.disabled = env; el.title = env ? tr('ins.envelopeSizeHint') : ''; });
+      // «Fit to shape»: the shape chooses the size (the one it is drawn at is shown)
+      const fit = !env && ts.length > 0 && ts.every(o => o.type !== 'line' && o.textFit === 'size');
+      const fs = fit && ts.length === 1 ? Render.fitSize(ts[0]) : null;
+      $$('[data-k="font.size"]', ins).forEach(el => {
+        el.disabled = env || fit; el.title = env ? tr('ins.envelopeSizeHint') : fit ? tr('ins.fitSizeHint', { size: fs ?? '–' }) : '';
+        if (fs && el !== document.activeElement) el.value = fs;
+      });
     }
     $$('.when-label-path', ins).forEach(r => r.classList.toggle('hidden', common(ts, 'labelMode') !== 'path'));
     $$('.when-label-anchor', ins).forEach(r => r.classList.toggle('hidden', !['pinned', 'leader'].includes(common(ts, 'labelMode'))));

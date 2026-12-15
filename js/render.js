@@ -250,8 +250,41 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const pad = textPad(o), L = markdownLayout(o, !!heightOnly);
     return { w: L.w + pad.x * 2, h: L.h + pad.y * 2 };
   }
+  /* ---------- «Fit to shape» (textFit "size", docs/ANALISI_TESTO_V2.md §2.7) ----------
+   * The text takes the largest standard size with which it fits inside the shape's margins: wrapped at the shape's
+   * width (without breaking a word) when it wraps, on its own lines when it does not. The size is chosen when the
+   * text is drawn, so it follows the shape as it is resized; the text's own size stays in the file. A text that
+   * does not fit even at the smallest size takes the smallest. */
+  const STANDARD_SIZES = [6, 7, 8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 42, 48, 60, 72, 96, 120, 144];
+  const fitCache = new Map();
+  function fitsAt(o, S, W, H) {
+    const f = { ...o.font, size: S }, oo = { ...o, font: f }, mode = modeOf(o), wrap = o.wrap !== false;
+    if (mode === 'latex') { const F = latexFormula(o); return !!F && !F.err && F.w * S <= W + .5 && F.h * S <= H + .5; }
+    if (mode === 'markdown' && window.Markdown) {
+      const L = Markdown.layout(o.text, f, { maxW: wrap ? W : Infinity, lineHeight: f.lineHeight || 1.2 });
+      return L.w <= W + .5 && L.h <= H + .5;
+    }
+    const lh = S * Math.max(.5, f.lineHeight || 1.2);
+    if (wrap && String(o.text).split(/\s+/).some(w => w && runWidth(oo, w) > W + .5)) return false; // no word broken
+    const lines = wrapLines(o.text, f, W, wrap, (s) => runWidth(oo, s));
+    return lines.length * lh <= H + .5 && lines.every(l => runWidth(oo, l) <= W + .5);
+  }
+  function fitSize(o) {
+    if (o.textFit !== 'size' || o.type === 'line' || !o.text || o.uml || (o.textEnvelope && modeOf(o) === 'simple')) return null;
+    const pad = textPad(o), W = Math.max(1, o.w - pad.x * 2), H = Math.max(1, o.h - pad.y * 2), f = o.font || {};
+    const key = [modeOf(o), o.text, Math.round(W * 10), Math.round(H * 10), f.family, f.bold, f.italic, f.lineHeight, f.tracking, f.kerning, o.wrap, JSON.stringify(o.kernPairs || null), window.MathTeX && MathTeX.ready].join('\u0001');
+    if (fitCache.has(key)) return fitCache.get(key);
+    let best = STANDARD_SIZES[0];
+    for (const S of STANDARD_SIZES) { if (fitsAt(o, S, W, H)) best = S; else if (S > best) break; }
+    if (fitCache.size > 500) fitCache.delete(fitCache.keys().next().value);
+    fitCache.set(key, best);
+    return best;
+  }
+  // The text as drawn: with «Fit to shape», at the size it fits at.
+  function fitted(o) { const S = fitSize(o); return S && S !== o.font.size ? { ...o, font: { ...o.font, size: S } } : o; }
   function textSVG(o, pfx = '') {
     if (!o.text) return '';
+    o = fitted(o);
     const mode = modeOf(o);
     if (mode === 'markdown' && window.Markdown) return markdownSVG(o, pfx);
     if (mode === 'latex') { const F = latexFormula(o); return F && !F.err ? latexSVG(o, pfx, F) : textSVG(latexAsSource(o, F), pfx); }
@@ -356,6 +389,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
   function textHTML(o, hidden) {
     if (!o.text) return '';
+    o = fitted(o);
     const mode = modeOf(o);
     if (mode === 'latex') { if (hidden) return ''; const F = latexFormula(o); return F && !F.err ? latexSVG(o, '', F) : textHTML(latexAsSource(o, F)); }
     if (mode === 'markdown' && window.Markdown) return hidden ? '' : markdownSVG(o, '');
@@ -1000,5 +1034,5 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     g.stroke();
   }
 
-  window.Render = { latexSize, markdownSize, textModeOf: modeOf, umlLayout, umlSections, umlFieldAt, umlSectionBox, umlFields, canvasSVG, objectSVG, overlaySVG, drawRuler, shapeSVG, lineSVG, lineLabelBox, labelAnchor, labelTrack, trackAt, textShadowOf, kernedHTML, textPad, runWidth, outlineSpan, esc, hexA, strokeAttrs, pathFromGeometry, arrowHead, measureText, fontCSS };
+  window.Render = { fitSize, STANDARD_SIZES, latexSize, markdownSize, textModeOf: modeOf, umlLayout, umlSections, umlFieldAt, umlSectionBox, umlFields, canvasSVG, objectSVG, overlaySVG, drawRuler, shapeSVG, lineSVG, lineLabelBox, labelAnchor, labelTrack, trackAt, textShadowOf, kernedHTML, textPad, runWidth, outlineSpan, esc, hexA, strokeAttrs, pathFromGeometry, arrowHead, measureText, fontCSS };
 })();

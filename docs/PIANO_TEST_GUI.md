@@ -576,3 +576,15 @@ File: `tests/gui/B7-markdown-editor.spec.mjs`.
 | 28.7 | Backspace all'inizio di una voce la rende paragrafo |
 | 28.8 | Esc conferma, ⌘Z torna al testo di prima |
 | 28.9 | Una formula rimasta testo nell'editor (riaperta, incollata, motore non caricato) si salva identica: `_` e `\` non vengono protetti; Markdown `$$…$$` e LaTeX danno la stessa formula |
+
+## 29. Testo v2, fase 5: Adatta alla forma (branch `refactoring`, 2026-12-15)
+
+File: `tests/gui/B8-adatta-alla-forma.spec.mjs`.
+
+| # | Caso |
+|---|---|
+| 29.1 | La voce «Adatta alla forma» nel riquadro: misura di serie più grande del 12 di partenza, disegnata a quella misura; la misura del testo resta 12; campo dimensione bloccato con la misura scelta e il suggerimento |
+| 29.2 | La misura segue la forma che cresce e che si rimpicciolisce |
+| 29.3 | Una parola lunga non si spezza (la misura dopo non ci starebbe); un testo che non ci sta a nessuna misura prende la minima |
+| 29.4 | Markdown e LaTeX si adattano dentro i margini |
+| 29.5 | Si salva e si riapre; l'SVG esportato usa la misura scelta; la modifica avviene alla stessa misura |

@@ -1858,6 +1858,8 @@ SegmentoLocales.en = {
   "latex.loading": "Loading the formula engine…",
   "latex.error": "Error in the formula: {msg}",
   "latex.empty": "Type a LaTeX formula, for example \\frac{a}{b}",
+  "ins.fitTextToShape": "Fit to Shape",
+  "ins.fitSizeHint": "Fit to Shape: the size is the largest standard one at which the text fits (now {size} pt)",
   "cb.more": "More",
   "cb.aria": "Selection commands",
   "hint.multipartTool": "click the source shape, then the targets; a click on empty space finishes",

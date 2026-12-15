@@ -31,7 +31,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const z = this.zoom;
       const paper = $('#paper'), stage = $('#stage');
       const pr = paper.getBoundingClientRect(), sr = stage.getBoundingClientRect();
-      const f = o.font || this.styles.shape.font;
+      const fs = o.type !== 'line' && R.fitSize(o), f = fs ? { ...o.font, size: fs } : (o.font || this.styles.shape.font); // «Fit to shape»: edited at the size it is drawn at
       let x, y, w, h;
       if (o.type === 'line') {
         const box = R.lineLabelBox(o, this.find);
