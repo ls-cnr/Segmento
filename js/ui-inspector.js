@@ -646,7 +646,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         if (fs && el !== document.activeElement) el.value = fs;
       });
     }
-    $$('.when-label-path', ins).forEach(r => r.classList.toggle('hidden', common(ts, 'labelMode') !== 'path'));
+    { // along the path only for simple text: with a Markdown or LaTeX label the choice is off, and says why
+      const rich = ts.some(o => o.type === 'line' && Render.textModeOf(o) !== 'simple');
+      $$('select[data-k="labelMode"] option[value="path"]', ins).forEach(op => { op.disabled = rich; op.title = rich ? tr('ins.labelPathOnlySimple') : ''; });
+    }
+    $$('.when-label-path', ins).forEach(r => r.classList.toggle('hidden', common(ts, 'labelMode') !== 'path' || ts.some(o => o.type === 'line' && Render.textModeOf(o) !== 'simple')));
     $$('.when-label-anchor', ins).forEach(r => r.classList.toggle('hidden', !['pinned', 'leader'].includes(common(ts, 'labelMode'))));
     // corner rounding only applies to shapes with corners (polygons, rectangles, Custom outlines with corner points)
     { const shapes = ts.filter(o => o.type !== 'line' && !String(o.id).startsWith('style-')), ok = !shapes.length || shapes.some(o => M.hasCorners(o));

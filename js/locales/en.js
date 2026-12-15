@@ -1860,6 +1860,7 @@ SegmentoLocales.en = {
   "latex.empty": "Type a LaTeX formula, for example \\frac{a}{b}",
   "ins.fitTextToShape": "Fit to Shape",
   "ins.fitSizeHint": "Fit to Shape: the size is the largest standard one at which the text fits (now {size} pt)",
+  "ins.labelPathOnlySimple": "Along the path only with simple text: this label is Markdown or LaTeX",
   "cb.more": "More",
   "cb.aria": "Selection commands",
   "hint.multipartTool": "click the source shape, then the targets; a click on empty space finishes",

@@ -588,3 +588,15 @@ File: `tests/gui/B8-adatta-alla-forma.spec.mjs`.
 | 29.3 | Una parola lunga non si spezza (la misura dopo non ci starebbe); un testo che non ci sta a nessuna misura prende la minima |
 | 29.4 | Markdown e LaTeX si adattano dentro i margini |
 | 29.5 | Si salva e si riapre; l'SVG esportato usa la misura scelta; la modifica avviene alla stessa misura |
+
+## 30. Testo v2, fase 6: etichette delle linee con Markdown e LaTeX (branch `refactoring`, 2026-12-15)
+
+File: `tests/gui/B9-etichette-testo.spec.mjs`.
+
+| # | Caso |
+|---|---|
+| 30.1 | Con un'etichetta LaTeX «Lungo il percorso» è spenta, con il motivo; tornando a Semplice si riaccende |
+| 30.2 | Un'etichetta LaTeX che nel file dice «lungo il percorso» si disegna come semplice con la formula; le voci del percorso sono nascoste |
+| 30.3 | Fissata: la formula ruota con la linea inclinata. Con richiamo: Markdown con grassetto e formula, e la riga di richiamo |
+| 30.4 | Modifica: Markdown formattato, LaTeX con l'anteprima; il sorgente resta |
+| 30.5 | Il riquadro dell'etichetta copre la formula; un clic in alto nell'etichetta seleziona la linea |

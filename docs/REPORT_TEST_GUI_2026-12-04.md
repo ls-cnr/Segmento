@@ -2804,3 +2804,21 @@ Decisioni in ANALISI_TESTO_V2 (§2–3); questa è la fase 1 (§4).
 |---|---:|---:|---:|---:|
 | chromium | 922 | 0 | 2 | 924 |
 | webkit | 922 | 0 | 2 | 924 |
+
+## 2026-12-15 — Testo v2, fase 6: etichette delle linee con Markdown e LaTeX (branch `refactoring`)
+
+- **Lungo il percorso.** Vale solo per il testo semplice, in entrambi i versi.
+  - Con un'etichetta Markdown o LaTeX la voce è spenta, e un suggerimento ne spiega il motivo.
+  - Se un file chiede «lungo il percorso» per un testo non semplice, l'etichetta si disegna come semplice e le voci del percorso restano nascoste.
+- **Modi dell'etichetta.** Verificati sia a vista sia con i test:
+  - fissata: la formula ruota con la linea inclinata;
+  - con richiamo: il Markdown, con grassetto e formula, sta al suo posto con la riga di richiamo.
+- **Modifica e selezione.** Ogni etichetta si modifica con l'editor del suo tipo: formattato per il Markdown, sorgente più anteprima per il LaTeX. Il riquadro dell'etichetta, con cui la si seleziona e la si trascina, ha la misura della formula.
+- **Test corretto al primo giro.** Il caso 30.5 confrontava misure in unità diverse: `getBBox` dà le unità interne della formula, prima della scala.
+
+**Test nuovi:** 30.1–30.5 (`B9-etichette-testo`, PIANO §30). **Suite completa:** nessun difetto.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 927 | 0 | 2 | 929 |
+| webkit | 927 | 0 | 2 | 929 |

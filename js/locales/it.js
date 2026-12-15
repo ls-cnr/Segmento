@@ -1860,6 +1860,7 @@ SegmentoLocales.it = {
   "latex.empty": "Scrivi una formula LaTeX, per esempio \\frac{a}{b}",
   "ins.fitTextToShape": "Adatta alla forma",
   "ins.fitSizeHint": "Adatta alla forma: la dimensione è la più grande di serie con cui il testo ci sta (ora {size} pt)",
+  "ins.labelPathOnlySimple": "Lungo il percorso solo con il testo semplice: questa etichetta è Markdown o LaTeX",
   "cb.more": "Altro",
   "cb.aria": "Comandi della selezione",
   "hint.multipartTool": "clic sulla forma di origine, poi sulle destinazioni; clic sul vuoto per finire",

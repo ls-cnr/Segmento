@@ -652,7 +652,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
    * 'path' (type on a path; labelPath: rainbow, skew, ribbon, stair; an old 'gravity' reads as rainbow; labelSide: above, on, below).
    * The anchor is the point at labelPosition (fraction of the visible length). */
   const LABEL_MODES = ['simple', 'pinned', 'leader', 'path'], LABEL_PATH_STYLES = ['rainbow', 'skew', 'ribbon', 'stair'];
-  const labelMode = (o) => LABEL_MODES.includes(o.labelMode) ? o.labelMode : 'simple';
+  // along the path only for simple text (docs/ANALISI_TESTO_V2.md §3.5): a Markdown or LaTeX label that says "path"
+  // (from a file) is drawn as a simple label
+  const labelMode = (o) => { const m = LABEL_MODES.includes(o.labelMode) ? o.labelMode : 'simple'; return m === 'path' && modeOf(o) !== 'simple' ? 'simple' : m; };
   // The visible route (curves and Béziers included) as a dense polyline with arc length.
   function labelTrack(o, find) {
     const g = M.lineGeometry(o, find); if (g.route.length < 2) return null;
