@@ -125,10 +125,11 @@ export class Omni {
     await this.page.evaluate(() => window.CommandBar?.render());
     const b = this.barCmd(id);
     if (await b.count()) { await b.click(); return; }
-    const text = await this.page.evaluate((id) => (document.querySelector('#command-bar .cb-commands')?._more || []).find(x => x.id === id)?.text, id);
-    if (!text) throw new Error(`il comando ${id} non è nella barra dei Comandi`);
+    // in «More»: it opens a second row of tiles
+    const inMore = await this.page.evaluate((id) => CommandBar.state.more.includes(id), id);
+    if (!inMore) throw new Error(`il comando ${id} non è nella barra dei Comandi`);
     await this.page.locator('#command-row [data-bar-more]').click();
-    await this.page.locator('.popup-menu .pm-item', { hasText: text }).first().click();
+    await this.barCmd(id).click();
   }
   async panes() { return this.page.$$eval('#inspector .ins-scroll > .pane', ps => ps.map(p => p.dataset.pane)); }
   async openPane(id) {

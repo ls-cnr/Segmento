@@ -13,6 +13,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 /* Modern presentation layer. Property controls and commands reuse the editor's existing handlers. */
 (function(){
   const A=App,M=Model,R=Render,I=Icons,$=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+  // the layout operations as tiles of the command bar: their icons, and their names without the leading sign
+  const LB_ICON={'add-node':'plus','add-child':'addChild','add-sibling':'addSibling','lane-add':'lane','pool-add':'lanes','pool-remove':'poolOff','compact':'compact','branch-axis':'branchAxis','collapse':'collapse','lane-detach':'laneDetach'};
+  const opText=(t)=>String(t).replace(/^[＋+⇲⤒⇹]\s*/,'');
   const esc=R.esc,icon=n=>`<span class="ms" aria-hidden="true">${n}</span>`;
   const P=()=>UI.parts;
   const tr=I18n.t,tx=I18n.text,ta=I18n.attr;
@@ -73,7 +76,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const magnets=$('[data-k="magnets"]',paneMap.get('connections'));paneMap.get('magnets').querySelector('.pane-body').append(magnets.closest('.irow'));
       stencil.classList.remove('ins-page');$('#sidebar').append(stencil);stencil.hidden=true;
       const rail=document.createElement('nav');rail.id='tool-rail';rail.dataset.i18nAriaLabel='rail.aria';$('.main').prepend(rail);
-      rail.innerHTML=`<div class="rail-tools">${[['select','near_me'],['shape','shapes'],['line','conversion_path'],['multipart',''],['text','title'],['pen','draw']].map(([id,ic])=>`<button class="rail-item" data-tool="${id}" data-rail-tool="${id}"${ta('title','rail.'+id+'Title')}>${id==='multipart'?window.Icons.multipart:icon(ic)}<span${tx('rail.'+id)}</span></button>`).join('')}<button class="rail-item" data-rail-object aria-haspopup="true"${ta('title','rail.objectTitle')}>${icon('schema')}<span${tx('rail.object')}</span></button><button class="rail-item" data-rail-model aria-haspopup="true"${ta('title','rail.modelTitle')}>${window.Icons.model}<span${tx('rail.model')}</span></button><button class="rail-item" data-tool="computed" data-rail-tool="computed" aria-haspopup="true"${ta('title','rail.computedTitle')}>${window.Icons.computed}<span${tx('rail.computed')}</span></button></div><div class="rail-panels"><span class="rail-caption"${tx('rail.panels')}</span>${[['layers','layers'],['stencil','category'],['styles','palette'],['commands','menu']].map(([id,ic])=>`<button class="rail-item" data-rail-panel="${id}">${icon(ic)}<span${tx('panel.'+id)}</span></button>`).join('')}</div>`;
+      rail.innerHTML=`<div class="rail-tools">${[['select','near_me'],['shape','shapes'],['line','conversion_path'],['multipart',''],['text','title'],['pen','']].map(([id,ic])=>`<button class="rail-item" data-tool="${id}" data-rail-tool="${id}"${ta('title','rail.'+id+'Title')}>${id==='multipart'?window.Icons.multipart:id==='pen'?window.Icons.polyline:icon(ic)}<span${tx('rail.'+id)}</span></button>`).join('')}<button class="rail-item" data-rail-object aria-haspopup="true"${ta('title','rail.objectTitle')}>${icon('schema')}<span${tx('rail.object')}</span></button><button class="rail-item" data-rail-model aria-haspopup="true"${ta('title','rail.modelTitle')}>${window.Icons.model}<span${tx('rail.model')}</span></button><button class="rail-item" data-tool="computed" data-rail-tool="computed" aria-haspopup="true"${ta('title','rail.computedTitle')}>${window.Icons.computed}<span${tx('rail.computed')}</span></button></div><div class="rail-panels"><span class="rail-caption"${tx('rail.panels')}</span>${[['layers','layers'],['stencil','category'],['styles','palette'],['commands','menu']].map(([id,ic])=>`<button class="rail-item" data-rail-panel="${id}">${icon(ic)}<span${tx('panel.'+id)}</span></button>`).join('')}</div>`;
       rail.ondblclick=e=>{const tool=e.target.closest('[data-rail-tool]');if(tool)A.setTool(tool.dataset.railTool,true);};
       // Model and Computed: the tool is on with the last choice, and the list of what they insert opens next to the button
       rail.onclick=e=>{if(e.target.closest('[data-rail-object]')){this.objectFlyout();return;}const model=e.target.closest('[data-rail-model]');if(model){this.resetSelectionView();A.objectKind='script';A.setTool('object');this.refresh();window.Chooser?.flyout('meta',model);return;}const tool=e.target.closest('[data-rail-tool]'),panel=e.target.closest('[data-rail-panel]');if(tool){this.resetSelectionView();A.setTool(tool.dataset.railTool);this.refresh();if(tool.dataset.railTool==='computed')window.Chooser?.flyout('script',tool);}if(panel){if(panel.dataset.railPanel==='layers')layersTab='layers';this.panel(this.panelName===panel.dataset.railPanel?null:panel.dataset.railPanel);}};
@@ -430,9 +433,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         const slider=(k)=>{const [lk,min,max,step,unit,tk]=SLIDERS[k],label=esc(tr(lk)),title=esc(tr(tk));return `<label class="lb-item" title="${title}">${label} <input type="range" min="${min}" max="${max}" step="${step}" data-layout-k="${k}" data-unit="${unit}" value="${L[k]}" aria-label="${label}"><output data-layout-out="${k}">${this.sliderText(L[k],unit)}</output></label>`;};
         // parent bar above two children: the parent's position says how it lines up with them
         const alignIcon=(px)=>`<svg class="lb-align-icon" viewBox="0 0 22 16" width="22" height="16" aria-hidden="true"><rect x="${px}" y="1.5" width="8" height="5" rx="1" fill="currentColor"/><rect x="2" y="9.5" width="8" height="5" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="12" y="9.5" width="8" height="5" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>`;
-        const op=(o,label,title)=>`<button data-layout-op="${o}" title="${title}">${label}</button>`,sep='<span class="lb-sep"></span>';
+        // the operations are tiles like the commands above: an icon, the name without its leading sign (＋ ⇲ ⤒ ⇹)
+        const op=(o,label,title,data='')=>`<button class="cb-tile" data-layout-op="${o}" title="${esc(title)}"><span class="cb-icon" aria-hidden="true">${window.Icons[LB_ICON[o]||'dot']}</span><span class="cb-label"${data}>${esc(opText(label))}</span></button>`,sep='<span class="lb-sep"></span>';
         const grow=op('add-node',tr('lb.op.add-node'),tr('lb.op.add-node.t'))+op('add-child',tr('lb.op.add-child'),tr('lb.op.add-child.t'))+op('add-sibling',tr('lb.op.add-sibling'),tr('lb.op.add-sibling.t'));
-        const collapse=`<button data-layout-op="collapse" title="${esc(tr('lb.op.collapse.t'))}"><span data-collapse-label>${esc(tr('lb.op.collapse'))}</span></button>`;
+        const collapse=op('collapse',tr('lb.op.collapse'),tr('lb.op.collapse.t'),' data-collapse-label');
         const title=(name)=>`<strong class="lb-title" title="${esc(tr(L.type==='orthogonal'?'lb.title.orthogonal.t':L.type==='swimlane'?'lb.title.swimlane.t':'lb.title.tree.t'))}">${icon('schema')}${esc(tr(name))} <small>${esc(this.layerName(layer))}</small></strong>`;
         bar.innerHTML=L.type==='swimlane'
           ? `<div class="lb-row">${title('lb.title.swimlane')}`+
@@ -442,7 +446,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
             slider('laneSize')+`</div>`+
             `<div class="lb-row lb-ops"><label class="lb-item">${esc(tr('lb.label.headers'))} ${seg('header',[['start',tr('lb.header.start'),tr('lb.header.start.t')],['repeat',tr('lb.header.repeat'),tr('lb.header.repeat.t')]])}</label>`+
             (L.kind==='sequence'?'':`<label class="lb-item">${esc(tr('lb.label.lines'))} ${seg('routing',[['orthogonal',tr('lb.routing.orthogonal'),tr('lb.routing.orthogonal.t')],['free',tr('lb.routing.free'),tr('lb.routing.free.t')]])}</label>`)+
-            sep+op('lane-add',tr('lb.op.lane-add'),tr('lb.op.lane-add.t'))+op('pool-add',tr('lb.op.pool-add'),tr('lb.op.pool-add.t'))+op('pool-remove',tr('lb.op.pool-remove'),tr('lb.op.pool-remove.t'))+(L.kind==='sequence'?`<button data-layout-op="lane-detach" title="${esc(tr('lb.op.lane-detach.t'))}"><span data-detach-label>${esc(tr('lb.op.lane-detach'))}</span></button>`:'')+
+            sep+op('lane-add',tr('lb.op.lane-add'),tr('lb.op.lane-add.t'))+op('pool-add',tr('lb.op.pool-add'),tr('lb.op.pool-add.t'))+op('pool-remove',tr('lb.op.pool-remove'),tr('lb.op.pool-remove.t'))+(L.kind==='sequence'?op('lane-detach',tr('lb.op.lane-detach'),tr('lb.op.lane-detach.t'),' data-detach-label'):'')+
             sep+op('add-node',tr(L.kind==='sequence'?'lb.op.add-activation':'lb.op.add-activity'),tr(L.kind==='sequence'?'lb.op.add-activation.t':'lb.op.add-activity.t'))+`<span class="lb-lane" data-lane-of></span></div>`
           : L.type==='orthogonal'
           ? `<div class="lb-row">${title(L.kind==='class'?'lb.title.class':'lb.title.orthogonal')}`+slider('grid')+slider('minDist')+slider('bendPenalty')+`</div>`+
@@ -481,9 +485,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       dis('add-node',true);dis('add-child',!!n);dis('add-sibling',!!n);dis('collapse',!!n&&kids>0);
       dis('focus',!!n&&n!==root);
 dis('branch-axis',!!n&&n!==root);
-      if(L.type==='swimlane'){const lane=A.laneOfSelection(layer),sel=A.selectedObjects();dis('lane-add',true);dis('pool-add',Layout.laneList(layer).top.some(x=>x.layoutLane==='lane'));dis('pool-remove',!!A.poolOfSelection(layer));if(L.kind==='sequence'){const ln=lane&&lane.layoutLane==='lane'?lane:null;dis('lane-detach',!!ln);$('[data-detach-label]',bar).textContent=tr(ln?.layoutLaneInset?'lb.op.lane-reattach':'lb.op.lane-detach');}
+      if(L.type==='swimlane'){const lane=A.laneOfSelection(layer),sel=A.selectedObjects();dis('lane-add',true);dis('pool-add',Layout.laneList(layer).top.some(x=>x.layoutLane==='lane'));dis('pool-remove',!!A.poolOfSelection(layer));if(L.kind==='sequence'){const ln=lane&&lane.layoutLane==='lane'?lane:null;dis('lane-detach',!!ln);$('[data-detach-label]',bar).textContent=opText(tr(ln?.layoutLaneInset?'lb.op.lane-reattach':'lb.op.lane-detach'));}
         const node=sel.length===1&&!Layout.isHeader(sel[0])&&sel[0].layoutLaneId&&lane;$('[data-lane-of]',bar).textContent=node?tr('lb.laneOf',{name:String(lane.text||'—').split('\n')[0]}):'';return;}
-      const cl=$('[data-collapse-label]',bar);if(cl)cl.textContent=tr(n?.layoutCollapsed?'lb.op.expand':'lb.op.collapse');
+      const cl=$('[data-collapse-label]',bar);if(cl)cl.textContent=opText(tr(n?.layoutCollapsed?'lb.op.expand':'lb.op.collapse'));
     },
     // The «+ Type» of a Script in the layout row: what the selected node can grow (script.grow.k) or, with no single node,
     // a node of each concrete type (script.add.k). Commands of the registry, run by the command bar's own click handler.
@@ -493,11 +497,9 @@ dis('branch-axis',!!n&&n!==root);
         let row=$('.lb-ops',bar);if(!row){row=document.createElement('div');row.className='lb-row lb-ops';bar.append(row);}
         const g=document.createElement('span');g.className='lb-grow';g.dataset.lbGrow='';row.prepend(g);if(row.children.length>1){const sp=document.createElement('span');sp.className='lb-sep';g.after(sp);}}
       const g=$('[data-lb-grow]',bar);if(!g)return;
-      const ids=[0,1,2,3,4,5].map(k=>'script.grow.'+k).concat([0,1,2,3,4,5].map(k=>'script.add.'+k)).filter(id=>Commands.applies(id,A.selectedObjects()));
-      const items=ids.map(id=>{const c=Commands.get(id);return [id,typeof c.label==='function'?c.label():c.label,Commands.enabled(id)];});
-      const key=JSON.stringify(items);if(g._key===key)return;g._key=key;
-      g.innerHTML=items.map(([id,t,on])=>`<button type="button" data-bar-cmd="${id}"${on?'':' disabled'}>${esc(t)}</button>`).join('');
-      const sep=g.nextElementSibling;if(sep&&sep.classList.contains('lb-sep'))sep.hidden=!items.length;
+      const sel=A.selectedObjects(),ids=[0,1,2,3,4,5].map(k=>'script.grow.'+k).concat([0,1,2,3,4,5].map(k=>'script.add.'+k)).filter(id=>Commands.applies(id,sel));
+      const html=ids.map(id=>CommandBar.commandTile(id,sel)).join('');if(g._key===html)return;g._key=html;g.innerHTML=html;g.hidden=!ids.length;
+      const sep=g.nextElementSibling;if(sep&&sep.classList.contains('lb-sep'))sep.hidden=!ids.length;
     },
     // The bar at the top: the complex object being worked on, then the commands and the keys (js/commandbar.js).
     context(){

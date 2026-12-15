@@ -493,3 +493,15 @@ File: `tests/gui/B2-barra-tipi-profilo.spec.mjs`; aggiornato 17.12 (`A0-dopo-ref
 | 22.2 | Architettura a servizi, la Coda: un solo «+ Servizio» (consumes, uscente); il clic crea un Servizio collegato da consumes |
 | 22.3 | Script intero: un «+ Tipo» per ciascun tipo concreto, niente Nodo/Figlio/Fratello; il nodo nasce senza collegamenti, ⌘Z lo toglie |
 | 22.4 | Un diagramma gerarchico (non Script) tiene + Nodo, + Figlio, + Fratello |
+
+## 23. Barra dei Comandi a tessere, larghezza fissa, «Altro» come seconda fila; Penna → Polilinea (branch `refactoring`, 2026-12-15)
+
+File: `tests/gui/B3-barra-tessere-polilinea.spec.mjs`. Aggiornati: 0.9.1, 2.9.1, 3.15.14, 3.16.1, 3.17.1, 10.32, 13.2–13.5, 17.12, 22.1–22.3 (nomi corti sotto l'icona, nome intero nel titolo; niente «＋»/«⇲» nel testo; niente suggerimento Esc).
+
+| # | Caso |
+|---|---|
+| 23.1 | La barra ha la stessa larghezza con una forma, con più forme e con un oggetto complesso; con più forme le tessere stanno in una riga e l'ultima è «Altro»; «Altro» apre e chiude la seconda fila, una nuova selezione la chiude |
+| 23.2 | Le operazioni del layout (Corsia, Attività…) sono tessere con icona; il nome senza il segno davanti |
+| 23.3 | Lo strumento si chiama Polilinea / Polyline, con l'icona a vertici; il disegno non cambia (clic sul primo punto: chiusa) |
+| 13.2 | Tessere con icona sopra e nome sotto, larghe 64 px; prima le importanti, poi le altre finché c'è posto |
+| 13.3 | «Altro» apre una seconda fila di tessere (niente menu a tendina); un clic su «Sinistra» allinea |

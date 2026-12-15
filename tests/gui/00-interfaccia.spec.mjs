@@ -285,8 +285,8 @@ test.describe('0 Interfaccia generale', () => {
       await expect(front).toBeHidden(); await expect(back).toBeHidden();
       const a = await omni.drawShape(100, 100, 120, 80);
       await expect(front).toBeVisible(); await expect(back).toBeVisible();
-      await expect(front).toHaveText('Porta in primo piano');
-      await expect(back).toHaveText('Porta sullo sfondo');
+      await expect(front).toHaveText('Primo piano'); await expect(front).toHaveAttribute('title', 'Porta in primo piano');
+      await expect(back).toHaveText('Sfondo'); await expect(back).toHaveAttribute('title', 'Porta sullo sfondo');
       expect(await rail()).toEqual(before);
       expect(before).toEqual(['select', 'shape', 'line', 'multipart', 'text', 'pen', 'object', 'model', 'computed']);
       await omni.clickEmpty();

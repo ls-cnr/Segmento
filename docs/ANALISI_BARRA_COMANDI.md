@@ -88,3 +88,11 @@ Restano:
 
 - **Aggiorna**: una versione più nuova **dello stesso** profilo (stesso `id`);
 - **Modifica profilo…**: chi vuole cambia il testo, a suo rischio.
+
+## 6. Barra a tessere (2026-12-15)
+
+- **Tessere.** Ogni comando è una tessera di 64 px: icona di 22 px sopra, nome corto sotto (al massimo due righe), nome intero nel suggerimento. Le icone mancanti sono in `js/icons.js`; la tabella `ICON` di `js/commandbar.js` le assegna ai comandi che non ne dichiarano una. I nomi corti sono le chiavi `cb.short.<id>` delle lingue; senza, il nome del comando senza il «+» davanti.
+- **Larghezza fissa** (640 px, meno se la finestra è stretta). Entrano tante tessere quante ne tiene la riga: prima le importanti, poi le altre, ognuna al suo posto nell'ordine dei comandi. Così «Altro» compare solo quando i comandi non stanno in una riga (una forma, più forme), e contiene meno comandi di prima.
+- **«Altro»** è l'ultima tessera e apre una **seconda fila** di tessere nello stesso stile, al posto del menu a tendina. Resta aperta finché la selezione ha gli stessi comandi; una selezione diversa la chiude.
+- **Riga del layout.** I «+ Tipo» degli Script e le operazioni (Compatta, Collassa, Corsia, Pool, Stacca…) sono tessere come i comandi; i parametri (cursori, segmenti) restano controlli compatti, e la riga va a capo se serve.
+- **Esc** non compare più neppure come suggerimento dentro «Modifica parti».

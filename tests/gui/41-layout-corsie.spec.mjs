@@ -325,14 +325,14 @@ test.describe('3.15 Layout a corsie', () => {
     const h0 = await Promise.all(ids.lanes.map(id => box(page, id))), g0 = await geo(page);
     await page.evaluate((id) => { App.select([id]); App.render(); }, ids.lanes[0]);
     const btn = ui(page).locator('[data-layout-op="lane-detach"]');
-    await expect(btn).toHaveText('⇹ Stacca');
+    await expect(btn).toHaveText('Stacca');
     await btn.click();
     const h1 = await Promise.all(ids.lanes.map(id => box(page, id))), g1 = await geo(page);
     // margine su entrambi i lati, la linea di vita resta al centro; le altre intestazioni non cambiano
     expect(h1[0].x).toBe(h0[0].x + 16); expect(h1[0].w).toBe(h0[0].w - 32);
     expect(g1.lanes[0].line).toEqual(g0.lanes[0].line);
     expect(h1[1]).toEqual(h0[1]); expect(h1[2]).toEqual(h0[2]);
-    await expect(btn).toHaveText('⇹ Riattacca');
+    await expect(btn).toHaveText('Riattacca');
     // la forma dell'intestazione si può cambiare senza toccare le vicine
     await page.evaluate((id) => { const h = App.find(id); App.checkpoint(); h.shape = 'Cylinder'; App.changed(); }, ids.lanes[0]);
     await omni.cmd('z'); await omni.cmd('z');

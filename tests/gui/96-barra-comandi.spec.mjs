@@ -36,17 +36,25 @@ test.describe('13 Barra dei Comandi', () => {
     const { a, link, t } = await omni.scene();
     await omni.clickObj(a.id);
     await expect(bar(page)).toBeVisible();
-    // l'ordine e l'importanza li dichiarano i comandi: Editor punti, Oggetti simili, Primo piano, Sfondo, … Elimina in fondo
-    await expect.poll(() => shown(page)).toEqual(['edit.pointEditor', 'edit.similarObjects', 'arrange.bringToFront', 'arrange.sendToBack', 'edit.delete']);
-    await expect(page.locator('#command-row')).toContainText('Editor punti');
-    // i comandi con un'icona la mostrano accanto al nome
-    for (const id of ['edit.pointEditor', 'arrange.bringToFront', 'arrange.sendToBack', 'edit.delete']) await expect(page.locator(`[data-bar-cmd="${id}"] .cb-icon svg`)).toHaveCount(1);
-    await expect.poll(() => more(page)).toEqual(expect.arrayContaining(['edit.connectedObjects', 'edit.duplicate', 'arrange.lock']));
+    // tante tessere quante ne tiene la larghezza fissa: prima le importanti (Editor punti, Oggetti simili, Primo piano,
+    // Sfondo, Elimina), poi le altre; ogni riga nell'ordine dei comandi, Elimina in fondo fra quelle in vista
+    await expect.poll(async () => (await shown(page)).slice(0, 4)).toEqual(['edit.pointEditor', 'edit.similarObjects', 'edit.connectedObjects', 'arrange.bringToFront']);
+    expect(await shown(page)).toEqual(expect.arrayContaining(['arrange.sendToBack', 'edit.delete']));
+    expect((await shown(page)).length + 1).toBe(await page.evaluate(() => document.querySelectorAll('#command-row .cb-tile').length));
+    await expect(page.locator('#command-row')).toContainText('Punti');
+    // ogni tessera ha l'icona sopra e il nome sotto; il nome intero nel suggerimento
+    for (const id of await shown(page)) await expect(page.locator(`[data-bar-cmd="${id}"] .cb-icon svg`)).toHaveCount(1);
+    await expect(page.locator('[data-bar-cmd="edit.pointEditor"]')).toHaveAttribute('title', 'Editor punti');
+    const box = async (id) => page.locator(`[data-bar-cmd="${id}"]`).boundingBox();
+    const ic = await page.locator('[data-bar-cmd="edit.delete"] .cb-icon').boundingBox(), lb = await page.locator('[data-bar-cmd="edit.delete"] .cb-label').boundingBox();
+    expect(lb.y).toBeGreaterThan(ic.y + ic.height - 1);
+    expect((await box('edit.delete')).width).toBeCloseTo(64, 0);
+    await expect.poll(() => more(page)).toEqual(expect.arrayContaining(['edit.duplicate', 'arrange.lock']));
     await expect(hints(page)).toBeHidden(); // i tasti solo trascinando
     await omni.clickObj(t.id);
-    await expect.poll(() => shown(page)).toEqual(['edit.similarObjects', 'arrange.bringToFront', 'arrange.sendToBack', 'edit.delete']);
+    await expect.poll(() => shown(page)).toEqual(expect.arrayContaining(['edit.similarObjects', 'arrange.bringToFront', 'arrange.sendToBack', 'edit.delete']));
     await page.evaluate((id) => App.select(id), link.id);
-    await expect(page.locator('#command-row')).toContainText('Inverti coda e punta');
+    await expect(page.locator('[data-bar-cmd="line.swapEnds"]')).toHaveAttribute('title', 'Inverti coda e punta');
     await expect.poll(() => shown(page)).toEqual(expect.arrayContaining(['line.detachFrom', 'line.detachTo', 'edit.delete']));
     // Elimina dalla barra
     await page.locator('[data-bar-cmd="edit.delete"]').click();
@@ -56,18 +64,25 @@ test.describe('13 Barra dei Comandi', () => {
   test('13.3 più forme e un gruppo: Raggruppa, operazioni, Separa', async ({ omni, page }) => {
     const { a, b, c } = await omni.scene();
     await omni.clickObj(a.id); await omni.clickObj(b.id, { mods: ['Shift'] });
-    await expect.poll(() => shown(page)).toEqual(['arrange.group', 'shape.union', 'shape.intersection', 'shape.difference', 'multipart.join', 'arrange.bringToFront', 'arrange.sendToBack', 'edit.delete']);
+    await expect.poll(async () => (await shown(page)).slice(0, 5)).toEqual(['arrange.group', 'shape.union', 'shape.intersection', 'shape.difference', 'multipart.join']);
+    expect(await shown(page)).toEqual(expect.arrayContaining(['arrange.bringToFront', 'arrange.sendToBack', 'edit.delete']));
     await expect.poll(() => more(page)).toEqual(expect.arrayContaining(['arrange.leftEdges', 'arrange.distributeHorizontally']));
     await page.locator('[data-bar-cmd="arrange.group"]').click();
     expect(await page.evaluate(() => App.selectedGroup())).toBeTruthy();
-    await expect.poll(() => shown(page)).toEqual(['arrange.ungroup', 'edit.similarObjects', 'arrange.bringToFront', 'arrange.sendToBack', 'edit.delete']);
+    await expect.poll(async () => (await shown(page)).slice(0, 2)).toEqual(['arrange.ungroup', 'edit.similarObjects']);
+    expect(await shown(page)).toEqual(expect.arrayContaining(['arrange.bringToFront', 'arrange.sendToBack', 'edit.delete']));
     await page.locator('[data-bar-cmd="arrange.ungroup"]').click();
     expect(await page.evaluate(() => App.selectedGroup())).toBeFalsy();
-    // «Altro ▾» apre il menu con gli altri comandi, e un clic li esegue
+    // «Altro» apre una seconda fila di tessere con gli altri comandi, nello stesso stile; un clic li esegue
     await omni.clickEmpty(); await omni.clickObj(a.id); await omni.clickObj(b.id, { mods: ['Shift'] });
     const before = await page.evaluate((id) => App.find(id).x, b.id);
+    await expect(page.locator('#command-more')).toBeHidden();
     await page.locator('[data-bar-more]').click();
-    await page.locator('.popup-menu .pm-item', { hasText: 'Bordi sinistri' }).click();
+    await expect(page.locator('#command-more')).toBeVisible();
+    await expect(page.locator('[data-bar-more]')).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('.popup-menu')).toHaveCount(0);
+    await expect(page.locator('#command-more .cb-tile[data-bar-cmd="arrange.leftEdges"] .cb-icon svg')).toHaveCount(1);
+    await page.locator('#command-more [data-bar-cmd="arrange.leftEdges"]').click();
     const after = await page.evaluate(({ a, b }) => [App.find(a).x, App.find(b).x], { a: a.id, b: b.id });
     expect(after[1]).toBeCloseTo(after[0], 0);
     expect(after[1]).not.toBeCloseTo(before, 0);
@@ -85,8 +100,9 @@ test.describe('13 Barra dei Comandi', () => {
       return { pie: pie.id, hub: hub.id, ref: ref.id };
     });
     await page.evaluate((id) => App.select(id), ids.pie);
-    await expect.poll(() => shown(page)).toEqual(['computed.editScript', 'arrange.bringToFront', 'arrange.sendToBack', 'computed.convert', 'edit.delete']);
-    await expect(page.locator('#command-row')).toContainText('Converti in disegno');
+    await expect.poll(() => shown(page)).toEqual(expect.arrayContaining(['computed.editScript', 'arrange.bringToFront', 'arrange.sendToBack', 'computed.convert', 'edit.delete']));
+    expect((await shown(page))[0]).toBe('computed.editScript');
+    await expect(page.locator('#command-row')).toContainText('In disegno');
     await page.evaluate((id) => App.select(id), ids.hub);
     await expect.poll(() => shown(page)).toContain('multipart.addBranch');
     const n = await page.evaluate((id) => App.hubBranches(App.find(id)).length, ids.hub);
@@ -113,14 +129,12 @@ test.describe('13 Barra dei Comandi', () => {
     expect(await page.evaluate(() => !!App.focusGroup)).toBe(true);
     const node = await page.evaluate(() => App.diagramHosts()[0].objects.find(o => o.type !== 'line').id);
     await page.evaluate((id) => App.select(id), node);
-    // niente pulsante Esci: il suggerimento dice che Esc torna all'oggetto intero
+    // niente pulsante Esci e niente suggerimento: Esc esce comunque
     await expect.poll(() => shown(page)).not.toContain('diagram.exitParts');
     await expect(page.locator('[data-bar-cmd="diagram.exitParts"]')).toHaveCount(0);
-    await expect(hints(page)).toBeVisible();
-    await expect(hints(page).locator('[data-hint="exit-parts"]')).toHaveText('Esctorna all’oggetto intero');
+    await expect(hints(page)).toBeHidden();
     await omni.key('Escape');
     expect(await page.evaluate(() => !!App.focusGroup)).toBe(false);
-    await expect(hints(page).locator('[data-hint="exit-parts"]')).toHaveCount(0);
   });
 
   test('13.6 durante un trascinamento il tasto premuto si accende', async ({ omni, page }) => {

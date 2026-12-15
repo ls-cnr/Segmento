@@ -58,7 +58,7 @@ test.describe('3.17 Classi UML', () => {
     const r = await rels(page);
     expect(r).toEqual([expect.objectContaining({ from: 'Classe A', to: 'Classe B', rel: 'association', head: 'none', pattern: 'solid', invalid: false })]);
     await expect(bar(page)).toContainText('Classi UML');
-    await expect(ui(page).locator('[data-layout-op="add-node"]')).toHaveText('＋ Classe');
+    await expect(ui(page).locator('[data-layout-op="add-node"]')).toHaveText('Classe');
   });
 
   test('3.17.2 la classe: tre compartimenti impilati, nome in grassetto al centro, membri a sinistra, {static} sottolineato', async ({ omni, page }) => {

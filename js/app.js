@@ -22,7 +22,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     { id: 'shape', name: 'Shape', key: 's', num: '2', icon: 'shape' },
     { id: 'line', name: 'Line', key: 'c', num: '3', icon: 'line' },
     { id: 'text', name: 'Text', key: 't', num: '4', icon: 'text' },
-    { id: 'pen', name: 'Pen', key: 'e', num: '5', icon: 'pen' },
+    { id: 'pen', name: 'Polyline', key: 'e', num: '5', icon: 'polyline' },
     { id: 'point', name: 'Point Editor', key: 'f', num: '6', icon: 'pointEditor', extra: true },
     { id: 'divider', name: 'Divider', key: null, num: '7', icon: 'divider', extra: true },
     { id: 'diagram', name: 'Diagram', key: 'd', num: '8', icon: 'diagram', extra: true },

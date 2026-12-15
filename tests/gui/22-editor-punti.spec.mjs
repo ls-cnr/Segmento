@@ -22,7 +22,7 @@ test.describe('2.9 Editor punti', () => {
     await expect(page.locator('#tool-rail [data-rail-mode]')).toHaveCount(0); // non è più nella barra a sinistra
     await omni.clickObj(a.id);
     await expect(btn(page)).toBeVisible();
-    await expect(btn(page)).toContainText('Editor punti');
+    await expect(btn(page)).toContainText('Punti'); await expect(btn(page)).toHaveAttribute('title', 'Editor punti');
     const p = await omni.linePoint(link.id, 0.5); await page.mouse.click(p.x, p.y);
     await expect(btn(page)).toBeHidden();
     await omni.clickObj(t.id);

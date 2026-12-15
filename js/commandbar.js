@@ -13,8 +13,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 /* Segmento — the command bar at the top of the drawing (docs/ANALISI_REFACTORING.md §6.2 and §10, phase U1).
  *
  * It appears for every selection and for every drawing tool, always in the same place, and has up to three parts:
- *   1. the commands of the selection: those its kind puts in view (Kinds.bar), then «More ▾» with the others; they
- *      come from the command registry (js/commands.js), so the bar, the menus and the Commands panel stay the same;
+ *   1. the commands of the selection, as tiles (an icon above, a short name below): as many as the bar's fixed width
+ *      holds, the important ones first; when they do not all fit, the last tile is «More», which opens a second row of
+ *      tiles with the others. They come from the command registry (js/commands.js), so the bar, the menus and the
+ *      Commands panel stay the same;
  *   2. the complex object being worked on: its parameters and operations (#layout-bar, drawn by js/modern.js);
  *   3. what the modifier keys do now (⇧ constrain, ⌥ alternate, ⌘ free, ⇧⌥ special): the hints that the handler of
  *      the drag declares (js/interact/), for the tool, the selection, or the drag in progress; while dragging, the
@@ -37,6 +39,39 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const TAIL = ['arrange.bringToFront', 'arrange.bringForward', 'arrange.sendBackward', 'arrange.sendToBack', 'edit.duplicate',
     'format.copyStyle', 'format.pasteStyle', 'arrange.lock', 'arrange.unlock', 'edit.delete'];
 
+  // The icon of each command in the bar, when the command does not name its own.
+  const ICON = {
+    'arrange.bringForward': 'forward', 'arrange.sendBackward': 'backward', 'edit.similarObjects': 'similar', 'edit.connectedObjects': 'connected',
+    'sagoma.unlink': 'unlink', 'arrange.sizeToFitText': 'fitText', 'line.detachFrom': 'detachTail', 'line.detachTo': 'detachHead',
+    'arrange.group': 'group', 'arrange.ungroup': 'ungroup', 'shape.union': 'union', 'shape.difference': 'difference',
+    'shape.intersection': 'intersection', 'shape.restore': 'restore',
+    'arrange.leftEdges': 'alLeft', 'arrange.horizontalCenters': 'alHCenter', 'arrange.rightEdges': 'alRight',
+    'arrange.topEdges': 'alTop', 'arrange.verticalCenters': 'alVCenter', 'arrange.bottomEdges': 'alBottom',
+    'arrange.distributeHorizontally': 'spreadH', 'arrange.distributeVertically': 'spreadV',
+    'arrange.makeSameWidth': 'sameWidth', 'arrange.makeSameHeight': 'sameHeight',
+    'edit.duplicate': 'duplicate', 'format.copyStyle': 'dropper', 'format.pasteStyle': 'pasteStyle',
+    'computed.convert': 'convert', 'diagram.convert': 'convert', 'diagram.exitParts': 'chevronLeft',
+    'script.editProfile': 'editProfile', 'script.restyle': 'brush', 'script.updateProfile': 'refresh',
+    'script.saveToLibrary': 'library', 'script.exportProfile': 'share',
+  };
+  const iconOf = (id, c) => { const k = (c && c.icon) || ICON[id] || (/^script\.(grow|add)\./.test(id) ? 'plus' : 'dot'); return window.Icons && Icons[k] ? k : 'dot'; };
+  // The name under the icon: a short one when the languages have it (cb.short.<id>), without a leading «+» (the icon says it).
+  const shortOf = (id, text) => (I18n.has('cb.short.' + id) ? tr('cb.short.' + id) : String(text).replace(/^[＋+]\s*/, ''));
+  // One tile: the icon above, the short name below; the full name in the tooltip.
+  function tile(x) {
+    const st = x.checked === null || x.checked === undefined ? '' : ` aria-pressed="${x.checked}"`;
+    return `<button type="button" class="cb-tile${x.checked ? ' mode-on' : ''}" data-bar-cmd="${x.id}"${st}${x.on ? '' : ' disabled'} title="${esc(x.text)}" aria-label="${esc(x.text)}">` +
+      `<span class="cb-icon" aria-hidden="true">${Icons[x.icon]}</span><span class="cb-label">${esc(x.short)}</span></button>`;
+  }
+  // A command of the registry as a tile (the «+ Type» of a Script in the layout row, js/modern.js).
+  function commandTile(id, sel = A().selectedObjects()) {
+    const c = Commands.get(id); if (!c) return '';
+    const text = label(c, null);
+    return tile({ id, text, short: shortOf(id, text), icon: iconOf(id, c), on: Commands.enabled(id, sel), checked: c.checked ? !!c.checked(sel) : null });
+  }
+  // How many tiles a row of the bar holds (CSS: .cb-tile is 64px wide, 4px apart).
+  const TILE = 64, GAP = 4;
+
   // The label of a command: its own (a key of the languages, a function, or a menu label), or the one given in the bar.
   function label(c, given) {
     if (given) return tr(given);
@@ -52,8 +87,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     [[shownList, true], [moreList, false]].forEach(([list, inView]) => (list || []).map(entry).forEach(({ id, given }, i) => {
       if (seen.has(id) || !window.Commands.has(id) || !Commands.applies(id, sel)) return;
       seen.add(id);
-      const c = Commands.get(id);
-      out.push({ id, text: label(c, given), icon: c.icon && window.Icons && Icons[c.icon] ? c.icon : null,
+      const c = Commands.get(id), text = label(c, given);
+      out.push({ id, text, short: shortOf(id, text), icon: iconOf(id, c),
         on: Commands.enabled(id, sel) && !(ORDER.has(id) && sel.every(o => A().isLocked(o))), checked: c.checked ? !!c.checked(sel) : null,
         important: c.important === undefined ? inView : !!c.important, order: c.order === undefined ? 75 + i / 100 : c.order });
     }));
@@ -77,7 +112,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   }
 
   const CommandBar = {
-    KEYS,
+    KEYS, commandTile,
     // The kind of selection the bar is showing (the inspector's layout), the commands in view and in «More», the drag
     // its hints are about (for the tests).
     state: null,
@@ -88,7 +123,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const ctx = sel.length ? Inspector.context(sel, ModernUI) : null;
       const B = ctx && Kinds.barOf(ctx.layout);
       const tail = B && B.tail !== false ? TAIL.filter(id => !B.shown.some(e => entry(e).id === id) && !B.more.some(e => entry(e).id === id)) : [];
-      const { shown, more } = B ? place(B.shown, [...B.more, ...tail], sel) : { shown: [], more: [] };
+      const placed = B ? place(B.shown, [...B.more, ...tail], sel) : { shown: [], more: [] };
       // the keys only while something is dragged: what ⇧ ⌥ ⌘ do to that drag
       const dragging = !!(App.currentDrag && App.currentDrag());
       const kind = dragging ? dragKind(ctx) : null, H = kind ? Interact.hints(kind) : {};
@@ -96,13 +131,17 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const lbar = $('#layout-bar'), layout = !!lbar && !lbar.hidden;
       const picking = App.tool === 'multipart' && !(App.currentDrag && App.currentDrag());
       const choosing = !dragging && window.Chooser ? Chooser.mode() : null;
-      // inside «Edit parts» there is no Exit button: the hints say that Esc goes back to the whole object
-      const focus = !!App.focusGroup && !dragging && !picking && !choosing;
-      const hints = Object.keys(H).length || picking || choosing || focus ? H : null;
-      bar.hidden = busy || (!shown.length && !more.length && !layout && !hints);
+      const hints = Object.keys(H).length || picking || choosing ? H : null;
+      const any = placed.shown.length + placed.more.length;
+      bar.hidden = busy || (!any && !layout && !hints);
       // below the rulers when they are shown, so the bar does not cover them
       { const r = document.getElementById('ruler-h'), host = bar.offsetParent, rb = r && r.offsetHeight ? r.getBoundingClientRect() : null;
         bar.style.top = rb && host ? `${Math.max(8, Math.round(rb.bottom - host.getBoundingClientRect().top + 6))}px` : ''; }
+      // as many tiles as the fixed width holds: the important ones first, then the others; when they do not all fit,
+      // the last place is «More» and the rest go to the second row. Each row keeps the commands' own order.
+      const width = Math.max(0, bar.clientWidth - 20) || 620, cap = Math.max(2, Math.floor((width + GAP) / (TILE + GAP)));
+      const all = [...placed.shown, ...placed.more], byOrder = (l) => l.slice().sort((a, b) => a.order - b.order);
+      const shown = all.length <= cap ? byOrder(all) : byOrder(all.slice(0, cap - 1)), more = all.length <= cap ? [] : byOrder(all.slice(cap - 1));
       this.state = { layout: ctx?.layout || null, shown: shown.map(x => x.id), more: more.map(x => x.id), drag: kind };
       if (bar.hidden) return;
       // 0. what the Metamodel or Computed tool will insert
@@ -113,22 +152,28 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       ch.hidden = !choosing;
       // 1. the commands
       const row = $('.cb-commands', bar);
+      let over = $('.cb-overflow', bar);
+      if (!over) { over = document.createElement('div'); over.className = 'cb-overflow'; over.id = 'command-more'; row.after(over); }
       const key = JSON.stringify([I18n.lang, shown, more]);
       if (row._key !== key) {
-        row._key = key;
+        // the same commands in «More»: it stays open; others (a new selection): it closes
+        const same = row._ids === JSON.stringify(more.map(x => x.id)); if (!same) bar._moreOpen = false;
+        row._key = key; row._ids = JSON.stringify(more.map(x => x.id));
         // a command with a state (the Point editor) is a toggle: lit and aria-pressed while on
-        row.innerHTML = shown.map(x => `<button type="button" data-bar-cmd="${x.id}"${x.checked === null ? '' : ` aria-pressed="${x.checked}" class="${x.checked ? 'mode-on' : ''}"`}${x.on ? '' : ' disabled'}${x.icon ? ` title="${esc(x.text)}"` : ''}>${x.icon ? `<span class="cb-icon" aria-hidden="true">${Icons[x.icon]}</span>` : ''}<span class="cb-label">${esc(x.text)}</span></button>`).join('') +
-          (more.length ? `<button type="button" class="cb-more" data-bar-more aria-haspopup="menu">${esc(tr('cb.more'))} ▾</button>` : '');
+        row.innerHTML = shown.map(tile).join('') +
+          (more.length ? `<button type="button" class="cb-tile cb-more" data-bar-more aria-expanded="false" aria-controls="command-more" title="${esc(tr('cb.more'))}"><span class="cb-icon" aria-hidden="true">${Icons.more}</span><span class="cb-label">${esc(tr('cb.more'))}</span></button>` : '');
+        over.innerHTML = more.map(tile).join('');
       }
       row.hidden = !shown.length && !more.length;
       row._more = more;
+      over.hidden = !more.length || !bar._moreOpen;
+      const mb = $('[data-bar-more]', row); if (mb) { mb.setAttribute('aria-expanded', String(!over.hidden)); mb.classList.toggle('mode-on', !over.hidden); }
       // 3. the keys
-      const hrow = $('.cb-hints', bar), hkey = JSON.stringify([I18n.lang, kind, H, creating, picking, choosing, focus]);
+      const hrow = $('.cb-hints', bar), hkey = JSON.stringify([I18n.lang, kind, H, creating, picking, choosing]);
       if (hrow._key !== hkey) {
         hrow._key = hkey;
         hrow.innerHTML = choosing ? `<span class="cb-hint">${esc(Chooser.hint(choosing))}</span><span class="cb-hint"><kbd>Esc</kbd>${esc(tr('hint.esc'))}</span>` : picking ? `<span class="cb-hint">${esc(tr('hint.multipartTool'))}</span><span class="cb-hint"><kbd>Esc</kbd>${esc(tr('hint.finish'))}</span>` : Object.entries(H).map(([k, t]) => `<span class="cb-hint" data-intent="${k}"><kbd>${KEYS[k]}</kbd>${esc(t)}</span>`).join('') +
-          (creating ? `<span class="cb-hint"><kbd>Esc</kbd>${esc(tr('hint.esc'))}</span>` : '') +
-          (focus ? `<span class="cb-hint" data-hint="exit-parts"><kbd>Esc</kbd>${esc(tr('hint.exitParts'))}</span>` : '');
+          (creating ? `<span class="cb-hint"><kbd>Esc</kbd>${esc(tr('hint.esc'))}</span>` : '');
       }
       hrow.hidden = !hints;
       this.light();
@@ -147,9 +192,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       bar.addEventListener('click', (e) => {
         const b = e.target.closest('[data-bar-cmd]');
         if (b && !b.disabled) { Commands.run(b.dataset.barCmd); return; }
+        // «More» opens (and closes) the second row of tiles
         const m = e.target.closest('[data-bar-more]'); if (!m) return;
-        const r = m.getBoundingClientRect(), list = $('.cb-commands', bar)._more || [];
-        window.UI.popupMenu(list.map(x => ({ label: x.text, enabled: x.on, action: () => Commands.run(x.id) })), r.left, r.bottom + 4);
+        bar._moreOpen = !bar._moreOpen; this.render();
       });
       // the keys held down, while a drag is in progress
       let dragOn = false;

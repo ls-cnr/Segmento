@@ -5,7 +5,8 @@ import { test, expect } from './support/omni.mjs';
 const make = (page, id) => page.evaluate(async (id) => { await Profile.load(); const e = ProfileLib.list().find(x => x.id === id); return App.createDiagram('script', { x: 120, y: 120, source: e.source }); }, id);
 const pick = (page, gid, type) => page.evaluate(({ gid, type }) => { App.enterFocus(gid); const o = App.host(gid).objects.find(x => x.ptype === type); App.select([o.id]); return o.id; }, { gid, type });
 const top = (page) => page.locator('#command-row [data-bar-cmd]').allInnerTexts();
-const row = (page) => page.locator('#layout-bar button:visible').allInnerTexts();
+// the full names (the tile shows the icon + and the name under it; the full name is the title)
+const row = (page) => page.locator('#layout-bar button:visible').evaluateAll(bs => bs.map(b => b.title || b.textContent));
 
 test.describe('22 «+ Tipo» del profilo nella riga del diagramma', () => {
   test('22.1 goal model: con un Goal i «+» sono tutti nella riga del diagramma; sopra solo i comandi sulla selezione', async ({ omni, page }) => {
@@ -16,7 +17,11 @@ test.describe('22 «+ Tipo» del profilo nella riga del diagramma', () => {
     expect(r.filter(x => /^[+＋]/.test(x.trim())).map(x => x.trim())).toEqual(['+ Sottogoal', '+ Task', '+ Softgoal', '+ Risorsa']);   // niente «＋ Nodo»
     expect(t.some(x => x.trim().startsWith('+'))).toBe(false);
     expect(t.map(x => x.trim())).toEqual(expect.arrayContaining(['Elimina']));
-    expect(r.map(x => x.trim())).toContain('⇲ Compatta');                  // le altre operazioni del layout restano
+    await expect(page.locator('#layout-bar [data-layout-op="add-node"]')).toHaveCount(0);
+    await expect(page.locator('#layout-bar [data-layout-op="compact"]')).toBeVisible();   // le altre operazioni del layout restano
+    // le tessere dei tipi: l'icona + sopra e il nome del tipo sotto
+    await expect(page.locator('#layout-bar [title="+ Task"] .cb-label')).toHaveText('Task');
+    await expect(page.locator('#layout-bar [title="+ Task"] .cb-icon svg')).toHaveCount(1);
   });
 
   test('22.2 architettura a servizi, la Coda: un solo «+ Servizio» (la relazione che parte dalla coda, consumes)', async ({ omni, page }) => {
@@ -25,7 +30,7 @@ test.describe('22 «+ Tipo» del profilo nella riga del diagramma', () => {
     await expect.poll(() => row(page)).toContain('+ Servizio');
     expect((await row(page)).filter(x => x.trim() === '+ Servizio')).toHaveLength(1);
     expect(await page.evaluate((id) => App.scriptGrowOptions(App.find(id)).map(g => g.type + ':' + g.edge + ':' + g.dir), q)).toEqual(['Service:consumes:out']);
-    await page.locator('#layout-bar button', { hasText: '+ Servizio' }).click();
+    await page.locator('#layout-bar [title="+ Servizio"]').click();
     const s = await page.evaluate(() => App.selectedObjects()[0]);
     expect(s.ptype).toBe('Service');
     expect(await page.evaluate(({ q, s }) => App.allObjects().some(l => l.type === 'line' && l.from === q && l.to === s && l.ptype === 'consumes'), { q, s: s.id })).toBe(true);
@@ -37,7 +42,7 @@ test.describe('22 «+ Tipo» del profilo nella riga del diagramma', () => {
     await expect.poll(() => row(page)).toEqual(expect.arrayContaining(['+ Servizio', '+ Database', '+ Coda']));
     expect((await row(page)).some(x => /Nodo|Figlio|Fratello/.test(x))).toBe(false);
     const n0 = await page.evaluate((gid) => App.host(gid).objects.filter(o => o.ptype === 'Database').length, gid);
-    await page.locator('#layout-bar button', { hasText: '+ Database' }).click();
+    await page.locator('#layout-bar [title="+ Database"]').click();
     const d = await page.evaluate(() => App.selectedObjects()[0]);
     expect(d.ptype).toBe('Database');
     expect(await page.evaluate((gid) => App.host(gid).objects.filter(o => o.ptype === 'Database').length, gid)).toBe(n0 + 1);

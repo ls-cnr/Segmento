@@ -2650,3 +2650,23 @@ Il pulsante «Esci (Esc)» non è più nella barra: né in testa ai comandi quan
 |---|---:|---:|---:|---:|
 | chromium | 878 | 0 | 2 | 880 |
 | webkit | 878 | 0 | 2 | 880 |
+
+## 2026-12-15 — Barra dei Comandi a tessere, larghezza fissa, «Altro» come seconda fila; Penna → Polilinea (branch `refactoring`)
+
+**Barra dei Comandi** (ANALISI_BARRA_COMANDI §6):
+- Ogni comando è una tessera come quelle della barra degli strumenti: icona grande sopra, nome corto sotto, nome intero nel suggerimento. Ci sono icone nuove per tutti i comandi che non l'avevano.
+- La barra ha larghezza fissa (640 px). Mostra tante tessere quante ne entrano, prima le importanti: «Altro» compare solo se i comandi non stanno in una riga, e contiene meno comandi.
+- «Altro» apre una seconda fila di tessere nello stesso stile, al posto del menu a tendina.
+- Nella riga del diagramma, i «+ Tipo» degli Script e le operazioni del layout sono tessere anche loro.
+- Il suggerimento Esc dentro «Modifica parti» non c'è più.
+
+**Polilinea.** Lo strumento Penna disegna una polilinea: un clic per vertice; un clic sul primo punto la chiude, Invio o doppio clic la lasciano aperta. Si chiama ora Polilinea / Polyline e ha un'icona a vertici. Il comportamento non cambia.
+
+**Test nuovi:** 23.1–23.3 (`B3-barra-tessere-polilinea`). **Aggiornati:** 0.9.1, 2.9.1, 3.15.14, 3.16.1, 3.17.1, 10.32, 13.2–13.5, 17.12, 22.1–22.3 (PIANO §23).
+
+**Suite completa:** al primo giro 28 difetti, tutti test che si aspettavano la barra di prima (nomi lunghi, «＋» nel testo, menu «Altro», suggerimento Esc). Dopo averli aggiornati, nessun difetto.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 881 | 0 | 2 | 883 |
+| webkit | 881 | 0 | 2 | 883 |

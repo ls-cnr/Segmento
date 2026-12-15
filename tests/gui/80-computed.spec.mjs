@@ -671,7 +671,7 @@ end`;
     const before = await page.evaluate((id) => [...document.querySelectorAll(`[data-id="${id}"] .computed-body path`)].map(e => e.getAttribute('fill')), o.id);
     await page.evaluate((id) => App.select([id]), o.id);
     const btn = omni.barCmd('computed.convert');
-    await expect(btn).toHaveText('Converti in disegno');
+    await expect(btn).toHaveText('In disegno'); await expect(btn).toHaveAttribute('title', 'Converti in disegno');
     await expect(btn).toBeEnabled();
     await btn.click();
     const objs = await omni.objects();
