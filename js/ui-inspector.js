@@ -101,15 +101,17 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         row('ins.opacity', `${Fields.range('image.opacity', 0, 1, 0.05, 'k')}<output class="range-out" data-pct></output>`) +
         row('ins.zoom', `${Fields.range('image.scale', 0.1, 3, 0.05, 'k')}<output class="range-out" data-pct></output>`), 'shape'),
       sec('font', 'ins.text', 'pFont',
-        row('', `<select class="popup" data-k="font.family">${FONTS.map(f => `<option value="${f}" style="font-family:'${f}'">${f}</option>`).join('')}</select>`) +
+        // the mode of the text (docs/ANALISI_TESTO_V2.md): simple, Markdown, LaTeX; the rows below follow it
+        row('ins.textMode', seg('textMode', [['simple', '<span data-i18n="ins.textModeSimple"></span>', 'ins.textModeSimple.t'], ['markdown', '<span data-i18n="ins.textModeMarkdown"></span>', 'ins.textModeMarkdown.t'], ['latex', '<span data-i18n="ins.textModeLatex"></span>', 'ins.textModeLatex.t']]), 'when-text-mode label-above') +
+        row('', `<select class="popup" data-k="font.family">${FONTS.map(f => `<option value="${f}" style="font-family:'${f}'">${f}</option>`).join('')}</select>`, 'tm-not-latex') +
         row('', `${num('font.size', 'pt', 'k', 'min="1"')}${well('font.color')}` +
-          `<span class="seg toggles"><button data-toggle="font.bold" data-i18n-title="ins.bold"><b>B</b></button><button data-toggle="font.italic" data-i18n-title="ins.italic"><i style="font-family:Georgia">I</i></button><button data-toggle="font.underline" data-i18n-title="ins.underline"><u>U</u></button></span>`) +
-        row('', check('textEnvelope', 'ins.envelopeDistortionTheTextFillsThe'), 'when-not-line'), 'shape line'),
+          `<span class="seg toggles tm-simple"><button data-toggle="font.bold" data-i18n-title="ins.bold"><b>B</b></button><button data-toggle="font.italic" data-i18n-title="ins.italic"><i style="font-family:Georgia">I</i></button><button data-toggle="font.underline" data-i18n-title="ins.underline"><u>U</u></button></span>`) +
+        row('', check('textEnvelope', 'ins.envelopeDistortionTheTextFillsThe'), 'when-not-line tm-simple'), 'shape line'),
       sec('textpos', 'ins.textPosition', 'pTextPos',
         row('ins.alignment', seg('textAlign', [['left', 'tLeft', 'ins.left'], ['center', 'tCenter', 'ins.center'], ['right', 'tRight', 'ins.right'], ['justify', 'tJustify', 'ins.justified']])) +
         row('ins.vertical', seg('vAlign', [['top', 'vTop', 'ins.top'], ['middle', 'vMiddle', 'ins.middle'], ['bottom', 'vBottom', 'ins.bottom']])) +
         row('ins.text', popup('textFit', [['overflow', 'ins.overflow'], ['crop', 'ins.clipToShape'], ['resize', 'ins.resizeShapeToFit']])) +
-        row('', check('wrap', 'ins.wrapToShape')) +
+        row('', check('wrap', 'ins.wrapToShape'), 'tm-not-latex') +
         row('ins.innerMargins', `<span class="pad-pair"><span class="pad-l" data-i18n-title="ins.horizontalMarginLeftAndRight">↔</span>${num('textPaddingX', 'pt', 'k', 'min="0" step="1" placeholder="4" data-i18n-aria-label="ins.horizontalInnerMargin"')}<span class="pad-l" data-i18n-title="ins.verticalMarginTopAndBottom">↕</span>${num('textPaddingY', 'pt', 'k', 'min="0" step="1" placeholder="4" data-i18n-aria-label="ins.verticalInnerMargin"')}</span>`, 'label-above'), 'shape'),
       sec('typo', 'ins.typography', 'pFont',
         row('ins.spacingTracking', `${Fields.range('font.tracking', -200, 500, 5, 'k', 'data-i18n-aria-label="ins.tracking"')}${num('font.tracking', '‰', 'k', 'step="5" data-i18n-aria-label="ins.trackingInThousandthsOfAnEm"')}`, 'label-above') +
@@ -535,7 +537,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
   // ---- refreshing ----
   function common(objs, path) {
-    const vals = objs.map(o => {const value=getPath(o,path);if(value===undefined&&path==='fill.opacity'&&o.fill)return 1;/* opaque until set */return value===undefined&&o.type==='line'&&path.startsWith('font.')?getPath(M.defaultShapeStyle(),path):value;});
+    const vals = objs.map(o => {const value=getPath(o,path);if(value===undefined&&path==='fill.opacity'&&o.fill)return 1;/* opaque until set */if(value===undefined&&path==='textMode')return 'simple';return value===undefined&&o.type==='line'&&path.startsWith('font.')?getPath(M.defaultShapeStyle(),path):value;});
     const defined = vals.filter(v => v !== undefined);
     if (!defined.length) return undefined;
     return defined.every(v => v === defined[0]) ? defined[0] : '__mixed__';
@@ -616,6 +618,15 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       }
     }
     $$('.when-not-line', ins).forEach(r => r.classList.toggle('hidden', !ts.length || ts.some(o => o.type === 'line')));
+    { // the mode of the text: generated texts (Script parts, UML classes, Computed shapes) stay simple, and so does a
+      // label along its line; the rows that do not apply to the mode are hidden (a mixed selection shows them all)
+      const fixed = ts.some(o => App.textModeFixed(o)), mode = common(ts, 'textMode');
+      $$('.when-text-mode', ins).forEach(r => r.classList.toggle('hidden', !ts.length || fixed));
+      $$('.seg[data-seg-k="textMode"] button', ins).forEach(b => { const path = b.dataset.v !== 'simple' && ts.some(o => o.type === 'line' && o.labelMode === 'path'); b.disabled = path; b.title = path ? tr('ins.textModePathOnlySimple') : tr(`ins.textMode${b.dataset.v[0].toUpperCase()}${b.dataset.v.slice(1)}.t`); });
+      $$('.tm-simple', ins).forEach(r => r.classList.toggle('tm-hidden', mode === 'markdown' || mode === 'latex'));
+      $$('.tm-not-latex', ins).forEach(r => r.classList.toggle('tm-hidden', mode === 'latex'));
+      ins.dataset.textMode = mode === 'markdown' || mode === 'latex' ? mode : 'simple';
+    }
     { // with the envelope the text fills the shape: its size no longer matters
       const env = ts.length > 0 && ts.every(o => o.type !== 'line' && o.textEnvelope);
       $$('[data-k="font.size"]', ins).forEach(el => { el.disabled = env; el.title = env ? tr('ins.envelopeSizeHint') : ''; });

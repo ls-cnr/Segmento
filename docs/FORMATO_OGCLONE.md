@@ -558,7 +558,7 @@ Avvisi: contorni doppi, riempimenti speciali, forme con più contorni (resta il 
 | 2026-12-10 | 1.1 | §17: `pown` sulle parti e `layout.theme`; punte `one`, `zeroOrOne`, `oneOrMany`, `zeroOrMany`. |
 | 2026-12-10 | 1.1 | §17: `pparent` sulle parti e `layout.timeOrigin` (fase 5 del profilo di dominio). |
 | 2026-12-11 | 1.1 | §18: connessione multipart (`multipart` sulle forme, `branch` sulle linee). |
-| 2026-12-15 | 2.0 (decisa, non implementata) | §15: tre modi del testo (`textMode`: semplice, Markdown, LaTeX) anche per le etichette di linea; il sorgente resta in `text`; `textFit: "size"`. |
+| 2026-12-15 | 1.2 | §15: tre modi del testo (`textMode`: semplice, Markdown, LaTeX) anche per le etichette di linea; il sorgente resta in `text`; `textFit: "size"`. Versione 1.2 e non 2.0, perché i lettori 1.x aprano il file mostrando il sorgente. Lettura, scrittura e riparazione implementate (fase 1); il disegno di Markdown e LaTeX arriva nelle fasi 2–3. |
 
 ---
 
@@ -585,7 +585,9 @@ Elenco ordinato di ciò che entra nella 2.0. Nessun punto è ancora progettato i
      - le formule (modo LaTeX e `$…$` nel Markdown) si disegnano con MathJax come tracciati SVG;
      - il Markdown è un sottoinsieme letto da un parser nostro;
      - nuova voce del testo semplice `textFit: "size"` («Adatta alla forma»): la misura più grande fra quelle di serie con cui il testo sta nella forma;
-     - un file che usa `textMode` diverso da `simple` o `textFit: "size"` è 2.0, gli altri restano 1.x.
+     - un file che usa `textMode` diverso da `simple` o `textFit: "size"` è **1.2**, gli altri restano 1.0 o 1.1. Non 2.0: un lettore 1.x rifiuta una versione maggiore più alta e apre con un avviso una minore più alta, quindi solo con 1.2 un file con formule si apre ancora in Segmento 1.x, che mostra il sorgente;
+     - `textMode: "simple"` non si scrive (assente = semplice); un valore sconosciuto si ripara in semplice all'apertura (§10);
+     - i testi generati (parti di uno Script, classi UML, forme Computed) e le etichette lungo il percorso sono sempre semplici, qualunque cosa dica il file.
 
 ---
 

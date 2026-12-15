@@ -253,4 +253,30 @@ test.describe('6. File .oc', () => {
     expect(await page.evaluate(() => App.canvas().layers[0].objects[0].fill.opacity)).toBe(1);
     await expect(page.locator('.open-report')).toContainText('“rotto” è stato aperto con alcune correzioni');
   });
+  test('6.11 tipo di testo (§15): Markdown o LaTeX fanno il file 1.2 e si rileggono; Semplice non si scrive; un tipo sconosciuto diventa semplice', async ({ omni, page }) => {
+    const a = await omni.drawShape(100, 100, 120, 80);
+    await page.evaluate((id) => { const o = App.find(id); o.text = '\\frac{a}{b}'; o.textMode = 'simple'; App.changed(); }, a.id);
+    let z = await unpack(page, (await save(page)).toString('base64'));
+    expect(z.manifest.formatVersion).toBe('1.0');
+    expect('textMode' in z.doc.canvases[0].layers[0].objects[0]).toBe(false);
+    expect(await page.evaluate((id) => App.find(id).textMode, a.id)).toBe('simple');   // il documento aperto non cambia
+    await page.evaluate((id) => { App.find(id).textMode = 'latex'; App.changed(); }, a.id);
+    const bytes = await save(page);
+    z = await unpack(page, bytes.toString('base64'));
+    expect(z.manifest.formatVersion).toBe('1.2');
+    expect(z.doc.canvases[0].layers[0].objects[0]).toMatchObject({ textMode: 'latex', text: '\\frac{a}{b}' });
+    expect(await open(page, bytes, 'formula.oc')).toEqual([]);
+    expect(await page.evaluate(() => App.canvas().layers[0].objects[0].textMode)).toBe('latex');
+    // Adatta alla forma da sola fa il file 1.2
+    await page.evaluate(() => { const o = App.canvas().layers[0].objects[0]; delete o.textMode; o.textFit = 'size'; App.changed(); });
+    z = await unpack(page, (await save(page)).toString('base64'));
+    expect(z.manifest.formatVersion).toBe('1.2');
+    // un tipo che non esiste: semplice, e il resoconto lo dice
+    const doc = JSON.parse(JSON.stringify(z.doc));
+    doc.canvases[0].layers[0].objects[0].textMode = 'rtf';
+    const bad = await rawZip(page, [['mimetype', 'application/vnd.omniclone+zip', true], ['manifest.json', JSON.stringify(z.manifest)], ['document.json', JSON.stringify(doc)]]);
+    await open(page, bad, 'rotto.oc');
+    expect(await page.evaluate(() => App.canvas().layers[0].objects[0].textMode)).toBeUndefined();
+    await expect(page.locator('.open-report')).toContainText('correzioni');
+  });
 });

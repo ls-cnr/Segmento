@@ -413,3 +413,8 @@ button.sk-shape{cursor:pointer}.sk-shape:hover{border-color:var(--accent);color:
 #command-bar .cb-tile .cb-label{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:60px;overflow-wrap:anywhere}
 #command-bar .cb-tile.cb-more{border:0}
 #layout-bar .lb-ops .cb-tile{height:auto;border:0;background:transparent;padding:5px 2px 4px;gap:3px}
+
+/* the Text pane by the mode of the text (docs/ANALISI_TESTO_V2.md §2.5) */
+#inspector .tm-hidden{display:none!important}
+#inspector[data-text-mode="markdown"] [data-pane="typo"],#inspector[data-text-mode="latex"] [data-pane="typo"]{display:none!important}
+#inspector .seg[data-seg-k="textMode"] button{width:auto;padding:0 9px;font-size:11.5px}

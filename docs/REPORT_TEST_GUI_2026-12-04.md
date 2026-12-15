@@ -2688,3 +2688,27 @@ Il pulsante «Esci (Esc)» non è più nella barra: né in testa ai comandi quan
 |---|---:|---:|---:|---:|
 | chromium | 884 | 0 | 2 | 886 |
 | webkit | 884 | 0 | 2 | 886 |
+
+## 2026-12-15 — Testo v2, fase 1: tipo di testo nel riquadro Testo e nel formato (branch `refactoring`)
+
+Decisioni in ANALISI_TESTO_V2 (§2–3); questa è la fase 1 (§4).
+
+- **Modello.** Ogni testo ha `textMode`: `simple` (assente), `markdown` o `latex`, anche le etichette delle linee.
+  - `App.textModeOf(o)` dà il tipo con cui il testo va disegnato.
+  - `App.textModeFixed(o)` riconosce i testi generati (parti di uno Script, classi UML, forme Computed), che restano sempre semplici.
+- **Riquadro Testo.** In testa c'è il segmento **Semplice · Markdown · LaTeX**. Sotto restano le voci del tipo scelto:
+  - LaTeX nasconde font, B/I/U, distorsione, interlinea e a capo;
+  - Markdown nasconde B/I/U, distorsione e il riquadro Tipografia.
+  - Per i testi generati il segmento non compare. Per un'etichetta lungo il percorso Markdown e LaTeX sono disattivati.
+  - Si annulla con ⌘Z.
+- **Formato 1.2** (FORMATO_OGCLONE §15).
+  - Un testo Markdown o LaTeX, o Adatta alla forma, rende il file 1.2. La versione è 1.2 e non 2.0 perché Segmento 1.x apra ancora il file mostrando il sorgente.
+  - `simple` non si scrive; un tipo sconosciuto diventa semplice all'apertura, con il resoconto.
+- **Ancora da fare.** Markdown e LaTeX si disegnano ancora come testo semplice, cioè si vede il sorgente: arrivano nelle fasi 2 e 3.
+
+**Test nuovi:** 25.1–25.4 (`B4-testo-modi`), 6.11 (PIANO §25). **Suite completa:** nessun difetto. Dopo la suite ho tolto `textMode: "simple"` dal file scritto e riverificato la sezione 6 (22 su 22).
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 889 | 0 | 2 | 891 |
+| webkit | 889 | 0 | 2 | 891 |

@@ -52,7 +52,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       $$('[data-cmd="combine"]',ins).forEach(b=>{b.disabled=true;b.title=tr('group.combineSoon');});
       // the sections of the modern inspector only, built from their descriptions (js/inspector.js, phase C4)
       for(const s of Inspector.list({page:null}))if(!paneMap.has(s.id)){const el=Inspector.build(s.id);pool.append(el);paneMap.set(s.id,el);}
-      paneMap.get('font').querySelector('.pane-body').insertAdjacentHTML('beforeend',`<div class="irow"><span class="ilabel"${tx('font.lineHeight')}</span><span class="ictl"><span class="num"><input type="number" min="0.5" max="4" step="0.1" data-k="font.lineHeight"${ta('aria-label','font.lineHeightAria')}><span class="unit">×</span></span></span></div>`);
+      paneMap.get('font').querySelector('.pane-body').insertAdjacentHTML('beforeend',`<div class="irow tm-not-latex"><span class="ilabel"${tx('font.lineHeight')}</span><span class="ictl"><span class="num"><input type="number" min="0.5" max="4" step="0.1" data-k="font.lineHeight"${ta('aria-label','font.lineHeightAria')}><span class="unit">×</span></span></span></div>`);
       for(const key of ['tail','head','headScale']){const el=$(`[data-k="${key}"]`,paneMap.get('line'));if(el)paneMap.get('arrows').querySelector('.pane-body').append(el.closest('.irow'));}
       const arrowPane=paneMap.get('arrows'),arrowBody=$('.pane-body',arrowPane);
       const headKinds=headKindsAll;

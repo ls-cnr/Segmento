@@ -20,13 +20,17 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
  * message completes the sentence "“name” …". The reader repairs what it can and lists the repairs (§10). */
 (function () {
   const M = window.Model;
-  const MIME = 'application/vnd.omniclone+zip', FORMAT = 'segmento', VERSION = '1.1', APP_VERSION = '1.0.0';
+  const MIME = 'application/vnd.omniclone+zip', FORMAT = 'segmento', VERSION = '1.2', APP_VERSION = '1.0.0';
   // The version a document needs: 1.1 only with Computed shapes (§16) or see-through fills (fill.opacity below 1,
   // §5.3), so that files without them still open in 1.0 without the "newer version" notice. 1.0 opens see-through
   // fills too, and draws them opaque.
   // or Script complex objects (layout.kind "script", §17; their parts may have ptype and pattrs).
   // or custom shapes (doc.shapes and o.sagoma, §19).
-  const needsVersion = (d) => (Array.isArray(d.shapes) && d.shapes.length) || (d.canvases || []).some(c => (c.groups || []).some(g => g && g.sagoma) || (c.layers || []).some(l => (l.objects || []).some(o => o && o.sagoma))) ? '1.1' : (d.canvases || []).some(c => (c.groups || []).some(g => g && g.layout && g.layout.kind === 'script') ||
+  // 1.2 (§15): a text in Markdown or LaTeX, or «Fit to shape» (textFit "size"); a 1.1 reader shows the source as text
+  const TEXT_MODES = new Set(['markdown', 'latex']);
+  const usesTextModes = (d) => (d.canvases || []).some(c => (c.layers || []).some(l => (l.objects || []).some(o => o && (TEXT_MODES.has(o.textMode) || o.textFit === 'size'))));
+  const needsVersion = (d) => usesTextModes(d) ? '1.2' : needsVersion11(d);
+  const needsVersion11 = (d) => (Array.isArray(d.shapes) && d.shapes.length) || (d.canvases || []).some(c => (c.groups || []).some(g => g && g.sagoma) || (c.layers || []).some(l => (l.objects || []).some(o => o && o.sagoma))) ? '1.1' : (d.canvases || []).some(c => (c.groups || []).some(g => g && g.layout && g.layout.kind === 'script') ||
     (c.layers || []).some(l => (l.objects || []).some(o => o && ((o.shape === 'Computed' && o.computed) || o.multipart || (o.fill && typeof o.fill.opacity === 'number' && o.fill.opacity < 1))))) ? '1.1' : '1.0';
   const enc = new TextEncoder(), dec = new TextDecoder();
   const tr = (k, p) => I18n.t(k, p);
@@ -216,6 +220,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     });
     await Promise.all(pending);
     cacheOut(d);
+    // a simple text is written without its mode (absent = simple, §15)
+    for (const c of d.canvases || []) for (const l of c.layers || []) for (const o of l.objects || []) if (o && o.textMode === 'simple') delete o.textMode;
     const now = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
     const list = [...assets.values()].sort((a, b) => a.path < b.path ? -1 : 1);
     const manifest = {
@@ -306,6 +312,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     };
     // Computed shapes (§16.4): a recipe that cannot be read makes a plain rectangle; a recipe on a shape whose outline
     // was changed (with a version that did not know it) is dropped; data rows take the number of cells of the columns.
+    // the mode of a text (§15): an unknown one is simple
+    const textModeRepair = (o) => {
+      if (o.textMode === undefined) return;
+      if (o.textMode === 'simple') { delete o.textMode; return; }
+      if (!TEXT_MODES.has(o.textMode)) { delete o.textMode; tally('value'); }
+    };
     const computedRepair = (o) => {
       const c = o.computed, isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
       if (o.shape !== 'Computed') { if (c !== undefined || o.computedCache !== undefined) { delete o.computed; delete o.computedCache; tally('computed'); } return; }
@@ -371,6 +383,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           if (o.type === 'line') { for (const k of ['lineType', 'head', 'tail']) if (o[k] === undefined) o[k] = base[k]; }
           else { if (typeof o.shape !== 'string') o.shape = 'Rectangle'; if (typeof o.text !== 'string') o.text = ''; for (const k of ['textAlign', 'vAlign']) if (o[k] === undefined) o[k] = base[k]; }
           if (o.type === 'shape') computedRepair(o);
+          textModeRepair(o);
           // the type and attributes of a node or a relation of a Script (§17): a name, and a map of values
           if (o.ptype !== undefined && (typeof o.ptype !== 'string' || !o.ptype)) { delete o.ptype; delete o.pattrs; tally('value'); }
           if (o.pattrs !== undefined && (!o.pattrs || typeof o.pattrs !== 'object' || Array.isArray(o.pattrs) || !o.ptype)) { delete o.pattrs; tally('value'); }

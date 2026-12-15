@@ -24,10 +24,11 @@ Ogni testo (di una forma, di un oggetto testo, di un'etichetta di linea) ha un m
 - Lo strumento Testo crea testi semplici. Il modo si cambia dal riquadro Testo dell'inspector.
 - Cambiare modo non tocca il testo: cambia come viene interpretato.
 
-### 2.2 Nel file si salva il sorgente
+### 2.2 Nel file si salva il sorgente (formato 1.2)
 
 - `text` contiene il testo così come è scritto: Markdown o LaTeX, accanto a `textMode`.
-- Ricerca, dati dell'oggetto e lettori che non conoscono i modi vedono il sorgente. Un file 2.0 aperto da una versione 1.x mostra `\frac{a}{b}` come testo: non perde niente.
+- Ricerca, dati dell'oggetto e lettori che non conoscono i modi vedono il sorgente. Un file con formule aperto da una versione 1.x mostra `\frac{a}{b}` come testo: non perde niente.
+- **Versione 1.2, non 2.0.** Un lettore 1.x rifiuta un file con versione maggiore più alta e apre con un avviso una minore più alta. Solo con 1.2 il file si apre ancora.
 
 ### 2.3 Formule: MathJax con uscita SVG
 
@@ -76,18 +77,37 @@ In testa al riquadro c'è un segmento **Semplice · Markdown · LaTeX**. Sotto c
 - **Nel file:** è il quarto valore di `textFit`, che oggi vale `overflow`, `crop` o `resize`: `textFit: "size"`. Quindi esclude da sé gli altri tre.
 - **Esclusioni:** distorsione e Adatta alla forma si escludono a vicenda.
 
-## 3. Ancora da decidere (prima di ogni fase)
+## 3. Decisioni del 2026-12-15 (secondo giro)
 
-1. **Editor WYSIWYG del Markdown:**
-   - scorciatoie: ⌘B grassetto, ⌘I corsivo, ⌘E codice, ⌘⇧X barrato?
-   - trasformazioni mentre si scrive: `**` → grassetto, `- ` → elenco, `# ` → titolo?
-   - come si inserisce una formula: `$…$` scritto a mano, oppure un comando che apre l'anteprima LaTeX?
-2. **Colore e font di una parte del testo.** Il Markdown non li prevede, ma §15 li chiedeva (per esempio una parte in blu). Le strade sono un'estensione (`{.blu}` o `<span style>` limitato) oppure lasciarli fuori dalla 2.0.
-3. **Sottolineato:** il Markdown non lo prevede (`<u>`?).
-4. **Link:** cliccabili nelle esportazioni PDF e SVG?
-5. **Etichette lungo il percorso** (modo «path»): un testo Markdown o LaTeX su una curva è difficile. Proposta: lungo il percorso solo testo semplice; un'etichetta Markdown o LaTeX usa gli altri tre modi.
-6. **Esportazione .graffle:**
-   - Markdown → RTF con gli stili;
-   - LaTeX → immagine (PDF o PNG) con il sorgente nelle note, oppure solo il sorgente come testo?
-7. **Testi generati:** i testi delle parti di uno Script (dagli attributi del profilo), delle classi UML e delle forme Computed restano semplici?
-8. **Ordine delle fasi.** Proposta: (1) modello, formato e riquadro dell'inspector; (2) LaTeX con MathJax, schermo ed esportazioni; (3) Markdown: parser, impaginazione, esportazioni; (4) editor WYSIWYG; (5) Adatta alla forma; (6) etichette delle linee; (7) .graffle.
+1. **Editor WYSIWYG del Markdown:** sì, con scorciatoie e trasformazioni mentre si scrive:
+   - ⌘B grassetto, ⌘I corsivo, ⌘U sottolineato, ⌘E codice, ⌘⇧X barrato;
+   - `**testo**` → grassetto, `*testo*` → corsivo, `` `testo` `` → codice, `- ` o `* ` a inizio riga → elenco puntato, `1. ` → elenco numerato, `# ` → titolo.
+   - Come si inserisce una formula si decide nella fase 4.
+2. **Colore e font:** unici per tutto il blocco, anche nel Markdown. Niente colori o font per una parte del testo.
+3. **Sottolineato:** sì, scritto `++testo++` nel sorgente.
+4. **Link:** no, almeno per ora.
+5. **Etichette lungo il percorso:** solo testo semplice. Un'etichetta Markdown o LaTeX usa gli altri tre modi.
+6. **Esportazione .graffle delle formule:** come immagine. Il Markdown diventa RTF con gli stili.
+7. **Testi generati** (parti degli Script, classi UML, forme Computed): restano semplici.
+8. **Ordine delle fasi:**
+   1. modello, formato e riquadro Testo;
+   2. LaTeX con MathJax, sullo schermo e nelle esportazioni;
+   3. Markdown: parser, impaginazione, esportazioni;
+   4. editor WYSIWYG;
+   5. Adatta alla forma;
+   6. etichette delle linee;
+   7. .graffle.
+
+**Conseguenza sul riquadro Testo (§2.5):** nel modo Markdown grassetto, corsivo e sottolineato si scrivono nel testo; font e colore valgono per tutto il blocco.
+
+## 4. Stato delle fasi
+
+| Fase | Stato |
+|---|---|
+| 1. Modello, formato, riquadro Testo | Fatta il 2026-12-15:<br>• `textMode` sugli oggetti; `App.textModeOf` e `App.textModeFixed` (testi generati sempre semplici);<br>• file 1.2 con riparazione;<br>• segmento Semplice · Markdown · LaTeX in testa al riquadro Testo, con le voci di ciascun tipo (§2.5): niente segmento per i testi generati; lungo il percorso solo Semplice.<br>Markdown e LaTeX si disegnano ancora come testo semplice (il sorgente). |
+| 2. LaTeX con MathJax | da fare |
+| 3. Markdown | da fare |
+| 4. Editor WYSIWYG | da fare |
+| 5. Adatta alla forma | da fare |
+| 6. Etichette delle linee | da fare |
+| 7. .graffle | da fare |

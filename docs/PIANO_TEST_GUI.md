@@ -515,3 +515,15 @@ File: `tests/gui/B3-barra-tessere-polilinea.spec.mjs`; aggiornati 0.9.1, 3.16.1,
 | 23.4 | Due vertici, poi doppio clic: la polilinea aperta è una **linea** (tratti dritti, tre punti nei vertici cliccati, estremi liberi); non si apre il testo; ⌘Z la toglie. Aggiornato 1.4.3: con Invio è una linea di quattro punti |
 | 23.5 | Con lo strumento la barra dei Comandi dice: primo vertice; poi un altro vertice ed Esc annulla; da due vertici Invio o doppio clic la lasciano aperta; da tre il clic sul primo vertice la chiude; Esc torna all'inizio |
 | 23.6 | Polilinea è subito sotto Linea, prima di Multipart |
+
+## 25. Testo v2, fase 1: tipo di testo nel riquadro Testo e nel formato (branch `refactoring`, 2026-12-15)
+
+File: `tests/gui/B4-testo-modi.spec.mjs`; 6.11 in `60-formato-ogclone`.
+
+| # | Caso |
+|---|---|
+| 25.1 | Forma con testo: Semplice è il tipo iniziale e mostra tutte le voci. LaTeX nasconde font, B/I/U, distorsione, interlinea e a capo, e tiene dimensione e allineamento. ⌘Z torna a Semplice |
+| 25.2 | Markdown tiene font, dimensione, interlinea e a capo; nasconde B/I/U, distorsione e il riquadro Tipografia |
+| 25.3 | L'etichetta di una linea ha anche lei un tipo; lungo il percorso Markdown e LaTeX sono disattivati, con il motivo nel suggerimento |
+| 25.4 | Parte di uno Script e forma Computed: niente scelta del tipo; `textModeOf` dice Semplice anche se il file dicesse LaTeX |
+| 6.11 | Semplice: file 1.0. LaTeX: file 1.2, `textMode` e sorgente salvati e riletti. Adatta alla forma da sola: file 1.2. Un tipo sconosciuto diventa semplice e il resoconto lo dice |
