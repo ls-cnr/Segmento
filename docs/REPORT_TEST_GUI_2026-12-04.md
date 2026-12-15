@@ -2572,3 +2572,18 @@ Ogni sezione dell'inspector è una descrizione nel registro `js/inspector.js` (t
 |---|---:|---:|---:|---:|
 | chromium | 859 | 0 | 2 | 861 |
 | webkit | 859 | 0 | 2 | 861 |
+
+## 2026-12-15 — Selezione per parole nel testo e linee curve ortogonali (branch `refactoring`)
+
+**Testo: ⇧⌥← / ⇧⌥→.** Mentre si scriveva, ⌥←/⌥→ con il cursore tra due caratteri regolavano la crenatura di quella coppia (⇧ a passi di 50): per questo ⇧⌥→ non selezionava la parola e sembrava aggiungere spazi. La crenatura passa a **⌃⌥← / ⌃⌥→** (⇧ per i passi grandi); ⌥ e ⇧⌥ restano al sistema: salto e selezione per parole come in ogni campo di testo del Mac. Aggiornati il suggerimento nel riquadro Tipografia (it/en) e il caso 3.9.6.
+
+**Linee curve ortogonali al contorno.** Prima la maniglia di un'estremità curva seguiva l'asse dominante fra le due forme (o puntava al punto vicino), così la punta poteva arrivare obliqua. Ora, per una linea Curva (e per una Bézier senza maniglia propria su quell'estremità), la maniglia di partenza e quella d'arrivo su una forma seguono la **normale uscente del contorno** nel punto d'aggancio (`Model.outlineNormal`): vale per qualunque sagoma (anche ruotata o riflessa), su qualunque lato, con aggancio libero, su magnete o su porta. La lunghezza resta metà della distanza (due punti) o un terzo (più punti). Le linee rette, ortogonali e le estremità su un'altra linea non cambiano.
+
+**Casi nuovi 18.1–18.4** (`B0-correzioni-testo-curve.spec.mjs`): tutti OK in chromium e webkit.
+
+**Suite completa:** 1736 OK, 2 DIFETTO (18.4: il test trascinava la forma prima che fosse disegnata; corretto con `App.changed()`, poi la sezione 18 rieseguita: 20/20 OK).
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 869 | 0 | 2 | 871 |
+| webkit | 869 | 0 | 2 | 871 |

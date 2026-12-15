@@ -137,7 +137,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (!Object.keys(o.kernPairs).length) delete o.kernPairs;
       if (M.autoText(o)) this.autosize(o);
     },
-    // While editing: ⌥← / ⌥→ tighten or loosen the pair of letters around the caret (⇧: in bigger steps).
+    // While editing: ⌃⌥← / ⌃⌥→ tighten or loosen the pair of letters around the caret (⇧: in bigger steps).
     kernAtCaret(dir, big) {
       const o = this.find(this.editingId), ed = $('#text-editor'); if (!o || o.type === 'line') return false;
       const sel = window.getSelection(); if (!sel.rangeCount || !sel.isCollapsed) return false;

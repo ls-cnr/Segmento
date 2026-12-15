@@ -126,16 +126,16 @@ test.describe('3.9 Proprietà del testo', () => {
     await expect(omni.pane('typo').locator('[data-kern-list]')).toContainText('Nessuna coppia');
   });
 
-  test('3.9.6 mentre si scrive, ⌥← e ⌥→ tra due lettere regolano quella coppia', async ({ omni, page }) => {
+  test('3.9.6 mentre si scrive, ⌃⌥← e ⌃⌥→ tra due lettere regolano quella coppia', async ({ omni, page }) => {
     const id = await shapeWithText(omni, page, 'AVA');
     await page.evaluate((id) => App.beginTextEdit(App.find(id)), id);
     await expect(page.locator('#text-editor')).toBeVisible();
     await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowRight');   // inizio, poi tra A e V
-    await page.keyboard.press('Alt+ArrowLeft'); await page.keyboard.press('Alt+ArrowLeft');
-    await page.keyboard.press('Shift+Alt+ArrowLeft');
+    await page.keyboard.press('Control+Alt+ArrowLeft'); await page.keyboard.press('Control+Alt+ArrowLeft');
+    await page.keyboard.press('Control+Shift+Alt+ArrowLeft');
     expect((await omni.obj(id)).kernPairs).toEqual({ AV: -70 });
     await page.keyboard.press('ArrowRight');                                       // tra V e A
-    await page.keyboard.press('Alt+ArrowRight');
+    await page.keyboard.press('Control+Alt+ArrowRight');
     expect((await omni.obj(id)).kernPairs).toEqual({ AV: -70, VA: 10 });
     await page.keyboard.type('X');                                                 // il cursore è rimasto al suo posto
     await omni.key('Escape');

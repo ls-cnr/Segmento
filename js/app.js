@@ -1267,7 +1267,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (e.key === 'Meta' || e.key === 'Control') setCmd(true);
     const inField = e.target.closest('input, textarea, select, [contenteditable="true"]');
     if (App.editingId) {
-      if (e.altKey && !e.metaKey && !e.ctrlKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && App.kernAtCaret(e.key === 'ArrowRight' ? 1 : -1, e.shiftKey)) { e.preventDefault(); return; }
+      // ⌃⌥←/→ kern the pair at the caret; plain ⌥ and ⇧⌥ stay the system's word moves and selections
+      if (e.altKey && e.ctrlKey && !e.metaKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && App.kernAtCaret(e.key === 'ArrowRight' ? 1 : -1, e.shiftKey)) { e.preventDefault(); return; }
       if (e.key === 'Escape' || (e.key === 'Enter' && (e.metaKey || e.ctrlKey))) { e.preventDefault(); App.commitTextEdit(); }
       return;
     }

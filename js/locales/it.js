@@ -728,7 +728,7 @@ SegmentoLocales.it = {
   "ins.setImage": "Scegli immagine…",
   "ins.remove": "Rimuovi",
   "ins.add": "Aggiungi",
-  "ins.whileEditingTheTextAndBetween": "Mentre modifichi il testo, ⌥← e ⌥→ tra due lettere avvicinano o allontanano quella coppia (⇧ a passi più grandi).",
+  "ins.whileEditingTheTextAndBetween": "Mentre modifichi il testo, ⌃⌥← e ⌃⌥→ tra due lettere avvicinano o allontanano quella coppia (⇧ a passi più grandi).",
   "ins.tryTheActionsWithTheBrowse": "Prova le azioni con lo strumento Azioni (B).",
   "ins.aFlexibleAreaIsASingle": "Un'area flessibile è un unico foglio senza interruzioni di pagina: cresce da sola, in ogni direzione, quando disegni oltre i bordi.",
   "ins.howManyDrawingPixelsAt100": "Quanti pixel del disegno (a zoom 100%) fanno un'unità: con 5 px = 1 cm un rettangolo largo 100 px misura 20 cm. Righelli, geometria, griglia, margini e distanze usano l'unità.",

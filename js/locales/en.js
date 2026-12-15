@@ -728,7 +728,7 @@ SegmentoLocales.en = {
   "ins.setImage": "Set Image…",
   "ins.remove": "Remove",
   "ins.add": "Add",
-  "ins.whileEditingTheTextAndBetween": "While editing the text, ⌥← and ⌥→ between two letters move that pair closer or further apart (⇧ in bigger steps).",
+  "ins.whileEditingTheTextAndBetween": "While editing the text, ⌃⌥← and ⌃⌥→ between two letters move that pair closer or further apart (⇧ in bigger steps).",
   "ins.tryTheActionsWithTheBrowse": "Try the actions with the Browse tool (B).",
   "ins.aFlexibleAreaIsASingle": "A flexible area is a single sheet without page breaks: it grows by itself, in every direction, when you draw beyond its edges.",
   "ins.howManyDrawingPixelsAt100": "How many drawing pixels (at 100% zoom) make one unit: with 5 px = 1 cm a rectangle 100 px wide measures 20 cm. Rulers, geometry, grid, margins and distances use the unit.",

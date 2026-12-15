@@ -621,7 +621,33 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const f = end(line.from, line.fromMagnet, line.fromPort), t = end(line.to, line.toMagnet, line.toPort);
     if (line.from && f.p) pts[0] = { x: f.p.x, y: f.p.y };
     if (line.to && t.p) pts[pts.length - 1] = { x: t.p.x, y: t.p.y };
-    return { pts, from: f.obj, to: t.obj };
+    // the shapes the ends sit on (also through a magnet or a port): a curved line leaves and reaches them square to the outline
+    const shapeOf = (id) => { const o = id && findObj(id); return o && o.type !== 'line' ? o : null; };
+    return { pts, from: f.obj, to: t.obj, fromShape: line.from ? shapeOf(line.from) : null, toShape: line.to ? shapeOf(line.to) : null };
+  }
+
+  // Outward unit normal of a shape's outline at the outline point nearest to p (page coordinates).
+  function outlineNormal(o, p) {
+    const pts = outline(o), n = pts.length; if (n < 3) return null;
+    if (pts.area === undefined) { let a = 0; for (let i = 1; i < n; i++) a += pts[i - 1].x * pts[i].y - pts[i].x * pts[i - 1].y; pts.area = a; }
+    // the point in the shape's own frame (undo rotation, then flips)
+    const ang = (o.rotation || 0) * Math.PI / 180, co = Math.cos(ang), si = Math.sin(ang), c = center(o);
+    const wx = p.x - c.x, wy = p.y - c.y;
+    let lx = o.w / 2 + co * wx + si * wy, ly = o.h / 2 - si * wx + co * wy;
+    if (o.flipH) lx = o.w - lx; if (o.flipV) ly = o.h - ly;
+    let best = 0, bd = Infinity;
+    for (let i = 0; i < n; i++) { const d = (pts[i].x - lx) ** 2 + (pts[i].y - ly) ** 2; if (d < bd) { bd = d; best = i; } }
+    // tangent over a short stretch around it (the outline is closed: its last sample repeats the first)
+    const k = Math.max(1, Math.round(n / 256)), closed = Math.hypot(pts[0].x - pts[n - 1].x, pts[0].y - pts[n - 1].y) < 0.01;
+    const at = (i) => closed ? pts[((i % (n - 1)) + (n - 1)) % (n - 1)] : pts[Math.max(0, Math.min(n - 1, i))];
+    const a = at(best - k), b = at(best + k);
+    let tx = b.x - a.x, ty = b.y - a.y; const tl = Math.hypot(tx, ty); if (!tl) return null;
+    tx /= tl; ty /= tl;
+    let nx = ty, ny = -tx;
+    if (!closed || !pts.area) { if (nx * (lx - o.w / 2) + ny * (ly - o.h / 2) < 0) { nx = -nx; ny = -ny; } }
+    else if (pts.area < 0) { nx = -nx; ny = -ny; }
+    if (o.flipH) nx = -nx; if (o.flipV) ny = -ny;
+    return { x: co * nx - si * ny, y: si * nx + co * ny };
   }
 
   /* ---------- line geometry ----------
@@ -696,7 +722,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     try { return lineGeometryOf(line, findObj); } finally { resolving.delete(line.id); }
   }
   function lineGeometryOf(line, findObj) {
-    const { pts, from, to } = endpoints(line, findObj);
+    const { pts, from, to, fromShape, toShape } = endpoints(line, findObj);
     const P = line.points.map((p, i) => ({ x: pts[i].x, y: pts[i].y, corner: !!p.corner, h: p.h }));
     const n = P.length, type = line.lineType;
     if (n < 2) return { type, P, route: P, segs: null, H: null };
@@ -712,6 +738,15 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (from) { const t = handleAbs(0, 'out') || P[1]; Object.assign(P[0], boundaryPoint(from, t.x, t.y)); }
       if (to) { const t = handleAbs(n - 1, 'in') || P[n - 2]; Object.assign(P[n - 1], boundaryPoint(to, t.x, t.y)); }
       const H = P.map((p, i) => (bz && p.h ? p.h : autoHandles(P, i)));
+      // an automatic end handle on a shape points along the outline's normal: the line leaves and arrives square to it
+      const square = (o, i, j, side) => {
+        if (!o || (bz && P[i].h)) return;
+        const nv = outlineNormal(o, P[i]); if (!nv) return;
+        const len = Math.hypot(P[j].x - P[i].x, P[j].y - P[i].y) / (n === 2 ? 2 : 3);
+        H[i] = side === 'out' ? { ...H[i], ox: nv.x * len, oy: nv.y * len } : { ...H[i], ix: nv.x * len, iy: nv.y * len };
+      };
+      square(fromShape, 0, 1, 'out');
+      square(toShape, n - 1, n - 2, 'in');
       const segs = [];
       for (let i = 0; i < n - 1; i++) {
         segs.push({ p0: { x: P[i].x, y: P[i].y }, c1: { x: P[i].x + H[i].ox, y: P[i].y + H[i].oy }, c2: { x: P[i + 1].x + H[i + 1].ix, y: P[i + 1].y + H[i + 1].iy }, p3: { x: P[i + 1].x, y: P[i + 1].y } });
@@ -853,7 +888,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     uid, clone, PAGE_W, PAGE_H, UNITS, measure, setUnits, SHAPES, SHAPE_NAMES, SHAPE_LABELS, shapeLabel, displayName, stencilName, stencilSection, stencilText,
     defaultShapeStyle, defaultLineStyle, defaultTextStyle, fillOpacity,
     newDocument, newCanvas, newLayer, setDefaults,
-    center, boundaryPoint, bbox, endpoints, routePoints, lineGeometry, cubicAt, autoHandles,
+    center, boundaryPoint, outlineNormal, bbox, endpoints, routePoints, lineGeometry, cubicAt, autoHandles,
     ensureHandles, insertPoint, removePoint, setPointCorner, History,
     INHERITED, SECTIONS, sectionOf, ensureInheritance, applyMaster, inheritAll, resetSection, pushSection,
     // A free text object grows with its content only with "Adatta"; with "Fuori"/"Ritaglia" it keeps its box.
