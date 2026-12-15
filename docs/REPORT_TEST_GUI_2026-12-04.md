@@ -2846,3 +2846,29 @@ Decisioni in ANALISI_TESTO_V2 (§2–3); questa è la fase 1 (§4).
 |---|---:|---:|---:|---:|
 | chromium | 934 | 0 | 2 | 936 |
 | webkit | 934 | 0 | 2 | 936 |
+
+## 2026-12-15 — Modello con i diagrammi UML e icona script; spostamento dei diagrammi liberi; testo v2 fase 7, .graffle (branch `refactoring`)
+
+**Modello e icona script**
+- Lo strumento Modello elenca prima Classi, Attività e Sequenza, con le loro anteprime, poi i metamodelli e Vuoto.
+- Oggetto tiene solo Gerarchia, Radiale e Ortogonale.
+- Senza una scelta salvata, Modello parte dal primo metamodello, come prima.
+- L'icona script segna i modelli disegnati da uno Script e tutte le voci di Computed.
+
+**Spostamento di un diagramma ortogonale (statechart)**
+- Insieme alle forme si spostano anche gli angoli delle linee e le etichette con richiamo.
+- Il caso segnalato (transizioni che restano indietro) non si è riprodotto: con trascinamento, frecce e inspector le transizioni vengono ricalcolate e seguono. Serve il file.
+
+**Fase 7: .graffle**
+- Il testo Ricco diventa RTF con gli stili.
+- Le formule (testi Formula, testi Ricchi con formule, etichette Formula) diventano immagini PNG.
+- «Adatta il testo alla forma» scrive la misura del disegno.
+
+**Primo giro: 4 difetti, tutti nei test.** 11.48 e 11.49 si aspettavano l'elenco di Modello senza i tre UML. Aggiornati.
+
+**Test nuovi:** 32.1–32.4 (`BB-modello-uml-script`) e 33.1–33.5 (`BC-graffle-testo-v2`); PIANO §32–33. **Suite completa:** nessun difetto.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 943 | 0 | 2 | 945 |
+| webkit | 943 | 0 | 2 | 945 |

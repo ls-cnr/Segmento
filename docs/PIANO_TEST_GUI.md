@@ -614,3 +614,26 @@ File: `tests/gui/BA-testo-comportamento-tipi.spec.mjs`. Aggiornati anche 3.3.lab
 | 31.5 | Ricco → Semplice legge il testo (• e numeri). Ricco ↔ Formula con una sola formula. ⌘Z annulla il cambio |
 | 31.6 | ⇧⌘M e il pulsante passano dal testo formattato al sorgente e ritorno; la modifica si conferma dal sorgente |
 | 31.7 | «Etichetta» è il primo comando della linea: prima «Aggiungi», poi «Modifica» |
+
+## 32. Modello con i diagrammi UML, icona script, spostamento dei diagrammi liberi (branch `refactoring`, 2026-12-15)
+
+File: `tests/gui/BB-modello-uml-script.spec.mjs`. Aggiornati anche 0.9.x (42), 3.16.x/3.17.x (43), 11.x (90), 19.1 (B1).
+
+| # | Caso |
+|---|---|
+| 32.1 | Modello: prima Classi, Attività e Sequenza, senza icona script; poi i metamodelli e Vuoto, con l'icona. Oggetto ha solo Gerarchia, Radiale e Ortogonale |
+| 32.2 | Un modello UML scelto in Modello si inserisce con un clic, e non è uno Script |
+| 32.3 | Computed: tutte le voci hanno l'icona script, anche Stella e Vuoto |
+| 32.4 | Spostando un diagramma ortogonale, l'etichetta con richiamo di una transizione lo segue |
+
+## 33. Testo v2, fase 7: esportazione .graffle (branch `refactoring`, 2026-12-15)
+
+File: `tests/gui/BC-graffle-testo-v2.spec.mjs`.
+
+| # | Caso |
+|---|---|
+| 33.1 | Il testo Ricco diventa RTF con titolo, grassetto, corsivo, sottolineato, barrato, codice (Menlo), punto e numero degli elenchi, rientro |
+| 33.2 | Testo Formula, testo Ricco con formula ed etichetta Formula diventano tre immagini, senza il sorgente come testo; il resoconto lo segnala |
+| 33.3 | Una formula con un errore resta il suo sorgente; il testo semplice non cambia |
+| 33.4 | «Adatta il testo alla forma» scrive nel file la misura del disegno |
+| 33.5 | Il .graffle esportato si riapre: il testo Ricco torna come testo con gli elenchi |

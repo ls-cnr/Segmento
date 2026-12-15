@@ -862,6 +862,36 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       `\\f0${fx}\\fs${Math.max(2, Math.round((+f.size || 12) * 2))} \\cf2 \\uc0 ${rtfText(text)}}`;
   }
 
+  // A Rich (Markdown) text → RTF with its styles (docs/ANALISI_TESTO_V2.md §2.8): headings larger and bold, list
+  // items with their bullet or number and indent, bold, italic, underline, strikethrough, code in Menlo. One font
+  // and one colour for the block, as in Segmento. (A text with formulas is written as a picture: see textImage.)
+  function rtfMarkdown(src, font, align) {
+    const f = font || {}, k = parseCss(f.color || '#000000'), c255 = (x) => Math.round(x * 255), S = +f.size || 12;
+    const q = { left: '\\ql', right: '\\qr', justify: '\\qj' }[align] || '\\qc';
+    const H = { 1: 1.6, 2: 1.3, 3: 1.15 };
+    const paras = Markdown.parse(String(src || '')).map(b => {
+      if (b.kind === 'gap') return { runs: [], size: S };
+      const size = b.kind === 'h' ? S * (H[b.level] || 1) : S, bold = b.kind === 'h';
+      let lead = '', indent = 0;
+      if (b.kind === 'li' || b.kind === 'ol') {
+        indent = (b.indent || 0) + 1;
+        if (b.kind === 'ol') lead = b.num + '.\t';   // the number as written, as Segmento draws it
+        else lead = '\u2022\t';
+      }
+      const runs = (b.runs || []).map(r => r.t === 'math' ? { s: r.display ? `$$${r.src}$$` : `$${r.src}$`, b: bold } : { ...r, b: r.b || bold });
+      if (lead) runs.unshift({ s: lead, b: bold });
+      return { runs, size, indent };
+    });
+    const body = paras.map(P => {
+      const li = P.indent ? Math.round(P.indent * 360) : 0, fi = P.indent ? -240 : 0;
+      const head = `\\pard\\tx${li}\\pardirnatural${P.indent ? '\\ql' : q}\\li${li}\\fi${fi}\\partightenfactor0\n`;
+      const runs = '\\uc0' + P.runs.map(r => `\\f${r.code ? 1 : 0}\\fs${Math.max(2, Math.round(P.size * 2))}${r.b ? '\\b' : '\\b0'}${r.i ? '\\i' : '\\i0'}${r.u ? '\\ul' : '\\ulnone'}${r.x ? '\\strike\\strikec0' : '\\strike0'} \\cf2 ${rtfText(r.s || '')}`).join('');
+      return head + (P.runs.length ? runs : `\\f0\\fs${Math.max(2, Math.round(P.size * 2))} `);
+    }).join('\\\n');
+    return `{\\rtf1\\ansi\\ansicpg1252\\cocoartf2580\n\\cocoatextscaling0\\cocoaplatform0{\\fonttbl\\f0\\fnil\\fcharset0 ${psName({ ...f, bold: false, italic: false })};\\f1\\fnil\\fcharset0 Menlo-Regular;}\n` +
+      `{\\colortbl;\\red255\\green255\\blue255;\\red${c255(k.r)}\\green${c255(k.g)}\\blue${c255(k.b)};}\n` + body + '}';
+  }
+
   const ARROWS_OUT = { none: '0', filledArrow: 'FilledArrow', openArrow: 'StickArrow', sharpArrow: 'SharpArrow', hollowArrow: 'Arrow', filledDiamond: 'FilledDiamond', openDiamond: 'Diamond', filledCircle: 'FilledBall', openCircle: 'Ball', bar: 'Bar', crowFoot: 'CrowFoot', one: 'Bar', zeroOrOne: 'Bar', oneOrMany: 'CrowFoot', zeroOrMany: 'CrowFoot' }; // the ER heads have no OmniGraffle twin: the nearest one
   const PATTERNS_OUT = { solid: 0, fine: 1, dot: 1, dash: 2, dashdot: 3, longdash: 4 };
   const NATIVE_OUT = { Rectangle: 'Rectangle', Terminator: 'Rectangle', Circle: 'Circle', Diamond: 'Diamond', Note: 'NoteShape', Cylinder: 'Cylinder' };
@@ -956,9 +986,13 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (s.type === 'front') out.Beneath = 'NO';
       return out;
     }
-    text(g, o) {
-      g.FontInfo = { Color: ogColor((o.font && o.font.color) || '#000000'), Font: psName(o.font), Size: r4((o.font && +o.font.size) || 12) };
-      if (o.text) g.Text = { Text: rtfDoc(o.text, o.font, o.textAlign) };
+    // The text of a shape or label. «Fit Text to Shape»: written at the size it is drawn at. A Rich text: RTF with its
+    // styles. A Math text, or a Rich one with formulas: a picture (textImage), so here only its font.
+    text(g, o, asPicture = false) {
+      const S = (window.Render && Render.fitSize && o.type !== 'line' && Render.fitSize(o)) || (o.font && +o.font.size) || 12, font = { ...(o.font || {}), size: S };
+      g.FontInfo = { Color: ogColor((o.font && o.font.color) || '#000000'), Font: psName(o.font), Size: r4(S) };
+      const mode = window.Render && Render.textModeOf ? Render.textModeOf(o) : 'simple';
+      if (o.text && !asPicture) g.Text = { Text: mode === 'markdown' && window.Markdown ? rtfMarkdown(o.text, font, o.textAlign) : rtfDoc(o.text, font, o.textAlign) };
       else g.Text = {};
       if (o.textPaddingX !== undefined) g.Text.Pad = r4(o.textPaddingX);
       if (o.textPaddingY !== undefined) g.Text.VerticalPad = r4(o.textPaddingY);
@@ -966,6 +1000,24 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (o.wrap === false) g.Wrap = 'NO';
       if (o.textFit === 'crop') g.Flow = 'Clip';
       else if (o.textFit === 'resize') { g.Flow = 'Resize'; g.FitText = 'YES'; }
+    }
+    // A text OmniGraffle cannot write as text (a formula, or a Rich text with formulas): drawn as Segmento draws it,
+    // in a w×h picture, transparent. null when it is text (or there is nothing to draw).
+    needsPicture(o) {
+      const mode = window.Render && Render.textModeOf ? Render.textModeOf(o) : 'simple';
+      return !!o.text && (mode === 'latex' || (mode === 'markdown' && window.Markdown && Markdown.hasMath(o.text)));
+    }
+    async textImage(o) {
+      if (!this.needsPicture(o) || !window.MathTeX) return null;
+      await MathTeX.load();
+      const F = Render.textModeOf(o) === 'latex' ? MathTeX.formula(o.text, true) : null;
+      if (F && F.err) return null;                     // a formula with an error: its source, as text
+      const body = Render.textSVG({ ...o, textFit: o.textFit === 'crop' ? 'overflow' : o.textFit, shadow: null, textShadow: null }, 'gx-');
+      if (!body) return null;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.ceil(o.w)}" height="${Math.ceil(o.h)}" viewBox="0 0 ${o.w} ${o.h}">${body}</svg>`;
+      const id = await this.imageID('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
+      if (id) this.warn(tr('og.w.formulasAsImages'));
+      return id;
     }
     extras(g, o) {
       if (o.notes) g.Notes = rtfDoc(o.notes, { family: 'Helvetica', size: 12 }, 'left');
@@ -986,8 +1038,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (o.flipV) g.VFlip = 'YES';
       const open = g.Style && g.Style.fill;
       g.Style = { fill: open || this.fill(o), stroke: this.stroke(o, false), shadow: this.shadow(o) };
-      this.text(g, o);
-      if (o.image && o.image.src && !String(o.image.src).startsWith('asset:')) {
+      const hasImage = !!(o.image && o.image.src && !String(o.image.src).startsWith('asset:'));
+      const pic = !hasImage && this.needsPicture(o) ? await this.textImage(o) : null;
+      this.text(g, o, !!pic);
+      if (pic) { g.ImageID = pic; g.StretchImage = true; }
+      if (hasImage) {
         const iid = await this.imageID(o.image.src);
         if (iid) {
           g.ImageID = iid;
@@ -1033,14 +1088,16 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       return g;
     }
     // A line's text → a label shape attached to the line
-    label(o, lineID, id, find) {
+    label(o, lineID, id, find, pic = null) {
       let box;
       try { box = window.Render && Render.lineLabelBox ? Render.lineLabelBox(o, find) : null; } catch (e) { box = null; }
       if (!box) { const r = M.routePoints(o, find), a = alongLine(r, o.labelPosition ?? 0.5); box = { x: a.x - 30, y: a.y - 10, w: 60, h: 20 }; }
       if (o.labelMode === 'path' || o.labelMode === 'leader') this.warn(tr('og.w.lineTexts'));
       const g = { Class: 'ShapedGraphic', ID: id, Bounds: bounds(box.x, box.y, box.w, box.h), Line: { ID: lineID, Position: r4(Math.max(0, Math.min(1, o.labelPosition ?? 0.5))), RotationType: 0 }, Shape: 'Rectangle', Style: { shadow: { Draws: 'NO' }, stroke: { Draws: 'NO' } } };
-      this.text(g, { text: o.text, font: o.font, textAlign: 'center' });
-      g.FitText = 'YES'; g.Flow = 'Resize'; g.Wrap = 'NO';
+      this.text(g, { text: o.text, font: o.font, textAlign: 'center', textMode: o.textMode }, !!pic);
+      if (pic) { g.ImageID = pic; g.StretchImage = true; g.Style.fill = { Draws: 'NO' }; }
+      else { g.FitText = 'YES'; g.Flow = 'Resize'; }
+      g.Wrap = 'NO';
       return g;
     }
     // OmniGraffle has no Computed shapes: each one is written as its drawing (Convert to Drawing, js/computed.js),
@@ -1087,7 +1144,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           if (o.type === 'line') {
             const lg = this.line(o, ids.get(o.id), ids, find);
             gs.push(lg);
-            if (o.text && String(o.text).trim()) gs.push(this.label(o, lg.ID, next++, find));
+            if (o.text && String(o.text).trim()) {
+              // a formula (or Rich text with formulas): its picture, the size of the label's box
+              let pic = null;
+              if (this.needsPicture(o)) { try { const b = Render.lineLabelBox(o, find); if (b) pic = await this.textImage({ ...o, font: o.font || M.clone(M.defaultShapeStyle().font), type: 'shape', x: 0, y: 0, w: b.w, h: b.h, textAlign: 'center', vAlign: 'middle', textPaddingX: 5, textPaddingY: 2, textFit: 'overflow', wrap: false }); } catch (e) { pic = null; } }
+              gs.push(this.label(o, lg.ID, next++, find, pic));
+            }
           } else gs.push(await this.shape(o, ids.get(o.id)));
           for (const g of gs) g.Layer = li;
           let into = top;
