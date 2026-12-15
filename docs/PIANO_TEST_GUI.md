@@ -575,3 +575,4 @@ File: `tests/gui/B7-markdown-editor.spec.mjs`.
 | 28.6 | `2*3*4` e `a_b` restano lettere (protetti con `\` nel sorgente) |
 | 28.7 | Backspace all'inizio di una voce la rende paragrafo |
 | 28.8 | Esc conferma, ⌘Z torna al testo di prima |
+| 28.9 | Una formula rimasta testo nell'editor (riaperta, incollata, motore non caricato) si salva identica: `_` e `\` non vengono protetti; Markdown `$$…$$` e LaTeX danno la stessa formula |

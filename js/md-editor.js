@@ -86,7 +86,25 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     return out;
   }
   // Marks that would be read as Markdown are kept as letters.
-  const escText = (s) => s.replace(/\\(?=[\\`*_+$#~-])/g, '\\\\').replace(/([`*_])/g, '\\$1').replace(/\+\+/g, '\\+\\+').replace(/~~/g, '\\~\\~');
+  // A formula written as text ($…$ or $$…$$, by the same rules as the reader) is TeX: it is kept exactly as written.
+  const escPlain = (s) => s.replace(/\\(?=[\\`*_+$#~-])/g, '\\\\').replace(/([`*_])/g, '\\$1').replace(/\+\+/g, '\\+\\+').replace(/~~/g, '\\~\\~');
+  function mathSpans(s) {
+    const out = [];
+    for (let k = 0; k < s.length; k++) {
+      if (s[k] !== '$' || s[k - 1] === '\\') continue;
+      if (s[k + 1] === '$') { const e = s.indexOf('$$', k + 2); if (e > k + 2) { out.push([k, e + 2]); k = e + 1; } continue; }
+      if (!s[k + 1] || s[k + 1] === ' ') continue;
+      let e = k + 1;
+      while ((e = s.indexOf('$', e)) > 0 && (s[e - 1] === ' ' || s[e - 1] === '\\' || /\d/.test(s[e + 1] || ''))) e++;
+      if (e > k + 1) { out.push([k, e + 1]); k = e; }
+    }
+    return out;
+  }
+  function escText(s) {
+    let out = '', at = 0;
+    for (const [a, b] of mathSpans(s)) { out += escPlain(s.slice(at, a)) + s.slice(a, b); at = b; }
+    return out + escPlain(s.slice(at));
+  }
   function inlineSource(segs) {
     // merge neighbours with the same style
     const m = [];

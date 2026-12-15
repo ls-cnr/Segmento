@@ -2771,3 +2771,18 @@ Decisioni in ANALISI_TESTO_V2 (§2–3); questa è la fase 1 (§4).
 |---|---:|---:|---:|---:|
 | chromium | 916 | 0 | 2 | 918 |
 | webkit | 916 | 0 | 2 | 918 |
+
+## 2026-12-15 — Correzione: formule rovinate dall'editor Markdown (branch `refactoring`)
+
+**Segnalazione.** La formula `\int_{-\infty}^{+\infty} e^{-x^2} \, dx = \sqrt{\pi}` in LaTeX si vedeva con il trattino basso e i limiti accanto, mentre in Markdown (`$$…$$`) era giusta.
+
+**Causa.** Il testo salvato conteneva `\int\_{-\infty}`, cioè un `\` davanti al `_`. Lo aggiungeva l'editor Markdown alla conferma, quando una formula era ancora testo nell'editor e non formula disegnata. Succede in tre casi: la formula riaperta con un clic, la formula incollata, il motore delle formule non ancora caricato all'apertura. In quel caso l'editor proteggeva `_` e `*` come se fossero testo normale. Se poi il testo passava a LaTeX, `\_` veniva disegnato come trattino basso.
+
+**Correzione.** Dentro `$…$` e `$$…$$`, riconosciuti con le stesse regole del lettore, l'editor non protegge più niente. Il motore LaTeX non aveva difetti: con il sorgente giusto le due modalità danno la stessa formula.
+
+**Test nuovo:** 28.9 (PIANO §28). **Suite completa:** nessun difetto.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 917 | 0 | 2 | 919 |
+| webkit | 917 | 0 | 2 | 919 |

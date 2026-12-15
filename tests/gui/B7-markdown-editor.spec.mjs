@@ -123,4 +123,20 @@ test.describe('28 Editor Markdown', () => {
     await omni.cmd('z');
     expect(await source(page, id)).toBe('prima');
   });
+
+  test('28.9 una formula rimasta testo nell\'editor (riaperta con un clic, incollata, motore non caricato) si salva com\'è: _ e \\ non si toccano', async ({ page }) => {
+    const f = '$$\\int_{-\\infty}^{+\\infty} e^{-x^2} \\, dx = \\sqrt{\\pi}$$';
+    const id = await editMd(page, f);
+    await expect(ed(page).locator('.mde-math')).toHaveCount(1);
+    await ed(page).locator('.mde-math').click();          // torna sorgente
+    await expect(ed(page)).toContainText('\\int_{-\\infty}');
+    await commit(page);
+    expect(await source(page, id)).toBe(f);
+    // lo stesso sorgente come testo semplice di un paragrafo, accanto a segni da proteggere
+    const r = await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = '<div class="mde-b" data-k="p"></div>'; d.firstChild.textContent = 'a_b e $x_1 * y$ e 2*3 e costa $5 e $6'; return Markdown.fromHTML(d); });
+    expect(r).toBe('a\\_b e $x_1 * y$ e 2\\*3 e costa $5 e $6');
+    // Markdown e LaTeX disegnano la stessa formula
+    const same = await page.evaluate((f) => { const a = MathTeX.formula(f.slice(2, -2), true); return Markdown.layout(f, { family: 'Helvetica', size: 12, color: '#000' }).lines[0].items[0].F === a; }, f);
+    expect(same).toBe(true);
+  });
 });
