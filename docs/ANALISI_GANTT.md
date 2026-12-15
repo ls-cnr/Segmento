@@ -1,6 +1,6 @@
 # Gantt predefinito — analisi
 
-Stato: **fase 1 fatta** (2026-12-15): modello, layout e disegno, in `js/gantt.js`. Le decisioni sono in §8.
+Stato: **fasi 1 e 2 fatte** (2026-12-15): modello, layout e disegno; interazioni (spostamento a scatti, allungamento, riepilogo in blocco, riordino), in `js/gantt.js`. Nella fase 2 il trascinamento non scrive le posizioni: il layout legge lo spostamento fatto a mano, lo traduce in `start`, `duration`, `order` e `parent` (`Gantt.readBack`) e rimette tutto sulla griglia. Le decisioni sono in §8.
 
 ## 1. Da dove partiamo
 

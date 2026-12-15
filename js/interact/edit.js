@@ -48,6 +48,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
             drag.origIds = drag.objs.map(o => o.id);
             drag.objs = copies; App.selection = copies.map(c => c.id);
           }
+          // Gantt: a summary takes what it contains; the steps are one unit across and one row down
+          drag.gantt = window.Gantt ? Gantt.dragOf(drag.objs, (o) => App.autoLayer(o)) : null;
+          if (drag.gantt && drag.gantt.more.length) drag.objs = [...drag.objs, ...drag.gantt.more];
           drag.start = drag.objs.map(o => o.type === 'line' ? null : { x: o.x, y: o.y }); delete drag.squares;
           drag.bb0 = M.bbox(drag.objs, App.find);drag.applied={x:0,y:0};
         }
@@ -73,6 +76,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         // free orthogonal graph: shapes move in grid steps, the lines are routed again at every step
         if (drag.orthoG === undefined) { const ls = drag.objs.map(o => App.autoLayer(o)).filter(l => l && Layout.config(l).type === 'orthogonal'); drag.orthoG = ls.length ? Math.max(1, +Layout.config(ls[0]).grid || 10) : 0; }
         if (drag.orthoG) { desired.x = Math.round(desired.x / drag.orthoG) * drag.orthoG; desired.y = Math.round(desired.y / drag.orthoG) * drag.orthoG; }
+        if (drag.gantt) { desired.x = Math.round(dx / drag.gantt.U) * drag.gantt.U; desired.y = Math.round(dy / drag.gantt.R) * drag.gantt.R; App.smartGuides = null; }
         App.moveObjects(drag.objs,desired.x-drag.applied.x,desired.y-drag.applied.y);
         drag.applied=desired;
         if (drag.orthoG) { App._freezeCanvas = true; App.runLayerLayouts(); App.render(); }

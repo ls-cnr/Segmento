@@ -2917,3 +2917,20 @@ Decisioni in ANALISI_TESTO_V2 (§2–3); questa è la fase 1 (§4).
 |---|---:|---:|---:|---:|
 | chromium | 963 | 0 | 2 | 965 |
 | webkit | 963 | 0 | 2 | 965 |
+
+## 2026-12-15 — Gantt predefinito, fase 2: interazioni (branch `refactoring`)
+
+**Cosa c'è**
+- Trascinando un task in orizzontale, si sposta a scatti di un'unità: cambia l'inizio, la durata resta; non va prima dell'avvio. Il traguardo si sposta con il centro sul tick.
+- Un task ha solo le maniglie delle due estremità: la destra cambia la durata, la sinistra l'inizio, a scatti e mai sotto 1 unità. Riepilogo e traguardo non si ridimensionano.
+- Trascinando un riepilogo si sposta tutto ciò che contiene, anche le righe nascoste di un riepilogo chiuso.
+- In verticale un elemento (con ciò che contiene) cambia riga a scatti: cambiano l'ordine e il riepilogo di appartenenza, non i tempi. Sotto un riepilogo aperto ci entra; sopra il riepilogo ne esce.
+- Le frecce fanno lo stesso: un'unità, una riga.
+- Come funziona: il trascinamento sposta le forme come sempre; il layout legge lo spostamento (`Gantt.readBack`), lo traduce in `start`, `duration`, `order` e `parent` e rimette tutto sulla griglia. Un solo ⌘Z annulla.
+
+**Test nuovi:** 36.1–36.8 (`BF-gantt-fase2`); PIANO §36. **Suite completa al primo giro:** nessun difetto.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 971 | 0 | 2 | 973 |
+| webkit | 971 | 0 | 2 | 973 |

@@ -564,6 +564,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       // a free orthogonal graph: the arrows move the shapes by grid steps
       const ol = sel.map(o => this.autoLayer(o)).find(l => l && Layout.config(l).type === 'orthogonal');
       if (ol) { const G = Math.max(1, +Layout.config(ol).grid || 10), st = (v) => v ? Math.sign(v) * Math.max(G, Math.round(Math.abs(v) / G) * G) : 0; dx = st(dx); dy = st(dy); }
+      // a Gantt: one unit across, one row down; a summary takes what it contains
+      const gd = window.Gantt && Gantt.dragOf(sel, (o) => this.autoLayer(o));
+      if (gd) { dx = Math.sign(dx) * gd.U; dy = Math.sign(dy) * gd.R; sel.push(...gd.more); }
       this.checkpoint();
       this.moveObjects(sel, dx, dy);
       this.changed();
@@ -1160,6 +1163,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const start=theta?rot(d.p0,c0,-theta):d.p0;
     const rx=lp.x-(h.includes('w')?start.x-s.x:h.includes('e')?start.x-s.x-s.w:0), ry=lp.y-(h.includes('n')?start.y-s.y:h.includes('s')?start.y-s.y-s.h:0);
     let px=snap(rx), py=snap(ry);
+    const gs = window.Gantt && Gantt.snapOf(o, App.autoLayer(o)); // a Gantt task: its ends on the units
+    if (gs) { px = gs.x(rx); I = { ...I, alternate: false, constrain: false }; }
     if (!theta && !suppressSnap) { // guides attract the dragged corner, or the dragged edge
       const ex=h.includes('w')||h.includes('e'), ey=h.includes('n')||h.includes('s');
       if (ex && ey) { const g = App.guideSnapPoint({ x: rx, y: ry }); if (g) { px = g.x; py = g.y; } }
@@ -1184,6 +1189,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (h === 'n' || h === 's') { x1 = s.x + s.w / 2 - w / 2; }
       if (h === 'e' || h === 'w') { y1 = s.y + s.h / 2 - hh / 2; }
     }
+    if (gs && x2 - x1 < gs.U) { if (h.includes('w')) x1 = x2 - gs.U; else x2 = x1 + gs.U; w = x2 - x1; }
     let nx = Math.min(x1, x1 + w), ny = Math.min(y1, y1 + hh);
     o.w = Math.max(1, Math.abs(w)); o.h = Math.max(1, Math.abs(hh));
     if (theta) { // new centre was computed in the local frame; map it back to the canvas

@@ -62,9 +62,65 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     memo.set(o.id, r); return r;
   }
 
+  // What the user did by hand since the last layout becomes data (the layout then puts everything back on the grid):
+  // a bar moved along the time changes its start (a summary moves what it contains), a task stretched changes its
+  // start and duration, an element moved to another row changes its order and its summary.
+  function readBack(layer, L, T) {
+    const o0 = L.origin || { x: 0, y: 0 }, U = Math.max(2, +L.unitWidth || 24), R = Math.max(10, +L.rowHeight || 28);
+    const xt = o0.x + Math.max(0, +L.nameWidth || 0);
+    const els = [...T.byId.values()].filter(o => o.layoutAt && !o.layoutHidden);
+    const dx = (o) => o.x - o.layoutAt.x, dy = (o) => o.y - o.layoutAt.y;
+    const sized = (o) => o.layoutAt.w !== undefined && Math.abs(o.w - o.layoutAt.w) > .5;
+    const movedX = (o) => Math.abs(dx(o)) > .5, movedY = (o) => Math.abs(dy(o)) > .5;
+    const under = (s) => { const out = []; const go = (id) => (T.kids.get(id) || []).forEach(c => { out.push(c); go(c.id); }); go(s.id); return out; };
+    let changed = false;
+    // along the time
+    for (const o of els) {
+      const k = kindOf(o), g = o.gantt;
+      if (k === 'task' && sized(o)) {
+        const s = Math.max(0, Math.round((o.x - xt) / U)), e = Math.round((o.x + o.w - xt) / U);
+        g.start = s; g.duration = Math.max(1, e - s); changed = true;
+      } else if (k === 'milestone' && movedX(o)) { g.start = Math.max(0, Math.round((o.x + o.w / 2 - xt) / U)); changed = true; }
+      else if (k === 'task' && movedX(o)) { g.start = Math.max(0, int(g.start) + Math.round(dx(o) / U)); changed = true; }
+      else if (k === 'summary' && movedX(o)) { // in a block: what was not dragged with it follows
+        const rest = under(o).filter(c => kindOf(c) !== 'summary' && !(c.layoutAt && movedX(c)));
+        let du = Math.round(dx(o) / U);
+        if (rest.length) du = Math.max(du, -Math.min(...rest.map(c => int(c.gantt.start))));
+        rest.forEach(c => { c.gantt.start = int(c.gantt.start) + du; });
+        changed = true;
+      }
+    }
+    // to another row: the first element moved up or down whose summary was not moved with it
+    const vis = T.rows.filter(r => !r.hidden).map(r => r.o);
+    const root = els.find(o => movedY(o) && Math.abs(dy(o)) >= R / 2 && !(T.parentOf.get(o.id) && (() => { const p = T.byId.get(T.parentOf.get(o.id)); return p.layoutAt && movedY(p); })()));
+    if (root) {
+      const sub = new Set([root.id, ...under(root).map(c => c.id)]);
+      const i = vis.indexOf(root), rest = vis.filter(o => !sub.has(o.id));
+      const p = Math.max(0, Math.min(rest.length, i + Math.round(dy(root) / R)));
+      const prev = rest[p - 1], next = rest[p];
+      let parent = null, after = null; // the new summary, and the sibling it comes after
+      if (prev && kindOf(prev) === 'summary' && !prev.gantt.collapsed) parent = prev.id;
+      else if (prev) { parent = T.parentOf.get(prev.id) || null; after = prev.id; }
+      else if (next) parent = T.parentOf.get(next.id) || null;
+      const oldParent = T.parentOf.get(root.id) || null;
+      const sibs = (pid) => (pid ? T.kids.get(pid) || [] : [...T.byId.values()].filter(o => !T.parentOf.get(o.id))).filter(o => o !== root);
+      const order = (list) => list.forEach((o, n) => { o.gantt.order = n; });
+      const ordered = (pid) => { const list = sibs(pid); return T.rows.map(r => r.o).filter(o => list.includes(o)); }; // as the rows are now
+      const list = ordered(parent), at = after ? list.findIndex(o => o.id === after) + 1 : 0;
+      list.splice(at, 0, root); order(list);
+      if (oldParent !== parent) order(ordered(oldParent));
+      if (parent) root.gantt.parent = parent; else delete root.gantt.parent;
+      changed = true;
+    }
+    return changed;
+  }
+
   // Lays the rows out: places and sizes every element, writes the derived values of the summaries.
   function apply(layer) {
-    const L = conf(layer), T = tree(layer), memo = new Map();
+    const L = conf(layer);
+    let T = tree(layer);
+    if (readBack(layer, L, T)) T = tree(layer);
+    const memo = new Map();
     const o0 = L.origin || { x: 0, y: 0 }, U = Math.max(2, +L.unitWidth || 24), R = Math.max(10, +L.rowHeight || 28);
     const x0 = o0.x + Math.max(0, +L.nameWidth || 0), y0 = o0.y + Math.max(0, +L.headerHeight || 0);
     let i = 0;
@@ -72,13 +128,13 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const k = kindOf(o), s = span(o, T, memo);
       if (k === 'summary') { o.gantt.start = s.start; o.gantt.duration = s.end - s.start; o.gantt.progress = s.progress; }
       if (k === 'milestone') o.gantt.duration = 0;
-      if (hidden) { o.layoutHidden = true; continue; }
+      if (hidden) { o.layoutHidden = true; delete o.layoutAt; continue; }
       delete o.layoutHidden;
       const top = y0 + i * R;
       if (k === 'milestone') { const d = Math.round(R * .6); o.shape = 'Diamond'; o.w = d; o.h = d; o.x = x0 + s.start * U - d / 2; o.y = top + (R - d) / 2; }
       else { const h = Math.round(R * (k === 'summary' ? .64 : .5)); o.w = Math.max(2, (s.end - s.start) * U); o.h = h; o.x = x0 + s.start * U; o.y = top + (R - h) / 2; }
       if (o.rotation) o.rotation = 0;
-      o.layoutAt = { x: o.x, y: o.y };
+      o.layoutAt = { x: o.x, y: o.y, w: o.w, h: o.h };
       i++;
     }
     // a dependency with an end in a hidden row is hidden with it (phase 4 hooks them to the summary)
@@ -120,7 +176,23 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const out = []; for (let k = 0; k < units; k += step) out.push({ k, text: text(k) });
     return out;
   }
+  // Dragging elements of a Gantt: the steps (one unit across, one row down) and what moves with them (what a summary
+  // contains). null when the objects are not all elements of one Gantt.
+  function dragOf(objs, layerOf) {
+    if (!objs.length || !objs.every(isEl)) return null;
+    const layer = layerOf(objs[0]); if (!layer || !layer.layout || layer.layout.type !== 'gantt' || objs.some(o => layerOf(o) !== layer)) return null;
+    const L = conf(layer), T = tree(layer), more = [];
+    const go = (id) => (T.kids.get(id) || []).forEach(c => { if (!objs.includes(c) && !more.includes(c)) more.push(c); go(c.id); });
+    objs.filter(o => kindOf(o) === 'summary').forEach(o => go(o.id));
+    return { U: Math.max(2, +L.unitWidth || 24), R: Math.max(10, +L.rowHeight || 28), more };
+  }
+  // Resizing a task: its ends stay on the units (at least one unit long).
+  function snapOf(o, layer) {
+    if (!isEl(o) || !layer || !layer.layout || layer.layout.type !== 'gantt') return null;
+    const L = conf(layer), U = Math.max(2, +L.unitWidth || 24), xt = (L.origin || { x: 0 }).x + Math.max(0, +L.nameWidth || 0);
+    return { U, x: (v) => xt + Math.max(0, Math.round((v - xt) / U)) * U };
+  }
   function bounds(layer) { const g = grid(layer); return { x: g.x0, y: g.y0, w: g.x1 - g.x0, h: g.y1 - g.y0 }; }
 
-  window.Gantt = { DEFAULTS, KINDS, isEl, kindOf, tree, span, apply, grid, bounds };
+  window.Gantt = { DEFAULTS, KINDS, isEl, kindOf, tree, span, apply, grid, bounds, dragOf, snapOf, readBack };
 })();

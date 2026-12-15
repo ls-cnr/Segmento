@@ -309,7 +309,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const l = this.autoLayer(o); if (!l) return false;
       const L = Layout.config(l);
       if (L.type === 'orthogonal') return o.type === 'line' && Layout.graph(l).edges.includes(o); // free graph: the shapes are the user's, the lines the layout's
-      if (L.type === 'gantt') return o.type !== 'line' && !!o.gantt;
+      if (L.type === 'gantt') return false; // the elements are moved and stretched by hand, the Gantt puts them on the grid
       if (L.type === 'swimlane') { // the nodes move by hand inside their lanes; the headers are placed by the layout
         if (o.type === 'line') return (L.kind === 'sequence' || L.routing === 'orthogonal') && Layout.graph(l).edges.includes(o);
         return Layout.isHeader(o);
@@ -606,6 +606,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // The layout bar's operations and parameters.
   for (const op of ['add-child', 'add-node', 'add-sibling', 'branch-axis', 'collapse', 'compact', 'focus', 'reset', 'root-auto', 'lane-add', 'lane-detach', 'pool-add', 'pool-remove'])
     Commands.define('layout.' + op, { label: 'lb.op.' + op, group: 'structure', run: () => App.layoutOp(op) });
+  Kinds.trait('gantttask', { match: o => !!o.gantt && o.type !== 'line' && Gantt.kindOf(o) === 'task', caps: { resizeAcross: false } })
+    .trait('ganttfixed', { match: o => !!o.gantt && o.type !== 'line' && Gantt.kindOf(o) !== 'task', caps: { resize: false } });
   Commands.define('layout.set', { label: 'layout.set', group: 'structure', run: (sel, k, v) => App.setLayoutParam(App.workingLayoutLayer(), k, v) });
   Commands.define('diagram.convert', { label: 'diagram.convert', group: 'structure', applies: () => !!App.selectedDiagram(), run: () => App.convertDiagram(App.selectedDiagram()) });
   Commands.decorate('diagram.editParts', { icon: 'pencil', order: 10, important: true }).decorate('diagram.exitParts', { order: 11, important: true }).decorate('diagram.convert', { order: 80, important: true });

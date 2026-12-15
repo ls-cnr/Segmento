@@ -671,3 +671,18 @@ File: `tests/gui/BE-gantt-fase1.spec.mjs`. Analisi: `docs/ANALISI_GANTT.md`.
 | 35.7 | Un riepilogo chiuso nasconde le righe dei figli e il diagramma si accorcia |
 | 35.8 | Unità, Colonna, Riga, Nomi e Avvio nei parametri del layout |
 | 35.9 | Salvando e riaprendo il Gantt resta uguale; l'avanzamento è disegnato nella barra |
+
+## 36. Gantt predefinito, fase 2: interazioni (branch `refactoring`, 2026-12-15)
+
+File: `tests/gui/BF-gantt-fase2.spec.mjs`.
+
+| # | Caso |
+|---|---|
+| 36.1 | Trascinato in orizzontale, un task si sposta a scatti di un'unità: cambia l'inizio, non la durata; il riepilogo segue; ⌘Z lo riporta |
+| 36.2 | Un task non va prima dell'avvio; il traguardo si sposta con il centro sul tick |
+| 36.3 | Solo le maniglie delle due estremità: la destra allunga la durata a scatti, mai sotto 1; la sinistra sposta l'inizio |
+| 36.4 | Riepilogo e traguardo non hanno maniglie di ridimensionamento |
+| 36.5 | Trascinando il riepilogo di delta, tutto ciò che contiene trasla di delta; le righe restano |
+| 36.6 | Trascinato in verticale, un elemento cambia riga a scatti; i tempi non cambiano |
+| 36.7 | Portato sopra il riepilogo un task esce dal gruppo; portato sotto un riepilogo aperto ci entra |
+| 36.8 | Le frecce spostano di un'unità e di una riga; con il riepilogo, anche ciò che contiene |
