@@ -30,7 +30,7 @@ const inkRows = (page, id, noClip = false) => page.evaluate(async ([id, noClip])
 const tspanXs = (svg) => [...svg.matchAll(/<tspan x="([-\d.]+)"/g)].map(m => +m[1]);
 
 test.describe('3.9 Proprietà del testo', () => {
-  test('3.9.1 riquadro Tipografia per forme e testi; margini e involucro in Posizione del testo', async ({ omni, page }) => {
+  test('3.9.1 riquadro Tipografia per forme e testi; margini e distorsione (Comportamento) in Posizione del testo', async ({ omni, page }) => {
     await shapeWithText(omni, page);
     // Tipografia è facoltativa: si aggiunge con il suo "+"
     await expect(omni.pane('typo')).toHaveCount(0);
@@ -40,8 +40,9 @@ test.describe('3.9 Proprietà del testo', () => {
     await expect(omni.pane('typo')).toContainText('Crenatura delle coppie');
     await omni.openPane('textpos');
     await expect(omni.pane('textpos')).toContainText('Margini interni');
-    await expect(omni.pane('textpos')).not.toContainText('Distorsione con involucro');
-    await expect(omni.pane('font')).toContainText('Distorsione con involucro');
+    // la distorsione è la quinta voce di «Comportamento», in Posizione del testo
+    await expect(omni.pane('textpos').locator('select[data-k="textFit"] option[value="envelope"]')).toHaveText('Distorci nella forma');
+    await expect(omni.pane('font')).not.toContainText('Distorsione con involucro');
     const t = await omni.addText(400, 420, 'Testo'); await omni.key('Escape');
     await page.evaluate((id) => App.select([id]), t.id);
     await expect(page.locator('[data-add-property="typo"]')).toBeVisible();
@@ -157,7 +158,7 @@ test.describe('3.9 Proprietà del testo', () => {
 
   test('3.9.8 involucro: il testo si deforma per riempire la sagoma', async ({ omni, page }) => {
     const id = await shapeWithText(omni, page, 'GONFIA\nCERCHIO', { shape: 'Circle', font: { size: 24, bold: true } }, [100, 100, 200, 200]);
-    await omni.setField('textEnvelope', true, 'font');
+    await omni.setField('textFit', 'envelope', 'textpos');
     expect((await omni.obj(id)).textEnvelope).toBe(true);
     await expect(omni.svg(id).locator('.og-text')).toHaveCount(0);
     const env = omni.svg(id).locator('.text-envelope');
@@ -194,11 +195,11 @@ test.describe('3.9 Proprietà del testo', () => {
     await omni.openPane('font');
     const size = omni.pane('font').locator('[data-k="font.size"]').first();
     await expect(size).toBeEnabled();
-    await omni.setField('textEnvelope', true, 'font');
+    await omni.setField('textFit', 'envelope', 'textpos');
     await expect(size).toBeDisabled();
-    await omni.setField('textEnvelope', false, 'font');
+    await omni.setField('textFit', 'overflow', 'textpos');
     await expect(size).toBeEnabled();
-    expect((await omni.obj(id)).textEnvelope).toBe(false);
+    expect((await omni.obj(id)).textEnvelope).toBeUndefined();
   });
 
   test('3.9.9 involucro con margini, nell\'esportazione e dopo il salvataggio', async ({ omni, page }) => {

@@ -407,7 +407,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       textShadowOf(o) ? (s => `text-shadow:${+s.dx || 0}px ${+s.dy || 0}px ${Math.max(0, +s.blur || 0)}px ${hexA(s.color, +s.opacity)}`)(textShadowOf(o)) : '',
       o.textFit === 'crop' ? 'overflow:hidden' : 'overflow:visible',
     ].filter(Boolean).join(';');
-    return `<foreignObject x="0" y="0" width="${o.w}" height="${o.h}" style="overflow:visible" pointer-events="none"><div xmlns="http://www.w3.org/1999/xhtml" class="og-text" style="${style}"><span>${kernedHTML(o, o.text)}</span></div></foreignObject>`;
+    const fo = `<foreignObject x="0" y="0" width="${o.w}" height="${o.h}" style="overflow:visible" pointer-events="none"><div xmlns="http://www.w3.org/1999/xhtml" class="og-text" style="${style}"><span>${kernedHTML(o, o.text)}</span></div></foreignObject>`;
+    // «Clip to shape»: cut at the shape's outline (not only its box), as the exports do
+    if (o.textFit !== 'crop') return fo;
+    const clip = `tc-${o.id}`;
+    return `<defs><clipPath id="${clip}"><path d="${(M.SHAPES[o.shape] || M.SHAPES.Rectangle)(o.w, o.h, o.radius, o)}"/></clipPath></defs><g clip-path="url(#${clip})">${fo}</g>`;
   }
 
   // An image whose file is missing from the archive keeps its "asset:" reference and shows a grey placeholder.

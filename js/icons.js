@@ -71,6 +71,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // the Line tool: a straight line with an arrowhead
     arrowLine: s('<path d="M3.5 16.5 15.5 4.5"/><path d="M9.2 4.2h6.6v6.6" stroke-width="1.5"/>'),
     // the Polyline tool: vertices joined by straight segments
+    label: s('<path d="M2.5 14.5h15"/><rect x="5" y="4" width="10" height="7" rx="1.5"/><path d="M7.5 7.5h5"/>'),
     polyline: s('<path d="M3 15.5 7.5 5l5 8.5L17 4"/><rect x="1.8" y="14.3" width="2.4" height="2.4" fill="currentColor" stroke="none"/><rect x="6.3" y="3.8" width="2.4" height="2.4" fill="currentColor" stroke="none"/><rect x="11.3" y="12.3" width="2.4" height="2.4" fill="currentColor" stroke="none"/><rect x="15.8" y="2.8" width="2.4" height="2.4" fill="currentColor" stroke="none"/>'),
 
     // tools

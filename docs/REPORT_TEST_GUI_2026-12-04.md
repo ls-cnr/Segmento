@@ -2822,3 +2822,27 @@ Decisioni in ANALISI_TESTO_V2 (§2–3); questa è la fase 1 (§4).
 |---|---:|---:|---:|---:|
 | chromium | 927 | 0 | 2 | 929 |
 | webkit | 927 | 0 | 2 | 929 |
+
+## 2026-12-15 — Testo: comportamento, tipi Semplice · Ricco · Formula, sorgente del Ricco, etichetta nella barra (branch `refactoring`)
+
+- **«Ritaglia alla forma».** Sullo schermo tagliava al riquadro della forma, e con un rettangolo sembrava uguale a «Fuori dalla forma». Ora taglia al contorno, come le esportazioni.
+- **«Comportamento».** È il nuovo nome di «Testo» e ha cinque voci: la quinta è «Distorci nella forma», che prima era una casella. Nel file resta `textEnvelope`.
+- **Nomi dei tipi.** Semplice · Ricco · Formula.
+- **Cambio di tipo.** Converte il testo secondo le regole dell'ANALISI_TESTO_V2 §5:
+  - verso Ricco, i segni restano lettere;
+  - da Ricco a Semplice si tiene il testo letto, e uno stile su tutto il testo torna stile del blocco;
+  - fra Ricco e Formula passa la formula.
+- **Sorgente del Ricco.** ⇧⌘M o il pulsante sopra l'editor mostrano il sorgente Markdown durante la modifica.
+- **Etichetta lungo il percorso.** La rende Semplice e toglie la scelta del tipo. Un file con un'etichetta Ricca o Formula lungo il percorso si apre con l'etichetta semplice e lo segnala nel resoconto.
+- **Etichetta nella barra.** «Aggiungi/Modifica etichetta» è passata dall'inspector alla barra dei Comandi, come primo comando della linea.
+- **Primo giro sui file toccati: 4 fallimenti, tutti nei test.**
+  - 3.9.1 cercava la distorsione nel riquadro Testo.
+  - 30.2 si aspettava le voci del percorso nascoste con il modo ancora «percorso»: ora il modo si corregge all'apertura del file.
+  - Entrambi aggiornati.
+
+**Test nuovi:** 31.1–31.7 (`BA-testo-comportamento-tipi`, PIANO §31). **Suite completa:** nessun difetto.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 934 | 0 | 2 | 936 |
+| webkit | 934 | 0 | 2 | 936 |

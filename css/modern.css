@@ -445,3 +445,8 @@ button.sk-shape{cursor:pointer}.sk-shape:hover{border-color:var(--accent);color:
 #text-editor.md-edit .mde-math{display:inline-block;cursor:text;border-radius:2px}
 #text-editor.md-edit .mde-math:hover{background:rgba(10,132,255,.12)}
 #text-editor.md-edit .mde-b[data-k="math"]{min-height:auto}
+
+#text-editor.md-source{font-family:ui-monospace,Menlo,Consolas,monospace!important;font-weight:400!important;font-style:normal!important;text-align:left!important;white-space:pre-wrap;background:var(--panel,#fff);box-shadow:0 0 0 1px var(--accent,#0a84ff);border-radius:3px}
+#md-source-toggle{position:absolute;z-index:41;transform:translateX(-100%);font:11px -apple-system,Helvetica,sans-serif;padding:3px 8px;border-radius:5px;border:1px solid rgba(0,0,0,.16);background:#fff;color:#1d1d1f;box-shadow:0 2px 6px rgba(0,0,0,.12);cursor:pointer}
+#md-source-toggle[hidden]{display:none}
+#md-source-toggle[aria-pressed="true"]{background:var(--accent,#0a84ff);color:#fff;border-color:transparent}

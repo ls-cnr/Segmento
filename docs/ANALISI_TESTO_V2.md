@@ -111,3 +111,26 @@ In testa al riquadro c'è un segmento **Semplice · Markdown · LaTeX**. Sotto c
 | 5. Adatta alla forma | Fatta il 2026-12-15:<br>• quarta voce di «Testo» nella Posizione del testo (`textFit: "size"`);<br>• misure di serie 6, 7, 8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 42, 48, 60, 72, 96, 120, 144: si sceglie la più grande con cui il testo sta nei margini, a capo senza spezzare le parole (o una riga per riga senza «A capo»); se non ci sta nemmeno a 6 resta 6;<br>• calcolata quando si disegna (con cache), quindi segue la forma quando cambia; la misura del testo resta nel file;<br>• vale per semplice, Markdown e LaTeX; non con la distorsione;<br>• il campo dimensione è bloccato e mostra la misura scelta; la modifica avviene alla stessa misura; esportazioni con la misura scelta. |
 | 6. Etichette delle linee | Fatta il 2026-12-15:<br>• il tipo di testo si sceglie nel riquadro Testo anche per l'etichetta (fase 1); Markdown e LaTeX si disegnano nei modi semplice, fissata (la formula ruota con la linea) e con richiamo (fasi 2–3);<br>• «Lungo il percorso» solo per il testo semplice, nei due versi: con un'etichetta Markdown o LaTeX la voce è spenta con il motivo; un file che la chiede per un testo non semplice disegna l'etichetta come semplice e nasconde le voci del percorso;<br>• la modifica dell'etichetta usa l'editor del suo tipo (formattato per il Markdown, sorgente e anteprima per il LaTeX);<br>• il riquadro dell'etichetta, con cui si seleziona e si trascina, ha la misura della formula o del testo impaginato. |
 | 7. .graffle | da fare |
+
+## 5. Correzioni dopo la fase 6 (2026-12-15)
+
+- **Nomi dei tipi.** Semplice · Ricco · Formula (in inglese Simple · Rich · Math). Nel file i valori restano `markdown` e `latex`.
+- **«Comportamento» del testo** (prima si chiamava «Testo», in Posizione del testo) ha cinque voci:
+  1. Fuori dalla forma;
+  2. Ritaglia alla forma;
+  3. Adatta la forma al testo;
+  4. Adatta il testo alla forma;
+  5. Distorci nella forma.
+  - La quinta voce è la distorsione con involucro, che prima era una casella del riquadro Testo. Vale solo per il testo semplice.
+  - Nel file resta `textEnvelope`, quindi il formato non cambia.
+- **«Ritaglia alla forma» sullo schermo.** Prima tagliava al riquadro della forma, e con un rettangolo sembrava uguale a «Fuori dalla forma». Ora taglia al contorno, come facevano già le esportazioni.
+- **Cambio di tipo.** Cosa succede al testo:
+  - **Semplice → Ricco:** restano le stesse lettere. I segni che il Markdown leggerebbe (`*`, `#`, `$`…) restano lettere. Se tutto il blocco era grassetto, corsivo o sottolineato, lo diventa il testo Markdown.
+  - **Semplice ↔ Formula:** il testo non cambia, perché è già il sorgente.
+  - **Ricco → Semplice:** si tiene il testo letto. Titoli e paragrafi diventano righe, gli elenchi usano «• » e i numeri, le formule restano `$…$`. Uno stile su tutto il testo torna stile del blocco; uno stile su una sola parte si perde.
+  - **Ricco → Formula:** un testo fatto di una sola formula diventa quella formula; altrimenti si tiene il testo letto, come per Semplice.
+  - **Formula → Ricco:** la formula diventa una riga `$$…$$`.
+  - Ogni cambio si annulla con ⌘Z.
+- **Sorgente del testo Ricco.** Durante la modifica, ⇧⌘M o il pulsante «Sorgente Markdown» sopra l'editor mostrano il sorgente in monospazio, e un secondo comando torna al testo formattato. Si può confermare la modifica da entrambe le viste.
+- **Etichetta lungo il percorso.** Sceglierla rende l'etichetta Semplice (il testo resta) e toglie la scelta del tipo. Un file che chiede il percorso per un'etichetta Ricca o Formula si apre con l'etichetta semplice, cioè non lungo il percorso, e lo segnala nel resoconto.
+- **Etichetta nella barra dei Comandi.** «Aggiungi etichetta» o «Modifica etichetta» è il primo comando della linea; il pulsante nell'inspector non c'è più.

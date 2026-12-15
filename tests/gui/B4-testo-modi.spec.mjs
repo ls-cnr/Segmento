@@ -12,11 +12,13 @@ test.describe('25 Tipo di testo', () => {
     await omni.clickObj(a.id);
     await omni.openPane('font');
     await expect(mode(page).locator('button.on')).toHaveText('Semplice');
-    for (const s of ['[data-k="font.family"]', '[data-toggle="font.bold"]', '[data-k="textEnvelope"]', '[data-k="font.lineHeight"]', '[data-k="wrap"]']) expect(await shown(page, s), s).toBe(true);
+    for (const s of ['[data-k="font.family"]', '[data-toggle="font.bold"]', '[data-k="font.lineHeight"]', '[data-k="wrap"]']) expect(await shown(page, s), s).toBe(true);
+    await expect(page.locator('#inspector select[data-k="textFit"] option[value="envelope"]').first()).toBeEnabled();
     await mode(page).locator('button[data-v="latex"]').click();
     expect(await page.evaluate((id) => App.find(id).textMode, a.id)).toBe('latex');
-    await expect(mode(page).locator('button.on')).toHaveText('LaTeX');
-    for (const s of ['[data-k="font.family"]', '[data-toggle="font.bold"]', '[data-k="textEnvelope"]', '[data-k="font.lineHeight"]', '[data-k="wrap"]']) expect(await shown(page, s), s).toBe(false);
+    await expect(page.locator('#inspector select[data-k="textFit"] option[value="envelope"]').first()).toBeDisabled();   // la distorsione: solo testo semplice
+    await expect(mode(page).locator('button.on')).toHaveText('Formula');
+    for (const s of ['[data-k="font.family"]', '[data-toggle="font.bold"]', '[data-k="font.lineHeight"]', '[data-k="wrap"]']) expect(await shown(page, s), s).toBe(false);
     for (const s of ['[data-k="font.size"]', '[data-seg-k="textAlign"]']) expect(await shown(page, s), s).toBe(true);
     await omni.cmd('z');
     expect(await page.evaluate((id) => App.find(id).textMode || 'simple', a.id)).toBe('simple');
@@ -30,12 +32,12 @@ test.describe('25 Tipo di testo', () => {
     await omni.openPane('font');
     await mode(page).locator('button[data-v="markdown"]').click();
     for (const s of ['[data-k="font.family"]', '[data-k="font.size"]', '[data-k="font.lineHeight"]', '[data-k="wrap"]']) expect(await shown(page, s), s).toBe(true);
-    for (const s of ['[data-toggle="font.bold"]', '[data-k="textEnvelope"]']) expect(await shown(page, s), s).toBe(false);
+    for (const s of ['[data-toggle="font.bold"]']) expect(await shown(page, s), s).toBe(false);
     await expect(page.locator('#inspector')).toHaveAttribute('data-text-mode', 'markdown');
     expect(await page.locator('#inspector [data-pane="typo"]').evaluateAll(ps => ps.every(p => getComputedStyle(p).display === 'none'))).toBe(true);
   });
 
-  test('25.3 linea: anche la sua etichetta ha un tipo; lungo il percorso solo Semplice', async ({ omni, page }) => {
+  test('25.3 linea: anche la sua etichetta ha un tipo; lungo il percorso la scelta non c\'è', async ({ omni, page }) => {
     const { link } = await omni.scene();
     await page.evaluate((id) => { App.find(id).text = 'x^2'; App.select([id]); App.changed(); }, link.id);
     await omni.openPane('font');
@@ -43,9 +45,7 @@ test.describe('25 Tipo di testo', () => {
     await mode(page).locator('button[data-v="latex"]').click();
     expect(await page.evaluate((id) => App.find(id).textMode, link.id)).toBe('latex');
     await page.evaluate((id) => { const l = App.find(id); l.textMode = 'simple'; l.labelMode = 'path'; App.changed(); App.select([id]); }, link.id);
-    await expect(mode(page).locator('button[data-v="markdown"]')).toBeDisabled();
-    await expect(mode(page).locator('button[data-v="latex"]')).toBeDisabled();
-    await expect(mode(page).locator('button[data-v="latex"]')).toHaveAttribute('title', /solo testo semplice/);
+    await expect(mode(page)).toBeHidden();   // lungo il percorso: niente scelta del tipo
   });
 
   test('25.4 i testi generati restano semplici: parte di uno Script, classe UML, forma Computed', async ({ omni, page }) => {

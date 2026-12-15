@@ -18,7 +18,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
  * out. As you type: "# " "## " "### " make a heading, "- " or "* " a bullet item, "1. " a numbered item at the start
  * of a line; **x** bold, *x* italic, ++x++ underline, ~~x~~ strikethrough, `x` code, $x$ and $$x$$ a formula. A click
  * on a formula turns it back into its $…$ source to change it. Enter on an empty list item ends the list; Backspace
- * at the start of a heading or item makes it a paragraph. */
+ * at the start of a heading or item makes it a paragraph. ⇧⌘M (or the button by the editor) shows the Markdown source
+ * instead, to work on it as text, and back. */
 (function () {
   const App = window.App;
   const $ = (s, r = document) => r.querySelector(s);
@@ -195,8 +196,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   }
 
   function onKey(e) {
-    if (!isMd()) return false;
     const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
+    if (mod && e.shiftKey && !e.altKey && k === 'm' && toggleSource()) return true;
+    if (!isMd()) return false;
     if (mod && !e.altKey) {
       if (!e.shiftKey && k === 'b') { document.execCommand('bold'); return true; }
       if (!e.shiftKey && k === 'i') { document.execCommand('italic'); return true; }
@@ -292,11 +294,111 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     e.preventDefault(); document.execCommand('insertText', false, s);
   }
 
+  /* ---------- changing the type of a text (docs/ANALISI_TESTO_V2.md §5) ----------
+   * Simple → Rich: the same letters (marks that Markdown would read are kept as letters); a bold, italic or underlined
+   *   block becomes bold, italic or underlined text.
+   * Simple → Math, Math → Simple: nothing changes (the text is the source).
+   * Rich → Simple: what is read (headings and paragraphs as lines, "• " and "1. " for list items, formulas as $…$);
+   *   the styles of parts of the text are lost.
+   * Rich → Math: a text that is one formula ($…$ or $$…$$) becomes that formula; otherwise what is read, as Rich → Simple.
+   * Math → Rich: the formula as a formula on its own line ($$…$$). */
+  function plainOf(src) {
+    let num = [];
+    return Markdown.parse(src).map(b => {
+      if (b.kind === 'gap') { num = []; return ''; }
+      if (b.kind === 'math') return `$$${b.src}$$`;
+      const text = b.runs.map(r => r.t === 'math' ? (r.display ? `$$${r.src}$$` : `$${r.src}$`) : r.s).join('');
+      if (b.kind !== 'ol') num = [];
+      if (b.kind === 'li') return '  '.repeat(b.indent) + '• ' + text;
+      if (b.kind === 'ol') { num.length = b.indent + 1; num[b.indent] = (num[b.indent] || 0) + 1; return '  '.repeat(b.indent) + num[b.indent] + '. ' + text; }
+      return text;
+    }).join('\n');
+  }
+  function richOf(text, font) {
+    const wrap = (l) => {
+      const lead = l.match(/^\s*/)[0], trail = l.slice(lead.length).match(/\s*$/)[0], core = l.slice(lead.length, l.length - trail.length);
+      if (!core) return l;
+      let t = core;
+      if (font && font.underline) t = `++${t}++`;
+      if (font && font.italic) t = `*${t}*`;
+      if (font && font.bold) t = `**${t}**`;
+      return lead + t + trail;
+    };
+    return String(text || '').split('\n').map(l => {
+      let e = escPlain(l).replace(/\$/g, '\\$');
+      if (/^(#{1,3}\s|[-*+]\s|\d{1,4}[.)]\s)/.test(e)) e = '\\' + e;
+      return wrap(e);
+    }).join('\n');
+  }
+  function onlyFormula(src) {
+    const s = String(src || '').trim(), m = /^\$\$([\s\S]+)\$\$$/.exec(s) || /^\$([^$][\s\S]*)\$$/.exec(s);
+    return m && !m[1].includes('$') ? m[1].trim() : null;
+  }
+  function convertTextMode(o, mode) {
+    const from = App.textModeOf(o), to = mode === 'markdown' || mode === 'latex' ? mode : 'simple';
+    if (from === to || App.textModeFixed(o)) { if (to === 'simple') delete o.textMode; else o.textMode = to; return; }
+    const t = o.text || '';
+    if (from === 'simple' && to === 'markdown') {
+      o.text = richOf(t, o.font);
+      if (o.font) o.font = { ...o.font, bold: false, italic: false, underline: false };
+      delete o.textEnvelope; delete o.kernPairs;
+    } else if (from === 'simple' && to === 'latex') { delete o.textEnvelope; delete o.kernPairs; }
+    else if (from === 'markdown') {
+      // to simple: a style on all the text (all bold, all italic…) becomes the style of the block, as it came
+      if (to === 'simple') {
+        const runs = Markdown.parse(t).flatMap(b => b.runs || []).filter(r => r.t !== 'math' && r.s && r.s.trim());
+        const all = (k) => runs.length > 0 && runs.every(r => r[k]);
+        if (all('b') || all('i') || all('u')) o.font = { ...(o.font || window.Model.clone(window.Model.defaultShapeStyle().font)), bold: all('b'), italic: all('i'), underline: all('u') };
+      }
+      o.text = to === 'latex' ? (onlyFormula(t) ?? plainOf(t)) : plainOf(t);
+    }
+    else if (from === 'latex' && to === 'markdown') o.text = t.trim() ? `$$${t.trim()}$$` : '';
+    if (to === 'simple') delete o.textMode; else o.textMode = to;
+  }
+
+  /* ---------- the source of a Rich text, while it is edited ----------
+   * ⇧⌘M, or the button by the editor, switches between the formatted text and its Markdown source (monospaced); the
+   * edit ends in either, and the source is what is saved. */
+  function toggleSource() {
+    const e = ed(); if (!App.editingId) return false;
+    const o = App.find(App.editingId); if (!o || App.textModeOf(o) !== 'markdown') return false;
+    if (e.classList.contains('md-edit')) {
+      const src = fromHTML(e);
+      e.classList.remove('md-edit'); e.classList.add('md-source');
+      e.textContent = src;
+    } else {
+      const src = e.innerText.replace(/\n$/, '');
+      e.classList.remove('md-source'); e.classList.add('md-edit');
+      e.innerHTML = toHTML(src, (o.font || {}).color);
+    }
+    e.focus();
+    const r = document.createRange(); r.selectNodeContents(e); r.collapse(false); getSelection().removeAllRanges(); getSelection().addRange(r);
+    sourceButton(o);
+    return true;
+  }
+  function sourceButton(o) {
+    let b = $('#md-source-toggle');
+    if (!o) { if (b) b.hidden = true; return; }
+    if (!b) {
+      b = document.createElement('button'); b.id = 'md-source-toggle'; b.type = 'button';
+      b.addEventListener('pointerdown', (ev) => { ev.preventDefault(); toggleSource(); });
+      $('#stage').append(b);
+    }
+    const src = ed().classList.contains('md-source');
+    b.textContent = I18n.t(src ? 'md.showFormatted' : 'md.showSource');
+    b.title = I18n.t('md.toggleTitle');
+    b.setAttribute('aria-pressed', String(src));
+    const r = ed().getBoundingClientRect(), sr = $('#stage').getBoundingClientRect();
+    Object.assign(b.style, { left: (r.right - sr.left) + 'px', top: (r.top - sr.top - 24) + 'px' });
+    b.hidden = false;
+  }
+
   Object.assign(App, {
+    convertTextMode, toggleMarkdownSource: toggleSource,
     // The text being edited, as it will be saved: Markdown rebuilt from the formatted editor, or the plain text.
     editorText() {
       const e = ed();
-      return e.classList.contains('md-edit') ? fromHTML(e) : e.innerText.replace(/\n$/, '');
+      return e.classList.contains('md-edit') ? fromHTML(e) : e.innerText.replace(/\n$/, ''); // (the source view: plain text)
     },
     mdEditKey: onKey,
     beginMarkdownEdit(o) {
@@ -305,9 +407,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       try { document.execCommand('styleWithCSS', false, false); } catch (err) { /* older engines */ }
       e.innerHTML = toHTML(o.text || '', (o.font || {}).color);
       e.style.whiteSpace = 'pre-wrap';
+      sourceButton(o);
       if (window.MathTeX && !MathTeX.ready && Markdown.hasMath(o.text)) MathTeX.load().then(() => { if (App.editingId === o.id && isMd()) { e.innerHTML = toHTML(App.editorText(), (o.font || {}).color); } });
     },
-    endMarkdownEdit() { ed().classList.remove('md-edit'); },
+    endMarkdownEdit() { ed().classList.remove('md-edit', 'md-source'); sourceButton(null); },
   });
   Object.assign(window.Markdown, { toHTML, fromHTML });
   document.addEventListener('input', onInput, true);

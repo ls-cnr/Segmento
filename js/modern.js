@@ -72,7 +72,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const tailSize=sizeRow.cloneNode(true);$('.ilabel',tailSize).dataset.i18n='arrow.tailSizeShort';$$('[data-k]',tailSize).forEach(el=>{el.dataset.k='tailScale';el.dataset.i18nAriaLabel='arrow.tailSize';});sizeRow.after(tailSize);tailSize.insertAdjacentHTML('afterend',`<div class="irow"><span class="ilabel"${tx('arrow.sizes')}</span><button class="push end-size-link" data-modern-action="link-end-sizes" aria-pressed="false">${icon('lock_open')}<span data-end-size-state${tx('arrow.independent')}</span></button></div>`);
       // Reverse / swap ends is a command of the bar (line.swapEnds): the inspector keeps only properties
       $('[data-cmd="reverseLine"]',paneMap.get('line')).closest('.irow').remove();
-      const editLabel=$('[data-cmd="editLabel"]',paneMap.get('line'));paneMap.get('label').querySelector('.pane-body').append(editLabel.closest('.irow'));
+      
       const magnets=$('[data-k="magnets"]',paneMap.get('connections'));paneMap.get('magnets').querySelector('.pane-body').append(magnets.closest('.irow'));
       stencil.classList.remove('ins-page');$('#sidebar').append(stencil);stencil.hidden=true;
       const rail=document.createElement('nav');rail.id='tool-rail';rail.dataset.i18nAriaLabel='rail.aria';$('.main').prepend(rail);

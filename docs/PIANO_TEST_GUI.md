@@ -600,3 +600,17 @@ File: `tests/gui/B9-etichette-testo.spec.mjs`.
 | 30.3 | Fissata: la formula ruota con la linea inclinata. Con richiamo: Markdown con grassetto e formula, e la riga di richiamo |
 | 30.4 | Modifica: Markdown formattato, LaTeX con l'anteprima; il sorgente resta |
 | 30.5 | Il riquadro dell'etichetta copre la formula; un clic in alto nell'etichetta seleziona la linea |
+
+## 31. Testo: comportamento, tipi, sorgente del Ricco, etichetta nella barra (branch `refactoring`, 2026-12-15)
+
+File: `tests/gui/BA-testo-comportamento-tipi.spec.mjs`. Aggiornati anche 3.3.label-3, 3.9.1, 3.9.8–3.9.9, 25.1–25.3, 30.1–30.2.
+
+| # | Caso |
+|---|---|
+| 31.1 | «Comportamento» ha cinque voci. «Distorci nella forma» accende la distorsione, un'altra voce la spegne |
+| 31.2 | «Ritaglia alla forma» taglia al contorno anche sullo schermo; «Fuori dalla forma» no |
+| 31.3 | I tipi si chiamano Semplice · Ricco · Formula |
+| 31.4 | Semplice → Ricco: stesse lettere, il grassetto del blocco diventa Markdown; tornando a Semplice il testo è identico e torna il grassetto |
+| 31.5 | Ricco → Semplice legge il testo (• e numeri). Ricco ↔ Formula con una sola formula. ⌘Z annulla il cambio |
+| 31.6 | ⇧⌘M e il pulsante passano dal testo formattato al sorgente e ritorno; la modifica si conferma dal sorgente |
+| 31.7 | «Etichetta» è il primo comando della linea: prima «Aggiungi», poi «Modifica» |

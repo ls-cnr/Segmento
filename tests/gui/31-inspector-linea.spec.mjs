@@ -235,12 +235,12 @@ test.describe('3.3 Inspector linea', () => {
       await omni.setField('font.size', 20, 'font');
       expect((await omni.obj(id)).font.size).toBe(20);
     });
-    test('3.3.label-3 "Aggiungi / modifica etichetta…" riapre l\'editor', async ({ omni, page }) => {
+    test('3.3.label-3 «Etichetta» nella barra dei Comandi riapre l\'editor', async ({ omni, page }) => {
       const id = await free(omni);
       await omni.addProperty('label'); await omni.kb.type('a'); await omni.key('Escape');
       await omni.clickObj(id);
-      await omni.openPane('label');
-      await omni.cmdButton('editLabel');
+      await expect(page.locator('#inspector [data-cmd="editLabel"]')).toHaveCount(0);
+      await omni.barCmd('line.editLabel').click();
       await expect(page.locator('#text-editor')).toBeVisible();
       await omni.key('Escape');
     });

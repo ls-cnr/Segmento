@@ -88,7 +88,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         row('ins.tail', `${popup('tail', HEADS)}`) +
         row('ins.head', `${popup('head', HEADS)}`) +
         row('', `<button class="push" data-cmd="reverseLine">${I.swap} Reverse</button>`) +
-        row('', `<button class="push" data-cmd="editLabel" data-i18n="ins.addEditLabel"></button>`, 'single-line') +
         row('ins.headSize', `${Fields.range('headScale', 0.5, 3, 0.1, 'k')}`) +
         row('ins.cornerRadius', len('radius', 'k', 'min="0"'), 'when-ortho') +
         row('ins.points', `<span class="point-info muted"></span>`, 'single-line') +
@@ -106,11 +105,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         row('', `<select class="popup" data-k="font.family">${FONTS.map(f => `<option value="${f}" style="font-family:'${f}'">${f}</option>`).join('')}</select>`, 'tm-not-latex') +
         row('', `${num('font.size', 'pt', 'k', 'min="1"')}${well('font.color')}` +
           `<span class="seg toggles tm-simple"><button data-toggle="font.bold" data-i18n-title="ins.bold"><b>B</b></button><button data-toggle="font.italic" data-i18n-title="ins.italic"><i style="font-family:Georgia">I</i></button><button data-toggle="font.underline" data-i18n-title="ins.underline"><u>U</u></button></span>`) +
-        row('', check('textEnvelope', 'ins.envelopeDistortionTheTextFillsThe'), 'when-not-line tm-simple'), 'shape line'),
+        '', 'shape line'),
       sec('textpos', 'ins.textPosition', 'pTextPos',
         row('ins.alignment', seg('textAlign', [['left', 'tLeft', 'ins.left'], ['center', 'tCenter', 'ins.center'], ['right', 'tRight', 'ins.right'], ['justify', 'tJustify', 'ins.justified']])) +
         row('ins.vertical', seg('vAlign', [['top', 'vTop', 'ins.top'], ['middle', 'vMiddle', 'ins.middle'], ['bottom', 'vBottom', 'ins.bottom']])) +
-        row('ins.text', popup('textFit', [['overflow', 'ins.overflow'], ['crop', 'ins.clipToShape'], ['resize', 'ins.resizeShapeToFit'], ['size', 'ins.fitTextToShape']])) +
+        row('ins.textBehavior', popup('textFit', [['overflow', 'ins.overflow'], ['crop', 'ins.clipToShape'], ['resize', 'ins.resizeShapeToFit'], ['size', 'ins.fitTextToShape'], ['envelope', 'ins.envelopeBehavior']]), 'when-not-line') +
         row('', check('wrap', 'ins.wrapToShape'), 'tm-not-latex') +
         row('ins.innerMargins', `<span class="pad-pair"><span class="pad-l" data-i18n-title="ins.horizontalMarginLeftAndRight">↔</span>${num('textPaddingX', 'pt', 'k', 'min="0" step="1" placeholder="4" data-i18n-aria-label="ins.horizontalInnerMargin"')}<span class="pad-l" data-i18n-title="ins.verticalMarginTopAndBottom">↕</span>${num('textPaddingY', 'pt', 'k', 'min="0" step="1" placeholder="4" data-i18n-aria-label="ins.verticalInnerMargin"')}</span>`, 'label-above'), 'shape'),
       sec('typo', 'ins.typography', 'pFont',
@@ -272,7 +271,13 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         if (before && value === 'leader') { delete o.labelAt; const b = R.lineLabelBox(o, App.find); o.labelAt = { x: b.cx, y: b.cy }; }
         if (before && value === 'pinned') { const A = R.labelAnchor(o, App.find), dx = before.cx - A.x, dy = before.cy - A.y, ux = Math.cos(A.a), uy = Math.sin(A.a); o.labelOffset = { t: dx * ux + dy * uy, n: dx * uy - dy * ux }; if (Math.hypot(dx, dy) < 1) delete o.labelOffset; }
       }
+      else if (path === 'textFit' && o.type !== 'line' && !isStyle) {
+        // «Envelope distortion» is the fifth behaviour of the text (kept as textEnvelope in the file); the others end it
+        if (value === 'envelope') o.textEnvelope = true; else { delete o.textEnvelope; o.textFit = value; }
+      }
+      else if (path === 'textMode' && !isStyle) App.convertTextMode(o, value);
       else setObjectValue(o, path, value);
+      if (path === 'labelMode' && value === 'path' && o.type === 'line' && !isStyle && App.textModeOf(o) !== 'simple') App.convertTextMode(o, 'simple'); // along the path: simple text only
       if (path === 'textFit' && value === 'resize' && o.type !== 'line') App.autosize(o, !o.isText);
       if ((path.startsWith('font') || path === 'textMode' || /^textPadding[XY]?$/.test(path)) && M.autoText(o)) App.autosize(o);
       if (path === 'textMode' && value === 'latex' && window.MathTeX && !MathTeX.ready) MathTeX.load();
@@ -622,8 +627,13 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     { // the mode of the text: generated texts (Script parts, UML classes, Computed shapes) stay simple, and so does a
       // label along its line; the rows that do not apply to the mode are hidden (a mixed selection shows them all)
       const fixed = ts.some(o => App.textModeFixed(o)), mode = common(ts, 'textMode');
-      $$('.when-text-mode', ins).forEach(r => r.classList.toggle('hidden', !ts.length || fixed));
-      $$('.seg[data-seg-k="textMode"] button', ins).forEach(b => { const path = b.dataset.v !== 'simple' && ts.some(o => o.type === 'line' && o.labelMode === 'path'); b.disabled = path; b.title = path ? tr('ins.textModePathOnlySimple') : tr(`ins.textMode${b.dataset.v[0].toUpperCase()}${b.dataset.v.slice(1)}.t`); });
+      const alongPath = ts.some(o => o.type === 'line' && o.labelMode === 'path');
+      $$('.when-text-mode', ins).forEach(r => r.classList.toggle('hidden', !ts.length || fixed || alongPath));
+      $$('.seg[data-seg-k="textMode"] button', ins).forEach(b => { b.disabled = false; b.title = tr(`ins.textMode${b.dataset.v[0].toUpperCase()}${b.dataset.v.slice(1)}.t`); });
+      { // the behaviour menu: the envelope (simple text only) shows as its fifth choice
+        const env = ts.length > 0 && ts.every(o => o.type !== 'line' && o.textEnvelope && App.textModeOf(o) === 'simple');
+        $$('select[data-k="textFit"]', ins).forEach(s => { if (env) s.value = 'envelope'; const op = s.querySelector('option[value="envelope"]'); if (op) { op.disabled = mode === 'markdown' || mode === 'latex'; op.title = op.disabled ? tr('ins.envelopeSimpleOnly') : ''; } });
+      }
       $$('.tm-simple', ins).forEach(r => r.classList.toggle('tm-hidden', mode === 'markdown' || mode === 'latex'));
       $$('.tm-not-latex', ins).forEach(r => r.classList.toggle('tm-hidden', mode === 'latex'));
       ins.dataset.textMode = mode === 'markdown' || mode === 'latex' ? mode : 'simple';
@@ -646,11 +656,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         if (fs && el !== document.activeElement) el.value = fs;
       });
     }
-    { // along the path only for simple text: with a Markdown or LaTeX label the choice is off, and says why
-      const rich = ts.some(o => o.type === 'line' && Render.textModeOf(o) !== 'simple');
-      $$('select[data-k="labelMode"] option[value="path"]', ins).forEach(op => { op.disabled = rich; op.title = rich ? tr('ins.labelPathOnlySimple') : ''; });
-    }
-    $$('.when-label-path', ins).forEach(r => r.classList.toggle('hidden', common(ts, 'labelMode') !== 'path' || ts.some(o => o.type === 'line' && Render.textModeOf(o) !== 'simple')));
+    $$('.when-label-path', ins).forEach(r => r.classList.toggle('hidden', common(ts, 'labelMode') !== 'path'));
     $$('.when-label-anchor', ins).forEach(r => r.classList.toggle('hidden', !['pinned', 'leader'].includes(common(ts, 'labelMode'))));
     // corner rounding only applies to shapes with corners (polygons, rectangles, Custom outlines with corner points)
     { const shapes = ts.filter(o => o.type !== 'line' && !String(o.id).startsWith('style-')), ok = !shapes.length || shapes.some(o => M.hasCorners(o));

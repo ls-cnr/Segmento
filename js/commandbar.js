@@ -42,7 +42,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // The icon of each command in the bar, when the command does not name its own.
   const ICON = {
     'arrange.bringForward': 'forward', 'arrange.sendBackward': 'backward', 'edit.similarObjects': 'similar', 'edit.connectedObjects': 'connected',
-    'sagoma.unlink': 'unlink', 'arrange.sizeToFitText': 'fitText', 'line.detachFrom': 'detachTail', 'line.detachTo': 'detachHead',
+    'sagoma.unlink': 'unlink', 'arrange.sizeToFitText': 'fitText', 'line.detachFrom': 'detachTail', 'line.detachTo': 'detachHead', 'line.editLabel': 'label',
     'arrange.group': 'group', 'arrange.ungroup': 'ungroup', 'shape.union': 'union', 'shape.difference': 'difference',
     'shape.intersection': 'intersection', 'shape.restore': 'restore',
     'arrange.leftEdges': 'alLeft', 'arrange.horizontalCenters': 'alHCenter', 'arrange.rightEdges': 'alRight',
@@ -226,7 +226,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   Kinds
     .bar('shape', { shown: ['edit.pointEditor', ...front, 'edit.similarObjects', 'sagoma.unlink'], more: ['edit.connectedObjects'] })
     .bar('text', { shown: [...front, 'edit.similarObjects'], more: ['arrange.sizeToFitText', 'edit.connectedObjects'] })
-    .bar('line', { shown: [['line.swapEnds', 'arrow.swapEnds'], 'line.detachFrom', 'line.detachTo', ...front], more: ['edit.connectedObjects', 'edit.similarObjects'] })
+    .bar('line', { shown: ['line.editLabel', ['line.swapEnds', 'arrow.swapEnds'], 'line.detachFrom', 'line.detachTo', ...front], more: ['edit.connectedObjects', 'edit.similarObjects'] })
     .bar('multi', {
       shown: ['arrange.group', 'shape.union', 'shape.difference', 'shape.intersection', 'multipart.join'],
       more: ['arrange.leftEdges', 'arrange.horizontalCenters', 'arrange.rightEdges', 'arrange.topEdges', 'arrange.verticalCenters', 'arrange.bottomEdges',

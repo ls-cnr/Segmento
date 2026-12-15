@@ -11,23 +11,26 @@ async function label(page, id, text, mode, extra = {}) {
 }
 
 test.describe('30 Etichette con Markdown e LaTeX', () => {
-  test('30.1 «Lungo il percorso» si spegne con Markdown e LaTeX, con il motivo; con il testo semplice resta', async ({ omni, page }) => {
+  test('30.1 «Lungo il percorso» su un\'etichetta Formula la fa Semplice e toglie la scelta del tipo; ⌘Z torna indietro', async ({ omni, page }) => {
     const { link } = await omni.scene();
     await label(page, link.id, 'x^2', 'latex');
     await page.evaluate((id) => App.select([id]), link.id);
-    const opt = page.locator('#inspector select[data-k="labelMode"] option[value="path"]');
-    await expect(opt).toBeDisabled();
-    await expect(opt).toHaveAttribute('title', /solo con il testo semplice/);
-    await page.evaluate((id) => { const l = App.find(id); l.textMode = 'simple'; App.changed(); App.select([]); App.select([id]); }, link.id);
-    await expect(opt).toBeEnabled();
+    await omni.setField('labelMode', 'path', 'label');
+    expect(await page.evaluate((id) => { const l = App.find(id); return [l.labelMode, l.textMode || 'simple', l.text]; }, link.id)).toEqual(['path', 'simple', 'x^2']);
+    await omni.openPane('font');
+    await expect(page.locator('#inspector .seg[data-seg-k="textMode"]')).toBeHidden();
+    await omni.cmd('z');
+    expect(await page.evaluate((id) => { const l = App.find(id); return [l.labelMode || 'simple', l.textMode]; }, link.id)).toEqual(['simple', 'latex']);
   });
 
-  test('30.2 un\'etichetta LaTeX che nel file dice «lungo il percorso» si disegna come semplice, con la formula', async ({ omni, page }) => {
+  test('30.2 un file con un\'etichetta Formula «lungo il percorso»: si apre come etichetta semplice con la formula', async ({ omni, page }) => {
     const { link } = await omni.scene();
     await label(page, link.id, '\\frac{a}{b}', 'latex', { labelMode: 'path' });
     const lab = omni.svg(link.id).locator('.line-label');
-    await expect(lab).toHaveAttribute('data-label-mode', 'simple');
-    await expect(lab.locator('.math')).toHaveCount(1);
+    await expect(lab).toHaveAttribute('data-label-mode', 'simple');   // già nel disegno
+    await omni.reopen();
+    expect(await page.evaluate((id) => { const l = App.find(id); return [l.labelMode, l.textMode]; }, link.id)).toEqual(['simple', 'latex']);
+    await expect(omni.svg(link.id).locator('.line-label .math')).toHaveCount(1);
     await page.evaluate((id) => App.select([id]), link.id);
     await expect(page.locator('#inspector .when-label-path').first()).toBeHidden();
   });

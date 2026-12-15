@@ -316,7 +316,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const textModeRepair = (o) => {
       if (o.textMode === undefined) return;
       if (o.textMode === 'simple') { delete o.textMode; return; }
-      if (!TEXT_MODES.has(o.textMode)) { delete o.textMode; tally('value'); }
+      if (!TEXT_MODES.has(o.textMode)) { delete o.textMode; tally('value'); return; }
+      // a Rich or Math label along the path (not written by Segmento): the label stays where a simple one sits
+      if (o.type === 'line' && o.labelMode === 'path' && o.textMode !== 'simple') { o.labelMode = 'simple'; tally('value'); }
     };
     const computedRepair = (o) => {
       const c = o.computed, isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
