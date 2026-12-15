@@ -425,7 +425,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         gap:['lb.slider.gap',0,30,1,'°','lb.slider.gap.t'],rotation:['lb.slider.rotation',-180,180,1,'°','lb.slider.rotation.t']};
       const key=JSON.stringify([I18n.lang,layer.id,Object.fromEntries(Object.entries(L).filter(([k])=>!SLIDERS[k]&&k!=='origin'&&k!=='center'))]);
       if(bar._key!==key){
-        bar._key=key;
+        bar._key=key;bar._script=false;
         const seg=(k,opts)=>`<span class="seg" role="group">${opts.map(([v,label,title])=>`<button data-layout-set="${k}:${v}" class="${String(L[k])===String(v)?'on':''}" aria-pressed="${String(L[k])===String(v)}" title="${title}">${label}</button>`).join('')}</span>`;
         const slider=(k)=>{const [lk,min,max,step,unit,tk]=SLIDERS[k],label=esc(tr(lk)),title=esc(tr(tk));return `<label class="lb-item" title="${title}">${label} <input type="range" min="${min}" max="${max}" step="${step}" data-layout-k="${k}" data-unit="${unit}" value="${L[k]}" aria-label="${label}"><output data-layout-out="${k}">${this.sliderText(L[k],unit)}</output></label>`;};
         // parent bar above two children: the parent's position says how it lines up with them
@@ -470,6 +470,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           for(const r of $$('.lb-row',bar))if(!r.children.length)r.remove();
         }
       }
+      // a Script: the profile's «+ Type» take the place of the generic + Node, + Child, + Sibling (ANALISI_BARRA_COMANDI §4, A)
+      if(A.isScript(layer))this.scriptGrowRow(bar,layer);
       const pr=params||bar;
       for(const r of $$('input[type="range"]',pr)){const k=r.dataset.layoutK,v=A.layoutParamTarget(layer,k).value;if(!r._live&&+r.value!==+v){r.value=v;$(`[data-layout-out="${k}"]`,pr).textContent=this.sliderText(v,r.dataset.unit);}}
       // the unit can change while the bar stays: distances are shown in the area's unit
@@ -482,6 +484,20 @@ dis('branch-axis',!!n&&n!==root);
       if(L.type==='swimlane'){const lane=A.laneOfSelection(layer),sel=A.selectedObjects();dis('lane-add',true);dis('pool-add',Layout.laneList(layer).top.some(x=>x.layoutLane==='lane'));dis('pool-remove',!!A.poolOfSelection(layer));if(L.kind==='sequence'){const ln=lane&&lane.layoutLane==='lane'?lane:null;dis('lane-detach',!!ln);$('[data-detach-label]',bar).textContent=tr(ln?.layoutLaneInset?'lb.op.lane-reattach':'lb.op.lane-detach');}
         const node=sel.length===1&&!Layout.isHeader(sel[0])&&sel[0].layoutLaneId&&lane;$('[data-lane-of]',bar).textContent=node?tr('lb.laneOf',{name:String(lane.text||'—').split('\n')[0]}):'';return;}
       const cl=$('[data-collapse-label]',bar);if(cl)cl.textContent=tr(n?.layoutCollapsed?'lb.op.expand':'lb.op.collapse');
+    },
+    // The «+ Type» of a Script in the layout row: what the selected node can grow (script.grow.k) or, with no single node,
+    // a node of each concrete type (script.add.k). Commands of the registry, run by the command bar's own click handler.
+    scriptGrowRow(bar,layer){
+      if(!bar._script){bar._script=true;for(const b of $$('[data-layout-op="add-node"],[data-layout-op="add-child"],[data-layout-op="add-sibling"]',bar))b.remove();
+        for(const s of $$('.lb-sep',bar))if(!s.previousElementSibling||!s.nextElementSibling||s.previousElementSibling.classList.contains('lb-sep')||s.nextElementSibling.classList.contains('lb-sep'))s.remove();
+        let row=$('.lb-ops',bar);if(!row){row=document.createElement('div');row.className='lb-row lb-ops';bar.append(row);}
+        const g=document.createElement('span');g.className='lb-grow';g.dataset.lbGrow='';row.prepend(g);if(row.children.length>1){const sp=document.createElement('span');sp.className='lb-sep';g.after(sp);}}
+      const g=$('[data-lb-grow]',bar);if(!g)return;
+      const ids=[0,1,2,3,4,5].map(k=>'script.grow.'+k).concat([0,1,2,3,4,5].map(k=>'script.add.'+k)).filter(id=>Commands.applies(id,A.selectedObjects()));
+      const items=ids.map(id=>{const c=Commands.get(id);return [id,typeof c.label==='function'?c.label():c.label,Commands.enabled(id)];});
+      const key=JSON.stringify(items);if(g._key===key)return;g._key=key;
+      g.innerHTML=items.map(([id,t,on])=>`<button type="button" data-bar-cmd="${id}"${on?'':' disabled'}>${esc(t)}</button>`).join('');
+      const sep=g.nextElementSibling;if(sep&&sep.classList.contains('lb-sep'))sep.hidden=!items.length;
     },
     // The bar at the top: the complex object being worked on, then the commands and the keys (js/commandbar.js).
     context(){

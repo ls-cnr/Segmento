@@ -114,7 +114,7 @@ export class Omni {
   heading() { return this.page.locator('#ins-heading'); }
   pane(id) { return this.page.locator(`#inspector .ins-scroll > [data-pane="${id}"]`); }
   /** A command of the selection, in the command bar (U3: the actions are no longer in the inspector). */
-  barCmd(id) { return this.page.locator(`#command-row [data-bar-cmd="${id}"]`); }
+  barCmd(id) { return this.page.locator(`#command-bar [data-bar-cmd="${id}"]:visible`); }
   /** Whether the command is offered for the selection, in sight or in «More», and whether it can be run. */
   async barState(id) {
     await this.page.evaluate(() => window.CommandBar?.render());

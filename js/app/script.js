@@ -488,14 +488,18 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     },
     // What a node of a Script can grow: for each relation of the profile that may start or end at its type, each concrete
     // type at the other end. «+ Subgoal» (the same type, going out), «+ Task» (a Task that realizes it), «+ Resource»…
+    // One button per type: when a type can be at the other end both ways (a Queue is called by a Service and consumed
+    // by one), the relation going out wins, so the new node goes below.
     scriptGrowOptions(o) {
       const h = o && o.type !== 'line' && this.scriptOf(o), P = h && this.scriptP(h); if (!P || !o.ptype || this.isHub(o) || h.locked) return [];
       const is = (t, list) => { for (let x = t; x; x = P.nodes[x] && P.nodes[x].extends) if (list.includes(x)) return true; return false; };
       const concrete = (list) => Object.keys(P.nodes).filter(t => !P.nodes[t].abstract && is(t, list));
-      const out = [], seen = new Set();
+      const out = [];
+      const at = new Map();   // type → its place in out, in the order of the profile's relations
+      const add = (g) => { const k = at.get(g.type); if (k === undefined) { at.set(g.type, out.length); out.push(g); } else if (g.dir === 'out' && out[k].dir === 'in') out[k] = g; };
       for (const [name, E] of Object.entries(P.edges)) {
-        if (is(o.ptype, E.from)) for (const t of concrete(E.to)) if (!seen.has('o' + t)) { seen.add('o' + t); out.push({ edge: name, type: t, dir: 'out' }); }
-        if (is(o.ptype, E.to)) for (const t of concrete(E.from)) if (!seen.has('i' + t) && !seen.has('o' + t)) { seen.add('i' + t); out.push({ edge: name, type: t, dir: 'in' }); }
+        if (is(o.ptype, E.from)) for (const t of concrete(E.to)) add({ edge: name, type: t, dir: 'out' });
+        if (is(o.ptype, E.to)) for (const t of concrete(E.from)) add({ edge: name, type: t, dir: 'in' });
       }
       return out.slice(0, 6);
     },
@@ -593,6 +597,15 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       label: () => { const sel = App.selectedObjects(), g = opt(sel); return g ? App.scriptGrowLabel(sel[0], g) : ''; },
       applies: (sel) => !!opt(sel), run: (sel) => App.scriptGrow(sel[0], opt(sel)) });
   }
+  // + Goal, + Service…: with the Script and no single node selected, a new node of each concrete type (the layout row)
+  const addable = () => { const h = App.workingLayoutLayer(); if (!h || !App.isScript(h) || App.layoutNode() || h.locked) return null; const P = App.scriptP(h); return P ? { h, P } : null; };
+  for (let k = 0; k < 6; k++) {
+    const type = () => { const a = addable(); return a && a.P.concrete[k] ? a : null; };
+    Commands.define('script.add.' + k, { group: 'structure', order: 30 + k / 10,
+      label: () => { const a = type(); return a ? tr('script.grow', { type: Profile.typeLabel(a.P.nodes[a.P.concrete[k]]) || a.P.concrete[k] }) : ''; },
+      applies: () => !!type(),
+      run: () => { const a = type(); if (!a) return; const b = M.bbox(a.h.objects.filter(o => o.type !== 'line'), App.find); App.scriptAddNode(a.h, a.P.concrete[k], b ? { x: b.x + b.w + 100, y: b.y + 30 } : { x: 200, y: 200 }); } });
+  }
   // Kinds of the parts of a Script (js/kinds.js): a part that is also a multipart centre or a Computed shape is a part first.
   const inScript = (o) => !o.isText && !o.layoutLane && !!App.scriptOf(o);
   Kinds.kind('phub', { order: 60, match: o => Kinds.is(o, 'hub') && inScript(o) })
@@ -613,7 +626,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       // a node and a relation of a Script complex object: its type and attributes from the profile first
       .layout('pnode', { sections: () => [['ptype', 'open'], ...shapeRows()], heading: scriptHeading })
       .layout('pline', { sections: () => [['ptype', 'open'], ...lineRows()], heading: scriptHeading })
-      .bar('pnode', { shown: ['script.grow.0', 'script.grow.1', 'script.grow.2', 'script.grow.3', 'script.grow.4', 'script.grow.5', 'script.restyle'], more: ['edit.connectedObjects'] })
+      .bar('pnode', { shown: ['script.restyle'], more: ['edit.connectedObjects'] })
       .bar('pline', { shown: ['line.reverse', 'script.restyle'], more: ['edit.connectedObjects'] })
       .bar('phub', { shown: ['multipart.addBranch'] })
       .layout('phub', { sections: [['ptype', 'open'], ['multipart', 'open'], ['stroke', 'closed'], ['data', 'opt'], ['note', 'opt']], heading: scriptHeading });

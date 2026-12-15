@@ -482,3 +482,14 @@ Casi aggiornati: 11.51 (lo Script inserito non ha il menu «Profilo» per passar
 ## 21. Niente pulsante «Esci (Esc)» nella barra dei Comandi (branch `refactoring`, 2026-12-15)
 
 Caso aggiornato: 13.5 (`96-barra-comandi`): dentro «Modifica parti» la barra non ha il pulsante Esci; la riga dei tasti mostra «Esc torna all’\oggetto intero» e Esc esce. Il comando resta nei menu e nel pannello Comandi (docs/ANALISI_BARRA_COMANDI.md, opzione C).
+
+## 22. «+ Tipo» del profilo nella riga del diagramma (opzione A) e un pulsante per tipo (branch `refactoring`, 2026-12-15)
+
+File: `tests/gui/B2-barra-tipi-profilo.spec.mjs`; aggiornato 17.12 (`A0-dopo-refactoring`).
+
+| # | Caso |
+|---|---|
+| 22.1 | Goal model, un Goal: «+ Sottogoal, + Task, + Softgoal, + Risorsa» nella riga del diagramma, nell’\ordine del profilo, senza «+ Nodo»; la riga di sopra non ha «+»; Compatta resta |
+| 22.2 | Architettura a servizi, la Coda: un solo «+ Servizio» (consumes, uscente); il clic crea un Servizio collegato da consumes |
+| 22.3 | Script intero: un «+ Tipo» per ciascun tipo concreto, niente Nodo/Figlio/Fratello; il nodo nasce senza collegamenti, ⌘Z lo toglie |
+| 22.4 | Un diagramma gerarchico (non Script) tiene + Nodo, + Figlio, + Fratello |

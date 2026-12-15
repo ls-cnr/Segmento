@@ -58,13 +58,24 @@ Il caso che crea confusione: sotto c'è un **«+ Nodo»** generico (in un gerarc
 
 Esce dalla modalità **«Modifica parti»** (`App.exitFocus`), in cui si selezionano i singoli nodi dentro l'oggetto complesso, e riseleziona l'oggetto intero. Fa la stessa cosa del tasto **Esc** e di un clic fuori dall'oggetto. Esiste solo per renderlo visibile: in un layout non aggiunge niente, e occupa il primo posto della riga proprio dove servono i pulsanti del dominio.
 
-## 4. Possibili riorganizzazioni (da decidere)
+## 4. Riorganizzazione: scelte A e C (2026-12-15)
+
+**Decisione:** A e C, fatte. Sotto la descrizione delle tre proposte com'erano; in fondo, cosa è stato fatto davvero.
 
 **A — «Aggiungi» tutto in una riga (consigliata).** Quando l'oggetto complesso è uno Script, la riga del layout mostra i «+ Tipo» del profilo **al posto** di + Nodo, + Figlio e + Fratello generici. La riga di sopra tiene solo i comandi sulla selezione: livelli, stile, Elimina, Inverti verso. Per farlo, `layoutBar()` chiede le opzioni a `scriptGrowOptions` e le disegna come operazioni del layout, e i `script.grow.k` escono da `Kinds.bar('pnode')`. Il registro resta l'unica fonte: menu e pannello Comandi non cambiano. Con lo Script intero selezionato (nessun nodo), la riga del layout offre «+ ‹primo tipo concreto›» al posto di «+ Nodo».
 
 **B — Una riga per soggetto, senza toccare i contenuti.** Sopra «questa parte», sotto «questo diagramma», con un'etichetta a sinistra di ogni riga che lo dice. È più semplice, ma i due tipi di «+» restano separati.
 
 **C — Togliere «Esci (Esc)».** Si tiene il suggerimento «Esc esce» nella riga dei tasti (riga 3), mostrato finché si è in «Modifica parti». È indipendente da A e B.
+
+### 4.1 Fatto
+
+- **C:** il pulsante non c'è più (né in testa ai comandi né nelle barre `pnode`, `pline`, `phub`, `diagram`); la riga dei tasti mostra «Esc torna all'oggetto intero» finché si è dentro l'oggetto. Il comando `diagram.exitParts` resta nei menu e nel pannello Comandi.
+- **A:** in uno Script `ModernUI.scriptGrowRow` toglie + Nodo, + Figlio, + Fratello dalla riga del layout e mette in testa a quella riga i comandi del registro che si applicano:
+  - con un nodo scelto, `script.grow.k` («+ Sottogoal», «+ Task»…), come prima ma non più nella riga di sopra;
+  - con lo Script intero o nessun nodo, i nuovi `script.add.k`: un «+ Tipo» per ciascun tipo concreto del profilo (al massimo sei); il nodo nasce a destra del diagramma, senza collegamenti, un passo di ⌘Z.
+  Le altre operazioni del layout (Compatta, Collassa, parametri) restano dove sono. I diagrammi che non sono Script non cambiano.
+- **Un pulsante per tipo:** `scriptGrowOptions` dava un «+ Tipo» per relazione e per verso, così la Coda dell'architettura a servizi aveva due «+ Servizio» (`calls` entrante, `consumes` uscente). Ora c'è un pulsante per tipo, nell'ordine delle relazioni del profilo; se il tipo è all'altro capo nei due versi vince il verso uscente, così il nuovo nodo va sotto.
 
 ## 5. Già fatto in questo giro: niente cambio di profilo dopo l'inserimento
 

@@ -2634,3 +2634,19 @@ Il pulsante «Esci (Esc)» non è più nella barra: né in testa ai comandi quan
 |---|---:|---:|---:|---:|
 | chromium | 874 | 0 | 2 | 876 |
 | webkit | 874 | 0 | 2 | 876 |
+
+## 2026-12-15 — «+ Tipo» del profilo nella riga del diagramma (opzione A) e un pulsante per tipo (branch `refactoring`)
+
+**Opzione A** (ANALISI_BARRA_COMANDI §4.1). In uno Script i «+ Tipo» del profilo stanno nella riga del diagramma, al posto di + Nodo, + Figlio e + Fratello generici. La riga di sopra tiene solo i comandi sulla selezione.
+- Con un nodo scelto la riga mostra cosa può crescere da quel nodo (es. Goal: «+ Sottogoal, + Task, + Softgoal, + Risorsa», poi Compatta).
+- Con lo Script intero mostra un «+ Tipo» per ciascun tipo concreto (es. servizi: «+ Servizio, + Database, + Coda»). Il nodo nasce a destra del diagramma, senza collegamenti, e si annulla con un passo di ⌘Z.
+- I diagrammi che non sono Script non cambiano.
+
+**Un pulsante per tipo.** Nell'architettura a servizi la Coda mostrava due «+ Servizio»: uno per la relazione `calls`, entrante, e uno per `consumes`, uscente. Ora c'è un pulsante per tipo, nell'ordine delle relazioni del profilo. Se il tipo può stare all'altro capo in entrambi i versi vince quello uscente, così il nuovo nodo va sotto.
+
+**Test nuovi:** 22.1–22.4 (`B2-barra-tipi-profilo`); aggiornato 17.12 (PIANO §22). **Suite completa:** tutto OK al primo giro.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 878 | 0 | 2 | 880 |
+| webkit | 878 | 0 | 2 | 880 |
