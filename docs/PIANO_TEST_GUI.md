@@ -478,3 +478,7 @@ Casi aggiornati: 14.1 e 10.30 (barra: Selezione, Forma, Linea, Multipart, Testo,
 ## 20. Uno Script tiene il suo profilo (branch `refactoring`, 2026-12-15)
 
 Casi aggiornati: 11.51 (lo Script inserito non ha il menu «Profilo» per passare a un altro profilo della libreria), 11.52 («Importa…» non è più un comando dello Script: lo strumento Modello mette il profilo solo nella libreria; «Esporta…» resta), 15.x (`98-inspector-proprieta`: il comando `script.importProfile` non esiste più). Restano «Aggiorna» (versione più nuova dello stesso profilo) e «Modifica profilo…». Analisi della barra dei Comandi in docs/ANALISI_BARRA_COMANDI.md.
+
+## 21. Niente pulsante «Esci (Esc)» nella barra dei Comandi (branch `refactoring`, 2026-12-15)
+
+Caso aggiornato: 13.5 (`96-barra-comandi`): dentro «Modifica parti» la barra non ha il pulsante Esci; la riga dei tasti mostra «Esc torna all’\oggetto intero» e Esc esce. Il comando resta nei menu e nel pannello Comandi (docs/ANALISI_BARRA_COMANDI.md, opzione C).

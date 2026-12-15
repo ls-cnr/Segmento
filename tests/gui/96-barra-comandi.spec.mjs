@@ -113,9 +113,14 @@ test.describe('13 Barra dei Comandi', () => {
     expect(await page.evaluate(() => !!App.focusGroup)).toBe(true);
     const node = await page.evaluate(() => App.diagramHosts()[0].objects.find(o => o.type !== 'line').id);
     await page.evaluate((id) => App.select(id), node);
-    await expect.poll(() => shown(page)).toContain('diagram.exitParts');
-    await page.locator('[data-bar-cmd="diagram.exitParts"]').click();
+    // niente pulsante Esci: il suggerimento dice che Esc torna all'oggetto intero
+    await expect.poll(() => shown(page)).not.toContain('diagram.exitParts');
+    await expect(page.locator('[data-bar-cmd="diagram.exitParts"]')).toHaveCount(0);
+    await expect(hints(page)).toBeVisible();
+    await expect(hints(page).locator('[data-hint="exit-parts"]')).toHaveText('Esctorna all’oggetto intero');
+    await omni.key('Escape');
     expect(await page.evaluate(() => !!App.focusGroup)).toBe(false);
+    await expect(hints(page).locator('[data-hint="exit-parts"]')).toHaveCount(0);
   });
 
   test('13.6 durante un trascinamento il tasto premuto si accende', async ({ omni, page }) => {

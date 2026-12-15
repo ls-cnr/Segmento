@@ -1819,6 +1819,7 @@ SegmentoLocales.en = {
   "cb.aria": "Selection commands",
   "hint.multipartTool": "click the source shape, then the targets; a click on empty space finishes",
   "hint.finish": "finish",
+  "hint.exitParts": "back to the whole object",
   "hint.esc": "cancel",
   "hint.keepProportions": "keep the proportions",
   "hint.fromCentre": "from the centre",

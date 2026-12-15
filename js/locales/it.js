@@ -1819,6 +1819,7 @@ SegmentoLocales.it = {
   "cb.aria": "Comandi della selezione",
   "hint.multipartTool": "clic sulla forma di origine, poi sulle destinazioni; clic sul vuoto per finire",
   "hint.finish": "fine",
+  "hint.exitParts": "torna all’oggetto intero",
   "hint.esc": "annulla",
   "hint.keepProportions": "mantieni le proporzioni",
   "hint.fromCentre": "dal centro",

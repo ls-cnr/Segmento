@@ -88,8 +88,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const ctx = sel.length ? Inspector.context(sel, ModernUI) : null;
       const B = ctx && Kinds.barOf(ctx.layout);
       const tail = B && B.tail !== false ? TAIL.filter(id => !B.shown.some(e => entry(e).id === id) && !B.more.some(e => entry(e).id === id)) : [];
-      const exit = App.focusGroup && !(B && B.shown.includes('diagram.exitParts')) ? ['diagram.exitParts'] : [];
-      const { shown, more } = B ? place([...exit, ...B.shown], [...B.more, ...tail], sel) : { shown: [], more: [] };
+      const { shown, more } = B ? place(B.shown, [...B.more, ...tail], sel) : { shown: [], more: [] };
       // the keys only while something is dragged: what ⇧ ⌥ ⌘ do to that drag
       const dragging = !!(App.currentDrag && App.currentDrag());
       const kind = dragging ? dragKind(ctx) : null, H = kind ? Interact.hints(kind) : {};
@@ -97,7 +96,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const lbar = $('#layout-bar'), layout = !!lbar && !lbar.hidden;
       const picking = App.tool === 'multipart' && !(App.currentDrag && App.currentDrag());
       const choosing = !dragging && window.Chooser ? Chooser.mode() : null;
-      const hints = Object.keys(H).length || picking || choosing ? H : null;
+      // inside «Edit parts» there is no Exit button: the hints say that Esc goes back to the whole object
+      const focus = !!App.focusGroup && !dragging && !picking && !choosing;
+      const hints = Object.keys(H).length || picking || choosing || focus ? H : null;
       bar.hidden = busy || (!shown.length && !more.length && !layout && !hints);
       // below the rulers when they are shown, so the bar does not cover them
       { const r = document.getElementById('ruler-h'), host = bar.offsetParent, rb = r && r.offsetHeight ? r.getBoundingClientRect() : null;
@@ -122,11 +123,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       row.hidden = !shown.length && !more.length;
       row._more = more;
       // 3. the keys
-      const hrow = $('.cb-hints', bar), hkey = JSON.stringify([I18n.lang, kind, H, creating, picking, choosing]);
+      const hrow = $('.cb-hints', bar), hkey = JSON.stringify([I18n.lang, kind, H, creating, picking, choosing, focus]);
       if (hrow._key !== hkey) {
         hrow._key = hkey;
         hrow.innerHTML = choosing ? `<span class="cb-hint">${esc(Chooser.hint(choosing))}</span><span class="cb-hint"><kbd>Esc</kbd>${esc(tr('hint.esc'))}</span>` : picking ? `<span class="cb-hint">${esc(tr('hint.multipartTool'))}</span><span class="cb-hint"><kbd>Esc</kbd>${esc(tr('hint.finish'))}</span>` : Object.entries(H).map(([k, t]) => `<span class="cb-hint" data-intent="${k}"><kbd>${KEYS[k]}</kbd>${esc(t)}</span>`).join('') +
-          (creating ? `<span class="cb-hint"><kbd>Esc</kbd>${esc(tr('hint.esc'))}</span>` : '');
+          (creating ? `<span class="cb-hint"><kbd>Esc</kbd>${esc(tr('hint.esc'))}</span>` : '') +
+          (focus ? `<span class="cb-hint" data-hint="exit-parts"><kbd>Esc</kbd>${esc(tr('hint.exitParts'))}</span>` : '');
       }
       hrow.hidden = !hints;
       this.light();

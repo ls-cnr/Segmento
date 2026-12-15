@@ -2623,3 +2623,14 @@ Ogni sezione dell'inspector è una descrizione nel registro `js/inspector.js` (t
 |---|---:|---:|---:|---:|
 | chromium | 874 | 0 | 2 | 876 |
 | webkit | 874 | 0 | 2 | 876 |
+
+## 2026-12-15 — Niente pulsante «Esci (Esc)» nella barra dei Comandi (branch `refactoring`)
+
+Il pulsante «Esci (Esc)» non è più nella barra: né in testa ai comandi quando si è in «Modifica parti», né fra i comandi delle parti di uno Script, del suo centro multipart e delle sue relazioni. Al suo posto, la riga dei tasti mostra **Esc — torna all'oggetto intero** finché si è dentro l'oggetto. Esc, o un clic fuori dall'oggetto, esce come prima. Il comando resta nei menu e nel pannello Comandi (ANALISI_BARRA_COMANDI, opzione C).
+
+**Test aggiornati:** 13.5 (PIANO §21). **Suite completa:** tutto OK al primo giro.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 874 | 0 | 2 | 876 |
+| webkit | 874 | 0 | 2 | 876 |

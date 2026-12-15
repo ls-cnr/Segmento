@@ -533,6 +533,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
   // Commands of complex objects and of the layout bar (js/commands.js).
   Commands.define('diagram.editParts', { label: 'diagram.editParts', group: 'structure', applies: () => !!App.selectedDiagram(), run: () => App.enterFocus(App.selectedDiagram().id) });
+  // in the menus and the Commands panel; not in the command bar, where the hints say «Esc» (docs/ANALISI_BARRA_COMANDI.md §3)
   Commands.define('diagram.exitParts', { label: 'group.exit', group: 'structure', applies: () => !!App.focusGroup, run: () => App.exitFocus() });
   // The layout bar's operations and parameters.
   for (const op of ['add-child', 'add-node', 'add-sibling', 'branch-axis', 'collapse', 'compact', 'focus', 'reset', 'root-auto', 'lane-add', 'lane-detach', 'pool-add', 'pool-remove'])
@@ -554,7 +555,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       });
     Kinds
       // the operations of its layout are in the section below the commands (#layout-bar)
-      .bar('diagram', { shown: ['diagram.editParts', 'diagram.exitParts', 'script.editProfile', 'script.restyle', 'diagram.convert'], more: ['script.updateProfile', 'script.saveToLibrary', 'script.exportProfile'] })
+      .bar('diagram', { shown: ['diagram.editParts', 'script.editProfile', 'script.restyle', 'diagram.convert'], more: ['script.updateProfile', 'script.saveToLibrary', 'script.exportProfile'] })
       .layout('diagram', {
         sections: [['diagram', 'open'], ['geometry', 'open'], ['stroke', 'closed'], ['fill', 'closed'], ['font', 'closed'], ['shadow', 'closed']],
         heading: ctx => { const h = ctx.diagram, kind = A().diagramKind(h.layout); return { title: tr('ins.diagramTitle', { kind: A().diagramLabel(kind) }), subtitle: tr('ins.diagramSubtitle', { name: h.diagram.name, n: ctx.sel.length }), glyph: 'schema' }; },
