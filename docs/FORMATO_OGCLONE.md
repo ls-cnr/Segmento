@@ -558,6 +558,7 @@ Avvisi: contorni doppi, riempimenti speciali, forme con più contorni (resta il 
 | 2026-12-10 | 1.1 | §17: `pown` sulle parti e `layout.theme`; punte `one`, `zeroOrOne`, `oneOrMany`, `zeroOrMany`. |
 | 2026-12-10 | 1.1 | §17: `pparent` sulle parti e `layout.timeOrigin` (fase 5 del profilo di dominio). |
 | 2026-12-11 | 1.1 | §18: connessione multipart (`multipart` sulle forme, `branch` sulle linee). |
+| 2026-12-15 | 2.0 (decisa, non implementata) | §15: tre modi del testo (`textMode`: semplice, Markdown, LaTeX) anche per le etichette di linea; il sorgente resta in `text`; `textFit: "size"`. |
 
 ---
 
@@ -578,6 +579,13 @@ Elenco ordinato di ciò che entra nella 2.0. Nessun punto è ancora progettato i
      - la migrazione `1.x → 2.0` (§9);
      - la lettura e la scrittura RTF per .graffle;
      - l'esportazione SVG, PDF e PNG.
+   - **Decisioni del 2026-12-15** (dettaglio in ANALISI_TESTO_V2):
+     - ogni testo, anche quello delle etichette di linea, ha `textMode`: `"simple"` (assente = semplice), `"markdown"` o `"latex"`;
+     - `text` contiene il sorgente così com'è scritto, quindi un lettore 1.x mostra il sorgente e non perde niente;
+     - le formule (modo LaTeX e `$…$` nel Markdown) si disegnano con MathJax come tracciati SVG;
+     - il Markdown è un sottoinsieme letto da un parser nostro;
+     - nuova voce del testo semplice `textFit: "size"` («Adatta alla forma»): la misura più grande fra quelle di serie con cui il testo sta nella forma;
+     - un file che usa `textMode` diverso da `simple` o `textFit: "size"` è 2.0, gli altri restano 1.x.
 
 ---
 
