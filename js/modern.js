@@ -232,7 +232,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         sequence:g('<rect x="2.5" y="3" width="6" height="4" rx="1"/><rect x="15.5" y="3" width="6" height="4" rx="1"/><path d="M5.5 7v14M18.5 7v14" stroke-dasharray="2 2"/><path d="M5.5 11h11m-2-2 2 2-2 2M18.5 16h-11m2-2-2 2 2 2"/>')};
       const f=document.createElement('div');f.id='object-flyout';f.className='object-flyout';f.setAttribute('role','menu');
       f.style.left=(r.right+6)+'px';f.style.top=r.top+'px';
-      f.innerHTML=Object.keys(A.DIAGRAM_KINDS).filter(k=>!['script','class','activity','sequence'].includes(k)).map(k=>{const label=esc(A.diagramLabel(k));return `<button role="menuitem" data-object-kind="${k}" class="${A.tool==='object'&&A.objectKind===k?'on':''}" title="${esc(tr('object.placeTitle',{kind:A.diagramLabel(k)}))}">${ICONS[k]}<span>${label}</span></button>`;}).join('');
+      f.innerHTML=Object.keys(A.DIAGRAM_KINDS).filter(k=>!['script','class','activity','sequence','gantt'].includes(k)).map(k=>{const label=esc(A.diagramLabel(k));return `<button role="menuitem" data-object-kind="${k}" class="${A.tool==='object'&&A.objectKind===k?'on':''}" title="${esc(tr('object.placeTitle',{kind:A.diagramLabel(k)}))}">${ICONS[k]}<span>${label}</span></button>`;}).join('');
       f.onclick=e=>{const b=e.target.closest('[data-object-kind]');if(!b)return;A.objectKind=b.dataset.objectKind;f.remove();this.resetSelectionView();A.setTool('object');this.refresh();};
       document.body.append(f);
       const away=e=>{if(!f.isConnected){document.removeEventListener('pointerdown',away,true);return;}if(!f.contains(e.target)&&!e.target.closest('[data-rail-object]')){f.remove();document.removeEventListener('pointerdown',away,true);}};
@@ -425,6 +425,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         grid:['lb.slider.grid',2,40,1,'len','lb.slider.grid.t'],minDist:['lb.slider.minDist',0,40,1,'len','lb.slider.minDist.t'],
         bendPenalty:['lb.slider.bendPenalty',0,10,.5,'','lb.slider.bendPenalty.t'],
         laneSize:['lb.slider.laneSize',40,400,10,'len','lb.slider.laneSize.t'],
+        unitWidth:['lb.slider.unitWidth',6,80,1,'len','lb.slider.unitWidth.t'],rowHeight:['lb.slider.rowHeight',16,60,1,'len','lb.slider.rowHeight.t'],nameWidth:['lb.slider.nameWidth',0,400,10,'len','lb.slider.nameWidth.t'],
         gap:['lb.slider.gap',0,30,1,'°','lb.slider.gap.t'],rotation:['lb.slider.rotation',-180,180,1,'°','lb.slider.rotation.t']};
       const key=JSON.stringify([I18n.lang,layer.id,Object.fromEntries(Object.entries(L).filter(([k])=>!SLIDERS[k]&&k!=='origin'&&k!=='center'))]);
       if(bar._key!==key){
@@ -438,7 +439,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         const grow=op('add-node',tr('lb.op.add-node'),tr('lb.op.add-node.t'))+op('add-child',tr('lb.op.add-child'),tr('lb.op.add-child.t'))+op('add-sibling',tr('lb.op.add-sibling'),tr('lb.op.add-sibling.t'));
         const collapse=op('collapse',tr('lb.op.collapse'),tr('lb.op.collapse.t'),' data-collapse-label');
         const title=(name)=>`<strong class="lb-title" title="${esc(tr(L.type==='orthogonal'?'lb.title.orthogonal.t':L.type==='swimlane'?'lb.title.swimlane.t':'lb.title.tree.t'))}">${icon('schema')}${esc(tr(name))} <small>${esc(this.layerName(layer))}</small></strong>`;
-        bar.innerHTML=L.type==='swimlane'
+        bar.innerHTML=L.type==='gantt'
+          ? `<div class="lb-row">${title('lb.title.gantt')}`+
+            `<label class="lb-item">${esc(tr('lb.label.unit'))} ${seg('unit',[['day',tr('lb.unit.day'),tr('lb.unit.day.t')],['week',tr('lb.unit.week'),tr('lb.unit.week.t')],['month',tr('lb.unit.month'),tr('lb.unit.month.t')]])}</label>`+
+            slider('unitWidth')+slider('rowHeight')+slider('nameWidth')+
+            `<label class="lb-item" title="${esc(tr('lb.startDate.t'))}">${esc(tr('lb.label.startDate'))} <input class="field" type="date" data-layout-k="startDate" value="${esc(L.startDate||'')}"></label></div>`
+          : L.type==='swimlane'
           ? `<div class="lb-row">${title('lb.title.swimlane')}`+
             (L.kind==='script'?'':`<label class="lb-item">${esc(tr('lb.label.diagram'))} ${seg('kind',[['activity',tr('lb.kind.activity'),tr('lb.kind.activity.t')],['sequence',tr('lb.kind.sequence'),tr('lb.kind.sequence.t')]])}</label>`)+
             `<label class="lb-item">${esc(tr('lb.label.lanes'))} ${seg('orient',[['vertical',tr('lb.orient.vertical'),tr('lb.orient.vertical.t')],['horizontal',tr('lb.orient.horizontal'),tr('lb.orient.horizontal.t')]])}</label>`+

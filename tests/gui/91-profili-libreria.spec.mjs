@@ -33,7 +33,7 @@ const answer = (page, yes) => page.evaluate((yes) => { window.confirm = () => ye
 test.describe('11. Profili di dominio (fasi 6–7)', () => {
   test('11.48 Modello: i cinque profili inclusi e «Vuoto» nella barra dei Comandi; il clic crea lo Script con quel profilo', async ({ omni, page }) => {
     await metaTool(page);
-    await expect(options(page)).toHaveText(['Classi UML', 'Attività', 'Sequenza', 'Architettura a servizi', 'Statechart', 'Entità-relazione', 'Diagramma di Gantt', 'Goal model', 'Vuoto']);
+    await expect(options(page)).toHaveText(['Classi UML', 'Attività', 'Sequenza', 'Gantt', 'Architettura a servizi', 'Statechart', 'Entità-relazione', 'Diagramma di Gantt', 'Goal model', 'Vuoto']);
     await chooser(page).locator('select').selectOption('er');
     await omni.clickAt(300, 200);
     await expect.poll(() => scriptGroup(page).then(g => g && g.layout.profile.id)).toBe('er');
@@ -56,7 +56,7 @@ test.describe('11. Profili di dominio (fasi 6–7)', () => {
     await expect(toast(page)).toHaveText('«I miei servizi» è nella libreria.');
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('segmento.profiles')).length)).toBe(1);
     await metaTool(page);
-    await expect(options(page)).toHaveText(['Classi UML', 'Attività', 'Sequenza', 'Statechart', 'Entità-relazione', 'Diagramma di Gantt', 'Goal model', 'I miei servizi', 'Vuoto']);
+    await expect(options(page)).toHaveText(['Classi UML', 'Attività', 'Sequenza', 'Gantt', 'Statechart', 'Entità-relazione', 'Diagramma di Gantt', 'Goal model', 'I miei servizi', 'Vuoto']);
     await page.evaluate(() => App.setTool('select'));
     await page.evaluate((gid) => App.select(App.host(gid).objects.map(o => o.id)), g.id);
     // un profilo con errori non si salva
@@ -69,7 +69,7 @@ test.describe('11. Profili di dominio (fasi 6–7)', () => {
     await chooser(page).locator('select').selectOption('services');
     await answer(page, true);
     await chooser(page).locator('[data-choose-act="remove"]').click();
-    await expect(options(page).nth(3)).toHaveText('Architettura a servizi');   // dopo i tre UML
+    await expect(options(page).nth(4)).toHaveText('Architettura a servizi');   // dopo i quattro predefiniti (UML e Gantt)
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('segmento.profiles')))).toEqual([]);
   });
 

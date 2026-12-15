@@ -205,6 +205,7 @@ Un oggetto complesso è un gruppo con un `layout`:
 | `radial` | Radiale | `root`, `radius`, `span`, `gap`, `rotation`, `text`, `origin`, `center` |
 | `orthogonal` | Ortogonale | `direction`, `grid`, `minDist`, `bendPenalty`, `jumps`, `ports` |
 | `orthogonal` con `kind: "class"` | Classi UML | come Ortogonale; i membri sono classi (`uml`) e relazioni (`umlRel`), §5.4 e §5.6 |
+| `gantt` | Gantt | parametri `unit` (`"day"\|"week"\|"month"`), `unitWidth`, `rowHeight`, `nameWidth`, `headerHeight`, `startDate` (`"AAAA-MM-GG"` o vuoto) e `origin`. I membri sono forme con `gantt` (sotto) |
 | `swimlane` con `kind: "activity"` | Attività | `orient`, `sizing`, `laneSize`, `headerSize`, `header`, `routing`, `length`, `pad`, `origin` |
 | `swimlane` con `kind: "sequence"` | Sequenza | come Attività; `routing` non si usa |
 
@@ -271,6 +272,8 @@ Un oggetto complesso è un gruppo con un `layout`:
 | `umlEnds` | estremità facoltative di associazione, aggregazione e composizione: `{ from?: { mult?, role? }, to?: { mult?, role? } }`, testi liberi (es. `"0..*"`, `"ordini"`). Si conservano anche con gli altri tipi, ma non si disegnano. |
 | `stroke` | come nelle forme |
 | etichetta | `text`, `font`, `labelMode` (`"simple"\|"pinned"\|"leader"\|"path"\|"rainbow"\|"skew"`), `labelPosition`, `labelOffset`, `labelAt`, `labelSide` |
+
+**Elementi di un Gantt** (forme di un oggetto complesso con `layout.type: "gantt"`): `gantt: { kind, start, duration, progress, order, parent?, collapsed? }`. `kind` è `"task"\|"summary"\|"milestone"`; `start` e `duration` sono interi in unità dall'avvio (0); la fine non si salva mai, è sempre `start + duration`. Un task dura almeno 1, un traguardo 0. Di un riepilogo `start`, `duration` e `progress` (0–100) sono ricavati dai figli a ogni layout. `parent` è l'id del riepilogo che lo contiene; `order` l'ordine fra i fratelli. Il nome è il `text` della forma, disegnato nella colonna dei nomi e non sulla barra.
 
 Quando un estremo è collegato, le sue coordinate in `points` sono indicative: in apertura vengono ricalcolate dalla forma collegata. Una linea che fa parte di un oggetto complesso ha il percorso nella cache (§7).
 
@@ -561,6 +564,7 @@ Avvisi: contorni doppi, riempimenti speciali, forme con più contorni (resta il 
 | 2026-12-11 | 1.1 | §18: connessione multipart (`multipart` sulle forme, `branch` sulle linee). |
 | 2026-12-15 | 1.2 | §15: tre modi del testo (`textMode`: semplice, Markdown, LaTeX) anche per le etichette di linea; il sorgente resta in `text`; `textFit: "size"`. Versione 1.2 e non 2.0, perché i lettori 1.x aprano il file mostrando il sorgente. Lettura, scrittura e riparazione implementate (fase 1); il disegno di Markdown e LaTeX arriva nelle fasi 2–3. |
 | 2026-12-15 | 1.2 | Sequenza: `seqMsg` sulle linee (sincrono, asincrono, ritorno, distruzione, creazione, automessaggio) e `layoutCreated` sulle intestazioni. Campi nuovi che i lettori precedenti conservano senza usarli: la versione non cambia. |
+| 2026-12-15 | 1.2 | Gantt predefinito (fase 1): `layout.type: "gantt"` e il campo `gantt` delle forme. |
 
 ---
 

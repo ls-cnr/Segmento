@@ -61,9 +61,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // routing 'straight': a plain graph (a Script extending `graph`): the shapes stay where they are put, the lines are straight
   const ORTHO = { type: 'orthogonal', direction: 'LR', grid: 10, minDist: 10, bendPenalty: 3, jumps: 'arc', ports: 'sides', routing: 'orthogonal' };
   const SWIM = { type: 'swimlane', kind: 'activity', orient: 'vertical', sizing: 'fixed', laneSize: 200, headerSize: 40, header: 'start', routing: 'orthogonal', length: 300, pad: 20 };
-  const defaultsFor = (type) => type === 'radial' ? RADIAL : type === 'orthogonal' ? ORTHO : type === 'swimlane' ? SWIM : DEFAULTS;
+  const defaultsFor = (type) => type === 'radial' ? RADIAL : type === 'orthogonal' ? ORTHO : type === 'swimlane' ? SWIM : type === 'gantt' && window.Gantt ? window.Gantt.DEFAULTS : DEFAULTS;
   const TYPES = [['hierarchical', 'Gerarchico'], ['radial', 'Radiale'], ['orthogonal', 'Ortogonale'], ['swimlane', 'Corsie'], ['stack', 'Pila (Flexbox)'], ['grid', 'Griglia']];
-  const READY = ['hierarchical', 'radial', 'orthogonal', 'swimlane'];
+  const READY = ['hierarchical', 'radial', 'orthogonal', 'swimlane', 'gantt'];
   const isHeader = (o) => !!o && o.type !== 'line' && (o.layoutLane === 'lane' || o.layoutLane === 'pool');
 
   const config = (layer) => layer && layer.layout && READY.includes(layer.layout.type) ? { ...defaultsFor(layer.layout.type), ...layer.layout } : null;
@@ -360,6 +360,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       return applyOrtho(layer, { ...L, free: true });
     }
     if (L.type === 'swimlane') return applySwim(layer, L);
+    if (L.type === 'gantt') { unrotate(own(layer)); return window.Gantt.apply(layer); } // js/gantt.js
     return applyLayered(layer, L);
   }
   function applyLayered(layer, L) {
@@ -1015,6 +1016,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // Box of the visible nodes of the layout.
   function bounds(layer) {
     if (layer.layout && layer.layout.type === 'swimlane') { const g = lanes(layer); if (g) return g.bounds; }
+    if (layer.layout && layer.layout.type === 'gantt' && window.Gantt) return window.Gantt.bounds(layer);
     const g = graph(layer), nodes = g.nodes.filter(n => !n.layoutHidden);
     return nodes.length ? M.bbox(nodes, () => null) : null;
   }
@@ -1083,7 +1085,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const g = graph(layer);
     const lane = (n) => L.type === 'swimlane' ? [n.layoutLane, n.layoutPool, n.layoutLaneSize, n.layoutLaneInset, n.layoutLaneId, isHeader(n) ? [n.text, n.font && n.font.size] : 0] : 0;
     const msg = (e) => L.type === 'swimlane' ? [e.fromMagnet, e.toMagnet, e.layoutMsgAt, e.seqMsg] : 0;
-    return JSON.stringify([L, g.nodes.map(n => [n.id, n.x, n.y, n.w, n.h, n.rotation, n.layoutOrder, n.layoutCollapsed, lane(n), n.layoutRankKey, n.layoutBox, n.layoutLaneId, n.layoutPos]), g.edges.map(e => [e.id, e.from, e.to, e.layoutSegs, msg(e), e.layoutSides, e.layoutJoin]), g.cross.map(e => [e.id, e.from, e.to])]);
+    return JSON.stringify([L, g.nodes.map(n => [n.id, n.x, n.y, n.w, n.h, n.rotation, n.layoutOrder, n.layoutCollapsed, lane(n), n.layoutRankKey, n.layoutBox, n.layoutLaneId, n.layoutPos, n.gantt, n.text, n.font && n.font.size]), g.edges.map(e => [e.id, e.from, e.to, e.layoutSegs, msg(e), e.layoutSides, e.layoutJoin]), g.cross.map(e => [e.id, e.from, e.to])]);
   }
 
   window.Layout = { inDiagram: null, DEFAULTS, RADIAL, ORTHO, SWIM, isHeader, laneList, laneSiblings, lanes, laneAt, compact, stats, clear, TYPES, READY, BADGE_R, defaultsFor, config, graph, children, parents, siblings, hiddenBelow, badgeCenter, badgeAt, apply, signature, bounds, fit, rootOf, angleOf, unrotate };

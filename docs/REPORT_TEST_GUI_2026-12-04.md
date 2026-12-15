@@ -2897,3 +2897,23 @@ Decisioni in ANALISI_TESTO_V2 (§2–3); questa è la fase 1 (§4).
 |---|---:|---:|---:|---:|
 | chromium | 954 | 0 | 2 | 956 |
 | webkit | 954 | 0 | 2 | 956 |
+
+## 2026-12-15 — Gantt predefinito, fase 1: modello, layout e disegno (branch `refactoring`)
+
+**Cosa c'è** (`js/gantt.js`, `docs/ANALISI_GANTT.md`)
+- Nuovo diagramma predefinito **Gantt** in Modello, dopo Classi, Attività e Sequenza, con l'anteprima. Si crea con un riepilogo («Progetto»), due task e un traguardo.
+- Elementi: forme con `gantt: { kind, start, duration, progress, order, parent, collapsed }`. La fine non si salva mai.
+- Una riga per elemento nell'ordine dell'albero. Task: barra da `start` a `start + duration` (almeno 1 unità) con l'avanzamento come banda più scura. Riepilogo: più alto e più scuro, con inizio, fine e avanzamento (media pesata sulle durate) ricavati dai figli. Traguardo: rombo centrato sul tick.
+- Colonna dei nomi a sinistra, rientrata per livello, riepiloghi in grassetto con il triangolo; un riepilogo chiuso nasconde le righe dei figli.
+- Intestazione con 0, 1, 2… o, con la data d'avvio facoltativa, le date (giorno, settimana, mese), diradate quando non ci stanno.
+- Parametri del layout: Unità, Colonna, Riga, Nomi, Avvio.
+- Per ora le barre non si trascinano (fase 2) e le dipendenze sono linee normali (fase 3).
+
+**Primo giro: 6 difetti, tutti nei test.** 11.48, 11.49 e 19.1 (in entrambi i browser) elencavano Modello senza la voce Gantt; 35.6 si aspettava una data per colonna con colonne troppo strette. Aggiornati.
+
+**Test nuovi:** 35.1–35.9 (`BE-gantt-fase1`); PIANO §35. **Suite completa rilanciata:** nessun difetto.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 963 | 0 | 2 | 965 |
+| webkit | 963 | 0 | 2 | 965 |

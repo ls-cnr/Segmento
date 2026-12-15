@@ -45,7 +45,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // (Scripts, marked with the script badge), and the empty metamodel.
     metamodels() {
       const lib = window.ProfileLib ? ProfileLib.list().filter(e => e.id) : [];
-      const uml = ['class', 'activity', 'sequence'].map(k => ({ id: 'uml:' + k, kind: k, name: window.App ? App.diagramLabel(k) : k }));
+      const uml = ['class', 'activity', 'sequence', 'gantt'].map(k => ({ id: 'uml:' + k, kind: k, name: window.App ? App.diagramLabel(k) : k }));
       return [...uml, ...lib.map(e => ({ id: e.id, name: e.name || e.id, source: e.source, script: true })), { id: EMPTY, name: tr('chooser.emptyMeta'), source: emptyProfile(), script: true }];
     },
     scripts() {

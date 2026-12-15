@@ -655,3 +655,19 @@ File: `tests/gui/BD-computed-sequenza.spec.mjs`.
 | 34.9 | Inspector: si sceglie il tipo (Asincrono, Distruzione), ⌘Z annulla; creazione e automessaggio non hanno scelta, solo la spiegazione |
 | 34.10 | Una linea da un'attivazione a sé stessa crea l'attivazione annidata e un automessaggio |
 | 34.11 | Il tipo resta salvando e riaprendo; una linea senza tipo lo prende dalla punta |
+
+## 35. Gantt predefinito, fase 1: modello e disegno (branch `refactoring`, 2026-12-15)
+
+File: `tests/gui/BE-gantt-fase1.spec.mjs`. Analisi: `docs/ANALISI_GANTT.md`.
+
+| # | Caso |
+|---|---|
+| 35.1 | Modello elenca Gantt con l'anteprima e senza icona script, e lo inserisce con un clic; Oggetto non lo elenca |
+| 35.2 | Una riga per elemento nell'ordine dell'albero; barre da start a start + duration; traguardo (rombo) centrato sul tick; riepilogo più alto; la fine non si salva |
+| 35.3 | Il riepilogo prende inizio, fine e avanzamento (media pesata sulla durata) dai figli, e si aggiorna |
+| 35.4 | Un task dura almeno 1 unità, un traguardo 0 |
+| 35.5 | Colonna dei nomi rientrata per livello, riepilogo in grassetto con il triangolo; intestazione 0, 1, 2… |
+| 35.6 | Con la data d'avvio l'intestazione mostra le date (giorni, settimane, mesi); gli elementi restano relativi; una data non valida torna a 0, 1, 2… |
+| 35.7 | Un riepilogo chiuso nasconde le righe dei figli e il diagramma si accorcia |
+| 35.8 | Unità, Colonna, Riga, Nomi e Avvio nei parametri del layout |
+| 35.9 | Salvando e riaprendo il Gantt resta uguale; l'avanzamento è disegnato nella barra |

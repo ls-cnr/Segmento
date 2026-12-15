@@ -45,7 +45,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
      * A group with a layout of its own ({ id, parent, name, layout }) is a diagram placed among the other objects of a
      * layer. The layout engine sees it through a host: an object shaped like a layer whose objects are the group's
      * members (host.diagram is the group, host.layer the layer it lives in). */
-    DIAGRAM_KINDS: Object.defineProperties({}, Object.fromEntries(['hierarchical', 'radial', 'orthogonal', 'class', 'activity', 'sequence', 'script'].map(k => [k, { enumerable: true, get: () => tr('diagram.kind.' + k) }]))),
+    DIAGRAM_KINDS: Object.defineProperties({}, Object.fromEntries(['hierarchical', 'radial', 'orthogonal', 'class', 'activity', 'sequence', 'gantt', 'script'].map(k => [k, { enumerable: true, get: () => tr('diagram.kind.' + k) }]))),
     diagramLabel(k) { return I18n.has('diagram.kind.' + k) ? tr('diagram.kind.' + k) : k; },
     diagramKind(L) { return L ? L.kind === 'script' ? 'script' : (L.type === 'swimlane' ? (L.kind === 'sequence' ? 'sequence' : 'activity') : L.type === 'orthogonal' && L.kind === 'class' ? 'class' : L.type) : null; },
     diagramOf(o, c = this.canvas()) { const g = o && o.group ? M.groupById(c, o.group) : null; return g && g.layout ? g : null; },
@@ -148,6 +148,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         } else if (SP.concrete.length) typed(SP.concrete[0], 0, 0);
       } else if (type === 'swimlane') {
         for (let i = 0; i < 3; i++) { const h = this.laneHeader(tr('diagram.lane', { n: i + 1 })); Object.assign(h, { layoutOrder: i, x: p.x + i * 200, y: p.y, w: 200, h: 40 }); put(h); }
+      } else if (kind === 'gantt') { // a summary with two tasks and a milestone (docs/ANALISI_GANTT.md)
+        const el = (k, text, g) => { const o = put(this.ganttElement(k, 0, 0)); o.text = text; Object.assign(o.gantt, g); return o; };
+        const s = el('summary', tr('diagram.gantt.project'), { order: 0 });
+        el('task', tr('diagram.gantt.analysis'), { parent: s.id, order: 0, start: 0, duration: 3, progress: 100 });
+        el('task', tr('diagram.gantt.development'), { parent: s.id, order: 1, start: 3, duration: 5, progress: 40 });
+        el('milestone', tr('diagram.gantt.release'), { parent: s.id, order: 2, start: 8 });
       } else if (kind === 'class') { // two classes, one attribute and one operation each, and an association between them
         const x = Math.round(p.x / 10) * 10, y = Math.round(p.y / 10) * 10;
         const a = put(this.umlClass(x, y, { name: tr('diagram.uml.classA'), attrs: '-id : Integer', ops: '+ operation() : void' }));
@@ -203,6 +209,18 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       Layout.clear(h); h.layout = null; delete this._layoutSigs[h.id];
       this.selection = h.objects.map(o => o.id);
       this.changed(); return true;
+    },
+    isGantt(h) { return !!(h && h.layout && h.layout.type === 'gantt'); },
+    // A new element of a Gantt: its kind, its look (a task light, a summary dark, a milestone a black diamond)
+    ganttElement(kind, x, y) {
+      const o = this.makeShape(x, y, 72, 14);
+      o.gantt = { kind, start: 0, duration: kind === 'milestone' ? 0 : 1, progress: 0, order: 0 };
+      o.text = ''; o.radius = kind === 'milestone' ? 0 : 3;
+      const look = { task: ['#d6e6ff', '#3a5a8c'], summary: ['#3a5a8c', '#24406b'], milestone: ['#1d1d1f', '#1d1d1f'] }[kind];
+      o.fill = { ...o.fill, type: 'solid', color: look[0] }; o.stroke = { ...o.stroke, color: look[1], width: 1 };
+      if (kind === 'milestone') o.shape = 'Diamond';
+      o.font = { ...o.font, bold: false }; // in the column of the names a summary is bold anyway
+      return o;
     },
     isSequenceDiagram(h) { return !!(h && h.layout && h.layout.type === 'swimlane' && h.layout.kind === 'sequence'); },
     // The sequence diagram a message belongs to.
@@ -291,6 +309,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const l = this.autoLayer(o); if (!l) return false;
       const L = Layout.config(l);
       if (L.type === 'orthogonal') return o.type === 'line' && Layout.graph(l).edges.includes(o); // free graph: the shapes are the user's, the lines the layout's
+      if (L.type === 'gantt') return o.type !== 'line' && !!o.gantt;
       if (L.type === 'swimlane') { // the nodes move by hand inside their lanes; the headers are placed by the layout
         if (o.type === 'line') return (L.kind === 'sequence' || L.routing === 'orthogonal') && Layout.graph(l).edges.includes(o);
         return Layout.isHeader(o);
@@ -326,7 +345,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     },
     setLayoutParam(layer, k, v) {
       if (!layer || !layer.layout) return;
-      if (['rankSep', 'nodeSep', 'radius', 'gap', 'grid', 'minDist', 'bendPenalty', 'laneSize', 'headerSize', 'length'].includes(k)) v = Math.max(0, +v || 0);
+      if (['rankSep', 'nodeSep', 'radius', 'gap', 'grid', 'minDist', 'bendPenalty', 'laneSize', 'headerSize', 'length', 'unitWidth', 'rowHeight', 'nameWidth'].includes(k)) v = Math.max(0, +v || 0);
+      if (k === 'startDate') v = /^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? String(v) : '';
       if (['span', 'rotation'].includes(k)) v = +v || 0;
       const t = this.layoutParamTarget(layer, k);
       this.checkpoint(); t.obj[t.key] = v; this.changed();

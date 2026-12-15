@@ -1,6 +1,6 @@
 # Gantt predefinito — analisi
 
-Stato: **analisi, decisioni prese, nessun codice ancora** (2026-12-15). Le decisioni sono in §8.
+Stato: **fase 1 fatta** (2026-12-15): modello, layout e disegno, in `js/gantt.js`. Le decisioni sono in §8.
 
 ## 1. Da dove partiamo
 
