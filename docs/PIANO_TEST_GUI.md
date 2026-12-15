@@ -686,3 +686,17 @@ File: `tests/gui/BF-gantt-fase2.spec.mjs`.
 | 36.6 | Trascinato in verticale, un elemento cambia riga a scatti; i tempi non cambiano |
 | 36.7 | Portato sopra il riepilogo un task esce dal gruppo; portato sotto un riepilogo aperto ci entra |
 | 36.8 | Le frecce spostano di un'unità e di una riga; con il riepilogo, anche ciò che contiene |
+
+## 37. Gantt predefinito, fase 3: dipendenze (branch `refactoring`, 2026-12-15)
+
+File: `tests/gui/BG-gantt-fase3.spec.mjs`.
+
+| # | Caso |
+|---|---|
+| 37.1 | L'esempio ha due dipendenze FS: dalla destra del predecessore alla sinistra del successore, ortogonali, punta piena |
+| 37.2 | FS a tre segmenti quando c'è spazio per i due tratti di 12 pt; a cinque, a metà fra le righe, quando il successore comincia prima o proprio alla fine del predecessore |
+| 37.3 | SS a «C» a sinistra, FF a «C» rovesciata a destra, SF dalla sinistra di A alla destra di B |
+| 37.4 | Il percorso segue gli elementi quando si spostano |
+| 37.5 | Riquadro Dipendenza con FS, SS, FF, SF; il clic cambia il tipo; ⌘Z lo annulla |
+| 37.6 | Una linea disegnata fra due elementi diventa una dipendenza FS (sul traguardo, dal vertice sinistro) |
+| 37.7 | Il tipo resta salvando e riaprendo; un riepilogo chiuso nasconde le dipendenze dei figli |

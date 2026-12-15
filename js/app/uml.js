@@ -197,4 +197,34 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         heading: ctx => ({ title: tr('pane.seqmsg'), subtitle: tr('seq.msgs.' + ctx.o.seqMsg), glyph: 'conversion_path' }),
       });
   }
+  // The kind of a dependency of a Gantt (docs/ANALISI_GANTT.md): FS, SS, FF, SF, chosen in the inspector.
+  {
+    const { tr, ta, $, $$ } = Inspector.helpers;
+    const A = () => window.App;
+    const ICONS = {
+      FS: '<rect x="2" y="2" width="10" height="5" rx="1"/><rect x="16" y="11" width="10" height="5" rx="1"/><path d="M12 4.5h2v9h1.5"/>',
+      SS: '<rect x="5" y="2" width="10" height="5" rx="1"/><rect x="9" y="11" width="10" height="5" rx="1"/><path d="M5 4.5H2.5v9h5.5"/>',
+      FF: '<rect x="4" y="2" width="10" height="5" rx="1"/><rect x="8" y="11" width="12" height="5" rx="1"/><path d="M14 4.5h11v9h-3.5"/>',
+      SF: '<rect x="16" y="2" width="10" height="5" rx="1"/><rect x="2" y="11" width="10" height="5" rx="1"/><path d="M16 4.5h-2v9h-0.5"/>',
+    };
+    Kinds.kind('ganttdep', { order: 50, match: o => o.type === 'line' && !!o.ganttDep && !!App.ganttOf(o) });
+    Inspector.section('ganttdep', {
+      body: () => `<div class="uml-rels" role="group" data-gantt-deps${ta('aria-label', 'gantt.depKind')}>${Gantt.DEPS.map(k => `<button type="button" class="uml-rel" data-gantt-dep="${k}"><svg viewBox="0 0 28 18" width="34" height="20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true">${ICONS[k]}</svg><span>${k}</span></button>`).join('')}</div>` +
+        `<p class="hint" data-gantt-dep-hint></p>`,
+      update(up, ctx) {
+        const l = ctx.o && ctx.o.type === 'line' && ctx.o.ganttDep ? ctx.o : null; if (!l) return;
+        for (const b of $$('[data-gantt-dep]', up)) { const on = l.ganttDep === b.dataset.ganttDep; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.disabled = A().isLocked(l); b.title = tr('gantt.deps.' + b.dataset.ganttDep); }
+        $('[data-gantt-dep-hint]', up).textContent = tr('gantt.deps.' + l.ganttDep);
+      },
+      on: {
+        click(e) { const b = e.target.closest('[data-gantt-dep]'); if (b && !b.disabled) { const l = A().selectedObjects()[0]; if (l) A().setGanttDep(l, b.dataset.ganttDep); } return !!b; },
+      },
+    });
+    Kinds
+      .bar('ganttdep', { shown: ['line.editLabel'], more: ['edit.connectedObjects'] })
+      .layout('ganttdep', {
+        sections: [['ganttdep', 'open'], ['stroke', 'closed'], ['label', 'opt'], ['line-connections', 'closed'], ['data', 'opt'], ['note', 'opt']],
+        heading: ctx => ({ title: tr('pane.ganttdep'), subtitle: tr('gantt.depNames.' + ctx.o.ganttDep), glyph: 'conversion_path' }),
+      });
+  }
 })();

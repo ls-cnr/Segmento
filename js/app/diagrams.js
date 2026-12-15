@@ -151,9 +151,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       } else if (kind === 'gantt') { // a summary with two tasks and a milestone (docs/ANALISI_GANTT.md)
         const el = (k, text, g) => { const o = put(this.ganttElement(k, 0, 0)); o.text = text; Object.assign(o.gantt, g); return o; };
         const s = el('summary', tr('diagram.gantt.project'), { order: 0 });
-        el('task', tr('diagram.gantt.analysis'), { parent: s.id, order: 0, start: 0, duration: 3, progress: 100 });
-        el('task', tr('diagram.gantt.development'), { parent: s.id, order: 1, start: 3, duration: 5, progress: 40 });
-        el('milestone', tr('diagram.gantt.release'), { parent: s.id, order: 2, start: 8 });
+        const a = el('task', tr('diagram.gantt.analysis'), { parent: s.id, order: 0, start: 0, duration: 3, progress: 100 });
+        const d = el('task', tr('diagram.gantt.development'), { parent: s.id, order: 1, start: 3, duration: 5, progress: 40 });
+        const m = el('milestone', tr('diagram.gantt.release'), { parent: s.id, order: 2, start: 8 });
+        for (const [p, q] of [[a, d], [d, m]]) put(this.makeLine(M.center(p), M.center(q), p.id, q.id)).ganttDep = 'FS';
       } else if (kind === 'class') { // two classes, one attribute and one operation each, and an association between them
         const x = Math.round(p.x / 10) * 10, y = Math.round(p.y / 10) * 10;
         const a = put(this.umlClass(x, y, { name: tr('diagram.uml.classA'), attrs: '-id : Integer', ops: '+ operation() : void' }));
@@ -249,6 +250,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         if ((l.text || '') !== text) l.text = text;
       }
     },
+    ganttOf(o) { const h = o && this.autoLayer(o); return this.isGantt(h) ? h : null; },
+    setGanttDep(line, k) {
+      if (!line || this.isLocked(line) || !Gantt.DEPS.includes(k) || line.ganttDep === k || !this.ganttOf(line)) return;
+      this.checkpoint(); line.ganttDep = k; this.changed();
+    },
     setSeqMsg(line, k) {
       if (!line || this.isLocked(line) || !['sync', 'async', 'reply', 'destroy'].includes(k)) return;
       const now = this.seqKindOf(line); if (!now || M.SEQ_MSGS[now].auto || now === k) return;
@@ -309,7 +315,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const l = this.autoLayer(o); if (!l) return false;
       const L = Layout.config(l);
       if (L.type === 'orthogonal') return o.type === 'line' && Layout.graph(l).edges.includes(o); // free graph: the shapes are the user's, the lines the layout's
-      if (L.type === 'gantt') return false; // the elements are moved and stretched by hand, the Gantt puts them on the grid
+      if (L.type === 'gantt') return o.type === 'line' && !!o.ganttDep; // the elements are moved and stretched by hand, the Gantt puts them on the grid; the dependencies are its
       if (L.type === 'swimlane') { // the nodes move by hand inside their lanes; the headers are placed by the layout
         if (o.type === 'line') return (L.kind === 'sequence' || L.routing === 'orthogonal') && Layout.graph(l).edges.includes(o);
         return Layout.isHeader(o);

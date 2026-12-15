@@ -23,6 +23,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const KINDS = ['task', 'summary', 'milestone'];
   const isEl = (o) => !!o && o.type !== 'line' && !!o.gantt && typeof o.gantt === 'object';
   const kindOf = (o) => KINDS.includes(o.gantt.kind) ? o.gantt.kind : 'task';
+  const DEPS = ['FS', 'SS', 'FF', 'SF'];
   const int = (v, d = 0) => Number.isFinite(+v) ? Math.round(+v) : d;
   const conf = (layer) => ({ ...DEFAULTS, ...(layer.layout || {}) });
 
@@ -137,12 +138,45 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       o.layoutAt = { x: o.x, y: o.y, w: o.w, h: o.h };
       i++;
     }
-    // a dependency with an end in a hidden row is hidden with it (phase 4 hooks them to the summary)
+    // the dependencies: a line between two elements; one with an end in a hidden row is hidden with it (phase 4 hooks them to the summary)
+    const S = Math.max(0, +L.stub || 12);
     for (const l of layer.objects) if (l.type === 'line') {
       const a = T.byId.get(l.from), b = T.byId.get(l.to);
-      if ((a && a.layoutHidden) || (b && b.layoutHidden)) l.layoutHidden = true; else delete l.layoutHidden;
+      if (!depOf(l, T)) { delete l.ganttDep; continue; }
+      if (a.layoutHidden || b.layoutHidden) { l.layoutHidden = true; continue; }
+      delete l.layoutHidden;
+      route(l, a, b, S, R);
     }
     return true;
+  }
+
+  // A line is a dependency when it joins two different elements of the Gantt; its kind (FS by default) decides its look.
+  function depOf(l, T) {
+    const a = T.byId.get(l.from), b = T.byId.get(l.to);
+    if (!a || !b || a === b) return null;
+    if (!DEPS.includes(l.ganttDep)) l.ganttDep = 'FS';
+    return l.ganttDep;
+  }
+  // The orthogonal path of a dependency from A (predecessor) to B (successor). It leaves A and enters B horizontally,
+  // with a straight stretch of S before the first and after the last bend. FS from the right of A to the left of B
+  // (a "Z", five segments when B starts before A ends, passing halfway between the two rows), SS on the left
+  // (a "C"), FF on the right (a reversed "C"), SF from the left of A to the right of B.
+  function route(l, a, b, S, R) {
+    const k = l.ganttDep, outR = k === 'FS' || k === 'FF', inL = k === 'FS' || k === 'SS';
+    const pa = { x: outR ? a.x + a.w : a.x, y: a.y + a.h / 2 }, pb = { x: inL ? b.x : b.x + b.w, y: b.y + b.h / 2 };
+    const ya = pa.y, yb = pb.y, mid = ya + (yb >= ya ? 1 : -1) * R / 2; // the line between the row of A and the next one towards B
+    let pts;
+    if (k === 'SS') { const m = Math.min(pa.x, pb.x) - S; pts = [{ x: m, y: ya }, { x: m, y: yb }]; }
+    else if (k === 'FF') { const m = Math.max(pa.x, pb.x) + S; pts = [{ x: m, y: ya }, { x: m, y: yb }]; }
+    else {
+      const dir = k === 'FS' ? 1 : -1, ax = pa.x + dir * S, bx = pb.x - dir * S; // the ends of the two stubs
+      if (Math.abs(ya - yb) < .5 && dir * (pb.x - pa.x) > 0) pts = []; // same row, in the right order: straight
+      else if (dir * (bx - ax) >= 0) pts = [{ x: ax, y: ya }, { x: ax, y: yb }]; // room for the stubs: three segments
+      else pts = [{ x: ax, y: ya }, { x: ax, y: mid }, { x: bx, y: mid }, { x: bx, y: yb }]; // B before the end of A: five
+    }
+    l.points = [pa, ...pts, pb];
+    l.fromPort = { fx: outR ? 1 : 0, fy: .5 }; l.toPort = { fx: inL ? 0 : 1, fy: .5 };
+    l.lineType = 'straight'; l.head = 'filledArrow'; l.tail = 'none';
   }
 
   // What is drawn around the bars: the header, the column of the names, the grid. Rows: [{ o, depth, kind, y, collapsed, summary }].
@@ -194,5 +228,5 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   }
   function bounds(layer) { const g = grid(layer); return { x: g.x0, y: g.y0, w: g.x1 - g.x0, h: g.y1 - g.y0 }; }
 
-  window.Gantt = { DEFAULTS, KINDS, isEl, kindOf, tree, span, apply, grid, bounds, dragOf, snapOf, readBack };
+  window.Gantt = { DEFAULTS, KINDS, DEPS, depOf, isEl, kindOf, tree, span, apply, grid, bounds, dragOf, snapOf, readBack };
 })();

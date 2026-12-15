@@ -275,6 +275,8 @@ Un oggetto complesso è un gruppo con un `layout`:
 
 **Elementi di un Gantt** (forme di un oggetto complesso con `layout.type: "gantt"`): `gantt: { kind, start, duration, progress, order, parent?, collapsed? }`. `kind` è `"task"\|"summary"\|"milestone"`; `start` e `duration` sono interi in unità dall'avvio (0); la fine non si salva mai, è sempre `start + duration`. Un task dura almeno 1, un traguardo 0. Di un riepilogo `start`, `duration` e `progress` (0–100) sono ricavati dai figli a ogni layout. `parent` è l'id del riepilogo che lo contiene; `order` l'ordine fra i fratelli. Il nome è il `text` della forma, disegnato nella colonna dei nomi e non sulla barra.
 
+**Dipendenze di un Gantt**: linee fra due elementi, con `ganttDep: "FS"|"SS"|"FF"|"SF"` (FS se manca). Il percorso (`points`, `fromPort`, `toPort`), la punta e il tipo di linea li decide il Gantt a ogni layout.
+
 Quando un estremo è collegato, le sue coordinate in `points` sono indicative: in apertura vengono ricalcolate dalla forma collegata. Una linea che fa parte di un oggetto complesso ha il percorso nella cache (§7).
 
 ---

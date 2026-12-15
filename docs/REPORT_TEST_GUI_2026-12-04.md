@@ -2934,3 +2934,19 @@ Decisioni in ANALISI_TESTO_V2 (§2–3); questa è la fase 1 (§4).
 |---|---:|---:|---:|---:|
 | chromium | 971 | 0 | 2 | 973 |
 | webkit | 971 | 0 | 2 | 973 |
+
+## 2026-12-15 — Gantt predefinito, fase 3: dipendenze (branch `refactoring`)
+
+**Cosa c'è**
+- Una linea fra due elementi di un Gantt è una dipendenza, FS se non si sceglie altro; l'esempio ne ha due (Analisi → Sviluppo → Rilascio).
+- Percorso ortogonale deciso dal Gantt, con un tratto orizzontale di 12 pt all'uscita e all'entrata. FS: dalla destra di A alla sinistra di B, a tre segmenti, o a cinque passando a metà fra le due righe quando B comincia prima o proprio alla fine di A. SS: «C» a sinistra. FF: «C» rovesciata a destra. SF: dalla sinistra di A alla destra di B. Sul traguardo si aggancia ai vertici sinistro e destro.
+- Punta piena; il percorso segue gli elementi quando si spostano.
+- Riquadro «Dipendenza» nell'inspector con FS, SS, FF, SF e la spiegazione; ⌘Z annulla il cambio.
+- Un riepilogo chiuso nasconde ancora le dipendenze dei figli (la fase 4 le aggancerà ai suoi bordi).
+
+**Test nuovi:** 37.1–37.7 (`BG-gantt-fase3`); PIANO §37. **Suite completa al primo giro:** nessun difetto.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 978 | 0 | 2 | 980 |
+| webkit | 978 | 0 | 2 | 980 |
