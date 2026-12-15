@@ -474,3 +474,7 @@ Casi aggiornati: 14.1 e 10.30 (barra: Selezione, Forma, Linea, Multipart, Testo,
   - 19.4 immagine di sfondo in un'area fissa di 2 × 2 pagine: unica (un'immagine) o ripetuta in ogni pagina (quattro, anche nell'esportazione); ⌘Z; un'area flessibile ne ha sempre una.
   - 19.5 le unità di misura dell'area tradotte in inglese e in italiano.
 
+
+## 20. Uno Script tiene il suo profilo (branch `refactoring`, 2026-12-15)
+
+Casi aggiornati: 11.51 (lo Script inserito non ha il menu «Profilo» per passare a un altro profilo della libreria), 11.52 («Importa…» non è più un comando dello Script: lo strumento Modello mette il profilo solo nella libreria; «Esporta…» resta), 15.x (`98-inspector-proprieta`: il comando `script.importProfile` non esiste più). Restano «Aggiorna» (versione più nuova dello stesso profilo) e «Modifica profilo…». Analisi della barra dei Comandi in docs/ANALISI_BARRA_COMANDI.md.

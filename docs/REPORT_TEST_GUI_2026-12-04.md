@@ -2608,3 +2608,18 @@ Ogni sezione dell'inspector è una descrizione nel registro `js/inspector.js` (t
 |---|---:|---:|---:|---:|
 | chromium | 874 | 0 | 2 | 876 |
 | webkit | 874 | 0 | 2 | 876 |
+
+## 2026-12-15 — Uno Script tiene il suo profilo; analisi della barra dei Comandi (branch `refactoring`)
+
+**Niente cambio di profilo dopo l'inserimento.** Uno Script già nel disegno non può più passare a un altro profilo. Ho tolto il menu «Profilo» nell'inspector dello Script e il comando «Importa…» dello Script, che sostituiva il profilo con un file `.ocprofile`. «Importa…» resta nella barra dello strumento Modello e mette il profilo solo nella libreria. Restano «Aggiorna», per una versione più nuova dello stesso profilo, e «Modifica profilo…», per chi vuole cambiare il testo a suo rischio.
+
+**Analisi.** docs/ANALISI_BARRA_COMANDI.md spiega come si costruisce la barra dei Comandi. Sopra stanno i comandi del tipo di selezione; sotto, le operazioni del tipo di layout. I «+ Task / + Sottogoal» vengono dalle relazioni del profilo. «Esci (Esc)» esce da «Modifica parti». L'analisi propone tre riorganizzazioni, ancora da decidere.
+
+**Test aggiornati:** 11.51, 11.52, 15.x (PIANO §20).
+
+**Suite completa:** tutto OK al primo giro.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 874 | 0 | 2 | 876 |
+| webkit | 874 | 0 | 2 | 876 |

@@ -1724,8 +1724,6 @@ SegmentoLocales.it = {
   "plib.update": "Aggiorna",
   "plib.newer": "Nella libreria c’è la versione {v} di questo profilo (questo Script ha la {cur}).",
   "plib.updated": "«{name}» aggiornato alla versione {v}: guarda i problemi qui sotto.",
-  "plib.fromLibrary": "Profilo",
-  "plib.replaceConfirm": "Dare a questo Script il profilo «{name}»? I tipi che non ha si azzerano (un passo di annullamento).",
   "plib.save": "Salva nella libreria",
   "plib.saveTitle": "Tiene questo profilo nella tua libreria, per farci altri Script",
   "plib.export": "Esporta…",

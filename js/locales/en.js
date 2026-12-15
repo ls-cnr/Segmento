@@ -1724,8 +1724,6 @@ SegmentoLocales.en = {
   "plib.update": "Update",
   "plib.newer": "The library has version {v} of this profile (this Script has version {cur}).",
   "plib.updated": "«{name}» updated to version {v}: see the problems below.",
-  "plib.fromLibrary": "Profile",
-  "plib.replaceConfirm": "Give this Script the profile «{name}»? The types it does not have are cleared (one undo step).",
   "plib.save": "Save in library",
   "plib.saveTitle": "Keep this profile in your library, to make other Scripts with it",
   "plib.export": "Export…",

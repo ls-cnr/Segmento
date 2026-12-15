@@ -90,49 +90,30 @@ test.describe('11. Profili di dominio (fasi 6–7)', () => {
     await expect.poll(() => scriptGroup(page).then(x => x.layout.profile.version)).toBe(1);
   });
 
-  test('11.51 Inspector ▸ Profilo: un altro profilo della libreria, con conferma; i tipi che non ha si azzerano', async ({ omni, page }) => {
-    const g = await createScript(omni, page);
-    const sel = page.locator('#inspector [data-sp="lib"]');
-    await expect(sel).toHaveValue('services');
-    expect(await sel.locator('option').allTextContents()).toEqual(['Architettura a servizi', 'Statechart', 'Entità-relazione', 'Diagramma di Gantt', 'Goal model']);
-    await answer(page, false);
-    await sel.selectOption('statechart');
-    await expect(sel).toHaveValue('services');
-    expect((await scriptGroup(page)).layout.profile.id).toBe('services');
-    await answer(page, true);
-    await sel.selectOption('statechart');
-    await expect.poll(() => scriptGroup(page).then(x => x.layout.profile.id)).toBe('statechart');
-    expect(await page.evaluate((gid) => App.host(gid).objects.filter(o => o.ptype).length, g.id)).toBe(0);
+  test('11.51 Inspector ▸ Profilo: uno Script inserito tiene il suo profilo, non c\'è un menu per passare a un altro', async ({ omni, page }) => {
+    await createScript(omni, page);
+    await expect(page.locator('#inspector [data-sp="name"]')).toHaveText('Architettura a servizi');
+    await expect(page.locator('#inspector [data-sp="lib"]')).toHaveCount(0);
   });
 
-  test('11.52 .ocprofile: «Esporta…» scarica il testo del profilo; «Importa…» lo dà allo Script e alla libreria; un file sbagliato non cambia nulla', async ({ omni, page }, info) => {
+  test('11.52 .ocprofile: «Esporta…» scarica il testo del profilo; «Importa…» del Modello lo mette solo nella libreria', async ({ omni, page }, info) => {
     const g = await createScript(omni, page);
     const [dl] = await Promise.all([page.waitForEvent('download'), omni.barRun('script.exportProfile')]);
     expect(dl.suggestedFilename()).toBe('services.ocprofile');
     expect(fs.readFileSync(await dl.path(), 'utf8')).toBe(await services(page));
-    // importa il goal model nello Script
-    const good = info.outputPath('goal.ocprofile'), bad = info.outputPath('rotto.ocprofile');
-    fs.writeFileSync(good, doc('goal-model.yaml')); fs.writeFileSync(bad, 'id: x\nnodes:\n  A: { extends: B }\n');
-    let [fc] = await Promise.all([page.waitForEvent('filechooser'), omni.barRun('script.importProfile')]);
-    await fc.setFiles(good);
-    await expect.poll(() => scriptGroup(page).then(x => x.layout.profile.id)).toBe('goal-model');
-    await expect(toast(page)).toHaveText('«Goal model» è nella libreria.');
-    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('segmento.profiles')).length)).toBe(1);
-    // un file che non è un profilo valido: il messaggio con la riga, lo Script resta com'era
-    [fc] = await Promise.all([page.waitForEvent('filechooser'), omni.barRun('script.importProfile')]);
-    await fc.setFiles(bad);
-    await expect(toast(page)).toContainText('«rotto.ocprofile» non è un profilo valido (1 errori). Riga 3, colonna');
-    expect((await scriptGroup(page)).layout.profile.id).toBe('goal-model');
+    // importare un profilo nello Script non c'è più: lo Script tiene il suo
+    expect(await omni.barState('script.importProfile')).toMatchObject({ offered: false });
+    const good = info.outputPath('goal.ocprofile');
     // «Importa…» dello strumento Metamodello: solo nella libreria
     const keep = (await scriptGroup(page)).id;
     await metaTool(page);
     fs.writeFileSync(good, doc('statechart.yaml').replace(/^id: statechart$/m, 'id: my-states'));
-    [fc] = await Promise.all([page.waitForEvent('filechooser'), chooser(page).locator('[data-choose-act="import"]').click()]);
+    const [fc] = await Promise.all([page.waitForEvent('filechooser'), chooser(page).locator('[data-choose-act="import"]').click()]);
     await fc.setFiles(good);
     await expect.poll(() => options(page).allTextContents()).toContain('Statechart');
     await expect.poll(() => page.evaluate(() => ProfileLib.list().some(e => e.id === 'my-states'))).toBe(true);
     expect(keep).toBeTruthy();
-    expect((await scriptGroup(page)).layout.profile.id).toBe('goal-model');
+    expect((await scriptGroup(page)).layout.profile.id).toBe('services');
   });
 
   const LUA = `

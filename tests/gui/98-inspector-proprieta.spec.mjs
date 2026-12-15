@@ -7,7 +7,7 @@ const MOVED = {
   group: 'arrange.group', ungroup: 'arrange.ungroup', 'multipart-join': 'multipart.join', 'exit-focus': 'diagram.exitParts',
   'op-union': 'shape.union', 'op-intersection': 'shape.intersection', 'op-difference': 'shape.difference', 'restore-shapes': 'shape.restore',
   'diagram-edit': 'diagram.editParts', 'diagram-convert': 'diagram.convert', 'script-profile': 'script.editProfile', 'script-update': 'script.updateProfile',
-  'script-lib-save': 'script.saveToLibrary', 'script-export': 'script.exportProfile', 'script-import': 'script.importProfile',
+  'script-lib-save': 'script.saveToLibrary', 'script-export': 'script.exportProfile',
   'hub-add': 'multipart.addBranch', 'uml-reverse': 'line.reverse', 'computed-convert': 'computed.convert', 'computed-edit': 'computed.editScript',
   'detach-from': 'line.detachFrom', 'detach-to': 'line.detachTo',
 };
@@ -73,7 +73,8 @@ test.describe('15 Inspector con solo proprietà', () => {
     await expect.poll(() => page.evaluate(() => App.isScript(App.selectedDiagram()))).toBe(true);
     await expect(page.locator('#inspector [data-sp="state"]')).toHaveText('Valido');
     expect(await inspectorActions(page)).toEqual([]);
-    for (const id of ['diagram.editParts', 'script.editProfile', 'diagram.convert', 'script.saveToLibrary', 'script.exportProfile', 'script.importProfile']) expect((await omni.barState(id)).offered, id).toBe(true);
+    for (const id of ['diagram.editParts', 'script.editProfile', 'diagram.convert', 'script.saveToLibrary', 'script.exportProfile']) expect((await omni.barState(id)).offered, id).toBe(true);
+    expect(await page.evaluate(() => Commands.has('script.importProfile'))).toBe(false);   // uno Script tiene il suo profilo (20.2)
     expect((await omni.barState('script.saveToLibrary')).enabled).toBe(true);
     const gid = await page.evaluate(() => App.selectedDiagram().id);
     await page.evaluate((gid) => App.setScriptProfile(App.host(gid), 'id: x\nnodes: 3\n'), gid);
