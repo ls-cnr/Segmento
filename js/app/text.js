@@ -64,7 +64,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         ed.textContent = o.text || '';
         this.latexPreview(o);
         if (window.MathTeX && !MathTeX.ready) MathTeX.load().then(() => this.editingId === o.id && this.latexPreview(o));
-      } else
+      } else if (R.textModeOf(o) === 'markdown' && this.beginMarkdownEdit) this.beginMarkdownEdit(o);
+      else
       // kerning pairs show in the editor too; one wrapper keeps the letters a single run in the flex editor
       if (o.type !== 'line' && o.kernPairs) ed.innerHTML = `<span>${R.kernedHTML(o, o.text || '')}</span>`; else ed.textContent = o.text || '';
       ed.focus();
@@ -102,9 +103,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         else this.changed();
         return;
       }
-      const txt = ed.innerText.replace(/\n$/, '');
+      const txt = this.editorText ? this.editorText() : ed.innerText.replace(/\n$/, '');
       ed.style.display = 'none';
       ed.classList.remove('latex-source');
+      this.endMarkdownEdit?.();
       this.latexPreview(null);
       this.editingId = null;
       // A text object just created by the Text tool already has its creation checkpoint:

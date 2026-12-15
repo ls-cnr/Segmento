@@ -12,7 +12,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
 /* Segmento — Markdown text (docs/ANALISI_TESTO_V2.md §2.4–2.6, §3).
  * The subset a diagram needs: headings (# ## ###), bullet lists (- or *), numbered lists (1.), paragraphs; inside a
- * line **bold**, *italic* (or _italic_), ++underline++, `code`, formulas $…$ and $$…$$ (a line that is only $$…$$
+ * line **bold**, *italic* (or _italic_), ++underline++, ~~strikethrough~~, `code`, formulas $…$ and $$…$$ (a line that is only $$…$$
  * is a formula on its own), \ to keep a mark as a letter. Every new line is a new line (as in simple text); an empty
  * line separates paragraphs. One font, size and colour for the whole block: headings are larger and bold, code uses a
  * monospaced face.
@@ -26,14 +26,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // Inline runs of a line: { t: 'text', s, b, i, u, code } | { t: 'math', src, display }
   function inline(line) {
     const out = [];
-    let b = false, i = false, u = false, buf = '';
-    const flush = () => { if (buf) { out.push({ t: 'text', s: buf, b, i, u, code: false }); buf = ''; } };
+    let b = false, i = false, u = false, x = false, buf = '';
+    const flush = () => { if (buf) { out.push({ t: 'text', s: buf, b, i, u, x, code: false }); buf = ''; } };
     for (let k = 0; k < line.length;) {
       const c = line[k], c2 = line.slice(k, k + 2);
-      if (c === '\\' && k + 1 < line.length && /[\\`*_+$#\-]/.test(line[k + 1])) { buf += line[k + 1]; k += 2; continue; }
+      if (c === '\\' && k + 1 < line.length && /[\\`*_+$#~\-]/.test(line[k + 1])) { buf += line[k + 1]; k += 2; continue; }
       if (c === '`') {
         const e = line.indexOf('`', k + 1);
-        if (e > k) { flush(); out.push({ t: 'text', s: line.slice(k + 1, e), b, i, u, code: true }); k = e + 1; continue; }
+        if (e > k) { flush(); out.push({ t: 'text', s: line.slice(k + 1, e), b, i, u, x, code: true }); k = e + 1; continue; }
       }
       if (c2 === '$$') {
         const e = line.indexOf('$$', k + 2);
@@ -46,6 +46,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       }
       if (c2 === '**' || c2 === '__') { flush(); b = !b; k += 2; continue; }
       if (c2 === '++') { flush(); u = !u; k += 2; continue; }
+      if (c2 === '~~') { flush(); x = !x; k += 2; continue; }
       if (c === '*' || (c === '_' && !/\w/.test(line[k - 1] || '') )) {
         // a lone * or _ toggles italics when it touches a word (not "a * b")
         const opens = !i && line[k + 1] && line[k + 1] !== ' ', closes = i && line[k - 1] && line[k - 1] !== ' ';
@@ -79,7 +80,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
    * opts.maxW: the width to wrap in (Infinity: no wrapping); opts.lineHeight: the text's line height factor. */
   const R = () => window.Render;
   const fontOf = (base, run, size) => ({
-    ...base, size, bold: !!(run && run.b) || !!(run && run.heading), italic: !!(run && run.i), underline: !!(run && run.u),
+    ...base, size, bold: !!(run && run.b) || !!(run && run.heading), italic: !!(run && run.i), underline: !!(run && run.u), strike: !!(run && run.x),
     family: run && run.code ? CODE_FAMILY : base.family, tracking: 0,
   });
   const measure = (s, f) => R().measureText(s, f).width;
@@ -173,7 +174,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         if (!it.s.trim()) continue;
         const f = it.font, col = it.run.err ? ERROR : color;
         if (it.run.code) out += `<rect x="${+(ix - 1).toFixed(2)}" y="${+(by - f.size * .82).toFixed(2)}" width="${+(it.w + 2).toFixed(2)}" height="${+(f.size * 1.08).toFixed(2)}" rx="2" fill="${color}" fill-opacity=".08"/>`;
-        out += `<text x="${+ix.toFixed(2)}" y="${+by.toFixed(2)}" ${attrs(f)}${f.underline ? ' text-decoration="underline"' : ''} fill="${col}" xml:space="preserve">${esc(it.s.replace(/ $/, ''))}</text>`;
+        out += `<text x="${+ix.toFixed(2)}" y="${+by.toFixed(2)}" ${attrs(f)}${f.underline || f.strike ? ` text-decoration="${[f.underline && 'underline', f.strike && 'line-through'].filter(Boolean).join(' ')}"` : ''} fill="${col}" xml:space="preserve">${esc(it.s.replace(/ $/, ''))}</text>`;
       }
     }
     return `<g class="md-text">${out}</g>`;

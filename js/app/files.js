@@ -177,7 +177,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         } else this.download(`${this.doc.title}.oc`, data, window.OgClone.MIME);
         if (data.length > 200 * 1024 * 1024) alert(tr('file.tooLarge', { mb: Math.round(data.length / 1048576) }));
         if (this.doc !== savedDoc) return false;
-        const pendingText = this.editingId && $('#text-editor').innerText.replace(/\n$/, '') !== this._editStart;
+        const pendingText = this.editingId && (this.editorText ? this.editorText() : $('#text-editor').innerText.replace(/\n$/, '')) !== this._editStart;
         const unchanged = this.serialize() === content && !pendingText;
         if (this.filePath) this.doc.title = baseName(this.filePath);
         else if (this.fileHandle) this.doc.title = baseName(this.fileHandle.name);

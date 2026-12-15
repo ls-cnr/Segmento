@@ -2750,3 +2750,24 @@ Decisioni in ANALISI_TESTO_V2 (§2–3); questa è la fase 1 (§4).
 |---|---:|---:|---:|---:|
 | chromium | 907 | 0 | 2 | 909 |
 | webkit | 907 | 0 | 2 | 909 |
+
+## 2026-12-15 — Testo v2, fase 4: editor WYSIWYG del Markdown (branch `refactoring`)
+
+- **Editor.** `js/md-editor.js` mostra il Markdown formattato, un blocco per riga: titoli, elenchi (anche rientrati), elenchi numerati, grassetto, corsivo, sottolineato, barrato, codice e formule. Alla conferma ricostruisce il sorgente; se il testo non è cambiato, torna identico.
+- **Scorciatoie.** ⌘B grassetto, ⌘I corsivo, ⌘U sottolineato, ⌘E codice, ⌘⇧X barrato. Il barrato (`~~x~~`) è nuovo nel Markdown: si disegna anche nel PDF.
+- **Trasformazioni mentre si scrive.**
+  - A inizio riga: `# `, `- `, `1. `.
+  - Dentro la riga: `**x**`, `*x*`, `++x++`, `~~x~~`, `` `x` ``, `$x$`, `$$x$$`.
+  - Invio continua l'elenco; Invio su una voce vuota la rende paragrafo; Tab e ⇧Tab cambiano il rientro; Backspace all'inizio di un titolo o di una voce la rende paragrafo.
+- **Formule.** Si scrive `$…$` e alla chiusura diventa formula; un clic la riapre come sorgente.
+- **Segni come lettere.** I segni scritti come lettere (`2*3`, `a_b`) si salvano protetti con `\`; incollare inserisce solo testo.
+- **Test corretti al primo giro.** Due attese dei test erano sbagliate, non il codice:
+  - dopo ⌘B il testo scritto in coda resta in grassetto, come in ogni editor;
+  - Invio su una voce vuota la trasforma nel paragrafo in cui si continua a scrivere.
+
+**Test nuovi:** 28.1–28.8 (`B7-markdown-editor`), 27.10 (barrato) (PIANO §27–28). **Suite completa:** nessun difetto.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 916 | 0 | 2 | 918 |
+| webkit | 916 | 0 | 2 | 918 |

@@ -1293,6 +1293,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const inField = e.target.closest('input, textarea, select, [contenteditable="true"]');
     if (App.editingId) {
       // ⌃⌥←/→ kern the pair at the caret; plain ⌥ and ⇧⌥ stay the system's word moves and selections
+      if (App.mdEditKey && App.mdEditKey(e)) { e.preventDefault(); return; } // Markdown: ⌘B/I/U/E, ⌘⇧X, Enter, Tab
       if (e.altKey && e.ctrlKey && !e.metaKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && App.kernAtCaret(e.key === 'ArrowRight' ? 1 : -1, e.shiftKey)) { e.preventDefault(); return; }
       if (e.key === 'Escape' || (e.key === 'Enter' && (e.metaKey || e.ctrlKey))) { e.preventDefault(); App.commitTextEdit(); }
       return;

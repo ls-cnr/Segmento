@@ -559,3 +559,19 @@ File: `tests/gui/B6-markdown.spec.mjs`.
 | 27.7 | Etichetta di una linea in Markdown: grassetto e formula |
 | 27.8 | SVG esportato valido con il Markdown e la formula; PDF con Helvetica-Bold, Helvetica-Oblique e Courier |
 | 27.9 | A sinistra e in alto il testo parte dai margini; senza formule MathJax non si carica |
+| 27.10 | Barrato `~~x~~` disegnato con `line-through` |
+
+## 28. Testo v2, fase 4: editor WYSIWYG del Markdown (branch `refactoring`, 2026-12-15)
+
+File: `tests/gui/B7-markdown-editor.spec.mjs`.
+
+| # | Caso |
+|---|---|
+| 28.1 | Il testo si apre formattato (titolo, stili, codice, elenchi con rientro, numerati, formule); senza cambiamenti il sorgente torna identico |
+| 28.2 | ⌘B, ⌘I, ⌘U, ⌘E, ⌘⇧X sulla parola selezionata |
+| 28.3 | Mentre si scrive `**x**`, `*x*`, `++x++`, `~~x~~`, `` `x` `` diventano stili e poi si continua in tondo |
+| 28.4 | `# `, `- `, `1. ` a inizio riga; Invio continua l'elenco e i numeri; Invio su una voce vuota chiude l'elenco; Tab e ⇧Tab |
+| 28.5 | `$…$` diventa formula; un clic la riapre come sorgente; alla conferma resta `$…$` e si disegna |
+| 28.6 | `2*3*4` e `a_b` restano lettere (protetti con `\` nel sorgente) |
+| 28.7 | Backspace all'inizio di una voce la rende paragrafo |
+| 28.8 | Esc conferma, ⌘Z torna al testo di prima |

@@ -478,6 +478,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           const s = r.s.replace(/\s+$/, '');
           if (!s.trim()) return;
           ops.push({ t: 'text', s, font, anchor, x: r.x, y: r.y, m, color: fill, opacity: st.opacity, clips: st.clips });
+          if ((el.getAttribute('text-decoration')||'').includes('line-through')) {
+            const width=R.measureText(s,font).width,x=anchor==='middle'?r.x-width/2:anchor==='end'?r.x-width:r.x;
+            ops.push({t:'path',segs:xform([{op:'M',p:[x,r.y-size*.3]},{op:'L',p:[x+width,r.y-size*.3]}],m),fill:null,stroke:fill,width:Math.max(.5,size*.06)*scaleOf(m),dash:null,join:0,cap:0,opacity:st.opacity,clips:st.clips});
+          }
           if ((el.getAttribute('text-decoration')||'').includes('underline')) {
             const width=R.measureText(s,font).width,x=anchor==='middle'?r.x-width/2:anchor==='end'?r.x-width:r.x;
             ops.push({t:'path',segs:xform([{op:'M',p:[x,r.y+size*.12]},{op:'L',p:[x+width,r.y+size*.12]}],m),fill:null,stroke:fill,width:Math.max(.5,size*.06)*scaleOf(m),dash:null,join:0,cap:0,opacity:st.opacity,clips:st.clips});

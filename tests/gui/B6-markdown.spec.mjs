@@ -107,4 +107,10 @@ test.describe('27 Markdown', () => {
     expect(t[0].y).toBeGreaterThan(4); expect(t[0].y).toBeLessThan(20);
     if (!loadedBefore) expect(await page.evaluate(() => MathTeX.ready)).toBe(false);
   });
+
+  test('27.10 barrato: ~~x~~ si disegna con la riga sopra il testo', async ({ omni, page }) => {
+    const id = await mdShape(page, 'non ~~questo~~ ma');
+    const t = await texts(omni, id);
+    expect(t.find(x => x.s === 'questo').u).toBe('line-through');
+  });
 });
