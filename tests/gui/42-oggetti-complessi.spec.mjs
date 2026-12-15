@@ -26,7 +26,7 @@ const nodes = (d) => d.members.filter(m => m.type !== 'line' && !m.header);
 test.describe('3.16 Oggetti complessi', () => {
   test('3.16.1 Oggetto, sotto Penna, apre in orizzontale i cinque tipi; un clic sul disegno inserisce una gerarchia già disposta e selezionata', async ({ omni, page }) => {
     const items = await page.locator('.rail-tools > .rail-item').evaluateAll(bs => bs.map(b => b.querySelector('span:not(.ms)')?.textContent));
-    expect(items.indexOf('Oggetto')).toBe(items.indexOf('Polilinea') + 1);
+    expect(items.indexOf('Oggetto')).toBe(items.indexOf('Testo') + 1);
     expect(items.indexOf('Modello')).toBe(items.indexOf('Oggetto') + 1);      // lo strumento Modello (19.1)
     expect(items.indexOf('Computed')).toBe(items.indexOf('Modello') + 1);     // lo strumento Computed (10.30)
     expect(items.at(-1)).toBe('Computed'); // l'ultimo strumento: l'Editor punti è nella barra dei Comandi (U2)

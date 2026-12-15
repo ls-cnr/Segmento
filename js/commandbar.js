@@ -130,8 +130,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const creating = false;
       const lbar = $('#layout-bar'), layout = !!lbar && !lbar.hidden;
       const picking = App.tool === 'multipart' && !(App.currentDrag && App.currentDrag());
+      // the Polyline tool: how to add a vertex, close it, leave it open, cancel (from the start: it is not obvious)
+      const tracing = App.tool === 'pen' && !App.editingId ? (App.pen ? App.pen.pts.length : 0) : -1;
       const choosing = !dragging && window.Chooser ? Chooser.mode() : null;
-      const hints = Object.keys(H).length || picking || choosing ? H : null;
+      const hints = Object.keys(H).length || picking || choosing || tracing >= 0 ? H : null;
       const any = placed.shown.length + placed.more.length;
       bar.hidden = busy || (!any && !layout && !hints);
       // below the rulers when they are shown, so the bar does not cover them
@@ -169,10 +171,15 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       over.hidden = !more.length || !bar._moreOpen;
       const mb = $('[data-bar-more]', row); if (mb) { mb.setAttribute('aria-expanded', String(!over.hidden)); mb.classList.toggle('mode-on', !over.hidden); }
       // 3. the keys
-      const hrow = $('.cb-hints', bar), hkey = JSON.stringify([I18n.lang, kind, H, creating, picking, choosing]);
+      const hrow = $('.cb-hints', bar), hkey = JSON.stringify([I18n.lang, kind, H, creating, picking, choosing, Math.min(tracing, 3)]);
       if (hrow._key !== hkey) {
         hrow._key = hkey;
-        hrow.innerHTML = choosing ? `<span class="cb-hint">${esc(Chooser.hint(choosing))}</span><span class="cb-hint"><kbd>Esc</kbd>${esc(tr('hint.esc'))}</span>` : picking ? `<span class="cb-hint">${esc(tr('hint.multipartTool'))}</span><span class="cb-hint"><kbd>Esc</kbd>${esc(tr('hint.finish'))}</span>` : Object.entries(H).map(([k, t]) => `<span class="cb-hint" data-intent="${k}"><kbd>${KEYS[k]}</kbd>${esc(t)}</span>`).join('') +
+        const hint = (k, t, data) => `<span class="cb-hint"${data ? ` data-hint="${data}"` : ''}>${k ? `<kbd>${esc(k)}</kbd>` : ''}${esc(t)}</span>`;
+        hrow.innerHTML = tracing >= 0 ? hint(tr('hint.click'), tr(tracing ? 'hint.polyNext' : 'hint.polyFirst'), 'poly-add') +
+            (tracing >= 3 ? hint(tr('hint.click'), tr('hint.polyClose'), 'poly-close') : '') +
+            (tracing >= 2 ? hint('↩', tr('hint.polyOpen'), 'poly-open') : '') +
+            (tracing ? hint('Esc', tr('hint.polyCancel'), 'poly-cancel') : '')
+          : choosing ? `<span class="cb-hint">${esc(Chooser.hint(choosing))}</span><span class="cb-hint"><kbd>Esc</kbd>${esc(tr('hint.esc'))}</span>` : picking ? `<span class="cb-hint">${esc(tr('hint.multipartTool'))}</span><span class="cb-hint"><kbd>Esc</kbd>${esc(tr('hint.finish'))}</span>` : Object.entries(H).map(([k, t]) => `<span class="cb-hint" data-intent="${k}"><kbd>${KEYS[k]}</kbd>${esc(t)}</span>`).join('') +
           (creating ? `<span class="cb-hint"><kbd>Esc</kbd>${esc(tr('hint.esc'))}</span>` : '');
       }
       hrow.hidden = !hints;

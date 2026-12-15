@@ -586,7 +586,7 @@ end`;
   // ---------- lo strumento Computed e gli script di esempio (docs/scripts) ----------
   test('10.30 strumento Computed nella barra, dopo Oggetto: clic o trascinamento creano una forma con lo script modello e aprono l\'editor', async ({ omni, page }) => {
     const rail = await page.locator('#tool-rail .rail-tools > .rail-item').evaluateAll(b => b.map(x => x.dataset.railTool || (x.hasAttribute('data-rail-object') ? 'object' : x.hasAttribute('data-rail-model') ? 'model' : x.dataset.railMode || x.dataset.railArrange || '?')));
-    expect(rail.slice(0, 9)).toEqual(['select', 'shape', 'line', 'multipart', 'text', 'pen', 'object', 'model', 'computed']);
+    expect(rail.slice(0, 9)).toEqual(['select', 'shape', 'line', 'pen', 'multipart', 'text', 'object', 'model', 'computed']);
     const btn = page.locator('[data-rail-tool="computed"]');
     await expect(btn).toHaveAttribute('title', /Computed shape/);
     await expect(btn.locator('svg')).toHaveCount(1);

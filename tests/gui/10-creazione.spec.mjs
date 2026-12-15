@@ -166,7 +166,8 @@ test.describe('1 Creazione', () => {
       await omni.key('Enter');
       const o = await omni.last();
       expect(o, 'la penna crea un oggetto').toBeTruthy();
-      expect((o.points || []).length, 'la polilinea conserva i punti cliccati').toBeGreaterThanOrEqual(4);
+      expect((o.points || []).length, 'la polilinea conserva i punti cliccati').toBe(4);
+      expect(o.type, 'la polilinea aperta è una linea').toBe('line');
     });
     test('1.4.4 Penna: clic sul primo punto chiude il poligono', async ({ omni }) => {
       await omni.useTool('pen');

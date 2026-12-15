@@ -731,14 +731,26 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
     /* ----- pen tool ----- */
     finishPen(close) {
-      const pen = this.pen; this.pen = null; this.ghost = '';
+      const pen = this.pen; this.pen = null; this.ghost = ''; this._penDoneAt = performance.now();
       if (!pen || pen.pts.length < 2 || !this.writableLayer()) { this.renderOverlay(); return; }
+      // open: a line through the vertices (straight segments, the style of the lines); closed: a shape
+      if (!close) {
+        const pts = pen.pts.filter((p, i, a) => !i || Math.hypot(p.x - a[i - 1].x, p.y - a[i - 1].y) > 0.01);
+        if (pts.length < 2) { this.renderOverlay(); return; }
+        this.checkpoint();
+        const l = this.makeLine(pts[0], pts[pts.length - 1]);
+        l.points = pts.map(p => ({ x: p.x, y: p.y })); l.lineType = 'straight';
+        this.addObject(l);
+        this.selection = [l.id];
+        this.changed();
+        this.toolDone();
+        return;
+      }
       const xs = pen.pts.map(p => p.x), ys = pen.pts.map(p => p.y);
       const x = Math.min(...xs), y = Math.min(...ys);
       const w = Math.max(1, Math.max(...xs) - x), h = Math.max(1, Math.max(...ys) - y);
       this.checkpoint();
-      const o = this.makeShape(x, y, w, h, 'shape', { shape: 'Custom', closed: close, points: pen.pts.map(p => [(p.x - x) / w, (p.y - y) / h]) });
-      if (!close) o.fill = Object.assign({}, o.fill, { type: 'none' });
+      const o = this.makeShape(x, y, w, h, 'shape', { shape: 'Custom', closed: true, points: pen.pts.map(p => [(p.x - x) / w, (p.y - y) / h]) });
       this.addObject(o);
       this.selection = [o.id];
       this.changed();
@@ -897,13 +909,17 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       return;
     }
     if (tool === 'pen') {
-      const q = { x: snap(p.x), y: snap(p.y) };
+      const q = { x: snap(p.x), y: snap(p.y) }, now = performance.now();
       if (!App.pen) App.pen = { pts: [q] };
       else {
-        const f = App.pen.pts[0];
+        const f = App.pen.pts[0], l = App.pen.last;
         if (App.pen.pts.length > 2 && Math.hypot(f.x - q.x, f.y - q.y) < 6 / App.zoom) { App.finishPen(true); return; }
+        // a double click leaves it open: the browser sends no dblclick here (the preview under the pointer is redrawn
+        // between the two clicks), so the second click, close in time and place to the last one, finishes it
+        if (l && now - l.t < 450 && Math.hypot(l.x - e.clientX, l.y - e.clientY) < 6) { App.finishPen(false); return; }
         App.pen.pts.push(q);
       }
+      App.pen.last = { t: now, x: e.clientX, y: e.clientY };
       penGhost(q);
       return;
     }
@@ -1282,7 +1298,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (e.key === ' ' && !spaceDown) { spaceDown = true; document.body.classList.add('space-pan'); e.preventDefault(); return; }
     if (App.pen) {
       if (e.key === 'Enter') { App.finishPen(false); return; }
-      if (e.key === 'Escape') { App.pen = null; App.ghost = ''; App.renderOverlay(); return; }
+      if (e.key === 'Escape') { App.pen = null; App.ghost = ''; App.renderOverlay(); window.CommandBar?.render(); return; }
     }
     if (window.UI && UI.handleShortcut(e)) { e.preventDefault(); return; }
     if (mod || e.altKey) return;
@@ -1340,6 +1356,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     $('#stage').addEventListener('pointerdown', (e) => { if (e.target.id === 'stage') onPointerDown(e); });
     svg.addEventListener('dblclick', (e) => {
       if (App.guideMode) return; // guide mode never touches the drawing
+      if (App._penDoneAt && performance.now() - App._penDoneAt < 600) return; // the double click that just ended a polyline
       // Pointer capture can retarget the native dblclick to the root SVG.
       const target=e.target===svg?document.elementFromPoint(e.clientX,e.clientY):e.target;
       const o = target&&objAt(target);

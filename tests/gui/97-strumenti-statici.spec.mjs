@@ -11,7 +11,7 @@ const shapes = (page) => page.evaluate(() => {
 test.describe('14 Strumenti statici', () => {
   test('14.1 la barra a sinistra non cambia con la selezione: solo strumenti e pannelli', async ({ omni, page }) => {
     const empty = await railItems(page);
-    expect(empty).toEqual(['select', 'shape', 'line', 'multipart', 'text', 'pen', 'object', 'model', 'computed']);
+    expect(empty).toEqual(['select', 'shape', 'line', 'pen', 'multipart', 'text', 'object', 'model', 'computed']);
     const { a, b } = await shapes(page);
     for (const sel of [[a], [a, b]]) {
       await page.evaluate((ids) => App.select(ids), sel);

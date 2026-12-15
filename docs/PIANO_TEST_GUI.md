@@ -505,3 +505,13 @@ File: `tests/gui/B3-barra-tessere-polilinea.spec.mjs`. Aggiornati: 0.9.1, 2.9.1,
 | 23.3 | Lo strumento si chiama Polilinea / Polyline, con l'icona a vertici; il disegno non cambia (clic sul primo punto: chiusa) |
 | 13.2 | Tessere con icona sopra e nome sotto, larghe 64 px; prima le importanti, poi le altre finché c'è posto |
 | 13.3 | «Altro» apre una seconda fila di tessere (niente menu a tendina); un clic su «Sinistra» allinea |
+
+## 24. Polilinea: doppio clic, suggerimenti, posto nella barra (branch `refactoring`, 2026-12-15)
+
+File: `tests/gui/B3-barra-tessere-polilinea.spec.mjs`; aggiornati 0.9.1, 3.16.1, 10.x (elenco della barra), 14.1.
+
+| # | Caso |
+|---|---|
+| 23.4 | Due vertici, poi doppio clic: la polilinea aperta è una **linea** (tratti dritti, tre punti nei vertici cliccati, estremi liberi); non si apre il testo; ⌘Z la toglie. Aggiornato 1.4.3: con Invio è una linea di quattro punti |
+| 23.5 | Con lo strumento la barra dei Comandi dice: primo vertice; poi un altro vertice ed Esc annulla; da due vertici Invio o doppio clic la lasciano aperta; da tre il clic sul primo vertice la chiude; Esc torna all'inizio |
+| 23.6 | Polilinea è subito sotto Linea, prima di Multipart |

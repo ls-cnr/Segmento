@@ -2670,3 +2670,21 @@ Il pulsante «Esci (Esc)» non è più nella barra: né in testa ai comandi quan
 |---|---:|---:|---:|---:|
 | chromium | 881 | 0 | 2 | 883 |
 | webkit | 881 | 0 | 2 | 883 |
+
+## 2026-12-15 — Polilinea: doppio clic, suggerimenti, polilinea aperta come linea, posto e icone (branch `refactoring`)
+
+- **Doppio clic.** Non lasciava aperta la polilinea, perché il browser non mandava l'evento: fra i due clic l'anteprima sotto il puntatore veniva ridisegnata. Ora lo riconosce il clic stesso: un secondo clic rapido (meno di 450 ms) e vicino (meno di 6 px) all'ultimo chiude la polilinea aperta. Il doppio clic che la chiude non apre più il testo dell'oggetto appena creato.
+- **Aperta = linea.** La polilinea aperta (Invio o doppio clic) diventa una linea con i vertici come punti, tratti dritti e lo stile delle linee. Prima era una forma senza riempimento. Chiusa (clic sul primo vertice) resta una forma piena.
+- **Suggerimenti.** Appena si sceglie lo strumento, la barra dei Comandi spiega passo per passo:
+  - prima: «Clic primo vertice»;
+  - dopo il primo vertice: «Clic un altro vertice», «Esc annulla»;
+  - da due vertici: «↩ o doppio clic: la lascia aperta»;
+  - da tre vertici: «Clic sul primo vertice (blu): la chiude».
+- **Posto e icone.** Polilinea sta subito sotto Linea, prima di Multipart; i numeri da tastiera non cambiano. Linea ha una nuova icona: una retta con la freccia.
+
+**Test nuovi:** 23.4–23.6. **Aggiornati:** 1.4.3, 0.9.1, 3.16.1, 10.x, 14.1 (ordine della barra) (PIANO §24). **Suite completa:** nessun difetto.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 884 | 0 | 2 | 886 |
+| webkit | 884 | 0 | 2 | 886 |
