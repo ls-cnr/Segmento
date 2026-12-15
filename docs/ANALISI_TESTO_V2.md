@@ -105,7 +105,7 @@ In testa al riquadro c'è un segmento **Semplice · Markdown · LaTeX**. Sotto c
 | Fase | Stato |
 |---|---|
 | 1. Modello, formato, riquadro Testo | Fatta il 2026-12-15:<br>• `textMode` sugli oggetti; `App.textModeOf` e `App.textModeFixed` (testi generati sempre semplici);<br>• file 1.2 con riparazione;<br>• segmento Semplice · Markdown · LaTeX in testa al riquadro Testo, con le voci di ciascun tipo (§2.5): niente segmento per i testi generati; lungo il percorso solo Semplice.<br>Markdown e LaTeX si disegnano ancora come testo semplice (il sorgente). |
-| 2. LaTeX con MathJax | da fare |
+| 2. LaTeX con MathJax | Fatta il 2026-12-15:<br>• MathJax 3.2.2 (`tex-svg-full`, Apache-2.0) in `js/vendor/mathjax`, caricato al primo testo LaTeX (`js/math.js`); ogni formula è convertita una volta e tenuta in ems;<br>• la formula si disegna come tracciati nella forma (allineamento, margini, colore, dimensione, ombra del testo, «Ritaglia») e nell'etichetta di una linea;<br>• finché il motore non è caricato si vede il sorgente, poi si ridisegna da sola; con un errore il sorgente è rosso e il riquadro Testo dice il messaggio;<br>• modifica: sorgente in monospazio e anteprima sotto, che segue quello che si scrive;<br>• un testo libero si misura sulla formula;<br>• SVG, PDF, EPS, PNG e l'anteprima del file aspettano il motore e contengono i tracciati. |
 | 3. Markdown | da fare |
 | 4. Editor WYSIWYG | da fare |
 | 5. Adatta alla forma | da fare |

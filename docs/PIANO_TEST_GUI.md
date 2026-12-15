@@ -527,3 +527,19 @@ File: `tests/gui/B4-testo-modi.spec.mjs`; 6.11 in `60-formato-ogclone`.
 | 25.3 | L'etichetta di una linea ha anche lei un tipo; lungo il percorso Markdown e LaTeX sono disattivati, con il motivo nel suggerimento |
 | 25.4 | Parte di uno Script e forma Computed: niente scelta del tipo; `textModeOf` dice Semplice anche se il file dicesse LaTeX |
 | 6.11 | Semplice: file 1.0. LaTeX: file 1.2, `textMode` e sorgente salvati e riletti. Adatta alla forma da sola: file 1.2. Un tipo sconosciuto diventa semplice e il resoconto lo dice |
+
+## 26. Testo v2, fase 2: LaTeX con MathJax (branch `refactoring`, 2026-12-15)
+
+File: `tests/gui/B5-latex.spec.mjs`.
+
+| # | Caso |
+|---|---|
+| 26.1 | Una formula nella forma: tracciati nel colore del testo, centrata nella forma, niente HTML; il sorgente resta nel testo |
+| 26.2 | Allineata a sinistra e in alto, la formula parte dai margini |
+| 26.3 | Una formula sbagliata: il sorgente in rosso, il messaggio nel riquadro Testo |
+| 26.4 | Modifica: sorgente in monospazio, anteprima sotto che segue quello che si scrive (anche l'errore); alla conferma la formula torna nella forma |
+| 26.5 | Testo libero in LaTeX: la sua misura è quella della formula più i margini |
+| 26.6 | Etichetta di linea in LaTeX: la formula al posto del testo, con il riquadro della formula |
+| 26.7 | SVG e PDF contengono la formula come tracciati nel suo colore (niente `currentColor`); EPS e PNG si generano |
+| 26.8 | Prima del caricamento del motore si vede il sorgente; caricato, si ridisegna da sola |
+| 26.9 | L'SVG esportato con un'etichetta di linea semplice e con una in LaTeX è XML valido |

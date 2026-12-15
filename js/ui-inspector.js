@@ -274,7 +274,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       }
       else setObjectValue(o, path, value);
       if (path === 'textFit' && value === 'resize' && o.type !== 'line') App.autosize(o, !o.isText);
-      if ((path.startsWith('font') || /^textPadding[XY]?$/.test(path)) && M.autoText(o)) App.autosize(o);
+      if ((path.startsWith('font') || path === 'textMode' || /^textPadding[XY]?$/.test(path)) && M.autoText(o)) App.autosize(o);
+      if (path === 'textMode' && value === 'latex' && window.MathTeX && !MathTeX.ready) MathTeX.load();
     });
     if (isStyle) refreshAll(); else App.changed();
   }
@@ -626,6 +627,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       $$('.tm-simple', ins).forEach(r => r.classList.toggle('tm-hidden', mode === 'markdown' || mode === 'latex'));
       $$('.tm-not-latex', ins).forEach(r => r.classList.toggle('tm-hidden', mode === 'latex'));
       ins.dataset.textMode = mode === 'markdown' || mode === 'latex' ? mode : 'simple';
+      // a formula with an error says what is wrong, under the choice of the type
+      const row = $('.when-text-mode', ins);
+      if (row) {
+        let er = $('[data-tm-error]', ins);
+        if (!er) { er = document.createElement('div'); er.className = 'tm-error'; er.dataset.tmError = ''; row.after(er); }
+        const F = ts.length === 1 && mode === 'latex' && ts[0].text && window.MathTeX ? MathTeX.formula(ts[0].text, true) : null;
+        er.hidden = !(F && F.err); er.textContent = F && F.err ? tr('latex.error', { msg: F.err }) : '';
+      }
     }
     { // with the envelope the text fills the shape: its size no longer matters
       const env = ts.length > 0 && ts.every(o => o.type !== 'line' && o.textEnvelope);

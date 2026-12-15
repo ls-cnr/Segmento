@@ -55,6 +55,16 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         letterSpacing: o.type !== 'line' && f.tracking ? f.tracking / 1000 + 'em' : '',
         fontKerning: f.kerning === false ? 'none' : '',
       });
+      // LaTeX (docs/ANALISI_TESTO_V2.md §2.4): the source in a monospaced face, left-aligned, with the formula drawn
+      // in a preview under the editor while typing
+      const latex = R.textModeOf(o) === 'latex';
+      ed.classList.toggle('latex-source', latex);
+      if (latex) {
+        Object.assign(ed.style, { fontFamily: 'ui-monospace, Menlo, Consolas, monospace', fontWeight: 400, fontStyle: 'normal', fontSize: Math.max(11, Math.min(16, f.size)) * z + 'px', textAlign: 'left', whiteSpace: 'pre', width: 'auto', letterSpacing: '', lineHeight: 1.35 });
+        ed.textContent = o.text || '';
+        this.latexPreview(o);
+        if (window.MathTeX && !MathTeX.ready) MathTeX.load().then(() => this.editingId === o.id && this.latexPreview(o));
+      } else
       // kerning pairs show in the editor too; one wrapper keeps the letters a single run in the flex editor
       if (o.type !== 'line' && o.kernPairs) ed.innerHTML = `<span>${R.kernedHTML(o, o.text || '')}</span>`; else ed.textContent = o.text || '';
       ed.focus();
@@ -94,6 +104,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       }
       const txt = ed.innerText.replace(/\n$/, '');
       ed.style.display = 'none';
+      ed.classList.remove('latex-source');
+      this.latexPreview(null);
       this.editingId = null;
       // A text object just created by the Text tool already has its creation checkpoint:
       // typing its first content belongs to the same undo step.
@@ -114,7 +126,30 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       }
       this.changed();
     },
+    // The preview of a formula being edited: under the editor, the formula drawn from what is typed (or its error).
+    latexPreview(o) {
+      let pv = $('#latex-preview');
+      if (!o) { if (pv) pv.hidden = true; return; }
+      if (!pv) {
+        pv = document.createElement('div'); pv.id = 'latex-preview'; pv.setAttribute('aria-live', 'polite');
+        $('#stage').append(pv);
+      }
+      const ed = $('#text-editor'), src = ed.innerText.replace(/\n$/, ''), f = o.font || this.styles.shape.font, z = this.zoom;
+      const F = window.MathTeX ? MathTeX.formula(src, true) : null;
+      if (!F) pv.innerHTML = `<span class="lp-wait">${R.esc(tr('latex.loading'))}</span>`;
+      else if (F.err) pv.innerHTML = `<span class="lp-err">${R.esc(tr('latex.error', { msg: F.err }))}</span>`;
+      else if (!src.trim()) pv.innerHTML = `<span class="lp-wait">${R.esc(tr('latex.empty'))}</span>`;
+      else {
+        const S = Math.max(10, f.size) * Math.min(2, Math.max(.75, z)), W = F.w * S, H = F.h * S;
+        pv.innerHTML = `<svg width="${Math.ceil(W) + 2}" height="${Math.ceil(H) + 2}" viewBox="-1 -1 ${Math.ceil(W) + 2} ${Math.ceil(H) + 2}">${MathTeX.svgAt(F, 0, 0, S, f.color && f.color !== '#ffffff' ? f.color : '#000')}</svg>`;
+      }
+      const r = ed.getBoundingClientRect(), sr = $('#stage').getBoundingClientRect();
+      Object.assign(pv.style, { left: (r.left - sr.left) + 'px', top: (r.bottom - sr.top + 6) + 'px' });
+      pv.hidden = false;
+    },
     autosize(o, heightOnly) {
+      const ls = R.latexSize(o);
+      if (ls) { if (!heightOnly) o.w = Math.ceil(ls.w + 2); o.h = Math.max(heightOnly ? o.h : 0, Math.ceil(ls.h)); return; }
       const m = $('#measure');
       const f = o.font, pad = R.textPad(o);
       Object.assign(m.style, {
@@ -158,4 +193,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       return true;
     },
   });
+  if (window.MathTeX) MathTeX.onReady(() => {
+    // texts sized to their content were measured on the source: measure them again on the formula
+    for (const c of App.doc?.canvases || []) for (const l of c.layers || []) for (const o of l.objects || []) if (M.autoText(o) && R.latexSize(o)) App.autosize(o);
+    App.render();
+    window.UI?.kit?.impl?.refreshInspectorValues?.(); // the Text pane says whether the formula has an error
+  });
+  document.addEventListener('input', (e) => { if (e.target && e.target.id === 'text-editor' && App.editingId) { const o = App.find(App.editingId); if (o && R.textModeOf(o) === 'latex') App.latexPreview(o); } });
 })();

@@ -439,7 +439,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // Computed shape; such a text is always simple.
     textModeFixed(o) { return !!o && (!!o.uml || o.shape === 'Computed' || !!(o.ptype && this.scriptOf && this.scriptOf(o))); },
     // The mode of a text: 'simple' (also when absent or fixed), 'markdown' or 'latex'.
-    textModeOf(o) { return o && (o.textMode === 'markdown' || o.textMode === 'latex') && !this.textModeFixed(o) ? o.textMode : 'simple'; },
+    // (an object outside the document, as in the preview of an import, cannot be looked up: its own mode counts)
+    textModeOf(o) {
+      if (!o || (o.textMode !== 'markdown' && o.textMode !== 'latex')) return 'simple';
+      try { return this.textModeFixed(o) ? 'simple' : o.textMode; } catch (e) { return o.uml || o.shape === 'Computed' || o.ptype ? 'simple' : o.textMode; }
+    },
     makeLine(p1, p2, from, to) {
       const st = M.clone(this.styles.line);
       delete st.id;

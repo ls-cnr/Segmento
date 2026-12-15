@@ -204,9 +204,37 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     });
     return out;
   }
+  /* ---------- text modes (docs/ANALISI_TESTO_V2.md) ----------
+   * A text is simple, Markdown or LaTeX (App.textModeOf). A LaTeX text is one formula, drawn by MathJax as paths
+   * (js/math.js) and placed like a block of text: aligned in the shape's box inside its margins, in the text's size
+   * and colour. Until MathJax is loaded the source shows as simple text; a formula with an error shows its source
+   * in red. The distortion envelope belongs to simple text only. */
+  const modeOf = (o) => (window.App && App.textModeOf) ? App.textModeOf(o) : 'simple';
+  const LATEX_ERROR = '#c62828';
+  function latexFormula(o) { return window.MathTeX ? MathTeX.formula(o.text, true) : null; }
+  // A copy of a LaTeX text to draw as simple text: its source (in red when the formula has an error).
+  function latexAsSource(o, F) { return { ...o, textMode: 'simple', textEnvelope: false, kernPairs: null, font: { ...o.font, ...(F && F.err ? { color: LATEX_ERROR } : {}) } }; }
+  function latexSVG(o, pfx, F) {
+    const f = o.font, S = +f.size || 12, pad = textPad(o), W = F.w * S, H = F.h * S;
+    const x = o.textAlign === 'left' ? pad.x : o.textAlign === 'right' ? o.w - pad.x - W : (o.w - W) / 2;
+    const y = o.vAlign === 'top' ? pad.y : o.vAlign === 'bottom' ? o.h - pad.y - H : (o.h - H) / 2;
+    const clip = `${pfx}tc-${o.id}`;
+    const clipping = o.textFit === 'crop' ? `<defs><clipPath id="${clip}"><path d="${(M.SHAPES[o.shape] || M.SHAPES.Rectangle)(o.w,o.h,o.radius,o)}"/></clipPath></defs>` : '';
+    const ts = textShadowFilter(o, pfx);
+    return clipping + (ts.defs ? `<defs>${ts.defs}</defs>` : '') + `<g${clipping ? ` clip-path="url(#${clip})"` : ''} pointer-events="none"><g class="text-body math-text"${ts.attr}>${MathTeX.svgAt(F, x, y, S, f.color)}</g></g>`;
+  }
+  // The size a LaTeX text needs (the formula plus the margins), or null while it cannot be drawn.
+  function latexSize(o) {
+    if (modeOf(o) !== 'latex' || !o.text) return null;
+    const F = latexFormula(o); if (!F || F.err) return null;
+    const S = +o.font.size || 12, pad = textPad(o);
+    return { w: F.w * S + pad.x * 2, h: F.h * S + pad.y * 2 };
+  }
   function textSVG(o, pfx = '') {
     if (!o.text) return '';
-    if (o.textEnvelope) return envelopeSVG(o, pfx);
+    const mode = modeOf(o);
+    if (mode === 'latex') { const F = latexFormula(o); return F && !F.err ? latexSVG(o, pfx, F) : textSVG(latexAsSource(o, F), pfx); }
+    if (o.textEnvelope && mode === 'simple') return envelopeSVG(o, pfx);
     const f = o.font, pad = textPad(o), lh = f.size * Math.max(.5,f.lineHeight||1.2);
     const wrap = o.wrap !== false && !M.autoText(o);
     const lines = wrapLines(o.text, f, o.w - pad.x * 2, wrap, (s) => runWidth(o, s));
@@ -307,7 +335,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
   function textHTML(o, hidden) {
     if (!o.text) return '';
-    if (o.textEnvelope) return hidden ? '' : envelopeSVG(o);
+    const mode = modeOf(o);
+    if (mode === 'latex') { if (hidden) return ''; const F = latexFormula(o); return F && !F.err ? latexSVG(o, '', F) : textHTML(latexAsSource(o, F)); }
+    if (o.textEnvelope && mode === 'simple') return hidden ? '' : envelopeSVG(o);
     const f = o.font;
     const jc = { top: 'flex-start', middle: 'center', bottom: 'flex-end' }[o.vAlign] || 'center';
     const style = [
@@ -593,8 +623,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   function lineLabelBox(o, find) {
     const font = o.font || M.defaultShapeStyle().font, mode = labelMode(o);
     const lines = mode === 'path' ? [String(o.text || '').replace(/\s*\n\s*/g, ' ')] : String(o.text || '').split('\n');
-    const w = Math.max(20, ...lines.map(s => measureText(s, font).width + 10));
-    const lineHeight = font.size * Math.max(.5, font.lineHeight || 1.4), h = lineHeight * lines.length + 4;
+    // a LaTeX label (not along the path): the formula's box, with the same margins as a line of text
+    const F = mode !== 'path' && modeOf(o) === 'latex' && o.text ? latexFormula(o) : null, math = F && !F.err ? F : null;
+    const w = math ? Math.max(20, math.w * font.size + 10) : Math.max(20, ...lines.map(s => measureText(s, font).width + 10));
+    const lineHeight = font.size * Math.max(.5, font.lineHeight || 1.4), h = math ? math.h * font.size + 8 : lineHeight * lines.length + 4;
     let c, rot = 0;
     if (mode === 'simple') c = midpoint(M.routePoints(o, find), o.labelPosition ?? .5) || { x: 0, y: 0 };
     else {
@@ -606,7 +638,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       } else if (mode === 'leader') c = o.labelAt || { x: A.x + 40 + w / 2, y: A.y - 40 };
       else c = A;
     }
-    return { x: c.x - w / 2, y: c.y - h / 2, w, h, cx: c.x, cy: c.y, rot, font, lines, lineHeight, mode };
+    return { x: c.x - w / 2, y: c.y - h / 2, w, h, cx: c.x, cy: c.y, rot, font: F && F.err ? { ...font, color: LATEX_ERROR } : font, lines, lineHeight, mode, math };
   }
   const fontAttrs = (f) => `font-family="${f.family}, Helvetica, sans-serif" font-size="${f.size}" font-weight="${f.bold ? 700 : 400}" font-style="${f.italic ? 'italic' : 'normal'}" fill="${f.color}"`;
   function lineLabelSVG(o, ctx) {
@@ -622,7 +654,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       leader = `<g class="label-leader" pointer-events="none"><path d="M${sx} ${box.cy} L${kx} ${box.cy} L${A.x} ${A.y}" fill="none" stroke="${col}" stroke-width="${lw}"/><circle cx="${A.x}" cy="${A.y}" r="${1.5 + lw}" fill="${col}"/></g>`;
     }
     return leader + `<g class="line-label" data-label-mode="${box.mode}" transform="${tf}"><rect width="${box.w}" height="${box.h}" fill="${bg}"/>` +
-      (editing ? '' : `<text x="${box.w / 2}" y="${(2 + box.lineHeight / 2 + f.size * .35).toFixed(2)}" text-anchor="middle" font-family="${f.family}, Helvetica, sans-serif" font-size="${f.size}" font-weight="${f.bold ? 700 : 400}" font-style="${f.italic ? 'italic' : 'normal'}"${f.underline ? ' text-decoration="underline"' : ''} fill="${f.color}" xml:space="preserve">${tspans}</text>`) + '</g>';
+      (editing ? '' : box.math ? MathTeX.svgAt(box.math, (box.w - box.math.w * f.size) / 2, (box.h - box.math.h * f.size) / 2, f.size, f.color) : `<text x="${box.w / 2}" y="${(2 + box.lineHeight / 2 + f.size * .35).toFixed(2)}" text-anchor="middle" font-family="${f.family}, Helvetica, sans-serif" font-size="${f.size}" font-weight="${f.bold ? 700 : 400}" font-style="${f.italic ? 'italic' : 'normal'}"${f.underline ? ' text-decoration="underline"' : ''} fill="${f.color}" xml:space="preserve">${tspans}</text>`) + '</g>';
   }
   // Type on a path: one glyph per character, laid along the visible route, centred on the anchor, reading left to right.
   function pathLabelSVG(o, ctx, box) {
@@ -944,5 +976,5 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     g.stroke();
   }
 
-  window.Render = { umlLayout, umlSections, umlFieldAt, umlSectionBox, umlFields, canvasSVG, objectSVG, overlaySVG, drawRuler, shapeSVG, lineSVG, lineLabelBox, labelAnchor, labelTrack, trackAt, textShadowOf, kernedHTML, textPad, runWidth, outlineSpan, esc, hexA, strokeAttrs, pathFromGeometry, arrowHead, measureText, fontCSS };
+  window.Render = { latexSize, textModeOf: modeOf, umlLayout, umlSections, umlFieldAt, umlSectionBox, umlFields, canvasSVG, objectSVG, overlaySVG, drawRuler, shapeSVG, lineSVG, lineLabelBox, labelAnchor, labelTrack, trackAt, textShadowOf, kernedHTML, textPad, runWidth, outlineSpan, esc, hexA, strokeAttrs, pathFromGeometry, arrowHead, measureText, fontCSS };
 })();

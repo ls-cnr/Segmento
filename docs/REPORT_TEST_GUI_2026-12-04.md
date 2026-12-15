@@ -2712,3 +2712,21 @@ Decisioni in ANALISI_TESTO_V2 (§2–3); questa è la fase 1 (§4).
 |---|---:|---:|---:|---:|
 | chromium | 889 | 0 | 2 | 891 |
 | webkit | 889 | 0 | 2 | 891 |
+
+## 2026-12-15 — Testo v2, fase 2: LaTeX con MathJax (branch `refactoring`)
+
+- **Motore.** MathJax 3.2.2 (`tex-svg-full`, Apache-2.0) è in `js/vendor/mathjax` e si carica al primo testo LaTeX (`js/math.js`, circa 0,3 s in locale). Ogni formula si converte una volta sola e resta in cache. Le formule escono come tracciati, senza font.
+- **Disegno.** La formula sta nella forma rispettando allineamento, margini, dimensione, colore, ombra del testo e «Ritaglia». Funziona anche nell'etichetta di una linea.
+  - Prima che il motore sia caricato si vede il sorgente; poi la formula si ridisegna da sola.
+  - Se la formula ha un errore, il sorgente appare in rosso e il riquadro Testo mostra il messaggio.
+- **Modifica.** Il sorgente si scrive in monospazio, con sotto un'anteprima che segue la scrittura. Un testo libero prende la misura della formula.
+- **Esportazioni.** SVG, PDF, EPS, PNG e l'anteprima del file aspettano il motore e contengono i tracciati. Il PDF è stato controllato a vista: formula nella forma e nell'etichetta, nel colore del testo.
+- **Difetto trovato e corretto durante il giro.** Una virgoletta in più nell'etichetta di linea rendeva malformato l'SVG esportato con le etichette semplici. Se ne sono accorti i test di importazione (8.4.1, 8.5.1, 8.6.1), perché senza un SVG valido l'anteprima non si disegnava. Il caso 26.9 lo controlla direttamente.
+
+**Test nuovi:** 26.1–26.9 (`B5-latex`, PIANO §26).
+**Suite completa:** primo giro con 6 difetti, cioè i tre test di importazione nei due browser. Dopo la correzione:
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 898 | 0 | 2 | 900 |
+| webkit | 898 | 0 | 2 | 900 |

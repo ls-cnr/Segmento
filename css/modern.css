@@ -418,3 +418,13 @@ button.sk-shape{cursor:pointer}.sk-shape:hover{border-color:var(--accent);color:
 #inspector .tm-hidden{display:none!important}
 #inspector[data-text-mode="markdown"] [data-pane="typo"],#inspector[data-text-mode="latex"] [data-pane="typo"]{display:none!important}
 #inspector .seg[data-seg-k="textMode"] button{width:auto;padding:0 9px;font-size:11.5px}
+
+/* LaTeX: the source in the editor, the formula in a preview under it (docs/ANALISI_TESTO_V2.md §2.4) */
+#text-editor.latex-source{background:var(--panel,#fff);box-shadow:0 0 0 1px var(--accent,#0a84ff);border-radius:3px}
+#latex-preview{position:absolute;z-index:40;min-width:60px;max-width:70vw;overflow:auto;padding:8px 10px;background:#fff;border:1px solid rgba(0,0,0,.14);border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.14);pointer-events:none}
+#latex-preview[hidden]{display:none}
+#latex-preview svg{display:block}
+#latex-preview .lp-wait{font:12px -apple-system,Helvetica,sans-serif;color:#86868b}
+#latex-preview .lp-err{font:12px -apple-system,Helvetica,sans-serif;color:#c62828}
+#inspector .tm-error{font-size:11px;color:#c62828;padding:2px 0 4px;line-height:1.3}
+#inspector .tm-error[hidden]{display:none}

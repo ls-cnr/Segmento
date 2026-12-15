@@ -939,7 +939,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
   // Produce every file for the current options: [{name, data, w, h, preview}]
   async function generate(o) {
-    if (window.Computed) await Computed.refresh(App.doc); // Computed shapes drawn from results that match their inputs
+    if (window.Computed) await Computed.refresh(App.doc);
+    if (window.MathTeX) await MathTeX.prepare(App.doc); // formulas are drawn as paths: MathJax must be loaded // Computed shapes drawn from results that match their inputs
     const f = fmtOf(o.format);
     const title = safe(App.doc.title);
     if (f.native) { // for .graffle 7: the whole document, the current area or the selection, as sheets
@@ -1273,6 +1274,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // long side 1024 px, on the area's background.
   async function previewPNG(c) {
     if (window.Computed) await Computed.refresh({ canvases: [c] });
+    if (window.MathTeX) await MathTeX.prepare({ canvases: [c] });
     const cc = { ...c, grid: { ...(c.grid || {}), print: false } };
     const page = { canvas: cc, body: exportBody(cc, { includeNonPrinting: false }, 'pv-'), region: { x: 0, y: 0, w: c.width, h: c.height } };
     const k = 1024 / Math.max(c.width, c.height, 1);

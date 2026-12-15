@@ -37,3 +37,8 @@ File: yaml/yaml.js, built from the npm package by scripts/vendor/yaml (npm insta
 window.YAML (parseDocument, LineCounter and the node tests). Licence: yaml/LICENSE. Reads the domain profiles of
 the Script complex objects (js/profile.js), with the line and column of every value; loaded only when a profile has
 to be read.
+
+MathJax 3.2.2 (Apache-2.0, MathJax Consortium) — https://www.mathjax.org, https://github.com/mathjax/MathJax
+File: mathjax/tex-svg-full.js (es5/tex-svg-full.js of the npm package mathjax@3.2.2), unchanged. Licence: mathjax/LICENSE.
+Defines window.MathJax. Turns the LaTeX of a text into SVG paths (js/math.js); loaded only when the first formula has
+to be drawn. Configured with fontCache "none", so every formula is self-contained paths.
