@@ -2730,3 +2730,23 @@ Decisioni in ANALISI_TESTO_V2 (§2–3); questa è la fase 1 (§4).
 |---|---:|---:|---:|---:|
 | chromium | 898 | 0 | 2 | 900 |
 | webkit | 898 | 0 | 2 | 900 |
+
+## 2026-12-15 — Testo v2, fase 3: Markdown (branch `refactoring`)
+
+- **Lettura.** `js/markdown.js` riconosce:
+  - titoli `#`–`###`, elenchi puntati e numerati (rientro di 2 spazi per livello), paragrafi separati da una riga vuota;
+  - grassetto, corsivo, `++sottolineato++`, codice, formule `$…$` e `$$…$$`, e `\` per tenere un segno.
+  - Ogni a capo resta un a capo.
+- **Disegno.** Il testo è impaginato riga per riga e disegnato come testo SVG più i tracciati delle formule, quindi lo schermo e le esportazioni coincidono. Valgono margini, allineamento, a capo, posizione verticale, ritaglio e ombra.
+  - Titoli più grandi in grassetto, codice in Menlo con un fondo leggero (Courier nel PDF).
+  - Un testo libero prende la misura del testo impaginato; nelle etichette di linea le righe sono centrate.
+  - Una formula sbagliata appare come sorgente in rosso. MathJax si carica solo se il testo contiene una formula.
+- **Verifica a vista** sullo schermo e nel PDF, convertito in immagine: titolo, grassetto, corsivo, sottolineato, codice, elenchi e formule sono giusti.
+- **Non ancora fatto:** la scrittura WYSIWYG arriva con la fase 4; per ora si modifica il sorgente nel solito editor.
+
+**Test nuovi:** 27.1–27.9 (`B6-markdown`, PIANO §27). **Suite completa:** nessun difetto.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 907 | 0 | 2 | 909 |
+| webkit | 907 | 0 | 2 | 909 |

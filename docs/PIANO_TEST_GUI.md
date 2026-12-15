@@ -543,3 +543,19 @@ File: `tests/gui/B5-latex.spec.mjs`.
 | 26.7 | SVG e PDF contengono la formula come tracciati nel suo colore (niente `currentColor`); EPS e PNG si generano |
 | 26.8 | Prima del caricamento del motore si vede il sorgente; caricato, si ridisegna da sola |
 | 26.9 | L'SVG esportato con un'etichetta di linea semplice e con una in LaTeX è XML valido |
+
+## 27. Testo v2, fase 3: Markdown (branch `refactoring`, 2026-12-15)
+
+File: `tests/gui/B6-markdown.spec.mjs`.
+
+| # | Caso |
+|---|---|
+| 27.1 | Lettura: titoli, elenchi (con rientro), numeri, formula su una riga, riga vuota, paragrafo; grassetto, corsivo, sottolineato, codice, formula, `\` per tenere un segno |
+| 27.2 | Nella forma: testo SVG con peso, stile, sottolineatura e famiglia monospazio per il codice (con il fondo); il sorgente resta nel testo |
+| 27.3 | Titoli più grandi e in grassetto; segni di elenco e numeri, voci rientrate |
+| 27.4 | A capo dentro la larghezza della forma; senza «A capo» una riga sola |
+| 27.5 | `$…$` e `$$…$$` disegnati come formule; una formula sbagliata è il sorgente in rosso |
+| 27.6 | Testo libero in Markdown: la misura segue il testo impaginato |
+| 27.7 | Etichetta di una linea in Markdown: grassetto e formula |
+| 27.8 | SVG esportato valido con il Markdown e la formula; PDF con Helvetica-Bold, Helvetica-Oblique e Courier |
+| 27.9 | A sinistra e in alto il testo parte dai margini; senza formule MathJax non si carica |

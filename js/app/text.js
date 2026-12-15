@@ -148,7 +148,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       pv.hidden = false;
     },
     autosize(o, heightOnly) {
-      const ls = R.latexSize(o);
+      const ls = R.latexSize(o) || R.markdownSize(o, heightOnly);
       if (ls) { if (!heightOnly) o.w = Math.ceil(ls.w + 2); o.h = Math.max(heightOnly ? o.h : 0, Math.ceil(ls.h)); return; }
       const m = $('#measure');
       const f = o.font, pad = R.textPad(o);
@@ -195,7 +195,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   });
   if (window.MathTeX) MathTeX.onReady(() => {
     // texts sized to their content were measured on the source: measure them again on the formula
-    for (const c of App.doc?.canvases || []) for (const l of c.layers || []) for (const o of l.objects || []) if (M.autoText(o) && R.latexSize(o)) App.autosize(o);
+    for (const c of App.doc?.canvases || []) for (const l of c.layers || []) for (const o of l.objects || []) if (M.autoText(o) && (R.latexSize(o) || (o.textMode === 'markdown' && Markdown.hasMath(o.text)))) App.autosize(o);
     App.render();
     window.UI?.kit?.impl?.refreshInspectorValues?.(); // the Text pane says whether the formula has an error
   });

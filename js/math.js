@@ -82,7 +82,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
   // Does a document hold a text that is a formula (so exports wait for MathJax)?
   function needed(doc) {
-    const has = (o) => o && (o.textMode === 'latex' || o.textMode === 'markdown') && o.text && !(window.App && App.textModeFixed && App.textModeFixed(o));
+    const has = (o) => o && o.text && (o.textMode === 'latex' || (o.textMode === 'markdown' && /\$[^\s$]/.test(o.text))) && !(window.App && App.textModeFixed && App.textModeFixed(o));
     const walk = (list) => (list || []).some(o => has(o) || (o && Array.isArray(o.objects) && walk(o.objects)));
     return (doc && doc.canvases || []).some(c => (c.layers || []).some(l => walk(l.objects)));
   }
