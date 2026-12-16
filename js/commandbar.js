@@ -179,7 +179,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
             (tracing >= 3 ? hint(tr('hint.click'), tr('hint.polyClose'), 'poly-close') : '') +
             (tracing >= 2 ? hint('↩', tr('hint.polyOpen'), 'poly-open') : '') +
             (tracing ? hint('Esc', tr('hint.polyCancel'), 'poly-cancel') : '')
-          : choosing ? `<span class="cb-hint">${esc(Chooser.hint(choosing))}</span><span class="cb-hint"><kbd>Esc</kbd>${esc(tr('hint.esc'))}</span>` : picking ? `<span class="cb-hint">${esc(tr('hint.multipartTool'))}</span><span class="cb-hint"><kbd>Esc</kbd>${esc(tr('hint.finish'))}</span>` : Object.entries(H).map(([k, t]) => `<span class="cb-hint" data-intent="${k}"><kbd>${KEYS[k]}</kbd>${esc(t)}</span>`).join('') +
+          : choosing ? `<span class="cb-hint">${esc(Chooser.hint(choosing))}</span><span class="cb-hint"><kbd>Esc</kbd>${esc(tr('hint.esc'))}</span>` : picking ? `<span class="cb-hint">${esc(tr('hint.multipartTool'))}</span><span class="cb-hint"><kbd>Esc</kbd>${esc(tr('hint.finish'))}</span>` : Object.entries(H).map(([k, t]) => `<span class="cb-hint" data-intent="${k}"><kbd>${window.Keymap ? Keymap.modLabel(k) : KEYS[k]}</kbd>${esc(t)}</span>`).join('') +
           (creating ? `<span class="cb-hint"><kbd>Esc</kbd>${esc(tr('hint.esc'))}</span>` : '');
       }
       hrow.hidden = !hints;

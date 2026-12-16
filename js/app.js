@@ -17,7 +17,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const DEFAULTS_KEY = 'omniclone.defaults.v1';
   const tr = (k, p) => I18n.t(k, p);
 
-  const TOOLS = [
+  const TOOLS = window.TOOLS_LIST = [
     { id: 'select', name: 'Selection', key: 'v', num: '1', icon: 'select' },
     { id: 'shape', name: 'Shape', key: 's', num: '2', icon: 'shape' },
     { id: 'line', name: 'Line', key: 'c', num: '3', icon: 'line' },
@@ -1268,7 +1268,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   /* ---------- keyboard ---------- */
   const setCmd = (on) => document.body.classList.toggle('cmd-down', !!on);
   // ⌥ pressed or released during a drag whose meaning depends on it: refresh the feedback without waiting for the mouse
-  const altDuringDrag = (e) => { if (e.key === 'Alt' && drag && drag.last && (drag.kind === 'layout-reparent' || drag.kind === 'layout-resize')) onPointerMove({ ...drag.last, altKey: e.type === 'keydown', shiftKey: e.shiftKey, metaKey: e.metaKey, ctrlKey: e.ctrlKey, buttons: 1 }); };
+  const altDuringDrag = (e) => { if (['Alt', 'Shift', 'Meta', 'Control'].includes(e.key) && drag && drag.last && (drag.kind === 'layout-reparent' || drag.kind === 'layout-resize')) onPointerMove({ ...drag.last, altKey: e.type === 'keydown', shiftKey: e.shiftKey, metaKey: e.metaKey, ctrlKey: e.ctrlKey, buttons: 1 }); };
   function onKeyDown(e) {
     altDuringDrag(e);
     if (e.key === 'Meta' || e.key === 'Control') setCmd(true);
@@ -1315,9 +1315,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
     if (arrows[e.key]) { e.preventDefault(); const k = e.shiftKey ? 10 : 1; App.nudge(arrows[e.key][0] * k, arrows[e.key][1] * k); return; }
     const k = e.key.toLowerCase();
-    if (k === 'f') { App.togglePointEdit(); return; } // Editor punti
-    if (k === 'g') { App.toggleGuideMode(); return; } // Linee guida
-    const t = TOOLS.find(t => t.key === k || t.num === k);
+    const key = (id, d) => window.Keymap ? Keymap.combo('tool:' + id, d) : d; // the user's keys (Settings ▸ Keyboard)
+    if (k === key('point', 'f')) { App.togglePointEdit(); return; } // Editor punti
+    if (k === key('guides', 'g')) { App.toggleGuideMode(); return; } // Linee guida
+    const t = TOOLS.find(t => (t.key ? key(t.id, t.key) === k : false) || t.num === k);
     if (t) { App.setTool(t.id); }
   }
   function onKeyUp(e) {

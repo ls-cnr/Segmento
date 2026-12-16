@@ -835,3 +835,15 @@ File: `tests/gui/BR-correzioni-dicembre.spec.mjs`, più i test aggiornati delle 
 | 48.6 | Sequenza: niente messaggio fra due attivazioni della stessa linea di vita; un messaggio trascinato sulla linea di vita di un altro oggetto è una distruzione, con la X in fondo alla linea |
 | 48.7 | Statechart: una transizione non offre etichetta né punte; il doppio clic non la modifica |
 | 48.8 | Gantt nuovo con durata del progetto 10 e intestazione da 1; niente gruppo Computed negli stencil |
+
+## 49. Libreria Computed e impostazioni della tastiera (branch `refactoring`, 2026-12-16)
+
+File: `tests/gui/BS-impostazioni-tasti.spec.mjs`. Codice: `js/keymap.js`, `js/settings-keys.js`, `ComputedLib` in `js/chooser.js`.
+
+| # | Caso |
+|---|---|
+| 49.1 | «Salva in libreria» di una forma Computed: compare nell'elenco di Computed con anteprima e icona script, si inserisce con le proprietà salvate, lo stesso nome sostituisce, resta fra le sessioni, «Rimuovi» la toglie |
+| 49.2 | Impostazioni ▸ Generale ▸ «Righelli nei documenti nuovi»: i documenti nuovi si aprono con i righelli; resta fra le sessioni |
+| 49.3 | Impostazioni ▸ Tastiera: i tasti di Vincola, Variante, Ignora, Speciale si scelgono; due intenzioni non possono avere gli stessi; i nuovi tasti valgono nel trascinamento e restano |
+| 49.4 | Scorciatoia di un comando cambiata premendo i nuovi tasti; vale subito; chi l'aveva la perde («Tolto da…»); ↺ e «Ripristina tutti» |
+| 49.5 | Tasto di uno strumento: solo una lettera o una cifra senza modificatori; vale subito, il vecchio no |

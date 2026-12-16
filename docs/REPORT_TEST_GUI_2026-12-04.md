@@ -3146,3 +3146,17 @@ Dopo la correzione: 3.11.15 e 3.7.3 rilanciati passano in entrambi i browser; la
 |---|---:|---:|---:|---:|
 | chromium | 1036 | 4 | 2 | 1042 |
 | webkit | 1036 | 4 | 2 | 1042 |
+
+## 2026-12-16 — Libreria Computed e impostazioni della tastiera (branch `refactoring`)
+
+**Cosa c'è**
+- «Salva in libreria» per le forme Computed (barra dei Comandi, «Altro»): la forma, con script, proprietà, dati e aspetto, entra nell'elenco di Computed con l'anteprima; «Rimuovi» nella barra la toglie (`ComputedLib`, `js/chooser.js`).
+- Impostazioni ▸ Generale: «Righelli nei documenti nuovi».
+- Impostazioni ▸ Tastiera (`js/keymap.js`, `js/settings-keys.js`): tasti di Vincola, Variante, Ignora, Speciale; scorciatoie degli strumenti (una lettera) e dei comandi dei menu, cambiate premendo i nuovi tasti, con ricerca, ↺ per riga e «Ripristina tutti». Valgono anche nel menu dell'app, nell'elenco delle scorciatoie e negli aiuti della barra dei Comandi.
+
+**Test nuovi:** 49.1–49.5 (`BS-impostazioni-tasti`); PIANO §49. **Suite completa:** nessun difetto al primo giro.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1045 | 0 | 2 | 1047 |
+| webkit | 1045 | 0 | 2 | 1047 |

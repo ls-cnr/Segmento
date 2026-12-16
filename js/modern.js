@@ -44,7 +44,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     init(){
       if(this.ready)return;
       document.body.classList.add('modern');document.documentElement.dataset.theme='light';
-      A.showRulers=false;A.showInspector=true;A.showSidebar=false;document.body.classList.add('no-rulers','no-sidebar');document.body.classList.remove('no-inspector');
+      A.showRulers=window.ViewPrefs?ViewPrefs.rulers():false;A.showInspector=true;A.showSidebar=false;document.body.classList.add('no-sidebar');document.body.classList.toggle('no-rulers',!A.showRulers);document.body.classList.remove('no-inspector');
       // Preserve the actual, event-bound controls while reorganising their presentation.
       const ins=$('#inspector'),scroll=$('.ins-scroll',ins),stencil=$('#stencil-browser'),pool=document.createElement('div');pool.id='property-store';pool.hidden=true;
       for(const pane of $$('.pane',ins)){paneMap.set(pane.dataset.pane,pane);pool.append(pane);const title=$('.pane-title',pane);if(I18n.has(paneKey(pane.dataset.pane))){title.dataset.i18n=paneKey(pane.dataset.pane);title.textContent=paneName(pane.dataset.pane);}}

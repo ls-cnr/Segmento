@@ -93,7 +93,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     return [...mods, k].join('+');
   }
   // Shortcut shown and accepted: in a browser some items use another key, because the browser takes theirs first.
-  const shortcutOf = (it) => (!window.native && it.scWeb) || it.sc;
+  const shortcutOf = (it) => { const d = (!window.native && it.scWeb) || it.sc; return window.Keymap ? Keymap.combo('menu:' + it.label, d) : d; }; // the user's keys first (Settings ▸ Keyboard)
   const normalize = (sc) => { const p = sc.split('+'); const k = p.pop(); return [...['cmd', 'shift', 'alt'].filter(m => p.includes(m)), k].join('+'); };
 
   /* =================== menu bar =================== */
@@ -283,7 +283,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   Commands.define('edit.pointEditor', { label: 'rail.points', icon: 'pointEditor', order: 10, important: true, group: 'edit', applies: () => !!App.pointTarget(), checked: () => !!App.pointEdit, run: () => App.togglePointEdit() });
   Commands.define('view.guideMode', { label: 'rail.guides', icon: 'straighten', group: 'view', run: () => App.toggleGuideMode() });
   const ALL_SHORTCUTS = [];
-  (function collect(items) { items.forEach(it => { if (it && it.sc && it.action && !(it.appOnly && !window.native)) ALL_SHORTCUTS.push(it); if (it && Array.isArray(it.sub)) collect(it.sub); }); })(MENUS.flatMap(m => m.items));
+  (function collect(items) { items.forEach(it => { if (it && it.sc && it.action && !(it.appOnly && !window.native)) { ALL_SHORTCUTS.push(it); window.Keymap?.register('menu:' + it.label, (!window.native && it.scWeb) || it.sc); } if (it && Array.isArray(it.sub)) collect(it.sub); }); })(MENUS.flatMap(m => m.items));
 
   function buildMenubar() {
     const bar = $('#menubar');
@@ -308,7 +308,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   function handleShortcut(e) {
     if (window.native) return false; // the native menu bar handles key equivalents
     const combo = normalize(eventCombo(e));
-    const it = ALL_SHORTCUTS.find(i => normalize(i.sc) === combo || (i.scWeb && normalize(i.scWeb) === combo));
+    const custom = (i) => !!window.Keymap && Keymap.custom('menu:' + i.label);
+    const it = ALL_SHORTCUTS.find(i => { const s = shortcutOf(i); return (s && normalize(s) === combo) || (!custom(i) && (normalize(i.sc) === combo || (i.scWeb && normalize(i.scWeb) === combo))); });
     if (!it) return false;
     const disabled = typeof it.enabled === 'function' ? !it.enabled() : it.enabled === false;
     if (it.id) Commands.run(it.id); else if (!disabled) it.action();
@@ -338,7 +339,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const o = { id, label, enabled };
       if (it.edit) o.edit = it.edit;
       if (it.checked !== undefined) o.checked = typeof it.checked === 'function' ? !!it.checked() : !!it.checked;
-      if (it.sc) o.accelerator = accel(it.sc);
+      if (it.sc && shortcutOf(it)) o.accelerator = accel(shortcutOf(it));
       if (Array.isArray(it.sub)) o.submenu = conv(it.sub); else reg.set(id, it);
       return o;
     });
@@ -948,7 +949,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     </div>`);
   }
   function showShortcuts() {
-    const tools = App.TOOLS.map(t => `<tr><td>${t.name}</td><td>${t.key ? t.key.toUpperCase() : t.hint || ''}${t.num ? ` · ${t.num}` : ''}</td></tr>`).join('');
+    const tk = (t) => t.key ? (window.Keymap ? Keymap.combo('tool:' + t.id, t.key) : t.key) : '';
+    const tools = App.TOOLS.map(t => `<tr><td>${t.name}</td><td>${tk(t) ? tk(t).toUpperCase() : t.hint || ''}${t.num ? ` · ${t.num}` : ''}</td></tr>`).join('');
     const menus = ALL_SHORTCUTS.map(s => `<tr><td>${esc(menuLabel(s))}</td><td>${scLabel(shortcutOf(s))}</td></tr>`).join('');
     const x = (k) => esc(tr(k));
     modal(x('shortcuts.title'), `<div class="sc-cols"><table><tr><th colspan="2">${x('shortcuts.tools')}</th></tr>${tools}<tr><td>${x('shortcuts.dblTool')}</td><td>${x('shortcuts.keepSelected')}</td></tr><tr><td>${x('shortcuts.nudge')}</td><td>${x('shortcuts.arrows')}</td></tr><tr><td>${x('shortcuts.editText')}</td><td>${x('shortcuts.returnDbl')}</td></tr></table><table><tr><th colspan="2">${x('shortcuts.menus')}</th></tr>${menus}</table></div>`);
@@ -979,13 +981,17 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         <div class="modal-title" id="settings-title" data-i18n="settings.title"></div>
         <div class="settings-tabs" role="tablist">
           <button type="button" role="tab" id="settings-tab-general" data-settings-tab="general" aria-controls="settings-page-general"><span class="ms" aria-hidden="true">tune</span><span data-i18n="settings.tab.general"></span></button>
+          <button type="button" role="tab" id="settings-tab-keys" data-settings-tab="keys" aria-controls="settings-page-keys"><svg class="tab-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h1M9.5 10h1M13 10h1M16.5 10h1M6 13.5h1M17 13.5h1M9 14.5h6" stroke-linecap="round"/></svg><span data-i18n="settings.tab.keys"></span></button>
         </div>
         <div class="modal-body settings-page" id="settings-page-general" data-settings-page="general" role="tabpanel" aria-labelledby="settings-tab-general">
           <div class="settings-row"><label for="settings-lang" data-i18n="settings.language"></label><select class="popup" id="settings-lang">${langs}</select></div>
           <p class="hint" data-i18n="settings.languageHint"></p>
           <div class="settings-row"><label for="settings-zoom" data-i18n="settings.startZoom"></label><select class="popup" id="settings-zoom">${StartZoom.MODES.map(m => `<option value="${m}" data-i18n="settings.startZoom.${m}"></option>`).join('')}</select></div>
           <p class="hint" data-i18n="settings.startZoomHint"></p>
+          <div class="settings-row"><label class="check"><input type="checkbox" id="settings-rulers"><span data-i18n="settings.newRulers"></span></label></div>
+          <p class="hint" data-i18n="settings.newRulersHint"></p>
         </div>
+        <div class="modal-body settings-page" id="settings-page-keys" data-settings-page="keys" role="tabpanel" aria-labelledby="settings-tab-keys" hidden></div>
         <div class="modal-btns"><button type="button" class="push primary" data-settings-close data-i18n="common.done"></button></div></div>`;
       I18n.apply(back);
       document.body.appendChild(back);
@@ -994,10 +1000,13 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       select.addEventListener('change', () => I18n.setLang(select.value));
       const zoom = $('#settings-zoom', back); zoom.value = StartZoom.mode;
       zoom.addEventListener('change', () => { StartZoom.mode = zoom.value; });
+      const rulers = $('#settings-rulers', back); rulers.checked = ViewPrefs.rulers();
+      rulers.addEventListener('change', () => { ViewPrefs.rulers(rulers.checked); });
+      window.SettingsKeys?.fill($('[data-settings-page="keys"]', back), back); // js/settings-keys.js
       const show = (t) => $$('[data-settings-tab]', back).forEach(b => { const on = b.dataset.settingsTab === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); $(`[data-settings-page="${b.dataset.settingsTab}"]`, back).hidden = !on; });
       back.addEventListener('click', (e) => { const b = e.target.closest('[data-settings-tab]'); if (b) show(b.dataset.settingsTab); if (e.target.closest('[data-settings-close]')) Settings.close(); });
       back.addEventListener('pointerdown', (e) => { if (e.target === back) Settings.close(); });
-      back._onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); Settings.close(); } else if (!e.metaKey && !e.ctrlKey) e.stopPropagation(); };
+      back._onKey = (e) => { if (back._recording) { back._recording(e); return; } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); Settings.close(); } else if (!e.metaKey && !e.ctrlKey) e.stopPropagation(); };
       addEventListener('keydown', back._onKey, true);
       show($(`[data-settings-tab="${tab}"]`, back) ? tab : 'general');
       select.focus();
@@ -1025,6 +1034,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       sc.scrollLeft += paper.width < sc.clientWidth ? (paper.left + paper.width / 2) - (r.left + sc.clientWidth / 2) : paper.left - (r.left + 12);
       sc.scrollTop = 0;
       App.drawRulers();
+    },
+  };
+  // Whether a new document opens with the rulers shown (Settings ▸ General); without a choice, the saved defaults say.
+  const NEW_RULERS = 'segmento.newRulers';
+  const ViewPrefs = window.ViewPrefs = {
+    rulers(v) {
+      if (v !== undefined) { kept.set(NEW_RULERS, v ? '1' : '0'); return !!v; }
+      const s = kept.get(NEW_RULERS); return s === '1' ? true : s === '0' ? false : !!App.defaults?.view?.showRulers;
     },
   };
   App.listeners.push((e) => { if (e && e.zoom) kept.set(LAST_ZOOM, String(Math.round(App.zoom * 1000) / 1000)); });
@@ -1350,7 +1367,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   /* =================== init =================== */
   window.UI = {
     parts: { INSPECTOR_COMMANDS, refreshScriptPalette, menuLabel, sidebarRevision:()=>[...collapsedGroups,'|',...collapsedCanvases,...collapsedLayers,sidebarSearch].join('|'), MENUS, renderSidebar, showLayers, refreshInspectorValues, setSidebarTab, setInspectorTab, applyAll, applyGeo, runCmd, dropStencil, buildStencils, stencilObjects, zoomToSelection, toggleRulers, refreshAreaBar, loadSample, objName, thumb, addGuide, showPrefs },
-    handleShortcut, popupMenu, refreshAll, flash, shortcutOf, scLabel,
+    handleShortcut, popupMenu, refreshAll, flash, shortcutOf, scLabel, eventCombo, normalize, ALL_SHORTCUTS,
+    refreshShortcuts() { if ($('.menubar')) buildMenubar(); syncNativeMenu(); },
     // What js/ui-inspector.js and js/ui-stencils.js take from here, and where they put their functions (impl).
     kit: { impl, $, $$, INSPECTOR_COMMANDS, buildStencils, collapsedPanes, esc, fmt, getPath, prefs, refreshAll, refreshToolbar, restoreDefaults, savePanes, savePrefs, setAsDefaults, setPath, ta, tr },
     init() {

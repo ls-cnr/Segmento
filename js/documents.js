@@ -42,7 +42,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if(busy)return false;
     A.commitTextEdit();if(A.pen)A.finishPen(false);capture();
     active='doc-tab-'+(++next);entries.push({id:active,undo:[],redo:[]});
-    original.blankDocument.call(A);A.tool='select';A.sticky=false;A.showRulers=!!A.defaults?.view?.showRulers;document.body.classList.toggle('no-rulers',!A.showRulers);document.body.dataset.tool='select';
+    original.blankDocument.call(A);A.tool='select';A.sticky=false;A.showRulers=window.ViewPrefs?ViewPrefs.rulers():!!A.defaults?.view?.showRulers;document.body.classList.toggle('no-rulers',!A.showRulers);document.body.dataset.tool='select';
     if(next>1)A.doc.title=I18n.t('doc.untitledN',{n:next});capture();
     if(window.ModernUI?.ready)ModernUI.resetSelectionView();
     refresh();return active;
@@ -109,7 +109,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       for(const k of ['blankDocument','loadDocument','saveFile'])original[k]=A[k];
       active='doc-tab-'+(++next);entries.push({id:active,undo:[],redo:[]});capture();
       A.newDocument=()=>newTab();
-      A.blankDocument=function(){const result=original.blankDocument.call(A);if(window.ModernUI?.ready){A.showRulers=!!A.defaults?.view?.showRulers;document.body.classList.toggle('no-rulers',!A.showRulers);ModernUI.resetSelectionView();}capture();return result;};
+      A.blankDocument=function(){const result=original.blankDocument.call(A);if(window.ModernUI?.ready){A.showRulers=window.ViewPrefs?ViewPrefs.rulers():!!A.defaults?.view?.showRulers;document.body.classList.toggle('no-rulers',!A.showRulers);ModernUI.resetSelectionView();}capture();return result;};
       A.saveFile=function(...args){
         if(busy)return busy;
         busy=original.saveFile.apply(A,args).finally(()=>{busy=null;capture();refresh();});

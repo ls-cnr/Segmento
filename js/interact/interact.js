@@ -42,6 +42,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     INTENTS,
     // The intentions of an event (or of anything with its modifier keys).
     intents(e) {
+      if (window.Keymap) return Object.fromEntries(INTENTS.map(k => [k, Keymap.held(e, k)])); // the user's keys (Settings ▸ Keyboard)
       const shift = !!e?.shiftKey, alt = !!e?.altKey, primary = MAC ? !!e?.metaKey : !!e?.ctrlKey;
       return { constrain: shift, alternate: alt, free: primary, special: shift && alt };
     },
