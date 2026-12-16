@@ -288,6 +288,15 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       this.download(base + '.xlsx', data, GanttXlsx.MIME);
       return data;
     },
+    // A press on a name in the column of a Gantt: selects its element; a second press soon after edits the name (the
+    // first redraws the name, so the browser sends no dblclick). The press must not take the focus from the editor.
+    ganttNameClick(id, e) {
+      const o = this.find(id), h = o && this.ganttOf(o); if (!o || !h) return;
+      const last = this._ganttNameClick, now = performance.now(); this._ganttNameClick = { id: o.id, t: now };
+      if (last && last.id === o.id && now - last.t < 450) { e.preventDefault(); this._ganttNameClick = null; this.beginTextEdit(o); return; }
+      if (this.focusGroup !== h.id) this.enterFocus(h.id);
+      this.selection = [o.id]; this.changed();
+    },
     // The name of an element of a Gantt (the inspector's Name field); one line
     setGanttName(o, v) {
       if (!o || !o.gantt || this.isLocked(o) || !this.ganttOf(o)) return;

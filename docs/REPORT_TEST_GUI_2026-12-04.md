@@ -3029,3 +3029,17 @@ Decisioni in ANALISI_TESTO_V2 (§2–3); questa è la fase 1 (§4).
 |---|---:|---:|---:|---:|
 | chromium | 1005 | 0 | 2 | 1007 |
 | webkit | 1005 | 0 | 2 | 1007 |
+
+## 2026-12-16 — Gantt: selezione dallo sfondo, area flessibile (branch `refactoring`)
+
+Segnalati dall'utente con un file d'esempio (Gantt a mesi, 36 unità, colonne risorse e date, in un'area flessibile di 2 pagine).
+- **Selezione:** la griglia del Gantt non riceveva i clic: un clic sull'intestazione, sulle colonne o su una cella vuota finiva sul foglio e toglieva la selezione. Ora il fondo del Gantt vale come l'oggetto intero (dentro «Modifica parti» un clic lì esce dalle parti e seleziona il Gantt).
+- **Area flessibile:** contava solo le barre (e le corsie), non la griglia del Gantt: colonne e unità vuote restavano fuori. Ora conta tutta la griglia; il file d'esempio passa da 2 a 3 pagine.
+- Il clic sui nomi del Gantt è passato da `app.js` a `js/app/diagrams.js` (`ganttNameClick`), perché `app.js` aveva superato le 1500 righe (regola 12.9).
+
+**Test nuovi:** 42.1–42.3 (`BL-gantt-selezione-area`); PIANO §42. **Suite completa:** 2 difetti, tutti e due 12.9 (`app.js` a 1501 righe), corretto spostando il codice; 12.9 e le sezioni 40 e 42 rieseguite, passano.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1007 | 1 (12.9, corretto) | 2 | 1010 |
+| webkit | 1007 | 1 (12.9, corretto) | 2 | 1010 |

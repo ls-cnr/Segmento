@@ -169,8 +169,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         if (c.mode === 'fixed') { c.width = c.pagesX * M.PAGE_W; c.height = c.pagesY * M.PAGE_H; return; }
         const find = (id) => { for (const l of c.layers) { const o = l.objects.find(x => x.id === id); if (o) return o; } return null; };
         const objs = this.allObjects(c);
-        // the lanes of a swimlane layout are drawn past its objects
-        const withLanes = (box) => { if (!window.Layout) return box; for (const l of this.diagramHosts(c)) { const g = l.layout?.type === 'swimlane' && Layout.lanes(l); if (!g) continue; const q = g.bounds; box = box ? (() => { const x = Math.min(box.x, q.x), y = Math.min(box.y, q.y); return { x, y, w: Math.max(box.x + box.w, q.x + q.w) - x, h: Math.max(box.y + box.h, q.y + q.h) - y }; })() : q; } return box; };
+        // the lanes of a swimlane layout and the grid of a Gantt are drawn past their objects
+        const withLanes = (box) => { if (!window.Layout) return box; for (const l of this.diagramHosts(c)) { const g = l.layout?.type === 'swimlane' ? Layout.lanes(l) : l.layout?.type === 'gantt' && window.Gantt ? { bounds: Gantt.bounds(l) } : null; if (!g) continue; const q = g.bounds; box = box ? (() => { const x = Math.min(box.x, q.x), y = Math.min(box.y, q.y); return { x, y, w: Math.max(box.x + box.w, q.x + q.w) - x, h: Math.max(box.y + box.h, q.y + q.h) - y }; })() : q; } return box; };
         let bb = withLanes(M.bbox(objs, find));
         if (bb && c === this.canvas() && (bb.x < 0 || bb.y < 0) && !this._dragging) {
           const dx = bb.x < 0 ? Math.ceil(-bb.x / M.PAGE_W) * M.PAGE_W : 0;
@@ -817,6 +817,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   let drag = null, spaceDown = false, suppressSnap = false;
 
   function objAt(target) {
+    // the background of a Gantt (header, columns, empty cells) stands for the whole object, unless it is being edited
+    const gh = target.closest && target.closest('[data-gantt-host]');
+    if (gh) { const h = App.host(gh.dataset.ganttHost); return h && App.focusGroup !== h.id ? h.objects.find(o => o.type !== 'line') || null : null; }
     const g = target.closest && target.closest('.obj');
     if (!g) return null;
     return App.find(g.dataset.id);
@@ -963,15 +966,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
     // ---- selection tool (also Point Editor / Divider / Magnet fallbacks) ----
     if (target.dataset.ganttTwisty) { App.ganttToggle(target.dataset.ganttTwisty); return; } // a summary of a Gantt: closes or opens
-    if (target.dataset.ganttName) { // a name in the column of a Gantt: selects its element (a double click edits it)
-      const o = App.find(target.dataset.ganttName), h = o && App.ganttOf(o);
-      if (!o || !h) return;
-      // the click redraws the name, so the browser sends no dblclick: a second click on it soon after edits it
-      const last = App._ganttNameClick, now = performance.now(); App._ganttNameClick = { id: o.id, t: now };
-      if (last && last.id === o.id && now - last.t < 450) { e.preventDefault(); App._ganttNameClick = null; App.beginTextEdit(o); return; } // the press must not take the focus from the editor
-      if (App.focusGroup !== h.id) App.enterFocus(h.id); App.selection = [o.id]; App.changed();
-      return;
-    }
+    if (target.dataset.ganttName) { App.ganttNameClick(target.dataset.ganttName, e); return; } // a name in the column of a Gantt
     if (target.dataset.multiHandle) {
       const objs=App.selectedObjects().filter(o=>!App.isLocked(o));if(!objs.length)return;
       App.checkpoint();drag={kind:'multi-resize',h:target.dataset.handle,p0:p,box:M.bbox(objs,App.find),objs,originals:M.clone(objs),moved:false};return;

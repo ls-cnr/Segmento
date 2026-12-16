@@ -755,3 +755,13 @@ File: `tests/gui/BK-gantt-colonne-excel.spec.mjs`. Aggiornati per l'intestazione
 | 41.5 | Intestazione a due righe: settimane sopra i giorni (con la data: data del primo giorno, lettere dei giorni, fine settimana), mesi sopra le settimane |
 | 41.6 | «Excel» nella barra dei Comandi scarica un `.xlsx`: le sei parti, i testi, l'ID 1.1, la data come numero di Excel, i livelli di struttura, XML valido |
 | 41.7 | Converti in disegno: le colonne e l'intestazione a due righe diventano forme |
+
+## 42. Gantt: selezione dallo sfondo, area flessibile (branch `refactoring`, 2026-12-16)
+
+File: `tests/gui/BL-gantt-selezione-area.spec.mjs`.
+
+| # | Caso |
+|---|---|
+| 42.1 | Un clic sull'intestazione, sulle colonne fuori dai nomi o su una cella vuota seleziona il Gantt intero |
+| 42.2 | Dentro il Gantt (Modifica parti) un clic su una cella vuota esce dalle parti e seleziona il Gantt, non un elemento a caso |
+| 42.3 | Un'area flessibile cresce con le colonne e con la durata del progetto (non solo con le barre) e torna indietro |

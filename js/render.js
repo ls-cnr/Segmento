@@ -836,7 +836,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (!l.layout || l.layout.type !== 'gantt' || !window.Gantt) return '';
     const P = Gantt.picture(l), g = P.g;
     let s = '';
-    for (const r of P.rects) s += `<rect${r.cls ? ` class="${r.cls}"` : ''} x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="${r.fill}" stroke="${r.stroke}"/>`;
+    // the frame is the Gantt's background: a click on it is a click on the whole object (js/app.js, objAt)
+    for (const r of P.rects) s += `<rect${r.cls ? ` class="${r.cls}"` : ''}${r.cls === 'gantt-frame' ? ` data-gantt-host="${l.id}" pointer-events="all"` : ''} x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="${r.fill}" stroke="${r.stroke}"/>`;
     for (const q of P.lines) s += `<line${q.cls ? ` class="${q.cls}"` : ''} x1="${q.x1}" y1="${q.y1}" x2="${q.x2}" y2="${q.y2}" stroke="${q.color}"${q.width !== 1 ? ` stroke-width="${q.width}"` : ''}/>`;
     // each column clips its texts
     for (const c of g.columns) s += `<clipPath id="gantt-${c.key}-${l.id}"><rect x="${c.x}" y="${g.y0}" width="${Math.max(0, c.w - 3)}" height="${g.y1 - g.y0}"/></clipPath>`;
