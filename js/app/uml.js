@@ -227,4 +227,38 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         heading: ctx => ({ title: tr('pane.ganttdep'), subtitle: tr('gantt.depNames.' + ctx.o.ganttDep), glyph: 'conversion_path' }),
       });
   }
+  // An element of a Gantt: its kind, start, duration and progress (a summary's are derived: shown, not editable).
+  {
+    const { tr, ta, $, $$ } = Inspector.helpers;
+    const A = () => window.App;
+    Kinds.kind('ganttel', { order: 50, match: o => o.type !== 'line' && !!o.gantt && !!App.ganttOf(o) });
+    const field = (k, max) => `<label class="lp-row" data-gantt-row="${k}"><span>${tr('gantt.field.' + k)}</span> <input class="field" type="number" min="0"${max ? ` max="${max}"` : ''} step="1" data-gantt-k="${k}"${ta('aria-label', 'gantt.field.' + k)}></label>`;
+    Inspector.section('ganttel', {
+      body: () => `<p class="hint" data-gantt-kind></p>` + field('start') + field('duration') + field('progress', 100) + `<p class="hint" data-gantt-el-hint></p>`,
+      update(up, ctx) {
+        const o = ctx.o && ctx.o.gantt ? ctx.o : null; if (!o) return;
+        const k = Gantt.kindOf(o), derived = k === 'summary';
+        $('[data-gantt-kind]', up).textContent = tr('gantt.kinds.' + k);
+        for (const inp of $$('[data-gantt-k]', up)) {
+          const f = inp.dataset.ganttK;
+          $(`[data-gantt-row="${f}"]`, up).hidden = k === 'milestone' && f !== 'start';
+          inp.disabled = derived || A().isLocked(o);
+          if (document.activeElement !== inp) inp.value = String(Math.round(+o.gantt[f] || 0));
+        }
+        $('[data-gantt-el-hint]', up).textContent = derived ? tr('gantt.derived') : '';
+      },
+      on: {
+        change(e) {
+          const inp = e.target.closest('[data-gantt-k]'); if (!inp) return false;
+          const o = A().selectedObjects()[0]; if (o && o.gantt) A().setGanttField(o, inp.dataset.ganttK, inp.value);
+          return true;
+        },
+      },
+    });
+    Kinds.bar('ganttel', { shown: ['edit.connectedObjects'], more: ['edit.similarObjects'] });
+    Kinds.layout('ganttel', {
+      sections: [['ganttel', 'open'], ['fill', 'closed'], ['stroke', 'closed'], ['text-group', 'closed'], ['data', 'opt'], ['note', 'opt']],
+      heading: ctx => ({ title: String(ctx.o.text || '').split('\n')[0] || tr('gantt.kinds.' + Gantt.kindOf(ctx.o)), subtitle: tr('gantt.kinds.' + Gantt.kindOf(ctx.o)), glyph: 'schema' }),
+    });
+  }
 })();

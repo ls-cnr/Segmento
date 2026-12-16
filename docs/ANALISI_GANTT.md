@@ -1,6 +1,6 @@
 # Gantt predefinito — analisi
 
-Stato: **fasi 1, 2 e 3 fatte** (2026-12-15; la 3: dipendenze FS/SS/FF/SF, `Gantt.route`, riquadro Dipendenza): modello, layout e disegno; interazioni (spostamento a scatti, allungamento, riepilogo in blocco, riordino), in `js/gantt.js`. Nella fase 2 il trascinamento non scrive le posizioni: il layout legge lo spostamento fatto a mano, lo traduce in `start`, `duration`, `order` e `parent` (`Gantt.readBack`) e rimette tutto sulla griglia. Le decisioni sono in §8.
+Stato: **fasi 1–4 fatte** (2026-12-15/16; la 3: dipendenze FS/SS/FF/SF, `Gantt.route`, riquadro Dipendenza; la 4: collasso con le dipendenze ai bordi del riepilogo, + Task / + Riepilogo / + Traguardo, riquadro dell'elemento con inizio, durata e avanzamento): modello, layout e disegno; interazioni (spostamento a scatti, allungamento, riepilogo in blocco, riordino), in `js/gantt.js`. Nella fase 2 il trascinamento non scrive le posizioni: il layout legge lo spostamento fatto a mano, lo traduce in `start`, `duration`, `order` e `parent` (`Gantt.readBack`) e rimette tutto sulla griglia. Le decisioni sono in §8.
 
 ## 1. Da dove partiamo
 

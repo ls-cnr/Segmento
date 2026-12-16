@@ -129,7 +129,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const k = kindOf(o), s = span(o, T, memo);
       if (k === 'summary') { o.gantt.start = s.start; o.gantt.duration = s.end - s.start; o.gantt.progress = s.progress; }
       if (k === 'milestone') o.gantt.duration = 0;
-      if (hidden) { o.layoutHidden = true; delete o.layoutAt; continue; }
+      if (hidden) {
+        o.layoutHidden = true; delete o.layoutAt;
+        let up = T.byId.get(T.parentOf.get(o.id)); while (up && up.layoutHidden) up = T.byId.get(T.parentOf.get(up.id));
+        if (up) Object.assign(o, { x: up.x, y: up.y, w: up.w, h: up.h });
+        continue;
+      }
       delete o.layoutHidden;
       const top = y0 + i * R;
       if (k === 'milestone') { const d = Math.round(R * .6); o.shape = 'Diamond'; o.w = d; o.h = d; o.x = x0 + s.start * U - d / 2; o.y = top + (R - d) / 2; }
@@ -138,14 +143,17 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       o.layoutAt = { x: o.x, y: o.y, w: o.w, h: o.h };
       i++;
     }
-    // the dependencies: a line between two elements; one with an end in a hidden row is hidden with it (phase 4 hooks them to the summary)
+    // the dependencies: a line between two elements
     const S = Math.max(0, +L.stub || 12);
     for (const l of layer.objects) if (l.type === 'line') {
       const a = T.byId.get(l.from), b = T.byId.get(l.to);
       if (!depOf(l, T)) { delete l.ganttDep; continue; }
-      if (a.layoutHidden || b.layoutHidden) { l.layoutHidden = true; continue; }
+      // an end in a closed summary: the dependency goes to the summary's edges; inside one summary it is hidden
+      const shown = (o) => { while (o && o.layoutHidden) o = T.byId.get(T.parentOf.get(o.id)); return o; };
+      const va = shown(a), vb = shown(b);
+      if (!va || !vb || va === vb) { l.layoutHidden = true; continue; }
       delete l.layoutHidden;
-      route(l, a, b, S, R);
+      route(l, va, vb, S, R);
     }
     return true;
   }
@@ -226,7 +234,24 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const L = conf(layer), U = Math.max(2, +L.unitWidth || 24), xt = (L.origin || { x: 0 }).x + Math.max(0, +L.nameWidth || 0);
     return { U, x: (v) => xt + Math.max(0, Math.round((v - xt) / U)) * U };
   }
+  // Where a new element goes: { parent, order, start }. After the selected element, in its summary, starting where it
+  // ends; inside a selected summary, at the end of it; with nothing selected, at the end of the Gantt.
+  function placeNew(layer, sel) {
+    const T = tree(layer), memo = new Map(), at = sel && T.byId.get(sel.id);
+    const sibs = (pid) => (pid ? T.kids.get(pid) || [] : [...T.byId.values()].filter(o => !T.parentOf.get(o.id)));
+    const shift = (pid, from) => sibs(pid).forEach(o => { if (int(o.gantt.order) >= from) o.gantt.order = int(o.gantt.order) + 1; });
+    if (at && kindOf(at) === 'summary' && !at.gantt.collapsed) {
+      const kids = sibs(at.id), sp = span(at, T, memo);
+      return { parent: at.id, order: kids.length ? Math.max(...kids.map(o => int(o.gantt.order))) + 1 : 0, start: kids.length ? sp.end : sp.start };
+    }
+    if (at) {
+      const pid = T.parentOf.get(at.id) || null, order = int(at.gantt.order) + 1; shift(pid, order);
+      return { parent: pid, order, start: span(at, T, memo).end };
+    }
+    const roots = sibs(null);
+    return { parent: null, order: roots.length ? Math.max(...roots.map(o => int(o.gantt.order))) + 1 : 0, start: 0 };
+  }
   function bounds(layer) { const g = grid(layer); return { x: g.x0, y: g.y0, w: g.x1 - g.x0, h: g.y1 - g.y0 }; }
 
-  window.Gantt = { DEFAULTS, KINDS, DEPS, depOf, isEl, kindOf, tree, span, apply, grid, bounds, dragOf, snapOf, readBack };
+  window.Gantt = { DEFAULTS, KINDS, DEPS, depOf, placeNew, isEl, kindOf, tree, span, apply, grid, bounds, dragOf, snapOf, readBack };
 })();

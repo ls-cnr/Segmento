@@ -251,6 +251,33 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       }
     },
     ganttOf(o) { const h = o && this.autoLayer(o); return this.isGantt(h) ? h : null; },
+    // Closes or opens a summary of a Gantt (its triangle, the command bar's Close/Open)
+    ganttToggle(id) {
+      const o = this.find(id); if (!o || !o.gantt || Gantt.kindOf(o) !== 'summary') return;
+      const h = this.ganttOf(o); if (!h || h.locked) return;
+      this.checkpoint(); o.gantt.collapsed = !o.gantt.collapsed; if (!o.gantt.collapsed) delete o.gantt.collapsed;
+      this.changed();
+    },
+    // + Task, + Summary, + Milestone: a new element after the selected one (Gantt.placeNew), selected
+    ganttAdd(kind) {
+      const h = this.workingLayoutLayer(); if (!this.isGantt(h) || h.locked) return;
+      const sel = this.selectedObjects().filter(o => o.gantt && o.type !== 'line');
+      this.checkpoint();
+      const at = Gantt.placeNew(h, sel.length === 1 ? sel[0] : null), o = this.ganttElement(kind, 0, 0);
+      o.text = tr('gantt.new.' + kind);
+      Object.assign(o.gantt, { order: at.order, start: at.start }); if (at.parent) o.gantt.parent = at.parent;
+      if (kind === 'task') o.gantt.duration = 2;
+      const ref = this.find(h.objects.find(x => x.gantt)?.id); if (ref) o.font = M.clone(ref.font);
+      this.addObject(o, h); this.selection = [o.id]; this.changed();
+    },
+    // Start, duration or progress of an element of a Gantt, from the inspector (a summary's are derived)
+    setGanttField(o, k, v) {
+      if (!o || !o.gantt || this.isLocked(o) || !this.ganttOf(o) || Gantt.kindOf(o) === 'summary' || !['start', 'duration', 'progress'].includes(k)) return;
+      let n = Math.round(+v); if (!Number.isFinite(n)) return;
+      n = k === 'progress' ? Math.max(0, Math.min(100, n)) : k === 'duration' ? Math.max(Gantt.kindOf(o) === 'task' ? 1 : 0, n) : Math.max(0, n);
+      if (n === +o.gantt[k]) { this.changed(); return; }
+      this.checkpoint(); o.gantt[k] = n; this.changed();
+    },
     setGanttDep(line, k) {
       if (!line || this.isLocked(line) || !Gantt.DEPS.includes(k) || line.ganttDep === k || !this.ganttOf(line)) return;
       this.checkpoint(); line.ganttDep = k; this.changed();
@@ -612,6 +639,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // The layout bar's operations and parameters.
   for (const op of ['add-child', 'add-node', 'add-sibling', 'branch-axis', 'collapse', 'compact', 'focus', 'reset', 'root-auto', 'lane-add', 'lane-detach', 'pool-add', 'pool-remove'])
     Commands.define('layout.' + op, { label: 'lb.op.' + op, group: 'structure', run: () => App.layoutOp(op) });
+  for (const k of ['task', 'summary', 'milestone']) Commands.define('layout.gantt-' + k, { label: 'gantt.add.' + k, group: 'structure', run: () => App.ganttAdd(k) });
+  Commands.define('layout.gantt-collapse', { label: 'gantt.collapse', group: 'structure', run: () => { const o = App.selectedObjects()[0]; if (o) App.ganttToggle(o.id); } });
   Kinds.trait('gantttask', { match: o => !!o.gantt && o.type !== 'line' && Gantt.kindOf(o) === 'task', caps: { resizeAcross: false } })
     .trait('ganttfixed', { match: o => !!o.gantt && o.type !== 'line' && Gantt.kindOf(o) !== 'task', caps: { resize: false } });
   Commands.define('layout.set', { label: 'layout.set', group: 'structure', run: (sel, k, v) => App.setLayoutParam(App.workingLayoutLayer(), k, v) });

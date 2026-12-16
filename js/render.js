@@ -846,7 +846,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       s += `<clipPath id="gantt-names-${l.id}"><rect x="${g.x0}" y="${g.yh}" width="${g.xt - g.x0 - 4}" height="${g.y1 - g.yh}"/></clipPath><g clip-path="url(#gantt-names-${l.id})">`;
       for (const r of g.rows) {
         const f = r.o.font || {}, size = +f.size || 12, cy = r.y + g.R / 2, x = g.x0 + 8 + r.depth * 14;
-        if (r.summary) s += `<path class="gantt-twisty" data-gantt-twisty="${r.o.id}" d="${r.collapsed ? `M${x} ${cy - 4}L${x + 6} ${cy}L${x} ${cy + 4}Z` : `M${x - 1} ${cy - 3}L${x + 7} ${cy - 3}L${x + 3} ${cy + 3}Z`}" fill="#4a5568"/>`;
+        if (r.summary) s += `<rect class="gantt-twisty-hit" data-gantt-twisty="${r.o.id}" x="${x - 4}" y="${cy - 7}" width="14" height="14" fill="transparent" pointer-events="all" style="cursor:pointer"><title>${esc(tr(r.collapsed ? 'gantt.expand' : 'gantt.collapse'))}</title></rect>` +
+          `<path class="gantt-twisty" pointer-events="none" data-gantt-twisty="${r.o.id}" d="${r.collapsed ? `M${x} ${cy - 4}L${x + 6} ${cy}L${x} ${cy + 4}Z` : `M${x - 1} ${cy - 3}L${x + 7} ${cy - 3}L${x + 3} ${cy + 3}Z`}" fill="#4a5568"/>`;
         const name = String(r.o.text || '').split('\n')[0];
         s += `<text class="gantt-name" data-gantt-name="${r.o.id}" x="${x + 12}" y="${cy}" dominant-baseline="central" font-family="${esc(f.family || 'Helvetica')}" font-size="${Math.min(size, g.R * .6)}"${r.kind === 'summary' || f.bold ? ' font-weight="bold"' : ''}${f.italic ? ' font-style="italic"' : ''} fill="${esc(f.color || '#1d1d1f')}">${esc(name)}</text>`;
       }

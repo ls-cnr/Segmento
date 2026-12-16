@@ -961,6 +961,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     }
 
     // ---- selection tool (also Point Editor / Divider / Magnet fallbacks) ----
+    if (target.dataset.ganttTwisty) { App.ganttToggle(target.dataset.ganttTwisty); return; } // a summary of a Gantt: closes or opens
     if (target.dataset.multiHandle) {
       const objs=App.selectedObjects().filter(o=>!App.isLocked(o));if(!objs.length)return;
       App.checkpoint();drag={kind:'multi-resize',h:target.dataset.handle,p0:p,box:M.bbox(objs,App.find),objs,originals:M.clone(objs),moved:false};return;

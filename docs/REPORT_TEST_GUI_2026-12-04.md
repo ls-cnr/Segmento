@@ -2950,3 +2950,22 @@ Decisioni in ANALISI_TESTO_V2 (§2–3); questa è la fase 1 (§4).
 |---|---:|---:|---:|---:|
 | chromium | 978 | 0 | 2 | 980 |
 | webkit | 978 | 0 | 2 | 980 |
+
+## 2026-12-16 — Gantt predefinito, fase 4: collasso, comandi, inspector (branch `refactoring`)
+
+**Cosa c'è**
+- Il triangolo di un riepilogo nella colonna dei nomi si clicca: chiude e riapre il riepilogo. Lo stesso fa «Chiudi/Apri» nella barra dei Comandi, attivo su un riepilogo con elementi.
+- Chiuso un riepilogo, le dipendenze fra un suo elemento e uno di fuori si agganciano ai bordi del riepilogo (gli elementi nascosti prendono il riquadro del riepilogo); quelle fra due elementi interni si nascondono.
+- Barra dei Comandi: + Task, + Riepilogo, + Traguardo. L'elemento nuovo va dopo quello selezionato, nello stesso riepilogo, dove quello finisce; con un riepilogo aperto selezionato va in fondo al gruppo; senza selezione in fondo al Gantt. Il nuovo resta selezionato.
+- Riquadro «Elemento del Gantt» nell'inspector: tipo, inizio, durata e avanzamento (decisione §8.4: l'avanzamento solo dall'inspector). Di un riepilogo sono ricavati e bloccati; un traguardo ha solo l'inizio.
+
+**Primo giro: 1 difetto vero, mio.** 12.7 (entrambi i browser): il riquadro dell'elemento indicava la sezione Testo con un nome che non esiste (`text` invece di `text-group`), e la sezione mancava. Corretto.
+
+**Secondo giro:** 6.5 (`60-formato-ogclone`, solo Chromium) è andato in timeout; la sua sezione, rilanciata tre volte, passa (66 su 66). Non tocca il Gantt.
+
+**Test nuovi:** 38.1–38.6 (`BH-gantt-fase4`); PIANO §38.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 983 | 1 (6.5, timeout, poi passa) | 2 | 986 |
+| webkit | 984 | 0 | 2 | 986 |

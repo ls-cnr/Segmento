@@ -700,3 +700,16 @@ File: `tests/gui/BG-gantt-fase3.spec.mjs`.
 | 37.5 | Riquadro Dipendenza con FS, SS, FF, SF; il clic cambia il tipo; ⌘Z lo annulla |
 | 37.6 | Una linea disegnata fra due elementi diventa una dipendenza FS (sul traguardo, dal vertice sinistro) |
 | 37.7 | Il tipo resta salvando e riaprendo; un riepilogo chiuso nasconde le dipendenze dei figli |
+
+## 38. Gantt predefinito, fase 4: collasso, comandi, inspector (branch `refactoring`, 2026-12-16)
+
+File: `tests/gui/BH-gantt-fase4.spec.mjs`.
+
+| # | Caso |
+|---|---|
+| 38.1 | Un clic sul triangolo chiude e riapre il riepilogo; ⌘Z annulla |
+| 38.2 | Chiudi/Apri nella barra dei Comandi, attivo solo su un riepilogo con elementi; il nome segue lo stato |
+| 38.3 | Chiuso il riepilogo, una dipendenza da un suo figlio verso fuori parte dal bordo del riepilogo; quelle fra i figli si nascondono |
+| 38.4 | + Task dopo l'elemento selezionato, nello stesso riepilogo, dove quello finisce; il nuovo è selezionato |
+| 38.5 | + Traguardo con il riepilogo selezionato va in fondo al gruppo; + Riepilogo senza selezione va in fondo al Gantt; ⌘Z |
+| 38.6 | Inspector: inizio, durata (mai sotto 1 per un task) e avanzamento; quelli del riepilogo ricavati e bloccati; il traguardo non ha durata né avanzamento |
