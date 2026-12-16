@@ -3178,3 +3178,14 @@ Dopo la correzione: 3.11.15 e 3.7.3 rilanciati passano in entrambi i browser; la
 |---|---:|---:|---:|---:|
 | chromium | 1051 | 0 | 2 | 1053 |
 | webkit | 1051 | 0 | 2 | 1053 |
+
+## 2026-12-16 — Gantt: fine settimana anche senza data (branch `refactoring`)
+
+**Cosa c'è:** nella vista in giorni le colonne del sabato e della domenica sono un po' più scure anche senza data d'avvio (giorni 6 e 7 di ogni settimana, come le settimane dell'intestazione); con la data d'avvio sono quelli del calendario. Il grigio è un po' più scuro di prima, anche nell'Excel.
+
+**Test nuovi:** 50.8 (`BT-correzioni-pan-perno`); PIANO §50. **Suite completa:** nessun difetto al primo giro.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1052 | 0 | 2 | 1054 |
+| webkit | 1052 | 0 | 2 | 1054 |

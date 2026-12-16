@@ -288,10 +288,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     for (let k0 = 0, n = 1; k0 < units; k0 += len, n++) out.push({ k0, k1: Math.min(units, k0 + len), text: I18n.t('gantt.group.' + P, { n }) });
     return out;
   }
-  // Saturdays and Sundays, for days with a start date
+  // Saturdays and Sundays of the days view: with a start date the real ones; without, days 6 and 7 of every week
+  // (the weeks of the header start at day 1)
   function weekend(L, units) {
-    const d0 = date0(L); if (!d0 || L.unit !== 'day') return [];
-    const out = []; for (let k = 0; k < units; k++) { const w = dateAt(L, d0, k).getUTCDay(); if (w === 0 || w === 6) out.push(k); }
+    if (L.unit && L.unit !== 'day') return [];
+    const d0 = date0(L), out = [];
+    for (let k = 0; k < units; k++) { const w = d0 ? dateAt(L, d0, k).getUTCDay() : (k % 7 === 5 ? 6 : k % 7 === 6 ? 0 : 1); if (w === 0 || w === 6) out.push(k); }
     return out;
   }
   // The units of the header are always numbered from 1, with or without a start date
@@ -355,7 +357,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const T = (x, y, w, h, text, font, align = 'left', more) => texts.push({ x, y, w, h, text, font: { ...small, ...font }, align, ...more });
     R(g.x0, g.y0, g.x1 - g.x0, g.y1 - g.y0, '#ffffff', line, 'gantt-frame');
     R(g.x0, g.y0, g.x1 - g.x0, g.yh - g.y0, '#f4f6fa', line, 'gantt-header');
-    for (const k of g.weekend) R(g.xt + k * g.U, g.ym, g.U, g.y1 - g.ym, '#f1f2f5', 'none', 'gantt-weekend');
+    for (const k of g.weekend) R(g.xt + k * g.U, g.ym, g.U, g.y1 - g.ym, '#e9ebf0', 'none', 'gantt-weekend');
     for (let k = 1; k < g.units; k++) Ln(g.xt + k * g.U, g.yh, g.xt + k * g.U, g.y1, soft);
     g.rows.forEach((r, i) => { if (i) Ln(g.x0, r.y, g.x1, r.y, soft); });
     // the two rows of the header: the periods, then the units

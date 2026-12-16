@@ -104,8 +104,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         + cell(6, r, k === 'milestone' ? '' : prog / 100, S.xf({ bold, bg, align: 'center', fmt: 9 }));
       for (let u = 0; u < units; u++) {
         const on = k === 'milestone' ? u === start : u >= start && u < start + dur;
-        if (k === 'milestone' && on) row += cell(N + u, r, '◆', S.xf({ align: 'center', bg: weekend.has(u) ? 'F1F2F5' : null, color: color }));
-        else row += cell(N + u, r, '', S.xf({ bg: on ? color : weekend.has(u) ? 'F1F2F5' : bg }));
+        if (k === 'milestone' && on) row += cell(N + u, r, '◆', S.xf({ align: 'center', bg: weekend.has(u) ? 'E9EBF0' : null, color: color }));
+        else row += cell(N + u, r, '', S.xf({ bg: on ? color : weekend.has(u) ? 'E9EBF0' : bg }));
       }
       rows.push(`<row r="${r}" ht="18" customHeight="1"${depth ? ` outlineLevel="${Math.min(7, depth)}"` : ''}>${row}</row>`);
       r++;

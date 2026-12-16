@@ -153,4 +153,16 @@ test.describe('50 Correzioni di dicembre (2)', () => {
     }, s);
     expect(r).toEqual({ to: true, kind: 'destroy', cross2: true, cross1: false });
   });
+
+  test('50.8 Gantt in giorni: sabato e domenica più scuri anche senza data (giorni 6 e 7 di ogni settimana); niente in settimane', async ({ omni, page }) => {
+    const gid = await page.evaluate(() => { const g = App.createDiagram('gantt', { x: 30, y: 40 }); App.changed(); App.setLayoutParam(App.host(g), 'totalUnits', 20); return g; });
+    const we = () => page.evaluate((gid) => Gantt.grid(App.host(gid)).weekend, gid);
+    expect((await we()).slice(0, 4)).toEqual([5, 6, 12, 13]);
+    await expect(page.locator('#content .gantt-weekend')).not.toHaveCount(0);
+    await page.evaluate((gid) => App.setLayoutParam(App.host(gid), 'startDate', '2027-01-06'), gid); // a Wednesday
+    expect((await we()).slice(0, 2)).toEqual([3, 4]);
+    await page.evaluate((gid) => App.setLayoutParam(App.host(gid), 'unit', 'week'), gid);
+    expect(await we()).toEqual([]);
+    await expect(page.locator('#content .gantt-weekend')).toHaveCount(0);
+  });
 });

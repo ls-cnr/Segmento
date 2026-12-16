@@ -861,3 +861,4 @@ File: `tests/gui/BT-correzioni-pan-perno.spec.mjs`. Codice: `js/app/imagepan.js`
 | 50.5 | Gantt con data d'avvio: intestazione sempre numerata (1, 2, 3…, «Sett. 1»), le date nelle colonne Inizio e Fine |
 | 50.6 | Gerarchico: una forma disegnata dentro l'oggetto diventa figlia del nodo più vicino, mai una seconda radice; ⌘Z la toglie |
 | 50.7 | Sequenza: l'estremo di una distruzione trascinato sulla linea di vita di un altro oggetto distrugge quello (la X si sposta) |
+| 50.8 | Gantt in giorni: sabato e domenica più scuri anche senza data d'avvio (giorni 6 e 7 di ogni settimana); con la data, quelli veri; niente in settimane e mesi |
