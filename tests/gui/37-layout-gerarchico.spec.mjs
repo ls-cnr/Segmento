@@ -268,7 +268,7 @@ test.describe('3.11 Layout gerarchico', () => {
     await expect(params.locator('[data-layout-op]')).toHaveCount(0);
     // nella barra in alto restano le operazioni, in ordine
     const order = await bar(page).evaluate(r => [...r.querySelectorAll('[data-layout-set], [data-layout-k], [data-layout-op]')].map(e => e.dataset.layoutOp || 'param'));
-    expect(order).toEqual(['add-node', 'add-child', 'add-sibling', 'collapse']);
+    expect(order).toEqual(['add-node', 'add-child', 'add-sibling', 'collapse', 'mermaid']);
     // le spiegazioni restano nei tooltip
     await expect(ui(page).locator('[data-layout-op="add-child"]')).toHaveAttribute('title', /figlio/);
     await expect(ui(page).locator('.lb-title')).toHaveAttribute('title', /con ⌥ suo fratello/);

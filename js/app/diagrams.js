@@ -304,6 +304,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       this.download(base + '.xlsx', data, GanttXlsx.MIME);
       return data;
     },
+    // «Mermaid»: the working complex object (or the one of the selection) as Mermaid text, downloaded as .mmd
+    mermaidExport() {
+      const h = this.workingLayoutLayer && this.workingLayoutLayer();
+      const text = h && window.MermaidIO && MermaidIO.write && MermaidIO.write(h); if (!text) return null;
+      const base = String(h.name || this.doc.title || 'Diagram').replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'Diagram';
+      this.download(base + '.mmd', text, 'text/plain;charset=utf-8');
+      return text;
+    },
     // A press on a name in the column of a Gantt: selects its element; a second press soon after edits the name (the
     // first redraws the name, so the browser sends no dblclick). The press must not take the focus from the editor.
     ganttNameClick(id, e) {
@@ -712,6 +720,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   for (const op of ['add-child', 'add-node', 'add-sibling', 'branch-axis', 'collapse', 'compact', 'focus', 'reset', 'root-auto', 'lane-add', 'lane-detach', 'pool-add', 'pool-remove'])
     Commands.define('layout.' + op, { label: 'lb.op.' + op, group: 'structure', run: () => App.layoutOp(op) });
   for (const k of ['task', 'summary', 'milestone']) Commands.define('layout.gantt-' + k, { label: 'gantt.add.' + k, group: 'structure', run: () => App.ganttAdd(k) });
+  Commands.define('layout.mermaid', { label: 'mermaid.export', group: 'structure', applies: () => !!(window.MermaidIO && MermaidIO.exportKind && MermaidIO.exportKind(App.workingLayoutLayer && App.workingLayoutLayer())), run: () => App.mermaidExport() });
   Commands.define('layout.gantt-excel', { label: 'gantt.excel', group: 'structure', run: () => App.ganttExcel() });
   Commands.define('layout.gantt-collapse', { label: 'gantt.collapse', group: 'structure', run: () => { const o = App.selectedObjects()[0]; if (o) App.ganttToggle(o.id); } });
   Kinds.trait('gantttask', { match: o => !!o.gantt && o.type !== 'line' && Gantt.kindOf(o) === 'task', caps: { resizeAcross: false } })

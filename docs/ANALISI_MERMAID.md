@@ -1,6 +1,6 @@
 # Analisi — Mermaid: importazione di più tipi, esportazione degli oggetti complessi
 
-Stato: **importazione completa (fasi 1–3, 2026-12-16): nove tipi.** Fase 4 (esportazione) da fare.
+Stato: **fatto (fasi 1–4, 2026-12-16): importazione di nove tipi, esportazione di sette oggetti.**
 
 ## 1. Da dove si parte
 
@@ -90,7 +90,21 @@ Ogni fase con i suoi test GUI, la suite completa, PIANO e REPORT.
 - **Grafico XY → Computed «Barre»** (o «Linee» se ha solo linee): `x-axis [ … ]` come etichette, una colonna per serie, `horizontal` → barre orizzontali; titoli e intervalli degli assi nel resoconto; barre e linee insieme → tutte barre.
 - Test 46.1–46.4 (`BP-mermaid-fase3`).
 
-## 9. Per il futuro
+## 9. Fase 4 — cosa c'è (2026-12-16)
+
+- **«Mermaid»** nella riga delle operazioni della barra dei Comandi, per i sette oggetti (Gerarchico, Radiale, Classi UML, Attività, Sequenza, Statechart, Entità-relazione): scarica `<nome dell'oggetto>.mmd`. Codice in `js/mermaid-export.js` (`MermaidIO.exportKind`, `MermaidIO.write`); comando `layout.mermaid`.
+- Il testo comincia con il titolo (frontmatter `title:`) e usa id brevi (`n1`, `P1`, `C1`, `S1`, `E1`) quando il nome non è un identificatore Mermaid; il nome resta come etichetta (`["…"]`, `as …`, `state "…" as`).
+- **Gerarchico, Attività:** `flowchart` con le forme tradotte nelle parentesi Mermaid; le corsie (anche vuote) come `subgraph`.
+- **Radiale:** `mindmap` dalla radice, i figli nell'ordine del layout.
+- **Classi:** membri riscritti alla Mermaid (`+owner : String` → `+String owner`, `+f() : T` → `+f() T`), tipi di classe e stereotipi come `<<…>>`, relazioni scritte dal tutto / dal padre con le molteplicità.
+- **Sequenza:** attivazioni esplicite (`activate`/`deactivate`), `create participant` subito prima del messaggio di creazione, `destroy` prima di quello di distruzione e niente dopo.
+- **Statechart:** stati composti come blocchi, transizioni da `[*]` e verso `[*]` dentro il loro blocco, etichette `evento [guardia] / azione`. Entry ed exit non hanno un equivalente Mermaid.
+- **Entità-relazione:** attributi con `PK`, cardinalità e verbo.
+- Il lettore ora non sposta un messaggio su un'attivazione nuova quando arrivava su una già aperta (serviva all'andata e ritorno).
+- **«Importa»** nella barra in alto, accanto a «Esporta»: apre la stessa importazione di Comandi ▸ File ▸ Importa….
+- Test 47.1–47.9 (`BQ-mermaid-fase4`): per ogni oggetto, importato → esportato → reimportato, il modello torna identico.
+
+## 10. Per il futuro
 
 - **Timeline:** periodi con eventi. Possibili strade discusse: Gantt con riepiloghi e traguardi, gerarchia orizzontale, sequenza. Da decidere quando servirà.
 - Esportazione Mermaid del Gantt (`gantt`) e delle forme Computed (torta, grafico XY): non richiesta ora, facile dopo la fase 4.

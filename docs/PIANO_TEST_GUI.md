@@ -810,3 +810,13 @@ File: `tests/gui/BP-mermaid-fase3.spec.mjs`. Analisi: `docs/ANALISI_MERMAID.md` 
 | 46.2 | Unità secondo la durata: settimane (con `until`, durate `w`, `dateFormat DD/MM/YYYY`) e mesi (dal primo del mese) |
 | 46.3 | `mindmap` → Radiale: figli dal rientro, forme (cerchio, nuvola, esagono), il primo anello alla stessa distanza dalla radice; resoconto con le icone |
 | 46.4 | `pie` → Torta con le fette come dati e il titolo sopra; `xychart-beta` → Barre (orizzontali, una colonna per serie) o Linee; resoconto con assi e linee diventate barre |
+
+## 47. Mermaid, fase 4: esportazione e pulsante Importa (branch `refactoring`, 2026-12-16)
+
+File: `tests/gui/BQ-mermaid-fase4.spec.mjs`. Analisi: `docs/ANALISI_MERMAID.md` §9.
+
+| # | Caso |
+|---|---|
+| 47.1–47.7 | Andata e ritorno per Gerarchico, Radiale, Classi UML, Attività, Sequenza, Statechart, Entità-relazione: importato da Mermaid, esportato con «Mermaid», reimportato; tipo, corsie, nodi (nome, forma, attributi, contenitore), linee (estremi, testo, relazione, molteplicità, tipo di messaggio, attributi) uguali. Per la sequenza: `create participant` e niente sulla linea di vita dopo `destroy` |
+| 47.8 | Il comando «Mermaid» c'è per i sette oggetti e non per Ortogonale, Gantt e gli altri profili; scarica `<nome>.mmd` con il titolo |
+| 47.9 | «Importa» subito prima di «Esporta» nella barra in alto; apre l'importazione |

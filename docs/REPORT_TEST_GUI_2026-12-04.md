@@ -3104,3 +3104,21 @@ Segnalati dall'utente con un file d'esempio (Gantt a mesi, 36 unità, colonne ri
 |---|---:|---:|---:|---:|
 | chromium | 1025 | 0 | 2 | 1027 |
 | webkit | 1025 | 0 | 2 | 1027 |
+
+## 2026-12-16 — Mermaid, fase 4: esportazione e pulsante Importa (branch `refactoring`)
+
+**Cosa c'è**
+- «Mermaid» nella barra dei Comandi per Gerarchico, Radiale, Classi UML, Attività, Sequenza, Statechart, Entità-relazione: scarica `<nome>.mmd` (`js/mermaid-export.js`).
+- «Importa» nella barra in alto, accanto a «Esporta».
+- Il lettore delle sequenze non sposta più un messaggio arrivato su un'attivazione già aperta.
+
+**Test nuovi:** 47.1–47.9 (`BQ-mermaid-fase4`), con andata e ritorno per i sette oggetti; PIANO §47. **Suite completa:** 3 difetti al primo giro.
+- 3.11.15 (in entrambi i browser) si aspettava la riga delle operazioni senza «Mermaid»: aggiornato.
+- 3.7.3 (WebKit): passa rilanciato da solo tre volte; non tocca questo lavoro.
+
+Dopo la correzione: 3.11.15 e 3.7.3 rilanciati passano in entrambi i browser; la suite completa non è stata rilanciata.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1033 | 1 | 2 | 1036 |
+| webkit | 1032 | 2 | 2 | 1036 |

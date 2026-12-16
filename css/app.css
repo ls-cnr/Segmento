@@ -541,7 +541,7 @@ body.is-app .toolbar button, body.is-app .toolbar .tool-palette, body.is-app .to
 @media (max-width: 900px) {
   .sidebar { position: absolute; z-index: 20; top: 77px; bottom: 0; left: 0; box-shadow: 4px 0 16px rgba(0, 0, 0, .15); }
   .inspector { position: absolute; z-index: 20; top: 77px; bottom: 0; right: 0; box-shadow: -4px 0 16px rgba(0, 0, 0, .15); }
-  .doc-title, .tb-group:not(.center), #tb-export { display: none; }
+  .doc-title, .tb-group:not(.center), #tb-export, #tb-import { display: none; }
   .menubar .mb-item:not(.bold) { padding: 2px 6px; }
 }
 

@@ -14,7 +14,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 (function(){
   const A=App,M=Model,R=Render,I=Icons,$=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
   // the layout operations as tiles of the command bar: their icons, and their names without the leading sign
-  const LB_ICON={'add-node':'plus','add-child':'addChild','add-sibling':'addSibling','lane-add':'lane','pool-add':'lanes','pool-remove':'poolOff','compact':'compact','branch-axis':'branchAxis','collapse':'collapse','lane-detach':'laneDetach','gantt-task':'ganttTask','gantt-summary':'ganttSummary','gantt-milestone':'ganttMilestone','gantt-excel':'ganttExcel','gantt-collapse':'collapse'};
+  const LB_ICON={'add-node':'plus','add-child':'addChild','add-sibling':'addSibling','lane-add':'lane','pool-add':'lanes','pool-remove':'poolOff','compact':'compact','branch-axis':'branchAxis','collapse':'collapse','lane-detach':'laneDetach','gantt-task':'ganttTask','gantt-summary':'ganttSummary','gantt-milestone':'ganttMilestone','gantt-excel':'ganttExcel','mermaid':'mermaid','gantt-collapse':'collapse'};
   const opText=(t)=>String(t).replace(/^[＋+⇲⤒⇹]\s*/,'');
   const esc=R.esc,icon=n=>`<span class="ms" aria-hidden="true">${n}</span>`;
   const P=()=>UI.parts;
@@ -162,8 +162,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       window.addEventListener('resize',()=>{this.status();this.context();});
     },
     buildToolbar(){
-      toolbarHost().innerHTML=`<div class="modern-traffic" aria-hidden="true"></div><div id="document-tabs" role="tablist"${ta('aria-label','toolbar.documents')}></div><button class="icon-button new-document" id="new-document"${ta('title','toolbar.newTab')}>${icon('add')}</button><div class="window-drag" data-tauri-drag-region></div><div class="file-actions"><button class="icon-button" id="modern-undo"${ta('title','toolbar.undo')}>${icon('undo')}</button><button class="icon-button" id="modern-redo"${ta('title','toolbar.redo')}>${icon('redo')}</button><i></i><button id="modern-open">${icon('folder_open')}<span${tx('toolbar.open')}</span></button><button id="modern-save">${icon('save')}<span${tx('toolbar.save')}</span><b class="save-dot"></b></button><i></i><button id="tb-export">${icon('ios_share')}<span${tx('toolbar.export')}</span></button><button class="icon-button" id="modern-settings"${ta('title','toolbar.settings')}>${icon('settings')}</button></div>`;
-      $('#new-document').onclick=()=>Documents.newTab();$('#modern-open').onclick=()=>A.openFile();$('#modern-save').onclick=()=>A.saveFile();$('#tb-export').onclick=()=>Exporter.open();$('#modern-undo').onclick=()=>A.undo();$('#modern-redo').onclick=()=>A.redo();$('#modern-settings').onclick=()=>window.Settings?.open();
+      toolbarHost().innerHTML=`<div class="modern-traffic" aria-hidden="true"></div><div id="document-tabs" role="tablist"${ta('aria-label','toolbar.documents')}></div><button class="icon-button new-document" id="new-document"${ta('title','toolbar.newTab')}>${icon('add')}</button><div class="window-drag" data-tauri-drag-region></div><div class="file-actions"><button class="icon-button" id="modern-undo"${ta('title','toolbar.undo')}>${icon('undo')}</button><button class="icon-button" id="modern-redo"${ta('title','toolbar.redo')}>${icon('redo')}</button><i></i><button id="modern-open">${icon('folder_open')}<span${tx('toolbar.open')}</span></button><button id="modern-save">${icon('save')}<span${tx('toolbar.save')}</span><b class="save-dot"></b></button><i></i><button id="tb-import"${ta('title','toolbar.import.t')}>${icon('download')}<span${tx('toolbar.import')}</span></button><button id="tb-export">${icon('ios_share')}<span${tx('toolbar.export')}</span></button><button class="icon-button" id="modern-settings"${ta('title','toolbar.settings')}>${icon('settings')}</button></div>`;
+      $('#new-document').onclick=()=>Documents.newTab();$('#modern-open').onclick=()=>A.openFile();$('#modern-save').onclick=()=>A.saveFile();$('#tb-export').onclick=()=>Exporter.open();$('#tb-import').onclick=()=>Importer.open();$('#modern-undo').onclick=()=>A.undo();$('#modern-redo').onclick=()=>A.redo();$('#modern-settings').onclick=()=>window.Settings?.open();
       $('#document-tabs').onclick=e=>{const tab=e.target.closest('[data-document-id]');if(!tab)return;if(e.target.closest('[data-close-tab]'))Documents.close(tab.dataset.documentId);else Documents.activate(tab.dataset.documentId);};
     },
     toolbar(){
@@ -493,6 +493,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       }
       // a Script: the profile's «+ Type» take the place of the generic + Node, + Child, + Sibling (ANALISI_BARRA_COMANDI §4, A)
       if(A.isScript(layer))this.scriptGrowRow(bar,layer);
+      // «Mermaid»: the object as a .mmd file, for the seven objects with a Mermaid form (docs/ANALISI_MERMAID.md)
+      if(window.MermaidIO&&MermaidIO.exportKind&&MermaidIO.exportKind(layer)&&!$('[data-layout-op="mermaid"]',bar)){
+        let row=$('.lb-ops',bar);if(!row){row=document.createElement('div');row.className='lb-row lb-ops';bar.append(row);}
+        if(row.children.length){const sp=document.createElement('span');sp.className='lb-sep';row.append(sp);}
+        row.insertAdjacentHTML('beforeend',`<button class="cb-tile" data-layout-op="mermaid" title="${esc(tr('mermaid.export.t'))}"><span class="cb-icon" aria-hidden="true">${window.Icons.mermaid}</span><span class="cb-label">${esc(tr('mermaid.export.short'))}</span></button>`);}
       const pr=params||bar;
       for(const r of $$('input[type="range"]',pr)){const k=r.dataset.layoutK,v=A.layoutParamTarget(layer,k).value;if(!r._live&&+r.value!==+v){r.value=v;$(`[data-layout-out="${k}"]`,pr).textContent=this.sliderText(v,r.dataset.unit);}}
       // the unit can change while the bar stays: distances are shown in the area's unit

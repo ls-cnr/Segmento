@@ -63,6 +63,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     ganttTask: s('<path d="M2.5 4.5h7"/><rect x="5.5" y="8" width="10" height="4.5" rx="1"/><path d="M15 2v5M12.5 4.5h5"/>'),
     ganttSummary: s('<rect x="2.5" y="7" width="13" height="4" rx=".8" fill="currentColor"/><path d="M3.5 14.5h5M9 16.5h5"/><path d="M15 1.5v4M13 3.5h4"/>'),
     // a sheet: rows and columns, two cells filled (the Excel export of a Gantt)
+    mermaid: s('<rect x="2.5" y="3.5" width="15" height="13" rx="2"/><path d="M5.5 13V7l4.5 4 4.5-4v6"/>'),
     ganttExcel: s('<rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d="M2.5 7.5h15M2.5 11.5h15M7 3.5v13"/><rect x="8.5" y="8.5" width="5" height="2" fill="currentColor" stroke="none"/><rect x="11" y="12.5" width="5" height="2" fill="currentColor" stroke="none"/>'),
     ganttMilestone: s('<path d="M8 6.5 11.5 10 8 13.5 4.5 10z" fill="currentColor"/><path d="M15 2v5M12.5 4.5h5"/>'),
     addSibling: s('<rect x="2.5" y="7.5" width="6" height="5" rx="1"/><rect x="11.5" y="7.5" width="6" height="5" rx="1" stroke-dasharray="1.6 1.3"/><path d="M14.5 2.5v4M12.5 4.5h4"/>'),

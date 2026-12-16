@@ -203,7 +203,7 @@
     // the activation a message at `at` starts from or ends on
     const endpoint = (id, at) => {
       const s = S(id);
-      if (s.stack.length) { const a = s.stack[s.stack.length - 1]; a.to = Math.max(a.to, at); return { a }; }
+      if (s.stack.length) { const a = s.stack[s.stack.length - 1]; a.to = Math.max(a.to, at); return { a, open: true }; }
       if (s.imp) { const prev = s.imp.to; s.imp.to = at; return { a: s.imp, prev }; }
       s.imp = newAct(id, at, false); return { a: s.imp, made: true };
     };
@@ -226,7 +226,7 @@
         if (r[1].toLowerCase() === 'activate') {
           const a = newAct(id, at, true);
           // the message just before ends on the new activation, not on the implicit one made for it
-          if (last && last.dst === id && last.dstInfo) {
+          if (last && last.dst === id && last.dstInfo && !last.dstInfo.open) { // not when it ended on an activation already open
             if (last.dstInfo.made) m.acts.splice(m.acts.indexOf(last.dstInfo.a), 1); else if (last.dstInfo.prev != null) last.dstInfo.a.to = last.dstInfo.prev;
             last.dstAct = a; last.dstInfo = null;
           }
