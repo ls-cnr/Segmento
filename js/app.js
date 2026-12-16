@@ -850,6 +850,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (e.button === 2) return;
     const svg = $('#paper');
     if (App.editingId && e.target.closest('#text-editor')) return;
+    if (App.editingId && e.target.dataset && e.target.dataset.ganttName === App.editingId) { e.preventDefault(); return; } // its own name, being edited
     const ae = document.activeElement;
     if (ae && ae !== document.body && ae.id !== 'text-editor' && ae.blur) ae.blur();
     App.commitTextEdit();
@@ -962,6 +963,15 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
     // ---- selection tool (also Point Editor / Divider / Magnet fallbacks) ----
     if (target.dataset.ganttTwisty) { App.ganttToggle(target.dataset.ganttTwisty); return; } // a summary of a Gantt: closes or opens
+    if (target.dataset.ganttName) { // a name in the column of a Gantt: selects its element (a double click edits it)
+      const o = App.find(target.dataset.ganttName), h = o && App.ganttOf(o);
+      if (!o || !h) return;
+      // the click redraws the name, so the browser sends no dblclick: a second click on it soon after edits it
+      const last = App._ganttNameClick, now = performance.now(); App._ganttNameClick = { id: o.id, t: now };
+      if (last && last.id === o.id && now - last.t < 450) { e.preventDefault(); App._ganttNameClick = null; App.beginTextEdit(o); return; } // the press must not take the focus from the editor
+      if (App.focusGroup !== h.id) App.enterFocus(h.id); App.selection = [o.id]; App.changed();
+      return;
+    }
     if (target.dataset.multiHandle) {
       const objs=App.selectedObjects().filter(o=>!App.isLocked(o));if(!objs.length)return;
       App.checkpoint();drag={kind:'multi-resize',h:target.dataset.handle,p0:p,box:M.bbox(objs,App.find),objs,originals:M.clone(objs),moved:false};return;
@@ -1302,7 +1312,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       // ⌃⌥←/→ kern the pair at the caret; plain ⌥ and ⇧⌥ stay the system's word moves and selections
       if (App.mdEditKey && App.mdEditKey(e)) { e.preventDefault(); return; } // Markdown: ⌘B/I/U/E, ⌘⇧X, Enter, Tab
       if (e.altKey && e.ctrlKey && !e.metaKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && App.kernAtCaret(e.key === 'ArrowRight' ? 1 : -1, e.shiftKey)) { e.preventDefault(); return; }
-      if (e.key === 'Escape' || (e.key === 'Enter' && (e.metaKey || e.ctrlKey))) { e.preventDefault(); App.commitTextEdit(); }
+      if (e.key === 'Escape' || (e.key === 'Enter' && (e.metaKey || e.ctrlKey || App.find(App.editingId)?.gantt))) { e.preventDefault(); App.commitTextEdit(); } // a name of a Gantt is one line: Return confirms
       return;
     }
     // a slider keeps its arrow keys, but ⌘ shortcuts (⌘Z right after dragging it) still reach the app
@@ -1376,7 +1386,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (App._penDoneAt && performance.now() - App._penDoneAt < 600) return; // the double click that just ended a polyline
       // Pointer capture can retarget the native dblclick to the root SVG.
       const target=e.target===svg?document.elementFromPoint(e.clientX,e.clientY):e.target;
-      const o = target&&objAt(target);
+      const o = target&&(target.dataset&&target.dataset.ganttName?App.find(target.dataset.ganttName):objAt(target));
       if (['select','point'].includes(App.tool)&&o?.type==='line'&&!target.closest('.line-label')&&!target.closest('.handle')){
         if(!e.shiftKey&&!e.metaKey&&!e.ctrlKey&&!App.isLocked(o)){e.preventDefault();App.select(o.id);App.addLinePoint(o,App.toPage(e));}return;
       }

@@ -114,7 +114,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       // the layout's parameters live in the inspector (a section at the top), its operations in the command bar
       const lpar=document.createElement('section');lpar.id='layout-params';lpar.className='ins-section layout-params';lpar.hidden=true;lpar.setAttribute('role','group');
       for(const lbar of [cbar.querySelector('#layout-bar'),lpar]){
-      lbar.addEventListener('change',e=>{const k=e.target.dataset.layoutK;if(!k)return;if(e.target.type==='range'){e.target._live=false;return;}A.setLayoutParam(A.workingLayoutLayer(),k,e.target.value);});
+      lbar.addEventListener('change',e=>{const k=e.target.dataset.layoutK;if(!k)return;if(e.target.type==='range'){e.target._live=false;return;}A.setLayoutParam(A.workingLayoutLayer(),k,e.target.type==='checkbox'?e.target.checked:e.target.value);});
       // sliders: the diagram follows while dragging, a single ⌘Z step for the whole drag
       lbar.addEventListener('input',e=>{const el=e.target,k=el.dataset.layoutK,layer=A.workingLayoutLayer();if(el.type!=='range'||!k||!layer)return;if(!el._live){A.checkpoint();el._live=true;}const t=A.layoutParamTarget(layer,k);t.obj[t.key]=+el.value;const out=$(`[data-layout-out="${k}"]`,lbar);if(out)out.textContent=window.ModernUI.sliderText(+el.value,el.dataset.unit);A.changed();});
       lbar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.layoutSet){const [k,v]=b.dataset.layoutSet.split(':');Commands.run('layout.set',k,v);}else if(b.dataset.layoutOp){const id='layout.'+b.dataset.layoutOp;if(Commands.has(id))Commands.run(id);else A.layoutOp(b.dataset.layoutOp);}});
@@ -137,6 +137,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         const reset=e.target.closest('[data-reset-section]');if(!reset)return;
         e.stopPropagation();e.preventDefault();A.checkpoint();M.resetSection(A.doc,A.canvas(),reset.dataset.resetSection);A.changed();
       },true);
+      ins.addEventListener('keydown',e=>{Inspector.dispatch('keydown',e);});
       ins.addEventListener('change',e=>{
         if(Inspector.dispatch('change',e))return; // a section's own controls (UML, multipart)
         const el=e.target.closest('[data-layer-k]'),layer=this.selectedLayer();if(!el||!layer)return;
@@ -425,7 +426,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         grid:['lb.slider.grid',2,40,1,'len','lb.slider.grid.t'],minDist:['lb.slider.minDist',0,40,1,'len','lb.slider.minDist.t'],
         bendPenalty:['lb.slider.bendPenalty',0,10,.5,'','lb.slider.bendPenalty.t'],
         laneSize:['lb.slider.laneSize',40,400,10,'len','lb.slider.laneSize.t'],
-        unitWidth:['lb.slider.unitWidth',6,80,1,'len','lb.slider.unitWidth.t'],rowHeight:['lb.slider.rowHeight',16,60,1,'len','lb.slider.rowHeight.t'],nameWidth:['lb.slider.nameWidth',0,400,10,'len','lb.slider.nameWidth.t'],
+        unitWidth:['lb.slider.unitWidth',6,80,1,'len','lb.slider.unitWidth.t'],rowHeight:['lb.slider.rowHeight',16,60,1,'len','lb.slider.rowHeight.t'],nameWidth:['lb.slider.nameWidth',0,400,10,'len','lb.slider.nameWidth.t'],resourceWidth:['lb.slider.resourceWidth',40,400,10,'len','lb.slider.resourceWidth.t'],
         gap:['lb.slider.gap',0,30,1,'°','lb.slider.gap.t'],rotation:['lb.slider.rotation',-180,180,1,'°','lb.slider.rotation.t']};
       const key=JSON.stringify([I18n.lang,layer.id,Object.fromEntries(Object.entries(L).filter(([k])=>!SLIDERS[k]&&k!=='origin'&&k!=='center'))]);
       if(bar._key!==key){
@@ -442,7 +443,13 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         bar.innerHTML=L.type==='gantt'
           ? `<div class="lb-row">${title('lb.title.gantt')}`+
             `<label class="lb-item">${esc(tr('lb.label.unit'))} ${seg('unit',[['day',tr('lb.unit.day'),tr('lb.unit.day.t')],['week',tr('lb.unit.week'),tr('lb.unit.week.t')],['month',tr('lb.unit.month'),tr('lb.unit.month.t')]])}</label>`+
-            slider('unitWidth')+slider('rowHeight')+slider('nameWidth')+
+            slider('unitWidth')+slider('rowHeight')+
+            `<label class="lb-item lp-check" title="${esc(tr('lb.barLabels.t'))}"><input type="checkbox" data-layout-k="barLabels"${L.barLabels?' checked':''}> ${esc(tr('lb.barLabels'))}</label>`+
+            (L.barLabels?'':slider('nameWidth'))+
+            `<label class="lb-item lp-check" title="${esc(tr('lb.resources.t'))}"><input type="checkbox" data-layout-k="resources"${L.resources?' checked':''}> ${esc(tr('lb.resources'))}</label>`+
+            (L.resources?slider('resourceWidth'):'')+
+            `<label class="lb-item lp-check" title="${esc(tr('lb.major.t'))}"><input type="checkbox" data-layout-k="majorOn"${L.majorOn?' checked':''}> ${esc(tr('lb.major'))}</label>`+
+            (L.majorOn?`<label class="lb-item">${esc(tr('lb.label.majorEvery'))} ${seg('major',Gantt.MAJORS[L.unit||'day'].map(p=>[p,tr('lb.major.'+p),tr('lb.major.'+p)]))}</label>`:'')+
             `<label class="lb-item" title="${esc(tr('lb.startDate.t'))}">${esc(tr('lb.label.startDate'))} <input class="field" type="date" data-layout-k="startDate" value="${esc(L.startDate||'')}"></label></div>`+
             `<div class="lb-row lb-ops">${op('gantt-task',tr('gantt.add.task'),tr('gantt.add.task.t'))+op('gantt-summary',tr('gantt.add.summary'),tr('gantt.add.summary.t'))+op('gantt-milestone',tr('gantt.add.milestone'),tr('gantt.add.milestone.t'))+sep+op('gantt-collapse',tr('gantt.collapse'),tr('gantt.collapse.t'),' data-gantt-collapse-label')}</div>`
           : L.type==='swimlane'

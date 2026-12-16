@@ -120,3 +120,11 @@ Ogni fase con i suoi test GUI, PIANO e REPORT, come al solito.
 3. **Profilo Gantt di oggi:** **ritirato** da Modello. I file che lo usano restano Script e si aprono come prima; nessuna
    conversione.
 4. **Avanzamento:** **solo dall'inspector** (campo 0–100 nel riquadro Gantt).
+
+## 9. Dopo le cinque fasi (2026-12-16)
+
+- **Nome:** campo «Nome» nel riquadro Elemento del Gantt; nella colonna dei nomi un clic seleziona l'elemento e un secondo clic (o il doppio clic) lo modifica sul posto, su una riga: Invio conferma. Con i nomi nelle barre il doppio clic sulla barra lo modifica.
+- **Risorse:** elenco nel riquadro Elemento (Invio aggiunge, anche più nomi separati da virgola; × toglie; il campo propone le risorse già usate nel Gantt). Colonna facoltativa «Risorse» fra i nomi e le barre (`resources`, `resourceWidth`).
+- **Linea scura:** `majorOn` e `major`. Periodi possibili: giorno → settimana, mese, trimestre, anno; settimana → mese, trimestre, anno; mese → trimestre, anno. Con la data d'avvio la linea cade sul calendario (settimane dal lunedì), senza a lunghezze fisse (7/30/91/365 giorni, 4/13/52 settimane, 3/12 mesi).
+- **Nomi nelle barre:** `barLabels`. La colonna dei nomi sparisce (resta una striscia stretta per i triangoli dei riepiloghi); il nome sta nella barra se ci sta (bianco sul riepilogo), altrimenti subito dopo; il traguardo lo ha dopo il rombo. In .graffle e Converti in disegno i nomi sono forme di testo davanti alle barre.
+

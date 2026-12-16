@@ -234,7 +234,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     Kinds.kind('ganttel', { order: 50, match: o => o.type !== 'line' && !!o.gantt && !!App.ganttOf(o) });
     const field = (k, max) => `<label class="lp-row" data-gantt-row="${k}"><span>${tr('gantt.field.' + k)}</span> <input class="field" type="number" min="0"${max ? ` max="${max}"` : ''} step="1" data-gantt-k="${k}"${ta('aria-label', 'gantt.field.' + k)}></label>`;
     Inspector.section('ganttel', {
-      body: () => `<p class="hint" data-gantt-kind></p>` + field('start') + field('duration') + field('progress', 100) + `<p class="hint" data-gantt-el-hint></p>`,
+      body: () => `<label class="lp-row"><span>${tr('gantt.field.name')}</span> <input class="field" type="text" data-gantt-name-field${ta('aria-label', 'gantt.field.name')}></label>` +
+        `<p class="hint" data-gantt-kind></p>` + field('start') + field('duration') + field('progress', 100) + `<p class="hint" data-gantt-el-hint></p>` +
+        `<div class="lp-row gantt-res-edit"><span>${tr('gantt.field.resources')}</span><div class="gantt-chips" data-gantt-chips></div>` +
+        `<input class="field" type="text" list="gantt-res-list" data-gantt-res-add placeholder="${tr('gantt.resAdd')}"${ta('aria-label', 'gantt.field.resources')}><datalist id="gantt-res-list" data-gantt-res-list></datalist></div>`,
       update(up, ctx) {
         const o = ctx.o && ctx.o.gantt ? ctx.o : null; if (!o) return;
         const k = Gantt.kindOf(o), derived = k === 'summary';
@@ -246,9 +249,27 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           if (document.activeElement !== inp) inp.value = String(Math.round(+o.gantt[f] || 0));
         }
         $('[data-gantt-el-hint]', up).textContent = derived ? tr('gantt.derived') : '';
+        const nf = $('[data-gantt-name-field]', up); if (document.activeElement !== nf) nf.value = String(o.text || '').split('\n')[0]; nf.disabled = A().isLocked(o);
+        const res = Array.isArray(o.gantt.resources) ? o.gantt.resources : [], esc = (t) => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        $('[data-gantt-chips]', up).innerHTML = res.map(r => `<span class="gantt-chip">${esc(r)}<button type="button" data-gantt-res-del="${esc(r)}" title="${esc(tr('gantt.resRemove'))}" aria-label="${esc(tr('gantt.resRemove'))}">×</button></span>`).join('');
+        $('[data-gantt-res-list]', up).innerHTML = Gantt.allResources(A().ganttOf(o)).filter(r => !res.includes(r)).map(r => `<option value="${esc(r)}"></option>`).join('');
+        $('[data-gantt-res-add]', up).disabled = A().isLocked(o);
       },
       on: {
+        click(e) {
+          const b = e.target.closest('[data-gantt-res-del]'); if (!b) return false;
+          const o = A().selectedObjects()[0]; if (o && o.gantt) A().setGanttResources(o, (o.gantt.resources || []).filter(r => r !== b.dataset.ganttResDel));
+          return true;
+        },
+        keydown(e) {
+          const add = e.target.closest('[data-gantt-res-add]'), nm = e.target.closest('[data-gantt-name-field]');
+          if (e.key === 'Enter' && add) { e.preventDefault(); const o = A().selectedObjects()[0], v = add.value.split(',').map(x => x.trim()).filter(Boolean); add.value = ''; if (o && o.gantt && v.length) A().setGanttResources(o, [...(o.gantt.resources || []), ...v]); return true; }
+          if (e.key === 'Enter' && nm) { e.preventDefault(); nm.blur(); return true; }
+          return false;
+        },
         change(e) {
+          const nm = e.target.closest('[data-gantt-name-field]'); if (nm) { const o = A().selectedObjects()[0]; if (o && o.gantt) A().setGanttName(o, nm.value); return true; }
+          const add = e.target.closest('[data-gantt-res-add]'); if (add) { const o = A().selectedObjects()[0], v = add.value.split(',').map(x => x.trim()).filter(Boolean); if (o && o.gantt && v.length && (o.gantt.resources || []).concat(Gantt.allResources(A().ganttOf(o))).includes(v[0])) { add.value = ''; A().setGanttResources(o, [...(o.gantt.resources || []), ...v]); } return true; }
           const inp = e.target.closest('[data-gantt-k]'); if (!inp) return false;
           const o = A().selectedObjects()[0]; if (o && o.gantt) A().setGanttField(o, inp.dataset.ganttK, inp.value);
           return true;

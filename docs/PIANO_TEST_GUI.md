@@ -726,3 +726,17 @@ File: `tests/gui/BI-gantt-fase5.spec.mjs`. Aggiornati per il profilo ritirato: 1
 | 39.4 | `.graffle`: la griglia e i nomi diventano forme e linee del gruppo, dietro le barre |
 | 39.5 | Converti in disegno: la griglia e i nomi restano come forme; niente più automatico |
 | 39.6 | Modello non offre più il profilo «Diagramma di Gantt»; uno Script che lo usa si salva, si riapre e non ha problemi |
+
+## 40. Gantt: nome, risorse, linea scura, nomi nelle barre (branch `refactoring`, 2026-12-16)
+
+File: `tests/gui/BJ-gantt-nomi-risorse.spec.mjs`.
+
+| # | Caso |
+|---|---|
+| 40.1 | Il nome si cambia dal campo Nome del riquadro Elemento del Gantt; la colonna lo mostra; ⌘Z lo riporta |
+| 40.2 | Un clic sul nome nella colonna seleziona l'elemento; il doppio clic lo modifica nella sua cella (non sulla barra); Invio conferma |
+| 40.3 | Risorse: Invio le aggiunge (anche più d'una, separate da virgola), × le toglie; la colonna le mostra; agli altri elementi sono proposte quelle già usate |
+| 40.4 | La colonna delle risorse sta fra i nomi e le barre e sposta le barre della sua larghezza; spenta sparisce |
+| 40.5 | Linea scura: senza data ogni 7 giorni; con la data all'inizio di ogni mese; i periodi proposti dipendono dall'unità (giorno 4, mese 2) |
+| 40.6 | Nomi nelle barre: la colonna dei nomi sparisce; nome bianco sul riepilogo, dentro la barra di un task, dopo il rombo del traguardo; il triangolo del riepilogo funziona ancora |
+| 40.7 | Converti in disegno (e .graffle): la colonna delle risorse, la linea scura e i nomi nelle barre diventano forme, i nomi davanti alle barre |

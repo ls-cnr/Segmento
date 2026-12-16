@@ -19,7 +19,16 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
  * start date, the dates. */
 (function () {
   'use strict';
-  const DEFAULTS = { unit: 'day', unitWidth: 24, rowHeight: 28, stub: 12, nameWidth: 160, headerHeight: 26, startDate: '' };
+  const DEFAULTS = { unit: 'day', unitWidth: 24, rowHeight: 28, stub: 12, nameWidth: 160, headerHeight: 26, startDate: '',
+    resources: false, resourceWidth: 120, barLabels: false, majorOn: false, major: '' };
+  // The periods a darker line can mark, for each unit (the first is the default)
+  const MAJORS = { day: ['week', 'month', 'quarter', 'year'], week: ['month', 'quarter', 'year'], month: ['quarter', 'year'] };
+  // The columns on the left: the names (none when they are written in the bars), then the resources (optional)
+  const cols = (L) => {
+    // with the names in the bars, a narrow strip keeps the triangles of the summaries inside the frame
+    const NW = L.barLabels ? 18 : Math.max(0, +L.nameWidth || 0), RW = L.resources ? Math.max(0, +L.resourceWidth || 0) : 0;
+    return { NW, RW, left: NW + RW };
+  };
   const KINDS = ['task', 'summary', 'milestone'];
   const isEl = (o) => !!o && o.type !== 'line' && !!o.gantt && typeof o.gantt === 'object';
   const kindOf = (o) => KINDS.includes(o.gantt.kind) ? o.gantt.kind : 'task';
@@ -68,7 +77,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // start and duration, an element moved to another row changes its order and its summary.
   function readBack(layer, L, T) {
     const o0 = L.origin || { x: 0, y: 0 }, U = Math.max(2, +L.unitWidth || 24), R = Math.max(10, +L.rowHeight || 28);
-    const xt = o0.x + Math.max(0, +L.nameWidth || 0);
+    const xt = o0.x + cols(L).left;
     const els = [...T.byId.values()].filter(o => o.layoutAt && !o.layoutHidden);
     const dx = (o) => o.x - o.layoutAt.x, dy = (o) => o.y - o.layoutAt.y;
     const sized = (o) => o.layoutAt.w !== undefined && Math.abs(o.w - o.layoutAt.w) > .5;
@@ -127,6 +136,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     g.progress = Math.max(0, Math.min(100, int(g.progress)));
     if (g.parent !== undefined && typeof g.parent !== 'string') delete g.parent;
     if (g.collapsed !== undefined && g.collapsed !== true) delete g.collapsed;
+    if (g.resources !== undefined) { const r = Array.isArray(g.resources) ? [...new Set(g.resources.map(x => String(x).trim()).filter(Boolean))] : []; if (r.length) g.resources = r; else delete g.resources; }
   }
   function apply(layer) {
     const L = conf(layer);
@@ -135,7 +145,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (readBack(layer, L, T)) T = tree(layer);
     const memo = new Map();
     const o0 = L.origin || { x: 0, y: 0 }, U = Math.max(2, +L.unitWidth || 24), R = Math.max(10, +L.rowHeight || 28);
-    const x0 = o0.x + Math.max(0, +L.nameWidth || 0), y0 = o0.y + Math.max(0, +L.headerHeight || 0);
+    const x0 = o0.x + cols(L).left, y0 = o0.y + Math.max(0, +L.headerHeight || 0);
     let i = 0;
     for (const { o, hidden } of T.rows) {
       const k = kindOf(o), s = span(o, T, memo);
@@ -203,7 +213,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   function grid(layer) {
     const L = conf(layer), T = tree(layer), memo = new Map();
     const o0 = L.origin || { x: 0, y: 0 }, U = Math.max(2, +L.unitWidth || 24), R = Math.max(10, +L.rowHeight || 28);
-    const NW = Math.max(0, +L.nameWidth || 0), HH = Math.max(0, +L.headerHeight || 0);
+    const { NW, left } = cols(L), HH = Math.max(0, +L.headerHeight || 0);
     const rows = [];
     let end = 0;
     for (const { o, depth, hidden } of T.rows) {
@@ -212,8 +222,25 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       rows.push({ o, depth, kind: kindOf(o), y: o0.y + HH + rows.length * R, collapsed: kindOf(o) === 'summary' && !!o.gantt.collapsed, summary: kindOf(o) === 'summary' && (T.kids.get(o.id) || []).length > 0 });
     }
     const units = Math.max(10, end + 2);
-    const x0 = o0.x, xt = o0.x + NW, y0 = o0.y, yh = o0.y + HH, y1 = yh + Math.max(1, rows.length) * R, x1 = xt + units * U;
-    return { x0, xt, x1, y0, yh, y1, U, R, units, rows, unit: L.unit, startDate: L.startDate || '', labels: labels(L, U, units) };
+    const x0 = o0.x, xn = o0.x + NW, xt = o0.x + left, y0 = o0.y, yh = o0.y + HH, y1 = yh + Math.max(1, rows.length) * R, x1 = xt + units * U;
+    return { x0, xn, xt, x1, y0, yh, y1, U, R, units, rows, unit: L.unit, startDate: L.startDate || '', labels: labels(L, U, units),
+      names: NW > 0 && !L.barLabels, resources: !!L.resources && left > NW, barLabels: !!L.barLabels, majors: L.majorOn ? majors(L, units) : [] };
+  }
+  // The period a darker line marks: one of MAJORS[unit]
+  const majorOf = (L) => { const m = MAJORS[L.unit] || MAJORS.day; return m.includes(L.major) ? L.major : m[0]; };
+  // Where a period starts (k > 0): with a start date at the real calendar (weeks on Monday), without at fixed lengths
+  function majors(L, units) {
+    const P = majorOf(L), d0 = /^\d{4}-\d{2}-\d{2}$/.test(L.startDate || '') ? new Date(L.startDate + 'T00:00:00Z') : null, out = [];
+    if (d0 && !isNaN(d0)) {
+      const at = (k) => { const d = new Date(d0); if (L.unit === 'month') d.setUTCMonth(d.getUTCMonth() + k); else d.setUTCDate(d.getUTCDate() + k * (L.unit === 'week' ? 7 : 1)); return d; };
+      const key = (d) => P === 'year' ? d.getUTCFullYear() : P === 'quarter' ? d.getUTCFullYear() * 4 + Math.floor(d.getUTCMonth() / 3) : P === 'month' ? d.getUTCFullYear() * 12 + d.getUTCMonth()
+        : Math.floor((d.getTime() / 864e5 + 3) / 7); // weeks from Monday
+      for (let k = 1; k < units; k++) if (key(at(k)) !== key(at(k - 1))) out.push(k);
+      return out;
+    }
+    const len = { day: { week: 7, month: 30, quarter: 91, year: 365 }, week: { month: 4, quarter: 13, year: 52 }, month: { quarter: 3, year: 12 } }[L.unit || 'day'][P];
+    for (let k = len; k < units; k += len) out.push(k);
+    return out;
   }
   // The labels of the header: every k units, so that they do not touch. Relative (0, 1, 2…) or, with a start date, dates.
   function labels(L, U, units) {
@@ -243,7 +270,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // Resizing a task: its ends stay on the units (at least one unit long).
   function snapOf(o, layer) {
     if (!isEl(o) || !layer || !layer.layout || layer.layout.type !== 'gantt') return null;
-    const L = conf(layer), U = Math.max(2, +L.unitWidth || 24), xt = (L.origin || { x: 0 }).x + Math.max(0, +L.nameWidth || 0);
+    const L = conf(layer), U = Math.max(2, +L.unitWidth || 24), xt = (L.origin || { x: 0 }).x + cols(L).left;
     return { U, x: (v) => xt + Math.max(0, Math.round((v - xt) / U)) * U };
   }
   // Where a new element goes: { parent, order, start }. After the selected element, in its summary, starting where it
@@ -263,7 +290,16 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const roots = sibs(null);
     return { parent: null, order: roots.length ? Math.max(...roots.map(o => int(o.gantt.order))) + 1 : 0, start: 0 };
   }
+  // The cell of the name of an element in the column of the names (where its name is edited), or null
+  function nameBox(o, layer) {
+    if (!isEl(o) || !layer || !layer.layout || layer.layout.type !== 'gantt') return null;
+    const g = grid(layer), r = g.rows.find(r => r.o === o); if (!r || !g.names) return null; // with the names in the bars: edited on the bar
+    const x = g.x0 + 8 + r.depth * 14 + 12;
+    return { x, y: r.y, w: Math.max(40, g.xn - x - 4), h: g.R };
+  }
+  // Every resource named in the Gantt, sorted
+  const allResources = (layer) => [...new Set(layer.objects.filter(isEl).flatMap(o => Array.isArray(o.gantt.resources) ? o.gantt.resources : []))].sort((a, b) => a.localeCompare(b));
   function bounds(layer) { const g = grid(layer); return { x: g.x0, y: g.y0, w: g.x1 - g.x0, h: g.y1 - g.y0 }; }
 
-  window.Gantt = { DEFAULTS, KINDS, DEPS, depOf, placeNew, isEl, kindOf, tree, span, apply, grid, bounds, dragOf, snapOf, readBack };
+  window.Gantt = { DEFAULTS, MAJORS, majorOf, nameBox, allResources, DEPS, depOf, placeNew, isEl, kindOf, tree, span, apply, grid, bounds, dragOf, snapOf, readBack };
 })();

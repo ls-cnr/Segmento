@@ -38,6 +38,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         w = Math.max(120, box.w); h = box.h; x = box.cx - w / 2; y = box.cy - h / 2;
         ed.style.textAlign = 'center';
         ed.style.justifyContent = 'center';
+      } else if (o.gantt && this.ganttOf && this.ganttOf(o)) { // an element of a Gantt: its name, in its cell of the column (or on its bar)
+        const nb = Gantt.nameBox(o, this.ganttOf(o));
+        if (nb) { x = nb.x; y = nb.y; w = nb.w; h = nb.h; } else { x = o.x; y = o.y; w = Math.max(o.w, 120); h = Math.max(o.h, 18); }
+        ed.style.textAlign = 'left'; ed.style.justifyContent = 'center';
       } else {
         x = o.x; y = o.y; w = o.w; h = o.h;
         ed.style.textAlign = o.textAlign;

@@ -1131,7 +1131,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         const layer = layers.find(l => l.objects.some(o => o.group === g.id)); if (!layer) continue;
         const drawn = App.ganttAsShapes({ ...g, objects: layer.objects.filter(o => o.group === g.id) });
         drawn.forEach(o => { o.group = g.id; });
-        layer.objects.splice(layer.objects.findIndex(o => o.group === g.id), 0, ...drawn);
+        const front = drawn.filter(o => o.layoutFront); front.forEach(o => { delete o.layoutFront; });
+        layer.objects.splice(layer.objects.findIndex(o => o.group === g.id), 0, ...drawn.filter(o => !front.includes(o)));
+        layer.objects.splice(layer.objects.map(o => o.group).lastIndexOf(g.id) + 1, 0, ...front); // the names in the bars, over them
       }
       return { ...c, layers };
     }

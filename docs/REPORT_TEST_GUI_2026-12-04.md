@@ -2985,3 +2985,19 @@ Decisioni in ANALISI_TESTO_V2 (§2–3); questa è la fase 1 (§4).
 |---|---:|---:|---:|---:|
 | chromium | 990 | 0 | 2 | 992 |
 | webkit | 990 | 0 | 2 | 992 |
+
+## 2026-12-16 — Gantt: nome, risorse, linea scura, nomi nelle barre (branch `refactoring`)
+
+**Cosa c'è**
+- Nome: campo «Nome» nel riquadro Elemento del Gantt; nella colonna dei nomi un clic seleziona e il doppio clic modifica il nome nella sua cella, su una riga (Invio conferma). Il browser non manda il `dblclick` (il primo clic ridisegna la colonna): il secondo clic vicino nel tempo apre la modifica. Celle dei nomi con un'area di clic fuori dal ritaglio, perché WebKit non colpiva il testo ritagliato.
+- Risorse: `gantt.resources`, elenco nel riquadro (Invio aggiunge, × toglie, proposte quelle già usate); colonna facoltativa «Risorse» fra nomi e barre.
+- Linea scura dei periodi (`majorOn`, `major`), sul calendario con la data d'avvio, a lunghezze fisse senza.
+- Nomi nelle barre (`barLabels`): la colonna dei nomi sparisce; nomi dentro la barra o dopo; anche in `.graffle` e Converti in disegno, davanti alle barre.
+- Caselle di scelta fra i parametri del layout. PDF controllato a vista. FORMATO e ANALISI_GANTT §9 aggiornati.
+
+**Test nuovi:** 40.1–40.7 (`BJ-gantt-nomi-risorse`); PIANO §40. Nei test della sezione: 40.5 usava una data che metteva l'inizio del mese fuori dal Gantt (errore del test). Nella suite completa 40.3 in Chromium leggeva le proposte prima che l'inspector si aggiornasse: il test ora aspetta; rieseguita la sezione 3 volte × 2, passa.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 996 | 1 (40.3, attesa del test, corretto) | 2 | 999 |
+| webkit | 997 | 0 | 2 | 999 |

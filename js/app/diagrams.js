@@ -206,7 +206,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       this.checkpoint();
       const drawn = this.lanesAsShapes(h), layer = h.layer, first = layer.objects.findIndex(o => o.group === h.id);
       drawn.forEach(o => { o.group = h.id; });
-      layer.objects.splice(first, 0, ...drawn);
+      const front = drawn.filter(o => o.layoutFront); front.forEach(o => { delete o.layoutFront; });
+      layer.objects.splice(first, 0, ...drawn.filter(o => !front.includes(o)));
+      const last = layer.objects.map(o => o.group).lastIndexOf(h.id); layer.objects.splice(last + 1, 0, ...front);
       Layout.clear(h); h.layout = null; delete this._layoutSigs[h.id];
       this.selection = h.objects.map(o => o.id);
       this.changed(); return true;
@@ -278,6 +280,19 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (n === +o.gantt[k]) { this.changed(); return; }
       this.checkpoint(); o.gantt[k] = n; this.changed();
     },
+    // The name of an element of a Gantt (the inspector's Name field); one line
+    setGanttName(o, v) {
+      if (!o || !o.gantt || this.isLocked(o) || !this.ganttOf(o)) return;
+      const t = String(v || '').replace(/\s*\n\s*/g, ' ').trim(); if (t === (o.text || '')) return;
+      this.checkpoint(); o.text = t; this.changed();
+    },
+    // The resources assigned to an element of a Gantt: a list of names, without repeats
+    setGanttResources(o, list) {
+      if (!o || !o.gantt || this.isLocked(o) || !this.ganttOf(o)) return;
+      const r = [...new Set((list || []).map(x => String(x).trim()).filter(Boolean))];
+      if (JSON.stringify(r) === JSON.stringify(o.gantt.resources || [])) return;
+      this.checkpoint(); if (r.length) o.gantt.resources = r; else delete o.gantt.resources; this.changed();
+    },
     setGanttDep(line, k) {
       if (!line || this.isLocked(line) || !Gantt.DEPS.includes(k) || line.ganttDep === k || !this.ganttOf(line)) return;
       this.checkpoint(); line.ganttDep = k; this.changed();
@@ -300,15 +315,27 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       rect(g.x0, g.y0, g.x1 - g.x0, g.yh - g.y0, '#f4f6fa', line);
       for (let k = 1; k < g.units; k++) seg(g.xt + k * g.U, g.yh, g.xt + k * g.U, g.y1, soft);
       g.rows.forEach((r, i) => { if (i) seg(g.x0, r.y, g.x1, r.y, soft); });
+      for (const k of g.majors) { seg(g.xt + k * g.U, g.y0, g.xt + k * g.U, g.y1, '#7d8596'); out[out.length - 1].stroke.width = 1.2; }
       const small = { family: 'Helvetica', size: 10, color: '#4a5568', bold: false, italic: false };
       for (const t of g.labels) { seg(g.xt + t.k * g.U, g.yh - 5, g.xt + t.k * g.U, g.yh, '#9aa3b2'); text(g.xt + t.k * g.U + 3, g.y0, Math.max(20, g.U * 2), g.yh - g.y0 - 4, t.text, small); }
-      if (g.xt > g.x0) {
-        seg(g.xt, g.y0, g.xt, g.y1, line);
-        text(g.x0 + 8, g.y0, g.xt - g.x0 - 12, g.yh - g.y0, tr('gantt.nameColumn'), { ...small, bold: true });
+      if (g.xt > g.x0) seg(g.xt, g.y0, g.xt, g.y1, line);
+      if (g.resources) {
+        if (g.xn > g.x0) seg(g.xn, g.y0, g.xn, g.y1, line);
+        text(g.xn + 8, g.y0, g.xt - g.xn - 12, g.yh - g.y0, tr('gantt.resourceColumn'), { ...small, bold: true });
+        for (const r of g.rows) { const list = r.o.gantt.resources || []; if (list.length) text(g.xn + 8, r.y, g.xt - g.xn - 12, g.R, list.join(', '), { ...small, size: Math.min(+(r.o.font || {}).size || 12, g.R * .6) }); }
+      }
+      if (g.barLabels) for (const r of g.rows) {
+        const o = r.o, f = o.font || {}, size = Math.min(+f.size || 12, g.R * .6), name = String(o.text || '').split('\n')[0]; if (!name) continue;
+        const font = { family: f.family || 'Helvetica', size, bold: r.kind === 'summary' || !!f.bold, italic: !!f.italic };
+        const w = R.measureText ? R.measureText(name, font).width : name.length * size * .55, inside = r.kind !== 'milestone' && w + 8 <= o.w;
+        text(inside ? o.x + 4 : o.x + o.w + 5, r.y, Math.max(w + 6, 20), g.R, name, { ...font, color: inside && r.kind === 'summary' ? '#ffffff' : (f.color || '#1d1d1f') }).layoutFront = true; // over the bars
+      }
+      if (g.names) {
+        text(g.x0 + 8, g.y0, g.xn - g.x0 - 12, g.yh - g.y0, tr('gantt.nameColumn'), { ...small, bold: true });
         for (const r of g.rows) {
           const f = r.o.font || {}, size = Math.min(+f.size || 12, g.R * .6), x = g.x0 + 8 + r.depth * 14;
           const mark = r.summary ? (r.collapsed ? '▸ ' : '▾ ') : '';
-          text(x, r.y, Math.max(10, g.xt - x - 4), g.R, mark + String(r.o.text || '').split('\n')[0], { family: f.family || 'Helvetica', size, color: f.color || '#1d1d1f', bold: r.kind === 'summary' || !!f.bold, italic: !!f.italic });
+          text(x, r.y, Math.max(10, g.xn - x - 4), g.R, mark + String(r.o.text || '').split('\n')[0], { family: f.family || 'Helvetica', size, color: f.color || '#1d1d1f', bold: r.kind === 'summary' || !!f.bold, italic: !!f.italic });
         }
       }
       return out;
@@ -404,7 +431,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     },
     setLayoutParam(layer, k, v) {
       if (!layer || !layer.layout) return;
-      if (['rankSep', 'nodeSep', 'radius', 'gap', 'grid', 'minDist', 'bendPenalty', 'laneSize', 'headerSize', 'length', 'unitWidth', 'rowHeight', 'nameWidth'].includes(k)) v = Math.max(0, +v || 0);
+      if (['rankSep', 'nodeSep', 'radius', 'gap', 'grid', 'minDist', 'bendPenalty', 'laneSize', 'headerSize', 'length', 'unitWidth', 'rowHeight', 'nameWidth', 'resourceWidth'].includes(k)) v = Math.max(0, +v || 0);
+      if (['barLabels', 'resources', 'majorOn'].includes(k)) v = v === true || v === 'true';
       if (k === 'startDate') v = /^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? String(v) : '';
       if (['span', 'rotation'].includes(k)) v = +v || 0;
       const t = this.layoutParamTarget(layer, k);
