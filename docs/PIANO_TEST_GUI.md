@@ -765,3 +765,14 @@ File: `tests/gui/BL-gantt-selezione-area.spec.mjs`.
 | 42.1 | Un clic sull'intestazione, sulle colonne fuori dai nomi o su una cella vuota seleziona il Gantt intero |
 | 42.2 | Dentro il Gantt (Modifica parti) un clic su una cella vuota esce dalle parti e seleziona il Gantt, non un elemento a caso |
 | 42.3 | Un'area flessibile cresce con le colonne e con la durata del progetto (non solo con le barre) e torna indietro |
+
+## 43. Zoom iniziale nelle Impostazioni (branch `refactoring`, 2026-12-16)
+
+File: `tests/gui/BM-zoom-iniziale.spec.mjs`. La preparazione dei test (`support/omni.mjs`) fissa lo zoom iniziale a 100%, come quando i casi esistenti sono stati scritti.
+
+| # | Caso |
+|---|---|
+| 43.1 | Le Impostazioni offrono Adatta alla finestra, Pagina intera, 100%, Ricorda l'ultimo zoom; la scelta resta dopo il riavvio e vale per i documenti nuovi |
+| 43.2 | Senza scelta vale «Adatta alla finestra»: all'avvio l'area è larga quanto la finestra |
+| 43.3 | «Ricorda l'ultimo zoom»: un documento nuovo e il riavvio riprendono lo zoom usato per ultimo |
+| 43.4 | Un file salvato con la sua vista la tiene; uno senza vista prende lo zoom iniziale |

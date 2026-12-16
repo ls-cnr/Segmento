@@ -983,6 +983,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         <div class="modal-body settings-page" id="settings-page-general" data-settings-page="general" role="tabpanel" aria-labelledby="settings-tab-general">
           <div class="settings-row"><label for="settings-lang" data-i18n="settings.language"></label><select class="popup" id="settings-lang">${langs}</select></div>
           <p class="hint" data-i18n="settings.languageHint"></p>
+          <div class="settings-row"><label for="settings-zoom" data-i18n="settings.startZoom"></label><select class="popup" id="settings-zoom">${StartZoom.MODES.map(m => `<option value="${m}" data-i18n="settings.startZoom.${m}"></option>`).join('')}</select></div>
+          <p class="hint" data-i18n="settings.startZoomHint"></p>
         </div>
         <div class="modal-btns"><button type="button" class="push primary" data-settings-close data-i18n="common.done"></button></div></div>`;
       I18n.apply(back);
@@ -990,6 +992,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const select = $('#settings-lang', back);
       select.value = I18n.lang;
       select.addEventListener('change', () => I18n.setLang(select.value));
+      const zoom = $('#settings-zoom', back); zoom.value = StartZoom.mode;
+      zoom.addEventListener('change', () => { StartZoom.mode = zoom.value; });
       const show = (t) => $$('[data-settings-tab]', back).forEach(b => { const on = b.dataset.settingsTab === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); $(`[data-settings-page="${b.dataset.settingsTab}"]`, back).hidden = !on; });
       back.addEventListener('click', (e) => { const b = e.target.closest('[data-settings-tab]'); if (b) show(b.dataset.settingsTab); if (e.target.closest('[data-settings-close]')) Settings.close(); });
       back.addEventListener('pointerdown', (e) => { if (e.target === back) Settings.close(); });
@@ -1001,6 +1005,29 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     close() { const back = $('.settings-back'); if (!back) return; removeEventListener('keydown', back._onKey, true); back.remove(); },
     isOpen: () => !!$('.settings-back'),
   };
+
+  // How a new document (or one saved without its view) is shown: the area as wide as the window, the whole page,
+  // 100%, or the last zoom used. Stored per user, for every document and session (js/app/files.js, applyStartZoom).
+  const START_ZOOM = 'segmento.startZoom', LAST_ZOOM = 'segmento.lastZoom';
+  const kept = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } } };
+  const StartZoom = window.StartZoom = {
+    MODES: ['width', 'page', '100', 'last'],
+    get mode() { const m = kept.get(START_ZOOM); return this.MODES.includes(m) ? m : 'width'; },
+    set mode(m) { if (this.MODES.includes(m)) kept.set(START_ZOOM, m); },
+    last() { const z = +kept.get(LAST_ZOOM); return z >= 0.1 && z <= 8 ? z : 1; },
+    apply() {
+      const sc = $('#scroller'); if (!sc || !$('#paper')) return;
+      const m = this.mode;
+      if (m === 'width') { App.zoomFitWidth(); return; }
+      if (m === 'page') App.zoomFit(); else App.setZoom(m === '100' ? 1 : this.last());
+      // from the top (the command bar floats over it), centred when narrower than the window, else from its left edge
+      const paper = $('#paper').getBoundingClientRect(), r = sc.getBoundingClientRect();
+      sc.scrollLeft += paper.width < sc.clientWidth ? (paper.left + paper.width / 2) - (r.left + sc.clientWidth / 2) : paper.left - (r.left + 12);
+      sc.scrollTop = 0;
+      App.drawRulers();
+    },
+  };
+  App.listeners.push((e) => { if (e && e.zoom) kept.set(LAST_ZOOM, String(Math.round(App.zoom * 1000) / 1000)); });
 
   /* =================== defaults =================== */
   function setAsDefaults() {

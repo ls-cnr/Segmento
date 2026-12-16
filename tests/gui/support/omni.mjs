@@ -190,7 +190,8 @@ export const test = base.extend({
     page.on('dialog', d => d.dismiss().catch(() => {}));
     await page.goto('/index.html');
     // I casi esistenti descrivono l'interfaccia italiana: la lingua si fissa qui (quella predefinita è l'inglese).
-    await page.evaluate(() => { try { localStorage.clear(); localStorage.setItem('segmento.lang', 'it'); } catch (e) {} });
+    // Lo zoom iniziale è 100%, come quando i casi sono stati scritti (il predefinito è adatta alla finestra, sezione 43).
+    await page.evaluate(() => { try { localStorage.clear(); localStorage.setItem('segmento.lang', 'it'); localStorage.setItem('segmento.startZoom', '100'); } catch (e) {} });
     await page.reload();
     await page.waitForFunction(() => window.ModernUI?.ready && window.App?.doc);
     const omni = new Omni(page, errors);

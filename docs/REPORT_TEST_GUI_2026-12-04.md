@@ -3043,3 +3043,18 @@ Segnalati dall'utente con un file d'esempio (Gantt a mesi, 36 unità, colonne ri
 |---|---:|---:|---:|---:|
 | chromium | 1007 | 1 (12.9, corretto) | 2 | 1010 |
 | webkit | 1007 | 1 (12.9, corretto) | 2 | 1010 |
+
+## 2026-12-16 — Zoom iniziale nelle Impostazioni; analisi Mermaid (branch `refactoring`)
+
+**Cosa c'è**
+- Impostazioni ▸ Generale ▸ **Zoom iniziale**: Adatta alla finestra (predefinito), Pagina intera, 100%, Ricorda l'ultimo zoom. Salvato per l'utente (`localStorage`), vale per ogni documento e sessione. Si applica all'avvio, ai documenti nuovi (anche nuove schede) e ai file salvati senza la loro vista; un file con la sua vista la tiene.
+- `docs/ANALISI_MERMAID.md`: importazione di nove tipi Mermaid e esportazione di sette oggetti complessi, con le decisioni prese; nessun codice.
+
+**Durante il lavoro:** la prima suite ha trovato due difetti miei (4 esiti, due per browser). 6.4: aprendo un file si crea prima una scheda vuota, il cui zoom differito arrivava dopo il file e ne cancellava la vista; ora lo zoom vale solo se il documento è ancora quello. 3.11.17: con 100% portavo l'inizio dell'area sotto la barra dei Comandi, che copriva la forma trascinata; ora la vista parte dall'alto e si centra solo in orizzontale.
+
+**Test nuovi:** 43.1–43.4 (`BM-zoom-iniziale`); PIANO §43. **Suite completa rilanciata:** nessun difetto.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1012 | 0 | 2 | 1014 |
+| webkit | 1012 | 0 | 2 | 1014 |

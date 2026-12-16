@@ -103,7 +103,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     },
     applyView() {
       const v = this.canvas().view;
-      if (!v || !(v.zoom >= 0.1 && v.zoom <= 8) || !Number.isFinite(v.scrollX) || !Number.isFinite(v.scrollY)) return;
+      if (!v || !(v.zoom >= 0.1 && v.zoom <= 8) || !Number.isFinite(v.scrollX) || !Number.isFinite(v.scrollY)) { this.applyStartZoom(); return; } // no view saved: as a new document
       const sc = $('#scroller'); if (!sc) return;
       this.zoom = v.zoom; this.render();
       const sr = sc.getBoundingClientRect(), pr = $('#paper').getBoundingClientRect();
@@ -122,7 +122,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       this.filePath = null; this.fileHandle = null; this.dirty = false;
       this.changed({ canvasSwitch: true, clean: true });
       this.syncWindow();
+      this.applyStartZoom();
     },
+    // The zoom of a new document, from the Settings (js/ui.js, StartZoom); after the page is drawn
+    // (only if that document is still the one shown: opening a file first makes an empty tab)
+    applyStartZoom() { const d = this.doc, c = this.ci; setTimeout(() => { if (window.StartZoom && this.doc === d && this.ci === c) StartZoom.apply(); }, 0); },
     newDocument() {
       if (window.native) { native.newWindow(); return; }
       if (this.dirty && !confirm(tr('doc.discardConfirm'))) return;

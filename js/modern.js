@@ -155,7 +155,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       $('.ins-scroll',ins).addEventListener('scroll',()=>this.closeArrowMenus());
       window.addEventListener('resize',()=>this.closeArrowMenus());
       $('#selection-chips').onclick=e=>{const button=e.target.closest('[data-selection-kind]');if(!button)return;const type=button.dataset.selectionKind,exclude=e.target.closest('[data-exclude-kind]');const ids=A.selectedObjects().filter(o=>(this.kind(o)===type)!==!!exclude).map(o=>o.id);A.select(ids);this.refresh();};
-      this.defineCommands();this.buildToolbar();this.buildCommands();this.ready=true;this.panel(null);this.refresh();
+      this.defineCommands();this.buildToolbar();this.buildCommands();this.ready=true;this.panel(null);this.refresh();A.applyStartZoom();/* the first document, as the Settings say */
       A.on(()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>this.refresh());});
       // Native close/create commands and the browser command palette share the same tab actions.
       const close=Commands.get('file.close');if(close)close.action=()=>Documents.close(Documents.activeId);
