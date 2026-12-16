@@ -1,0 +1,11 @@
+flowchart TD
+  subgraph Cliente
+    A([Ordina]) --> B[Paga]
+  end
+  subgraph neg [Il negozio]
+    C{Disponibile?} -->|sì| D[Spedisci]
+    C -->|no| E[Rimborsa]
+  end
+  B --> C
+  D --> F((Fine))
+  E --> F

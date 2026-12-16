@@ -1,0 +1,18 @@
+sequenceDiagram
+  title Ordine online
+  autonumber
+  actor C as Cliente
+  participant S as Server
+  C->>+S: richiesta
+  S->>S: controlla
+  create participant D as Database
+  S->>D: apri
+  S-)D: scrivi
+  D-->>S: ok
+  destroy D
+  S-xD: chiudi
+  loop ogni minuto
+    S-->>C: stato
+  end
+  Note right of C: fine
+  S-->>-C: risposta

@@ -70,6 +70,8 @@ test.describe('8. Importazione da altri formati', () => {
       await expect(page.locator('[data-opt="dest"] option')).toHaveText(['Area corrente', 'Nuova area', 'Nuovo documento']);
       await page.locator('.im-fmt', { hasText: 'Mermaid' }).click();
       await expect(page.locator('.im-text')).toBeVisible();
+      await expect(page.locator('[data-opt="graph.result"] option')).toHaveText(['Oggetto complesso con layout', 'Forme indipendenti']);
+      await page.locator('.im-fmt', { hasText: 'DOT' }).click(); // in Mermaid l'oggetto si sceglie da solo (sezione 44)
       await expect(page.locator('[data-opt="graph.engine"] option')).toHaveText(['Gerarchico', 'Radiale']);
     });
     test('8.1.2 le schede mostrano le opzioni del formato; Esc e Annulla chiudono senza cambiare niente', async ({ omni, page }) => {
@@ -314,7 +316,7 @@ test.describe('8. Importazione da altri formati', () => {
       const s = await state(page);
       expect(s.title).toBe('flusso');
       expect(await page.locator('.doc-tab, [role="tab"]').count()).toBeGreaterThanOrEqual(before);
-      expect(s.groups[0]).toMatchObject({ name: 'Ordine', layout: { type: 'hierarchical', direction: 'LR' } });
+      expect(s.groups[0]).toMatchObject({ name: 'Ordine', layout: { type: 'orthogonal', direction: 'LR' } }); // un ciclo: Ortogonale (sezione 44)
       const node = (t) => s.objs.find(o => o.type !== 'line' && o.text === t);
       expect(node('Ricevi ordine').shape).toBe('Terminator');
       expect(node('Disponibile?').shape).toBe('Diamond');
@@ -329,7 +331,7 @@ test.describe('8. Importazione da altri formati', () => {
       expect(lines.filter(l => l.stroke.pattern === 'dot')).toHaveLength(1);
       expect(lines.filter(l => l.stroke.width === 2.5)).toHaveLength(2);
     });
-    test('8.5.2 testo incollato, livello corrente; un diagramma non di flusso dà errore', async ({ omni, page }) => {
+    test('8.5.2 testo incollato, livello corrente; un tipo Mermaid non ancora importato dà errore', async ({ omni, page }) => {
       await omni.drawShape(100, 100, 80, 40);
       await openImport(omni, page, 'Mermaid');
       await page.locator('.im-text').fill('graph TD\n  A --> B\n  A --> C');
@@ -344,10 +346,8 @@ test.describe('8. Importazione da altri formati', () => {
       expect(s.objs.find(o => o.text === 'B').y).toBeGreaterThan(s.objs.find(o => o.text === 'A').y); // TD: dall'alto in basso
       expect(g.layout).toMatchObject({ type: 'hierarchical', direction: 'TB' });
       await openImport(omni, page, 'Mermaid');
-      const fc = page.waitForEvent('filechooser');
-      await page.locator('.im-choose').click();
-      await (await fc).setFiles(join(FIX, 'sequenza.mmd'));
-      await expect(page.locator('.im-error')).toContainText('si importano solo i diagrammi di flusso');
+      await page.locator('.im-text').fill('journey\n  title Una giornata\n  section Mattina\n    Sveglia: 3: Io');
+      await expect(page.locator('.im-error')).toContainText('per ora si importano solo i diagrammi di flusso e di sequenza');
       await expect(page.locator('.im-go')).toBeDisabled();
     });
   });

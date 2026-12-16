@@ -1,6 +1,6 @@
 # Analisi — Mermaid: importazione di più tipi, esportazione degli oggetti complessi
 
-Stato: **analisi con le decisioni prese (2026-12-16), nessun codice ancora.**
+Stato: **fase 1 fatta (2026-12-16): diagrammi di flusso e di sequenza.** Fasi 2–4 da fare.
 
 ## 1. Da dove si parte
 
@@ -63,7 +63,18 @@ Esportare e reimportare dà lo stesso modello (non le stesse posizioni: il layou
 
 Ogni fase con i suoi test GUI, la suite completa, PIANO e REPORT.
 
-## 6. Per il futuro
+## 6. Fase 1 — cosa c'è (2026-12-16)
+
+- `js/mermaid.js` (nuovo): riconoscimento del tipo, parser dei diagrammi di flusso (spostato da `js/importer.js`, ora con i sottografi) e di sequenza, costruzione degli oggetti. `js/importer.js` gli presta i suoi aiuti (`Importer._h`).
+- **Pannello:** per un testo di sequenza non ci sono opzioni; per un diagramma di flusso restano Risultato (oggetto complesso o forme indipendenti) e Direzione; il layout si sceglie solo per le forme indipendenti. La riga sotto il nome dice cosa diventa («diventa Attività», …).
+- **Diagramma di flusso → oggetto:**
+  - con sottografi: Attività, una corsia per sottografo (nell'ordine del testo, con il suo titolo) e una in più per i nodi fuori; i nodi prima disposti dal layout a livelli, poi messi nella loro corsia alla stessa altezza; quelli allo stesso livello della stessa corsia affiancati; TB/BT corsie verticali, LR/RL orizzontali; sottografi annidati → corsia del più esterno; frecce verso un sottografo tolte (avviso);
+  - albero: Gerarchico (come prima);
+  - altrimenti: Ortogonale, con i nodi disposti una volta dal layout a livelli.
+- **Sequenza:** `participant` / `actor` (con `as`), `create participant`, `destroy`, `activate` / `deactivate`, `+` / `-` sul messaggio, `autonumber` (numero davanti al testo), `title`. Frecce: `->>` sincrono, `-)` asincrono, `-->>` e `--)` ritorno; `->`, `-->`, `-x`, `--x`, `<<->>` diventano sincroni o di ritorno (avviso). Ogni messaggio termina su un'attivazione: quella aperta, altrimenti una implicita che copre i messaggi del partecipante dall'ultima attivazione esplicita. Automessaggio: un'attivazione breve annidata. Note e frammenti (`loop`, `alt`, …): i messaggi dentro restano, il resto nel resoconto.
+- Test 44.1–44.5 (`BN-mermaid-fase1`); 8.1.1, 8.5.1 e 8.5.2 aggiornati.
+
+## 7. Per il futuro
 
 - **Timeline:** periodi con eventi. Possibili strade discusse: Gantt con riepiloghi e traguardi, gerarchia orizzontale, sequenza. Da decidere quando servirà.
 - Esportazione Mermaid del Gantt (`gantt`) e delle forme Computed (torta, grafico XY): non richiesta ora, facile dopo la fase 4.

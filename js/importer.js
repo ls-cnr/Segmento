@@ -23,7 +23,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
  *   - DXF: dxf 5.3.1 (MIT), window.dxf;
  *   - DWG: libredwg-web 0.9.10 (GPL-3.0, WebAssembly), which turns the DWG into DXF text, then read as DXF;
  *   - DOT: dotparser 1.1.1 (MIT), window.dotParser; the layout is the app's (complex object, Layout);
- *   - Mermaid: a parser of the flowchart syntax only (graph/flowchart), here; the layout is the app's. */
+ *   - Mermaid: own parsers in js/mermaid.js (flowchart, sequence); the layout is the app's. */
 (function () {
   'use strict';
   const M = window.Model;
@@ -192,7 +192,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const res = await window.OgClone.read(await window.OgClone.write(doc));
     const rc = res.doc.canvases[0], objs = rc.layers.flatMap(l => l.objects);
     const find = (id) => objs.find(o => o.id === id) || null;
-    return { layers: rc.layers, groups: rc.groups || [], box: M.bbox(objs, find), count: objs.length, notes: frag.notes.list(), units: frag.units || null };
+    return { layers: rc.layers, groups: rc.groups || [], box: M.bbox(objs, find), count: objs.length, notes: frag.notes.list(), units: frag.units || null, target: frag.target || null };
   }
   // Every object (and the complex objects' origins) moved by dx, dy.
   function moveAll(prep, dx, dy) {
@@ -855,143 +855,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     return c.replace(/^(\D+)\d$/, '$1');
   }
 
-  /* ---------- Mermaid: flowcharts only (graph / flowchart) ---------- */
-  const MM_SHAPES = [ // opening, closing, shape, extra — the longest openings first
-    ['(((', ')))', 'Circle', { round: true }], ['([', '])', 'Terminator', {}], ['[[', ']]', 'Rectangle', { sub: true }], ['[(', ')]', 'Cylinder', {}],
-    ['((', '))', 'Circle', { round: true }], ['{{', '}}', 'Hexagon', {}], ['[/', '/]', 'Parallelogram', {}], ['[\\', '\\]', 'Parallelogram', { flipH: true }],
-    ['[/', '\\]', 'Trapezoid', {}], ['[\\', '/]', 'Trapezoid', { flipV: true }], ['(', ')', 'Rectangle', { radius: 10 }], ['[', ']', 'Rectangle', {}],
-    ['{', '}', 'Diamond', {}], ['>', ']', 'Callout', { flag: true }],
-  ];
-  const MM_NEW_SHAPES = { rect: 'Rectangle', rectangle: 'Rectangle', proc: 'Rectangle', process: 'Rectangle', rounded: 'Rectangle', event: 'Rectangle', stadium: 'Terminator', pill: 'Terminator', terminal: 'Terminator', circle: 'Circle', circ: 'Circle', 'sm-circ': 'Circle', 'dbl-circ': 'Circle', diam: 'Diamond', diamond: 'Diamond', decision: 'Diamond', question: 'Diamond', hex: 'Hexagon', hexagon: 'Hexagon', prepare: 'Hexagon', cyl: 'Cylinder', cylinder: 'Cylinder', database: 'Cylinder', db: 'Cylinder', doc: 'Document', document: 'Document', lean: 'Parallelogram', 'lean-r': 'Parallelogram', 'lean-l': 'Parallelogram', trap: 'Trapezoid', 'trap-b': 'Trapezoid', 'trap-t': 'Trapezoid', tri: 'Triangle', triangle: 'Triangle', 'notch-rect': 'Note', card: 'Note', cloud: 'Cloud', flag: 'Callout' };
-  const mmText = (s) => String(s).trim().replace(/^"([\s\S]*)"$/, '$1').replace(/^`([\s\S]*)`$/, '$1').replace(/<br\s*\/?>/gi, '\n').replace(/#quot;/g, '"').replace(/#(\d+);/g, (m, n) => String.fromCharCode(+n))
-    .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/\*\*(.+?)\*\*/g, '$1').replace(/<\/?[a-z][^>]*>/gi, '').trim();
-  function mmStyle(s) {
-    const o = {};
-    for (const part of String(s).split(',')) {
-      const m = /^\s*([\w-]+)\s*:\s*(.+?)\s*$/.exec(part); if (!m) continue;
-      const k = m[1].toLowerCase(), v = m[2];
-      if (k === 'fill') o.fill = cssColor(v); else if (k === 'stroke') o.stroke = cssColor(v); else if (k === 'color') o.fontColor = cssColor(v);
-      else if (k === 'stroke-width') o.width = parseFloat(v) || 1; else if (k === 'stroke-dasharray') o.dashed = true; else if (k === 'font-weight') o.bold = /bold|[6-9]00/.test(v);
-    }
-    return o;
-  }
-  function parseMermaid(text) {
-    let src = String(text).replace(/\r\n?/g, '\n');
-    let title = '';
-    const front = /^\s*---\n([\s\S]*?)\n---\s*\n/.exec(src);
-    if (front) { const t = /^\s*title:\s*(.+)$/m.exec(front[1]); if (t) title = t[1].trim(); src = src.slice(front[0].length); }
-    src = src.replace(/%%\{[\s\S]*?\}%%/g, '').split('\n').filter(l => !/^\s*%%/.test(l)).join('\n');
-    // statements: lines, and ';' outside quotes and brackets
-    const stmts = []; let cur = '', depth = 0, quote = false;
-    for (const ch of src) {
-      if (ch === '"') quote = !quote;
-      if (!quote) { if ('[({'.includes(ch)) depth++; else if (')]}'.includes(ch)) depth = Math.max(0, depth - 1); }
-      if ((ch === '\n' || (ch === ';' && !quote && !depth))) { if (cur.trim()) stmts.push(cur.trim()); cur = ''; if (ch === '\n') { depth = 0; quote = false; } continue; }
-      cur += ch;
-    }
-    if (cur.trim()) stmts.push(cur.trim());
-    if (!stmts.length) throw fail('il testo è vuoto.');
-    const head = /^(flowchart|graph)(?:\s+(TB|TD|BT|RL|LR))?\s*(.*)$/i.exec(stmts[0]);
-    if (!head) {
-      const kind = (stmts[0].split(/\s/)[0] || '').replace(/[^\w-]/g, '');
-      throw fail(tr('imp.err.mermaidKind', { kind: kind || '?' }));
-    }
-    const dir = (head[2] || 'TB').toUpperCase();
-    const g = { directed: true, direction: dir === 'TD' ? 'TB' : dir, nodes: new Map(), edges: [], clusters: 0, title, notes: [] };
-    if (head[3]) stmts.splice(1, 0, head[3]);
-    const classes = new Map(), pending = [];
-    const node = (id) => { let n = g.nodes.get(id); if (!n) { n = { id, label: id, shapeName: 'Rectangle', extra: {} }; g.nodes.set(id, n); } return n; };
-    const ID = /^[^\s\-=.~<>&|"[\](){}:;,]+(?:-(?![-.>])[^\s\-=.~<>&|"[\](){}:;,]*)*/; // "-" only inside an id, not before an arrow
-    // A node reference at s[i]: id, optional shape and label, optional :::class. Returns { id, end }.
-    const readNode = (s, i) => {
-      const m = ID.exec(s.slice(i)); if (!m) return null;
-      const id = m[0]; let j = i + id.length;
-      const n = node(id);
-      if (s.startsWith('@{', j)) { // new syntax: A@{ shape: rect, label: "…" }
-        const close = s.indexOf('}', j); const body = s.slice(j + 2, close < 0 ? s.length : close);
-        const sh = /shape\s*:\s*"?([\w-]+)"?/.exec(body), lb = /label\s*:\s*"((?:[^"\\]|\\.)*)"/.exec(body) || /label\s*:\s*([^,]+)/.exec(body);
-        if (sh) n.shapeName = MM_NEW_SHAPES[sh[1]] || (g.notes.push(tr('imp.w.mermaidShapes')), 'Rectangle');
-        if (sh && sh[1] === 'rounded') n.extra = { radius: 10 }; if (sh && /circ/.test(sh[1])) n.round = true;
-        if (lb) n.label = mmText(lb[1]);
-        j = close < 0 ? s.length : close + 1;
-      } else {
-        for (const [open, closeTok, shape, extra] of MM_SHAPES) {
-          if (!s.startsWith(open, j)) continue;
-          let k = j + open.length, q = false, end = -1;
-          for (; k < s.length; k++) { if (s[k] === '"') q = !q; if (!q && s.startsWith(closeTok, k)) { end = k; break; } }
-          if (end < 0) continue;
-          n.label = mmText(s.slice(j + open.length, end)); n.shapeName = shape; n.extra = { ...extra }; n.round = !!extra.round;
-          delete n.extra.round; delete n.extra.sub; delete n.extra.flag;
-          if (extra.sub) n.note = 'subroutine'; if (extra.flag) g.notes.push(tr('imp.w.asymmetric'));
-          j = end + closeTok.length; break;
-        }
-      }
-      const cls = /^:::([\w-]+)/.exec(s.slice(j)); if (cls) { pending.push([id, cls[1]]); j += cls[0].length; }
-      return { id, end: j };
-    };
-    const ARROW = /^\s*(<|o|x)?(-{2,}|={2,}|-\.+-|~{3,})(>|o(?=[\s|])|x(?=[\s|]))?/;
-    const TEXTARROW = /^\s*(<|o|x)?(--|==|-\.)\s+([^|]+?)\s+(-{2,}|={2,}|\.-+)(>|o|x)?(?=\s|$|[^\s])/;
-    const readEdge = (s, i) => {
-      let m = TEXTARROW.exec(s.slice(i)), label = '', tail, body, headTok;
-      if (m && !/-->|==>|-\.->/.test(m[3])) { tail = m[1]; body = m[2]; label = mmText(m[3]); headTok = m[5]; i += m[0].length; }
-      else {
-        m = ARROW.exec(s.slice(i)); if (!m) return null;
-        tail = m[1]; body = m[2]; headTok = m[3]; i += m[0].length;
-        const lab = /^\s*\|([^|]*)\|/.exec(s.slice(i)); if (lab) { label = mmText(lab[1]); i += lab[0].length; }
-      }
-      const end = (t) => t === '>' || t === '<' ? 'filledArrow' : t === 'o' ? 'openCircle' : t === 'x' ? 'bar' : 'none';
-      if (headTok === 'x' || tail === 'x') g.notes.push(tr('imp.w.crossArrows'));
-      return { end: i, edge: { label, head: end(headTok), tail: end(tail), pattern: body[0] === '-' && body.includes('.') ? 'dot' : 'solid', width: body[0] === '=' ? 2.5 : 1, invisible: body[0] === '~' } };
-    };
-    const skip = (s, i) => { while (i < s.length && /\s/.test(s[i])) i++; return i; };
-    let depthSub = 0;
-    for (const st of stmts.slice(1)) {
-      let m;
-      if ((m = /^subgraph\b\s*(.*)$/i.exec(st))) { depthSub++; g.clusters++; continue; }
-      if (/^end$/i.test(st)) { depthSub = Math.max(0, depthSub - 1); continue; }
-      if (/^direction\s+\w+$/i.test(st)) { g.notes.push(tr('imp.w.subgraphDir')); continue; }
-      if ((m = /^classDef\s+([\w,-]+)\s+(.+)$/i.exec(st))) { const s = mmStyle(m[2]); m[1].split(',').forEach(c => classes.set(c.trim(), s)); continue; }
-      if ((m = /^class\s+(.+?)\s+([\w-]+)$/i.exec(st))) { m[1].split(',').forEach(id => pending.push([id.trim(), m[2]])); continue; }
-      if ((m = /^style\s+(\S+)\s+(.+)$/i.exec(st))) { Object.assign(node(m[1]), { style: { ...(node(m[1]).style || {}), ...mmStyle(m[2]) } }); continue; }
-      if (/^(linkStyle|click|accTitle|accDescr|title)\b/i.test(st)) { g.notes.push(tr('imp.w.linkStyle')); continue; }
-      // a chain: A & B --> C -- text --> D
-      let i = 0, groupPrev = null;
-      const readGroup = () => {
-        const ids = [];
-        for (;;) {
-          i = skip(st, i); const r = readNode(st, i); if (!r) break;
-          ids.push(r.id); i = skip(st, r.end);
-          if (st[i] === '&') { i++; continue; } break;
-        }
-        return ids;
-      };
-      groupPrev = readGroup();
-      if (!groupPrev.length) { g.notes.push(tr('imp.w.unknownLines')); continue; }
-      for (;;) {
-        const e = readEdge(st, i); if (!e) break;
-        i = e.end; const next = readGroup(); if (!next.length) break;
-        for (const f of groupPrev) for (const t of next) g.edges.push({ from: f, to: t, ...e.edge });
-        groupPrev = next;
-      }
-      if (skip(st, i) < st.length) g.notes.push(tr('imp.w.partialLines'));
-    }
-    for (const [id, cls] of pending) { const s = classes.get(cls) || (cls === 'default' ? null : null); if (s && g.nodes.has(id)) node(id).style = { ...s, ...(node(id).style || {}) }; }
-    if (classes.has('default')) for (const n of g.nodes.values()) n.style = { ...classes.get('default'), ...(n.style || {}) };
-    for (const n of g.nodes.values()) {
-      const s = n.style || {};
-      Object.assign(n, { fill: s.fill || '#ECECFF', stroke: s.stroke || '#9370DB', fontColor: s.fontColor || null, strokeWidth: s.width || 1, dashed: !!s.dashed, bold: !!s.bold });
-    }
-    if (!g.nodes.size) throw fail('il diagramma non ha nodi.');
-    return g;
-  }
-
   // A graph → a fragment, laid out by the app.
-  function fromGraph(g, opt, title, notesIn) {
-    const frag = newFragment(title), notes = frag.notes;
-    (notesIn || []).forEach(n => notes.warn(n));
-    if (g.clusters) notes.warn(tr('imp.w.subgraphs'));
-    if (g.extra > 0) notes.warn(tr('imp.w.manyGraphs'));
-    const objs = frag.layers[0].objects, ids = new Map();
+  // The nodes and edges of a graph as shapes and lines of the fragment (not placed yet); ids: node id → shape id.
+  function graphObjects(g, opt, frag) {
+    const notes = frag.notes, objs = frag.layers[0].objects, ids = new Map();
     for (const n of g.nodes.values()) {
       const f = font({ size: n.fontSize || 12, color: n.fontColor || '#000000', bold: !!n.bold });
       const m = measure(n.label, f);
@@ -1017,6 +884,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       objs.push(o);
     }
     if (g.edges.some(e => e.from === e.to)) notes.warn(tr('imp.w.selfLoops'));
+    return { objs, ids };
+  }
+  function fromGraph(g, opt, title, notesIn) {
+    const frag = newFragment(title), notes = frag.notes;
+    (notesIn || []).forEach(n => notes.warn(n));
+    if (g.clusters) notes.warn(tr('imp.w.subgraphs'));
+    if (g.extra > 0) notes.warn(tr('imp.w.manyGraphs'));
+    const { objs } = graphObjects(g, opt, frag), shown = (opt.edges === 'lines' && opt.result === 'shapes') ? 'lines' : 'connectors';
     // the layout, as a complex object would apply it
     const type = opt.engine === 'radial' ? 'radial' : 'hierarchical';
     const gid = M.uid('g');
@@ -1137,7 +1012,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (/<svg[\s>]/i.test(head)) return 'svg';
     if (/^\s*0\s*\r?\n\s*SECTION/.test(head)) return 'dxf';
     if (/^\s*(strict\s+)?(di)?graph\b[^{]*\{/i.test(head)) return 'dot';
-    if (/^\s*(---[\s\S]*?---\s*)?(flowchart|graph)\b/i.test(head)) return 'mermaid';
+    if (/^\s*(---[\s\S]*?---\s*)?(%%.*\n\s*)*(flowchart|graph|sequenceDiagram|classDiagram|stateDiagram(-v2)?|erDiagram|gantt|mindmap|pie|xychart-beta|timeline)\b/i.test(head)) return 'mermaid';
     return null;
   }
   const FILE_ICON = '<svg width="30" height="36" viewBox="0 0 30 36" aria-hidden="true"><path d="M3 1h16l8 8v25a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="#fff" stroke="currentColor" stroke-opacity=".45"/><path d="M19 1v8h8" fill="none" stroke="currentColor" stroke-opacity=".45"/></svg>';
@@ -1211,26 +1086,42 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         h += `<div class="ex-row gap"><span class="ex-label">${esc(tr('imp.label.import'))}</span><div class="ex-col">${chk('dxf.dims', st.dxfOpt.dims, tr('imp.dxf.dims'))}${chk('dxf.texts', st.dxfOpt.texts, tr('imp.dxf.texts'))}${chk('dxf.hatch', st.dxfOpt.hatch, tr('imp.dxf.hatch'))}${chk('dxf.blocks', st.dxfOpt.blocks, tr('imp.dxf.blocks'))}</div></div>`;
         h += `<div class="ex-row sub"><span class="hint">${esc(tr('imp.dxfLinetypes'))}</span></div>`;
       } else {
-        h += `<div class="ex-row gap"><span class="ex-label">${esc(tr('imp.label.result'))}</span>${sel('graph.result', st.graph.result, [['complex', tr('imp.result.complex')], ['shapes', tr('imp.result.shapes')]])}</div>`;
-        h += `<div class="ex-row"><span class="ex-label">${esc(tr('imp.label.layout'))}</span>${sel('graph.engine', st.graph.engine, [['hierarchical', tr('imp.engine.hierarchical')], ['radial', tr('imp.engine.radial')]])}</div>`;
-        if (st.graph.engine === 'hierarchical') h += `<div class="ex-row"><span class="ex-label">${esc(tr('imp.label.direction'))}</span>${sel('graph.direction', st.graph.direction, [['file', tr('imp.dir.file')], ['TB', tr('imp.dir.TB')], ['BT', tr('imp.dir.BT')], ['LR', tr('imp.dir.LR')], ['RL', tr('imp.dir.RL')]])}</div>`;
-        const complex = st.graph.result === 'complex';
+        h += '<div class="im-graphopts"></div>';
+      }
+      left.innerHTML = h;
+      if (st.fmt === 'dot' || st.fmt === 'mermaid') renderGraphOpts();
+    }
+    // The options of a graph (DOT, Mermaid). A Mermaid sequence has none; a Mermaid flowchart as a complex object
+    // becomes Activity, Hierarchical or Orthogonal by itself (js/mermaid.js), only its direction is asked.
+    function renderGraphOpts() {
+      const box = $('.im-graphopts', left); if (!box) return;
+      const mm = st.fmt === 'mermaid', kind = mm ? MermaidIO.kindOf(st.texts.mermaid) || 'flowchart' : 'flowchart'; // empty: as a flowchart
+      st.mmKind = kind;
+      let h = '';
+      if (mm && kind !== 'flowchart') { box.innerHTML = kind === 'sequence' ? `<div class="ex-row gap"><span class="hint">${esc(tr('imp.mm.sequenceHint'))}</span></div>` : ''; return; }
+      h += `<div class="ex-row gap"><span class="ex-label">${esc(tr('imp.label.result'))}</span>${sel('graph.result', st.graph.result, [['complex', tr('imp.result.complex')], ['shapes', tr('imp.result.shapes')]])}</div>`;
+      const complex = st.graph.result === 'complex', auto = mm && complex;
+      if (!auto) h += `<div class="ex-row"><span class="ex-label">${esc(tr('imp.label.layout'))}</span>${sel('graph.engine', st.graph.engine, [['hierarchical', tr('imp.engine.hierarchical')], ['radial', tr('imp.engine.radial')]])}</div>`;
+      if (auto || st.graph.engine === 'hierarchical') h += `<div class="ex-row"><span class="ex-label">${esc(tr('imp.label.direction'))}</span>${sel('graph.direction', st.graph.direction, [['file', tr('imp.dir.file')], ['TB', tr('imp.dir.TB')], ['BT', tr('imp.dir.BT')], ['LR', tr('imp.dir.LR')], ['RL', tr('imp.dir.RL')]])}</div>`;
+      if (auto) h += `<div class="ex-row sub"><span class="hint">${esc(tr('imp.mm.flowHint'))}</span></div>`;
+      else {
         h += `<div class="ex-row"><span class="ex-label">${esc(tr('imp.label.arrows'))}</span>${sel('graph.edges', complex ? 'connectors' : st.graph.edges, [['connectors', tr('imp.edges.connectors')], ['lines', tr('imp.edges.lines'), complex]], complex ? 'disabled' : '')}</div>`;
         if (complex) h += `<div class="ex-row sub"><span class="hint">${esc(tr('imp.edgesHint'))}</span></div>`;
       }
-      left.innerHTML = h;
+      box.innerHTML = h;
     }
     function detectSafe() { return st.bytes ? detect(st.name, st.bytes) : null; }
     const setOpt = (path, v) => { const [a, b] = path.split('.'); if (b) st[a === 'dxf' ? 'dxfOpt' : a][b] = v; else st[a] = v; };
     left.addEventListener('change', (e) => {
       const t = e.target, k = t.dataset.opt; if (!k) return;
       setOpt(k, t.type === 'checkbox' ? t.checked : t.value);
-      if (['graph.result', 'graph.engine', 'dest'].includes(k)) renderLeft();
+      if (k === 'dest') renderLeft(); else if (['graph.result', 'graph.engine'].includes(k)) renderGraphOpts();
       schedule(0);
     });
     left.addEventListener('input', (e) => {
       if (!e.target.classList.contains('im-text')) return;
       st.texts[st.fmt] = e.target.value; schedule(400);
+      if (st.fmt === 'mermaid' && (MermaidIO.kindOf(st.texts.mermaid) || 'flowchart') !== st.mmKind) renderGraphOpts();
     });
     left.addEventListener('click', (e) => { if (e.target.closest('.im-choose')) { const f = fmtOf(st.fmt); fileInput.accept = f.ext.map(x => '.' + x).join(','); fileInput.value = ''; fileInput.click(); } });
     fileInput.addEventListener('change', async () => { const f = fileInput.files[0]; if (f) await setFile(f.name, new Uint8Array(await f.arrayBuffer())); });
@@ -1274,8 +1165,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           frag = fromDXF(st.dxf, { ...st.dxfOpt, unit: st.dxfOpt.unit || st.dxf.unit, layer: st.layer }, title, page);
           if (st.fromDWG) frag.notes.warn(tr('imp.w.dwgConverted'));
         } else {
-          const g = st.fmt === 'dot' ? await parseDOT(st.texts.dot) : parseMermaid(st.texts.mermaid);
-          frag = fromGraph(g, st.graph, title, g.notes);
+          if (st.fmt === 'dot') { const g = await parseDOT(st.texts.dot); frag = fromGraph(g, st.graph, title, g.notes); }
+          else frag = MermaidIO.build(MermaidIO.parse(st.texts.mermaid), st.graph, title);
         }
         return prepare(frag);
       })();
@@ -1291,7 +1182,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       prep = p;
       $('.im-name', back).textContent = title;
       const b = p.box || { w: 0, h: 0 };
-      meta.textContent = `${tr(p.count === 1 ? 'import.objects1' : 'import.objects', { n: p.count })} · ${Math.round(b.w)} × ${Math.round(b.h)} pt` + (p.layers.length > 1 ? ` · ${tr('imp.report.layers', { n: p.layers.length })}` : '') + (p.units && p.units.scale ? ` · ${tr('imp.scaleNote', { unit: tr('imp.unitOne.' + p.units.label), k: round(p.units.k, 3) })}` : '');
+      meta.textContent = `${tr(p.count === 1 ? 'import.objects1' : 'import.objects', { n: p.count })} · ${Math.round(b.w)} × ${Math.round(b.h)} pt` + (p.target ? ` · ${tr('imp.mm.target.' + p.target)}` : '') + (p.layers.length > 1 ? ` · ${tr('imp.report.layers', { n: p.layers.length })}` : '') + (p.units && p.units.scale ? ` · ${tr('imp.scaleNote', { unit: tr('imp.unitOne.' + p.units.label), k: round(p.units.k, 3) })}` : '');
       warn.innerHTML = p.notes.map(x => `<li>${esc(x)}</li>`).join('');
       $('.im-go', back).disabled = !p.count;
       try { await preview(p, my); } catch (e) { if (my === gen) box.innerHTML = `<div class="im-empty">${esc(tr('imp.noPreview'))}</div>`; }
@@ -1329,5 +1220,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     return back;
   }
 
-  window.Importer = { open, FORMATS, detect, parseMermaid, parseDOT, fromSVG, readDXF, fromDXF, fromGraph, prepare, dwgToDxf };
+  window.Importer = { open, FORMATS, detect, parseMermaid: (t) => MermaidIO.parse(t), parseDOT, fromSVG, readDXF, fromDXF, fromGraph, prepare, dwgToDxf,
+    // lent to js/mermaid.js
+    _h: { newFragment, shapeObj, lineObj, font, solid, stroke, fillNone, noStroke, measure, cssColor, round, graphObjects, fromGraph } };
 })();

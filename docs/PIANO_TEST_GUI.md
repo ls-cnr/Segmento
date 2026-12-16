@@ -776,3 +776,15 @@ File: `tests/gui/BM-zoom-iniziale.spec.mjs`. La preparazione dei test (`support/
 | 43.2 | Senza scelta vale «Adatta alla finestra»: all'avvio l'area è larga quanto la finestra |
 | 43.3 | «Ricorda l'ultimo zoom»: un documento nuovo e il riavvio riprendono lo zoom usato per ultimo |
 | 43.4 | Un file salvato con la sua vista la tiene; uno senza vista prende lo zoom iniziale |
+
+## 44. Mermaid, fase 1: diagrammi di flusso e di sequenza (branch `refactoring`, 2026-12-16)
+
+File: `tests/gui/BN-mermaid-fase1.spec.mjs` (fixture `corsie.mmd`, `sequenza-completa.mmd`). Analisi: `docs/ANALISI_MERMAID.md`.
+
+| # | Caso |
+|---|---|
+| 44.1 | Il tipo si riconosce: la sequenza non ha opzioni, il diagramma di flusso solo Risultato e Direzione (il layout solo per le forme indipendenti); la riga sotto il nome dice cosa diventa; un file di sequenza va nella scheda Mermaid |
+| 44.2 | Un albero diventa Gerarchico, un grafo con un ciclo Ortogonale (nodi disposti dall'alto in basso) |
+| 44.3 | Con sottografi diventa Attività: una corsia per sottografo con il suo titolo, i nodi fuori in un'altra; i nodi allo stesso livello affiancati; LR dà corsie orizzontali |
+| 44.4 | Sequenza: partecipanti con `as`, sincrono, automessaggio, creazione (la testa scende), asincrono, ritorno, distruzione (X), `autonumber`, `title`; messaggi orizzontali nell'ordine del testo; resoconto con attori, note e frammenti |
+| 44.5 | Attivazioni: `+` e `-` sul messaggio, `activate` e `deactivate`; i messaggi arrivano sull'attivazione aperta |

@@ -3058,3 +3058,20 @@ Segnalati dall'utente con un file d'esempio (Gantt a mesi, 36 unità, colonne ri
 |---|---:|---:|---:|---:|
 | chromium | 1012 | 0 | 2 | 1014 |
 | webkit | 1012 | 0 | 2 | 1014 |
+
+## 2026-12-16 — Mermaid, fase 1: diagrammi di flusso e di sequenza (branch `refactoring`)
+
+**Cosa c'è**
+- `js/mermaid.js` (nuovo): riconoscimento del tipo, parser dei diagrammi di flusso (spostato da `js/importer.js`, con i sottografi) e di sequenza.
+- Diagramma di flusso come oggetto complesso, scelto da solo: con sottografi Attività (una corsia per sottografo), un albero Gerarchico, altrimenti Ortogonale. Il pannello chiede solo la direzione; la riga sotto il nome dice cosa diventa.
+- Diagramma di sequenza → oggetto Sequenza: partecipanti, attivazioni (esplicite e implicite), messaggi sincroni, asincroni, di ritorno, automessaggi, creazione, distruzione.
+- Gli altri tipi danno un messaggio: per ora si importano solo i diagrammi di flusso e di sequenza.
+
+**Test nuovi:** 44.1–44.5 (`BN-mermaid-fase1`); PIANO §44. **Aggiornati:** 8.1.1 (in Mermaid non si sceglie il layout), 8.5.1 (il flusso con un ciclo diventa Ortogonale), 8.5.2 (l'errore ora con un tipo non importato).
+
+**Durante il lavoro:** la prima suite ha trovato un difetto mio (8.1.1, nei due browser): con la scheda Mermaid vuota non c'erano opzioni; ora un testo vuoto mostra quelle del diagramma di flusso. Nella suite rilanciata il solo esito negativo è 6.5 in Chromium (tempo scaduto, apertura di un file nel vecchio formato, non tocca l'importazione): rilanciato da solo tre volte passa.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1016 | 1 (6.5, tempo scaduto; da solo passa) | 2 | 1019 |
+| webkit | 1017 | 0 | 2 | 1019 |
