@@ -741,3 +741,17 @@ File: `tests/gui/BJ-gantt-nomi-risorse.spec.mjs`.
 | 40.6 | Nomi nelle barre: la colonna dei nomi sparisce; nome bianco sul riepilogo, dentro la barra di un task, dopo il rombo del traguardo; il triangolo del riepilogo funziona ancora |
 | 40.7 | Converti in disegno (e .graffle): la colonna delle risorse, la linea scura e i nomi nelle barre diventano forme, i nomi davanti alle barre |
 | 40.8 | Le risorse sono dei soli task: un nome scritto si aggiunge anche uscendo dal campo; la colonna le elenca separate da virgola; riepilogo e traguardo non hanno la lista |
+
+## 41. Gantt: colonne, intestazione a due righe, Excel (branch `refactoring`, 2026-12-16)
+
+File: `tests/gui/BK-gantt-colonne-excel.spec.mjs`. Aggiornati per l'intestazione a due righe e i nomi nelle barre: 35.2, 35.6, 35.7 (`BE-gantt-fase1`), 40.6, 40.7 (`BJ-gantt-nomi-risorse`).
+
+| # | Caso |
+|---|---|
+| 41.1 | Il triangolo del riepilogo sta dentro la sua barra e lo chiude; la colonna dei nomi non lo ha più |
+| 41.2 | «Nomi nelle barre» non toglie la colonna Attività; «Colonna Attività» spenta la toglie, le barre si spostano a sinistra, il cursore della larghezza sparisce |
+| 41.3 | La durata del progetto allunga il diagramma anche senza elementi fin lì; 0 torna a quanto serve |
+| 41.4 | Colonne Inizio, Fine, Durata (insieme) e %: numeri senza data, date con la data d'avvio; il traguardo senza %; l'unità sotto «Durata» |
+| 41.5 | Intestazione a due righe: settimane sopra i giorni (con la data: data del primo giorno, lettere dei giorni, fine settimana), mesi sopra le settimane |
+| 41.6 | «Excel» nella barra dei Comandi scarica un `.xlsx`: le sei parti, i testi, l'ID 1.1, la data come numero di Excel, i livelli di struttura, XML valido |
+| 41.7 | Converti in disegno: le colonne e l'intestazione a due righe diventano forme |

@@ -1,0 +1,110 @@
+// Sezione 41 – Gantt: triangolo nella barra del riepilogo, colonna Attività separata dai nomi nelle barre, durata del
+// progetto, colonne Inizio/Fine/Durata e %, intestazione a due righe con l'unità, «Esporta come Excel» (2026-12-16).
+import { test, expect } from './support/omni.mjs';
+
+async function gantt(page) {
+  return page.evaluate(() => {
+    const gid = App.createDiagram('gantt', { x: 40, y: 40 }), h = App.host(gid), by = (t) => h.objects.find(o => o.text === t).id;
+    App.changed(); App.enterFocus(gid);
+    return { gid, s: by('Progetto'), a: by('Analisi'), d: by('Sviluppo'), m: by('Rilascio') };
+  });
+}
+const param = (page, gid, k, v) => page.evaluate(([gid, k, v]) => App.setLayoutParam(App.host(gid), k, v), [gid, k, v]);
+const grid = (page, gid) => page.evaluate((gid) => { const g = Gantt.grid(App.host(gid)); return { units: g.units, xt: g.xt, x0: g.x0, cols: g.columns.map(c => c.key), groups: g.groups.map(p => p.text), labels: g.labels.map(t => t.text), weekend: g.weekend }; }, gid);
+
+test.describe('41 Gantt: colonne, intestazione, Excel', () => {
+  test('41.1 il triangolo del riepilogo sta dentro la sua barra e lo chiude; la colonna dei nomi non lo ha più', async ({ omni, page }) => {
+    const ids = await gantt(page);
+    const tw = page.locator(`#content rect.gantt-twisty-hit[data-gantt-twisty="${ids.s}"]`);
+    await expect(tw).toHaveCount(1);
+    const b = await omni.obj(ids.s), x = +(await tw.getAttribute('x')), y = +(await tw.getAttribute('y'));
+    expect(x).toBeGreaterThanOrEqual(b.x); expect(x + 14).toBeLessThanOrEqual(b.x + b.w);
+    expect(y).toBeGreaterThanOrEqual(b.y - 2); expect(y + 14).toBeLessThanOrEqual(b.y + b.h + 2);
+    await expect(page.locator('#content .gantt-grid [data-gantt-twisty]')).toHaveCount(0);
+    await tw.click();
+    expect(await page.evaluate((id) => App.find(id).gantt.collapsed, ids.s)).toBe(true);
+  });
+
+  test('41.2 «Nomi nelle barre» non toglie la colonna Attività; «Colonna Attività» spenta la toglie e le barre si spostano', async ({ omni, page }) => {
+    const ids = await gantt(page);
+    const x0 = (await omni.obj(ids.a)).x;
+    await param(page, ids.gid, 'barLabels', true);
+    await expect(page.locator('#content .gantt-name')).toHaveCount(4);
+    await expect(page.locator('#content .gantt-bar-label')).toHaveCount(4);
+    expect((await omni.obj(ids.a)).x).toBe(x0);
+    await page.evaluate((gid) => { App.selection = App.host(gid).objects.map(o => o.id); App.changed(); }, ids.gid);
+    await page.locator('#layout-params [data-layout-k="nameCol"]').uncheck();
+    await expect(page.locator('#content .gantt-name')).toHaveCount(0);
+    expect((await omni.obj(ids.a)).x).toBe(x0 - 160);
+    await expect(page.locator('#layout-params [data-layout-k="nameWidth"]')).toHaveCount(0);
+  });
+
+  test('41.3 la durata del progetto allunga il diagramma anche senza elementi fin lì; 0 torna a quanto serve', async ({ omni, page }) => {
+    const ids = await gantt(page);
+    const before = (await grid(page, ids.gid)).units;
+    await page.evaluate((gid) => { App.selection = App.host(gid).objects.map(o => o.id); App.changed(); }, ids.gid);
+    const f = page.locator('#layout-params [data-layout-k="totalUnits"]');
+    await f.fill('40'); await f.press('Enter');
+    expect((await grid(page, ids.gid)).units).toBe(40);
+    await param(page, ids.gid, 'totalUnits', 0);
+    expect((await grid(page, ids.gid)).units).toBe(before);
+  });
+
+  test('41.4 colonne Inizio, Fine, Durata (insieme) e %: numeri senza data, date con la data d\'avvio', async ({ omni, page }) => {
+    const ids = await gantt(page);
+    await param(page, ids.gid, 'dates', true); await param(page, ids.gid, 'percent', true);
+    expect((await grid(page, ids.gid)).cols).toEqual(['name', 'start', 'due', 'dur', 'pct']);
+    const cells = (id) => page.locator(`#content .gantt-cell[data-gantt-cell="${id}"]`).allTextContents();
+    expect(await cells(ids.a)).toEqual(['0', '3', '3', '100%']);
+    expect(await cells(ids.m)).toEqual(['8', '8', '0']); // a milestone has no %
+    await param(page, ids.gid, 'startDate', '2027-01-04');
+    expect(await cells(ids.a)).toEqual(['04/01/27', '07/01/27', '3', '100%']);
+    await expect(page.locator('#content .gantt-col-unit')).toHaveText('giorni');
+    await param(page, ids.gid, 'dates', false);
+    expect((await grid(page, ids.gid)).cols).toEqual(['name', 'pct']);
+  });
+
+  test('41.5 intestazione a due righe: settimane sopra i giorni (lettere e fine settimana con la data), mesi sopra le settimane', async ({ omni, page }) => {
+    const ids = await gantt(page);
+    let g = await grid(page, ids.gid);
+    expect(g.groups.slice(0, 2)).toEqual(['Sett. 1', 'Sett. 2']);
+    expect(g.labels.slice(0, 2)).toEqual(['0', '1']);
+    await param(page, ids.gid, 'startDate', '2027-01-04'); // a Monday
+    g = await grid(page, ids.gid);
+    expect(g.groups[0]).toBe('Sett. 1 · 04/01');
+    expect(g.labels.slice(0, 7)).toEqual(['L', 'M', 'M', 'G', 'V', 'S', 'D']);
+    expect(g.weekend.slice(0, 2)).toEqual([5, 6]);
+    await expect(page.locator('#content .gantt-weekend').first()).toBeAttached();
+    await param(page, ids.gid, 'unit', 'week');
+    g = await grid(page, ids.gid);
+    expect(g.groups[0]).toMatch(/gen.*2027/);
+  });
+
+  test('41.6 «Excel» nella barra dei Comandi scarica un .xlsx con la tabella del Gantt', async ({ omni, page }) => {
+    const ids = await gantt(page);
+    await page.evaluate(({ a }) => App.setGanttResources(App.find(a), ['Anna', 'Luca']), ids);
+    await param(page, ids.gid, 'startDate', '2027-01-04');
+    const dl = page.waitForEvent('download');
+    await page.locator('#layout-bar [data-layout-op="gantt-excel"]').click();
+    const file = await dl;
+    expect(file.suggestedFilename()).toMatch(/\.xlsx$/);
+    const r = await page.evaluate(async () => {
+      const bytes = await GanttXlsx.build(App.workingLayoutLayer()), z = OgClone.zipRead(bytes);
+      const txt = async (n) => new TextDecoder().decode(await OgClone.entryBytes(z.get(n)));
+      return { names: [...z.keys()].sort(), sheet: await txt('xl/worksheets/sheet1.xml'), styles: await txt('xl/styles.xml') };
+    });
+    expect(r.names).toEqual(['[Content_Types].xml', '_rels/.rels', 'xl/_rels/workbook.xml.rels', 'xl/styles.xml', 'xl/workbook.xml', 'xl/worksheets/sheet1.xml']);
+    for (const t of ['Attività', 'Progetto', 'Anna, Luca', '1.1', 'Sett. 1 · 04/01', '◆']) expect(r.sheet).toContain(t);
+    expect(r.sheet).toContain('<v>46391</v>'); // 4 January 2027 as an Excel date
+    expect(r.sheet).toContain('outlineLevel="1"');
+    expect(r.styles).toContain('dd/mm/yy');
+    expect(await page.evaluate((s) => new DOMParser().parseFromString(s, 'application/xml').getElementsByTagName('parsererror').length, r.sheet)).toBe(0);
+  });
+
+  test('41.7 Converti in disegno: le colonne e l\'intestazione a due righe diventano forme', async ({ omni, page }) => {
+    const ids = await gantt(page);
+    await param(page, ids.gid, 'dates', true); await param(page, ids.gid, 'percent', true);
+    const texts = await page.evaluate((gid) => { const h = App.host(gid), objs = h.layer.objects; App.convertDiagram(h); return objs.filter(o => o.group === gid && !o.gantt && o.text).map(o => o.text); }, ids.gid);
+    for (const t of ['Inizio', 'Fine', 'Durata', 'giorni', '%', 'Sett. 1', '100%']) expect(texts).toContain(t);
+  });
+});

@@ -280,6 +280,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (n === +o.gantt[k]) { this.changed(); return; }
       this.checkpoint(); o.gantt[k] = n; this.changed();
     },
+    // «Export as Excel»: the working Gantt (or the one of the selection) as an .xlsx table, downloaded
+    async ganttExcel() {
+      const h = this.workingLayoutLayer && this.workingLayoutLayer();
+      if (!this.isGantt(h) || !window.GanttXlsx) return null;
+      const data = await GanttXlsx.build(h), base = String(h.name || this.doc.title || 'Gantt').replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'Gantt';
+      this.download(base + '.xlsx', data, GanttXlsx.MIME);
+      return data;
+    },
     // The name of an element of a Gantt (the inspector's Name field); one line
     setGanttName(o, v) {
       if (!o || !o.gantt || this.isLocked(o) || !this.ganttOf(o)) return;
@@ -307,39 +315,23 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // for «Convert to Drawing» and for the .graffle export (the same picture as js/render.js ganttGrid)
     ganttAsShapes(h) {
       if (!this.isGantt(h) || !window.Gantt) return [];
-      const g = Gantt.grid(h), line = '#d5d9e1', soft = '#eceef3', out = [];
-      const rect = (x, y, w, hh, fill, stroke) => { const s = this.makeShape(x, y, w, hh); s.text = ''; s.fill = fill ? { ...s.fill, type: 'solid', color: fill } : { ...s.fill, type: 'none' }; s.stroke = { ...s.stroke, color: stroke, width: 1 }; out.push(s); return s; };
-      const seg = (x1, y1, x2, y2, color) => { const l = this.makeLine({ x: x1, y: y1 }, { x: x2, y: y2 }); l.stroke = { ...l.stroke, color, width: 1, pattern: 'solid' }; l.head = 'none'; l.tail = 'none'; l.lineType = 'straight'; out.push(l); };
-      const text = (x, y, w, hh, str, font, align = 'left') => { const s = rect(x, y, w, hh, null, '#000'); s.stroke = { ...s.stroke, type: 'none' }; s.text = str; s.font = { ...s.font, ...font }; s.textAlign = align; s.vAlign = 'middle'; s.wrap = false; s.margin = 0; return s; };
-      rect(g.x0, g.y0, g.x1 - g.x0, g.y1 - g.y0, '#ffffff', line);
-      rect(g.x0, g.y0, g.x1 - g.x0, g.yh - g.y0, '#f4f6fa', line);
-      for (let k = 1; k < g.units; k++) seg(g.xt + k * g.U, g.yh, g.xt + k * g.U, g.y1, soft);
-      g.rows.forEach((r, i) => { if (i) seg(g.x0, r.y, g.x1, r.y, soft); });
-      for (const k of g.majors) { seg(g.xt + k * g.U, g.y0, g.xt + k * g.U, g.y1, '#7d8596'); out[out.length - 1].stroke.width = 1.2; }
-      const small = { family: 'Helvetica', size: 10, color: '#4a5568', bold: false, italic: false };
-      for (const t of g.labels) { seg(g.xt + t.k * g.U, g.yh - 5, g.xt + t.k * g.U, g.yh, '#9aa3b2'); text(g.xt + t.k * g.U + 3, g.y0, Math.max(20, g.U * 2), g.yh - g.y0 - 4, t.text, small); }
-      if (g.xt > g.x0) seg(g.xt, g.y0, g.xt, g.y1, line);
-      if (g.resources) {
-        if (g.xn > g.x0) seg(g.xn, g.y0, g.xn, g.y1, line);
-        text(g.xn + 8, g.y0, g.xt - g.xn - 12, g.yh - g.y0, tr('gantt.resourceColumn'), { ...small, bold: true });
-        for (const r of g.rows) { const list = r.kind === 'task' ? r.o.gantt.resources || [] : []; if (list.length) text(g.xn + 8, r.y, g.xt - g.xn - 12, g.R, list.join(', '), { ...small, size: Math.min(+(r.o.font || {}).size || 12, g.R * .6) }); }
-      }
+      const P = Gantt.picture(h), g = P.g, out = [];
+      const rect = (x, y, w, hh, fill, stroke) => { const s = this.makeShape(x, y, w, hh); s.text = ''; s.fill = fill && fill !== 'none' ? { ...s.fill, type: 'solid', color: fill } : { ...s.fill, type: 'none' }; s.stroke = stroke && stroke !== 'none' ? { ...s.stroke, color: stroke, width: 1 } : { ...s.stroke, type: 'none' }; out.push(s); return s; };
+      const seg = (x1, y1, x2, y2, color, width) => { const l = this.makeLine({ x: x1, y: y1 }, { x: x2, y: y2 }); l.stroke = { ...l.stroke, color, width, pattern: 'solid' }; l.head = 'none'; l.tail = 'none'; l.lineType = 'straight'; out.push(l); };
+      const text = (x, y, w, hh, str, font, align = 'left') => { const s = rect(x, y, w, hh, null, 'none'); s.text = str; s.font = { ...s.font, bold: false, italic: false, ...font }; s.textAlign = align; s.vAlign = 'middle'; s.wrap = false; s.margin = 0; return s; };
+      for (const r of P.rects) rect(r.x, r.y, r.w, r.h, r.fill, r.stroke);
+      for (const q of P.lines) seg(q.x1, q.y1, q.x2, q.y2, q.color, q.width);
+      for (const t of P.texts) text(t.x, t.y, t.w, t.h, t.text, t.font, t.align);
+      // the names in the bars, over the bars (the caller moves these in front)
       if (g.barLabels) for (const r of g.rows) {
         const o = r.o, f = o.font || {}, size = Math.min(+f.size || 12, g.R * .6), name = String(o.text || '').split('\n')[0]; if (!name) continue;
         const font = { family: f.family || 'Helvetica', size, bold: r.kind === 'summary' || !!f.bold, italic: !!f.italic };
-        const w = R.measureText ? R.measureText(name, font).width : name.length * size * .55, inside = r.kind !== 'milestone' && w + 8 <= o.w;
-        text(inside ? o.x + 4 : o.x + o.w + 5, r.y, Math.max(w + 6, 20), g.R, name, { ...font, color: inside && r.kind === 'summary' ? '#ffffff' : (f.color || '#1d1d1f') }).layoutFront = true; // over the bars
-      }
-      if (g.names) {
-        text(g.x0 + 8, g.y0, g.xn - g.x0 - 12, g.yh - g.y0, tr('gantt.nameColumn'), { ...small, bold: true });
-        for (const r of g.rows) {
-          const f = r.o.font || {}, size = Math.min(+f.size || 12, g.R * .6), x = g.x0 + 8 + r.depth * 14;
-          const mark = r.summary ? (r.collapsed ? '▸ ' : '▾ ') : '';
-          text(x, r.y, Math.max(10, g.xn - x - 4), g.R, mark + String(r.o.text || '').split('\n')[0], { family: f.family || 'Helvetica', size, color: f.color || '#1d1d1f', bold: r.kind === 'summary' || !!f.bold, italic: !!f.italic });
-        }
+        const pad = r.summary && o.w >= 14 ? 16 : 4, w = R.measureText ? R.measureText(name, font).width : name.length * size * .55, inside = r.kind !== 'milestone' && w + pad + 4 <= o.w;
+        text(inside ? o.x + pad : o.x + o.w + 5, r.y, Math.max(w + 6, 20), g.R, name, { ...font, color: inside && r.kind === 'summary' ? '#ffffff' : (f.color || '#1d1d1f') }).layoutFront = true;
       }
       return out;
     },
+
     lanesAsShapes(h) {
       if (this.isGantt(h)) return this.ganttAsShapes(h);
       const g = window.Layout && Layout.lanes(h); if (!g) return [];
@@ -432,7 +424,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     setLayoutParam(layer, k, v) {
       if (!layer || !layer.layout) return;
       if (['rankSep', 'nodeSep', 'radius', 'gap', 'grid', 'minDist', 'bendPenalty', 'laneSize', 'headerSize', 'length', 'unitWidth', 'rowHeight', 'nameWidth', 'resourceWidth'].includes(k)) v = Math.max(0, +v || 0);
-      if (['barLabels', 'resources', 'majorOn'].includes(k)) v = v === true || v === 'true';
+      if (['barLabels', 'resources', 'majorOn', 'nameCol', 'dates', 'percent'].includes(k)) v = v === true || v === 'true';
+      if (k === 'totalUnits') v = Math.max(0, Math.min(2000, Math.round(+v || 0)));
       if (k === 'startDate') v = /^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? String(v) : '';
       if (['span', 'rotation'].includes(k)) v = +v || 0;
       const t = this.layoutParamTarget(layer, k);
@@ -694,6 +687,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   for (const op of ['add-child', 'add-node', 'add-sibling', 'branch-axis', 'collapse', 'compact', 'focus', 'reset', 'root-auto', 'lane-add', 'lane-detach', 'pool-add', 'pool-remove'])
     Commands.define('layout.' + op, { label: 'lb.op.' + op, group: 'structure', run: () => App.layoutOp(op) });
   for (const k of ['task', 'summary', 'milestone']) Commands.define('layout.gantt-' + k, { label: 'gantt.add.' + k, group: 'structure', run: () => App.ganttAdd(k) });
+  Commands.define('layout.gantt-excel', { label: 'gantt.excel', group: 'structure', run: () => App.ganttExcel() });
   Commands.define('layout.gantt-collapse', { label: 'gantt.collapse', group: 'structure', run: () => { const o = App.selectedObjects()[0]; if (o) App.ganttToggle(o.id); } });
   Kinds.trait('gantttask', { match: o => !!o.gantt && o.type !== 'line' && Gantt.kindOf(o) === 'task', caps: { resizeAcross: false } })
     .trait('ganttfixed', { match: o => !!o.gantt && o.type !== 'line' && Gantt.kindOf(o) !== 'task', caps: { resize: false } });

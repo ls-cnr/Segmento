@@ -3013,3 +3013,19 @@ Decisioni in ANALISI_TESTO_V2 (§2–3); questa è la fase 1 (§4).
 |---|---:|---:|---:|---:|
 | chromium | 998 | 0 | 2 | 1000 |
 | webkit | 998 | 0 | 2 | 1000 |
+
+## 2026-12-16 — Gantt: colonne, intestazione a due righe, Excel (branch `refactoring`)
+
+**Cosa c'è**
+- Triangolo del riepilogo dentro la sua barra; «Colonna Attività» separata da «Nomi nelle barre»; «Durata progetto».
+- Colonne facoltative Inizio · Fine · Durata (insieme) e %; date con la data d'avvio, numeri di unità senza.
+- Intestazione a due righe: periodi sopra (settimane, mesi, anni), unità sotto (lettere dei giorni con la data), fine settimana in grigio.
+- `Gantt.picture`: un'unica descrizione di griglia, intestazione e colonne per schermo, esportazioni, Converti in disegno e `.graffle`.
+- «Esporta come Excel» nella barra dei Comandi (`js/gantt-xlsx.js`): `.xlsx` con ID gerarchico, dati, barre colorate, livelli di struttura, riquadri bloccati. Controllato: XML valido e anteprima Quick Look di macOS con intestazioni, date, percentuali, barre e ◆.
+
+**Test nuovi:** 41.1–41.7 (`BK-gantt-colonne-excel`); aggiornati 35.2, 35.6, 35.7, 40.6, 40.7 per la nuova intestazione e i nomi nelle barre. PIANO §41. **Suite completa al primo giro:** nessun difetto.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1005 | 0 | 2 | 1007 |
+| webkit | 1005 | 0 | 2 | 1007 |

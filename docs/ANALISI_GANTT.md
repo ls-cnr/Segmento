@@ -126,5 +126,15 @@ Ogni fase con i suoi test GUI, PIANO e REPORT, come al solito.
 - **Nome:** campo «Nome» nel riquadro Elemento del Gantt; nella colonna dei nomi un clic seleziona l'elemento e un secondo clic (o il doppio clic) lo modifica sul posto, su una riga: Invio conferma. Con i nomi nelle barre il doppio clic sulla barra lo modifica.
 - **Risorse:** solo dei task; elenco nel riquadro Elemento (Invio aggiunge, anche più nomi separati da virgola; × toglie; il campo propone le risorse già usate nel Gantt). Colonna facoltativa «Risorse» fra i nomi e le barre (`resources`, `resourceWidth`).
 - **Linea scura:** `majorOn` e `major`. Periodi possibili: giorno → settimana, mese, trimestre, anno; settimana → mese, trimestre, anno; mese → trimestre, anno. Con la data d'avvio la linea cade sul calendario (settimane dal lunedì), senza a lunghezze fisse (7/30/91/365 giorni, 4/13/52 settimane, 3/12 mesi).
-- **Nomi nelle barre:** `barLabels`. La colonna dei nomi sparisce (resta una striscia stretta per i triangoli dei riepiloghi); il nome sta nella barra se ci sta (bianco sul riepilogo), altrimenti subito dopo; il traguardo lo ha dopo il rombo. In .graffle e Converti in disegno i nomi sono forme di testo davanti alle barre.
+- **Nomi nelle barre:** `barLabels`. Il nome sta nella barra se ci sta (bianco sul riepilogo), altrimenti subito dopo; il traguardo lo ha dopo il rombo. In .graffle e Converti in disegno i nomi sono forme di testo davanti alle barre.
+
+## 10. Colonne, intestazione ed Excel (2026-12-16)
+
+- **Triangolo del riepilogo** dentro la sua barra, a sinistra, in bianco (non più nella colonna dei nomi).
+- **Colonna Attività** (`nameCol`) separata da **Nomi nelle barre** (`barLabels`): i nomi nelle barre non tolgono più la colonna.
+- **Durata progetto** (`totalUnits`): il diagramma è lungo almeno tante unità, anche senza elementi fin lì.
+- **Colonne** facoltative, nell'ordine: Attività, Risorse, Inizio · Fine · Durata (insieme, `dates`), % (`percent`). Senza data d'avvio Inizio e Fine sono numeri di unità; con la data sono date (gg/mm/aa, mm/aaaa per i mesi). La Fine è inizio + durata.
+- **Intestazione a due righe:** sopra i periodi (settimane per i giorni, mesi per le settimane, anni per i mesi), sotto le unità. Con la data d'avvio: settimane dal lunedì con la data del primo giorno, lettere dei giorni e fine settimana in grigio; mesi e anni dal calendario. Senza: «Sett. 1», «Mese 1», «Anno 1» a lunghezze fisse e unità numerate.
+- **Disegno unico:** `Gantt.picture` descrive griglia, intestazione e colonne una volta sola; lo usano lo schermo, le esportazioni, «Converti in disegno» e il `.graffle`.
+- **Esporta come Excel** (barra dei Comandi): un `.xlsx` (`js/gantt-xlsx.js`) con ID gerarchico (1, 1.1…), attività rientrata, risorse, inizio, fine (date vere con la data d'avvio), durata, %, poi una colonna per unità con le barre del colore dell'elemento (◆ per il traguardo), le due righe d'intestazione, i fine settimana, i livelli di struttura (si possono richiudere in Excel) e i riquadri bloccati.
 

@@ -86,10 +86,10 @@ test.describe('40 Gantt: nomi, risorse, linea scura, nomi nelle barre', () => {
     await expect(page.locator('#layout-params [data-layout-set^="major:"]')).toHaveCount(2); // month: quarter, year
   });
 
-  test('40.6 nomi nelle barre: la colonna dei nomi sparisce, il nome sta nella barra (bianco sul riepilogo) o dopo il traguardo', async ({ omni, page }) => {
+  test('40.6 nomi nelle barre: la colonna dei nomi resta (41.2), il nome sta nella barra (bianco sul riepilogo) o dopo il traguardo', async ({ omni, page }) => {
     const ids = await gantt(page);
     await param(page, ids.gid, 'barLabels', true);
-    await expect(page.locator('#content .gantt-name')).toHaveCount(0);
+    await expect(page.locator('#content .gantt-name')).toHaveCount(4);
     const lab = (id) => page.locator(`#content .gantt-bar-label[data-gantt-name="${id}"]`);
     await expect(lab(ids.s)).toHaveAttribute('fill', '#ffffff');
     const m = await omni.obj(ids.m), mx = +(await lab(ids.m).getAttribute('x'));
@@ -106,7 +106,7 @@ test.describe('40 Gantt: nomi, risorse, linea scura, nomi nelle barre', () => {
     await page.evaluate(({ gid, a }) => { const h = App.host(gid); App.setGanttResources(App.find(a), ['Anna']); App.setLayoutParam(h, 'resources', true); App.setLayoutParam(h, 'majorOn', true); App.setLayoutParam(h, 'barLabels', true); }, ids);
     const r = await page.evaluate((gid) => {
       const h = App.host(gid), objs = h.layer.objects; App.convertDiagram(h);
-      const mine = objs.filter(o => o.group === gid), idx = (t) => mine.findIndex(o => o.type !== 'line' && !o.gantt && o.text === t);
+      const mine = objs.filter(o => o.group === gid), idx = (t) => mine.map((o, i) => o.type !== 'line' && !o.gantt && o.text === t ? i : -1).filter(i => i >= 0).pop() ?? -1; // the last: the name in the bar (the column has it too)
       return { anna: idx('Anna') >= 0, label: idx('Sviluppo'), bar: mine.findIndex(o => o.gantt && o.text === 'Sviluppo'), major: mine.some(o => o.type === 'line' && o.stroke && o.stroke.color === '#7d8596') };
     }, ids.gid);
     expect(r.anna).toBe(true);

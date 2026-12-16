@@ -19,15 +19,23 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
  * start date, the dates. */
 (function () {
   'use strict';
-  const DEFAULTS = { unit: 'day', unitWidth: 24, rowHeight: 28, stub: 12, nameWidth: 160, headerHeight: 26, startDate: '',
-    resources: false, resourceWidth: 120, barLabels: false, majorOn: false, major: '' };
+  const DEFAULTS = { unit: 'day', unitWidth: 24, rowHeight: 28, stub: 12, nameWidth: 160, headerHeight: 22, startDate: '',
+    nameCol: true, resources: false, resourceWidth: 120, dates: false, percent: false, barLabels: false, majorOn: false, major: '', totalUnits: 0 };
+  // The header: a row with the periods (weeks, months, years) above the row with the units
+  const TOP = 18, headH = (L) => TOP + Math.max(0, +L.headerHeight || 0);
+  // The widths of the fixed columns
+  const COLW = { start: 66, due: 66, dur: 56, pct: 44 };
   // The periods a darker line can mark, for each unit (the first is the default)
   const MAJORS = { day: ['week', 'month', 'quarter', 'year'], week: ['month', 'quarter', 'year'], month: ['quarter', 'year'] };
-  // The columns on the left: the names (none when they are written in the bars), then the resources (optional)
+  // The columns on the left, each optional: the names, the resources, start · due · duration, the % complete
   const cols = (L) => {
-    // with the names in the bars, a narrow strip keeps the triangles of the summaries inside the frame
-    const NW = L.barLabels ? 18 : Math.max(0, +L.nameWidth || 0), RW = L.resources ? Math.max(0, +L.resourceWidth || 0) : 0;
-    return { NW, RW, left: NW + RW };
+    const list = []; let x = 0;
+    const add = (key, w) => { if (w > 0) { list.push({ key, x, w }); x += w; } };
+    if (L.nameCol !== false) add('name', Math.max(0, +L.nameWidth || 0));
+    if (L.resources) add('res', Math.max(0, +L.resourceWidth || 0));
+    if (L.dates) { add('start', COLW.start); add('due', COLW.due); add('dur', COLW.dur); }
+    if (L.percent) add('pct', COLW.pct);
+    return { list, left: x };
   };
   const KINDS = ['task', 'summary', 'milestone'];
   const isEl = (o) => !!o && o.type !== 'line' && !!o.gantt && typeof o.gantt === 'object';
@@ -145,7 +153,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (readBack(layer, L, T)) T = tree(layer);
     const memo = new Map();
     const o0 = L.origin || { x: 0, y: 0 }, U = Math.max(2, +L.unitWidth || 24), R = Math.max(10, +L.rowHeight || 28);
-    const x0 = o0.x + cols(L).left, y0 = o0.y + Math.max(0, +L.headerHeight || 0);
+    const x0 = o0.x + cols(L).left, y0 = o0.y + headH(L);
     let i = 0;
     for (const { o, hidden } of T.rows) {
       const k = kindOf(o), s = span(o, T, memo);
@@ -213,7 +221,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   function grid(layer) {
     const L = conf(layer), T = tree(layer), memo = new Map();
     const o0 = L.origin || { x: 0, y: 0 }, U = Math.max(2, +L.unitWidth || 24), R = Math.max(10, +L.rowHeight || 28);
-    const { NW, left } = cols(L), HH = Math.max(0, +L.headerHeight || 0);
+    const C = cols(L), left = C.left, HH = headH(L);
     const rows = [];
     let end = 0;
     for (const { o, depth, hidden } of T.rows) {
@@ -221,10 +229,13 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (hidden) continue;
       rows.push({ o, depth, kind: kindOf(o), y: o0.y + HH + rows.length * R, collapsed: kindOf(o) === 'summary' && !!o.gantt.collapsed, summary: kindOf(o) === 'summary' && (T.kids.get(o.id) || []).length > 0 });
     }
-    const units = Math.max(10, end + 2);
-    const x0 = o0.x, xn = o0.x + NW, xt = o0.x + left, y0 = o0.y, yh = o0.y + HH, y1 = yh + Math.max(1, rows.length) * R, x1 = xt + units * U;
-    return { x0, xn, xt, x1, y0, yh, y1, U, R, units, rows, unit: L.unit, startDate: L.startDate || '', labels: labels(L, U, units),
-      names: NW > 0 && !L.barLabels, resources: !!L.resources && left > NW, barLabels: !!L.barLabels, majors: L.majorOn ? majors(L, units) : [] };
+    // the length of the project, when set, makes the grid at least that long
+    const units = Math.max(10, end + 2, Math.max(0, int(L.totalUnits)));
+    const columns = C.list.map(c => ({ ...c, x: o0.x + c.x })), nm = columns.find(c => c.key === 'name');
+    const x0 = o0.x, xn = nm ? nm.x + nm.w : o0.x, xt = o0.x + left, y0 = o0.y, ym = o0.y + TOP, yh = o0.y + HH, y1 = yh + Math.max(1, rows.length) * R, x1 = xt + units * U;
+    return { x0, xn, xt, x1, y0, ym, yh, y1, U, R, units, rows, columns, unit: L.unit, startDate: L.startDate || '', labels: labels(L, U, units),
+      groups: groups(L, units), weekend: weekend(L, units), names: !!nm, resources: columns.some(c => c.key === 'res'), barLabels: !!L.barLabels,
+      majors: L.majorOn ? majors(L, units) : [], conf: L };
   }
   // The period a darker line marks: one of MAJORS[unit]
   const majorOf = (L) => { const m = MAJORS[L.unit] || MAJORS.day; return m.includes(L.major) ? L.major : m[0]; };
@@ -243,16 +254,68 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     return out;
   }
   // The labels of the header: every k units, so that they do not touch. Relative (0, 1, 2…) or, with a start date, dates.
+  const lang = () => (window.I18n && I18n.lang) || 'en';
+  const fmt = (o) => new Intl.DateTimeFormat(lang(), { timeZone: 'UTC', ...o });
+  const date0 = (L) => { const d = /^\d{4}-\d{2}-\d{2}$/.test(L.startDate || '') ? new Date(L.startDate + 'T00:00:00Z') : null; return d && !isNaN(d) ? d : null; };
+  // The date of unit k
+  function dateAt(L, d0, k) {
+    const d = new Date(d0);
+    if (L.unit === 'month') d.setUTCMonth(d.getUTCMonth() + k); else d.setUTCDate(d.getUTCDate() + k * (L.unit === 'week' ? 7 : 1));
+    return d;
+  }
+  // A unit as a date (with a start date) or as its number: what the Start and Due columns show
+  function unitText(L, k) {
+    const d0 = date0(L); if (!d0) return String(k);
+    const d = dateAt(L, d0, k), p = (n) => String(n).padStart(2, '0');
+    return L.unit === 'month' ? `${p(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}` : `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${String(d.getUTCFullYear()).slice(2)}`;
+  }
+  // What a column shows for an element (the Excel export writes the same)
+  function cellText(key, o, L) {
+    const g = o.gantt, k = kindOf(o);
+    if (key === 'name') return String(o.text || '').split('\n')[0];
+    if (key === 'res') return k === 'task' && Array.isArray(g.resources) ? g.resources.join(', ') : '';
+    if (key === 'start') return unitText(L, g.start);
+    if (key === 'due') return unitText(L, g.start + g.duration);
+    if (key === 'dur') return String(g.duration);
+    if (key === 'pct') return k === 'milestone' ? '' : `${g.progress}%`;
+    return '';
+  }
+  // The periods of the row above the units: weeks for days, months for weeks, years for months. With a start date they
+  // follow the calendar (weeks from Monday), without they are 7 days, 4 weeks, 12 months. [{ k0, k1, text }]
+  function groups(L, units) {
+    const P = { day: 'week', week: 'month', month: 'year' }[L.unit] || 'week', d0 = date0(L), out = [];
+    if (d0) {
+      const key = (d) => P === 'year' ? d.getUTCFullYear() : P === 'month' ? d.getUTCFullYear() * 12 + d.getUTCMonth() : Math.floor((d.getTime() / 864e5 + 3) / 7);
+      let k0 = 0, n = 1;
+      for (let k = 1; k <= units; k++) {
+        if (k < units && key(dateAt(L, d0, k)) === key(dateAt(L, d0, k - 1))) continue;
+        const d = dateAt(L, d0, k0);
+        const text = P === 'year' ? String(d.getUTCFullYear()) : P === 'month' ? fmt({ month: 'short', year: 'numeric' }).format(d)
+          : `${I18n.t('gantt.group.week', { n })} · ${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+        out.push({ k0, k1: k, text }); k0 = k; n++;
+      }
+      return out;
+    }
+    const len = { week: 7, month: 4, year: 12 }[P];
+    for (let k0 = 0, n = 1; k0 < units; k0 += len, n++) out.push({ k0, k1: Math.min(units, k0 + len), text: I18n.t('gantt.group.' + P, { n }) });
+    return out;
+  }
+  // Saturdays and Sundays, for days with a start date
+  function weekend(L, units) {
+    const d0 = date0(L); if (!d0 || L.unit !== 'day') return [];
+    const out = []; for (let k = 0; k < units; k++) { const w = dateAt(L, d0, k).getUTCDay(); if (w === 0 || w === 6) out.push(k); }
+    return out;
+  }
   function labels(L, U, units) {
     const d0 = /^\d{4}-\d{2}-\d{2}$/.test(L.startDate || '') ? new Date(L.startDate + 'T00:00:00Z') : null;
     const text = (k) => {
       if (!d0 || isNaN(d0)) return String(k);
-      const d = new Date(d0);
-      if (L.unit === 'month') { d.setUTCMonth(d.getUTCMonth() + k); return `${String(d.getUTCMonth() + 1).padStart(2, '0')}/${d.getUTCFullYear()}`; }
-      d.setUTCDate(d.getUTCDate() + k * (L.unit === 'week' ? 7 : 1));
-      return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+      const d = dateAt(L, d0, k);
+      if (L.unit === 'month') return fmt({ month: 'short' }).format(d); // the year is in the row above
+      if (L.unit === 'week') return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+      return fmt({ weekday: 'narrow' }).format(d).toUpperCase(); // the week is in the row above
     };
-    const wide = Math.max(...[0, units].map(k => text(k).length)) * 6.2 + 8;
+    const wide = Math.max(...[0, Math.max(0, units - 1)].map(k => text(k).length)) * 6.2 + 6;
     const step = Math.max(1, Math.ceil(wide / U));
     const out = []; for (let k = 0; k < units; k += step) out.push({ k, text: text(k) });
     return out;
@@ -294,12 +357,59 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   function nameBox(o, layer) {
     if (!isEl(o) || !layer || !layer.layout || layer.layout.type !== 'gantt') return null;
     const g = grid(layer), r = g.rows.find(r => r.o === o); if (!r || !g.names) return null; // with the names in the bars: edited on the bar
-    const x = g.x0 + 8 + r.depth * 14 + 12;
-    return { x, y: r.y, w: Math.max(40, g.xn - x - 4), h: g.R };
+    const c = g.columns.find(c => c.key === 'name'), x = c.x + 8 + r.depth * 14;
+    return { x, y: r.y, w: Math.max(40, c.x + c.w - x - 4), h: g.R };
   }
   // Every resource named in the Gantt, sorted
   const allResources = (layer) => [...new Set(layer.objects.filter(o => isEl(o) && kindOf(o) === 'task').flatMap(o => Array.isArray(o.gantt.resources) ? o.gantt.resources : []))].sort((a, b) => a.localeCompare(b));
+  // What is drawn behind the bars: { rects, lines, texts }. A text has a box (x, y, w, h), an alignment and a font; the
+  // texts of a column carry its key (col) and, for the names, the element (id). The screen (js/render.js), Convert to
+  // Drawing and .graffle (App.ganttAsShapes) draw this same picture.
+  function picture(layer) {
+    const g = grid(layer), L = g.conf, rects = [], lines = [], texts = [];
+    const line = '#d5d9e1', soft = '#eceef3', small = { family: 'Helvetica', size: 10, color: '#4a5568' };
+    const R = (x, y, w, h, fill, stroke, cls) => rects.push({ x, y, w, h, fill, stroke, cls });
+    const Ln = (x1, y1, x2, y2, color, width = 1, cls) => lines.push({ x1, y1, x2, y2, color, width, cls });
+    const T = (x, y, w, h, text, font, align = 'left', more) => texts.push({ x, y, w, h, text, font: { ...small, ...font }, align, ...more });
+    R(g.x0, g.y0, g.x1 - g.x0, g.y1 - g.y0, '#ffffff', line, 'gantt-frame');
+    R(g.x0, g.y0, g.x1 - g.x0, g.yh - g.y0, '#f4f6fa', line, 'gantt-header');
+    for (const k of g.weekend) R(g.xt + k * g.U, g.ym, g.U, g.y1 - g.ym, '#f1f2f5', 'none', 'gantt-weekend');
+    for (let k = 1; k < g.units; k++) Ln(g.xt + k * g.U, g.yh, g.xt + k * g.U, g.y1, soft);
+    g.rows.forEach((r, i) => { if (i) Ln(g.x0, r.y, g.x1, r.y, soft); });
+    // the two rows of the header: the periods, then the units
+    Ln(g.xt, g.ym, g.x1, g.ym, line);
+    for (const p of g.groups) {
+      if (p.k0) Ln(g.xt + p.k0 * g.U, g.y0, g.xt + p.k0 * g.U, g.ym, line);
+      T(g.xt + p.k0 * g.U + 4, g.y0, Math.max(8, (p.k1 - p.k0) * g.U - 6), g.ym - g.y0, p.text, { bold: true }, 'left', { cls: 'gantt-group' });
+    }
+    const step = g.labels.length > 1 ? g.labels[1].k - g.labels[0].k : 1;
+    for (const t of g.labels) {
+      Ln(g.xt + t.k * g.U, g.yh - 4, g.xt + t.k * g.U, g.yh, '#9aa3b2');
+      T(g.xt + t.k * g.U + (step > 1 ? 3 : 0), g.ym, step > 1 ? step * g.U - 3 : g.U, g.yh - g.ym, t.text, {}, step > 1 ? 'left' : 'center', { cls: 'gantt-tick' });
+    }
+    for (const k of g.majors) Ln(g.xt + k * g.U, g.y0, g.xt + k * g.U, g.y1, '#7d8596', 1.2, 'gantt-major');
+    // the columns on the left
+    const titles = { name: 'gantt.nameColumn', res: 'gantt.resourceColumn', start: 'gantt.col.start', due: 'gantt.col.due', dur: 'gantt.col.dur', pct: 'gantt.col.pct' };
+    const centered = (key) => ['start', 'due', 'dur', 'pct'].includes(key);
+    for (const c of g.columns) {
+      Ln(c.x + c.w, g.y0, c.x + c.w, g.y1, line);
+      // the title; the duration has its unit below, in the row of the units
+      if (c.key === 'dur') {
+        T(c.x + 4, g.y0, c.w - 8, g.ym - g.y0, I18n.t('gantt.col.durShort'), { bold: true }, 'center', { cls: 'gantt-col-title', col: c.key });
+        T(c.x + 4, g.ym, c.w - 8, g.yh - g.ym, I18n.t('gantt.unitShort.' + (L.unit || 'day')), {}, 'center', { cls: 'gantt-col-unit', col: c.key });
+      } else T(c.x + (centered(c.key) ? 4 : 6), g.y0, c.w - (centered(c.key) ? 8 : 10), g.yh - g.y0, I18n.t(c.key === 'pct' ? 'gantt.col.pctShort' : titles[c.key]), { bold: true }, centered(c.key) ? 'center' : 'left', { cls: 'gantt-col-title', col: c.key });
+      for (const r of g.rows) {
+        const f = r.o.font || {}, size = Math.min(+f.size || 12, g.R * .6), text = cellText(c.key, r.o, L);
+        if (!text) continue;
+        if (c.key === 'name') {
+          const x = c.x + 8 + r.depth * 14;
+          T(x, r.y, Math.max(10, c.x + c.w - x - 4), g.R, text, { family: f.family || 'Helvetica', size, color: f.color || '#1d1d1f', bold: r.kind === 'summary' || !!f.bold, italic: !!f.italic }, 'left', { cls: 'gantt-name', col: c.key, id: r.o.id });
+        } else T(c.x + 4, r.y, c.w - 8, g.R, text, { size: Math.min(size, 11), bold: r.kind === 'summary' }, centered(c.key) ? 'center' : 'left', { cls: c.key === 'res' ? 'gantt-res' : 'gantt-cell', col: c.key, id: r.o.id });
+      }
+    }
+    return { g, rects, lines, texts };
+  }
   function bounds(layer) { const g = grid(layer); return { x: g.x0, y: g.y0, w: g.x1 - g.x0, h: g.y1 - g.y0 }; }
 
-  window.Gantt = { DEFAULTS, MAJORS, majorOf, nameBox, allResources, DEPS, depOf, placeNew, isEl, kindOf, tree, span, apply, grid, bounds, dragOf, snapOf, readBack };
+  window.Gantt = { DEFAULTS, MAJORS, COLW, majorOf, nameBox, cellText, unitText, picture, allResources, DEPS, depOf, placeNew, isEl, kindOf, tree, span, apply, grid, bounds, dragOf, snapOf, readBack };
 })();

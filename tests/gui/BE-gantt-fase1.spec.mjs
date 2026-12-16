@@ -28,7 +28,7 @@ test.describe('35 Gantt, fase 1: modello e disegno', () => {
 
   test('35.2 una riga per elemento nell\'ordine dell\'albero; barre da start a start + duration; il traguardo centrato sul suo tick', async ({ omni, page }) => {
     const ids = await gantt(page), C = await L(page, ids.gid);
-    const x0 = 40 + C.nameWidth, y0 = 40 + C.headerHeight, U = C.unitWidth, R = C.rowHeight;
+    const x0 = 40 + C.nameWidth, y0 = 40 + 18 + C.headerHeight, U = C.unitWidth, R = C.rowHeight; // 18: the row of the periods above the units
     const [s, a, d, m] = [await el(page, ids.s), await el(page, ids.a), await el(page, ids.d), await el(page, ids.m)];
     [s, a, d, m].forEach((o, i) => expect(o.y + o.h / 2).toBeCloseTo(y0 + i * R + R / 2, 5));
     expect([a.x, a.w]).toEqual([x0, 3 * U]);
@@ -75,11 +75,11 @@ test.describe('35 Gantt, fase 1: modello e disegno', () => {
     const ticks = async () => page.locator('#content .gantt-tick').allTextContents();
     // columns wide enough for a date each (narrower, the header shows one date every few columns)
     await page.evaluate((gid) => { App.setLayoutParam(App.host(gid), 'unitWidth', 60); App.setLayoutParam(App.host(gid), 'startDate', '2027-01-04'); }, ids.gid);
-    expect((await ticks())[0]).toBe('04/01');
+    expect((await ticks())[0]).toBe('L'); // days: the weekday, the dates are in the row of the weeks (41.5)
     await page.evaluate((gid) => { App.setLayoutParam(App.host(gid), 'unit', 'week'); }, ids.gid);
     expect((await ticks()).slice(0, 2)).toEqual(['04/01', '11/01']);
     await page.evaluate((gid) => { App.setLayoutParam(App.host(gid), 'unit', 'month'); }, ids.gid);
-    expect((await ticks())[1]).toBe('02/2027');
+    expect((await ticks())[1]).toBe('feb'); // months: the name, the year above
     expect((await el(page, ids.d)).g.start).toBe(3);
     await page.evaluate((gid) => { App.setLayoutParam(App.host(gid), 'startDate', 'domani'); }, ids.gid);
     expect((await ticks())[0]).toBe('0');
@@ -91,7 +91,7 @@ test.describe('35 Gantt, fase 1: modello e disegno', () => {
     await page.evaluate((s) => { App.find(s).gantt.collapsed = true; App.changed(); }, ids.s);
     for (const k of ['a', 'd', 'm']) expect((await el(page, ids[k])).hidden).toBe(true);
     const b = await page.evaluate((gid) => Layout.bounds(App.host(gid)), ids.gid), C = await L(page, ids.gid);
-    expect(b.h).toBe(C.headerHeight + C.rowHeight);
+    expect(b.h).toBe(18 + C.headerHeight + C.rowHeight);
     expect((await el(page, g2.a)).hidden).toBe(false);
   });
 

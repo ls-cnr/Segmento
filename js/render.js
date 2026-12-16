@@ -834,60 +834,41 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // summaries), the lines of the rows and of the units, behind the bars.
   function ganttGrid(l) {
     if (!l.layout || l.layout.type !== 'gantt' || !window.Gantt) return '';
-    const g = Gantt.grid(l), line = '#d5d9e1', soft = '#eceef3', major = '#7d8596';
-    let s = `<rect class="gantt-frame" x="${g.x0}" y="${g.y0}" width="${g.x1 - g.x0}" height="${g.y1 - g.y0}" fill="#fff" stroke="${line}"/>`;
-    s += `<rect class="gantt-header" x="${g.x0}" y="${g.y0}" width="${g.x1 - g.x0}" height="${g.yh - g.y0}" fill="#f4f6fa" stroke="${line}"/>`;
-    for (let k = 1; k < g.units; k++) s += `<line x1="${g.xt + k * g.U}" y1="${g.yh}" x2="${g.xt + k * g.U}" y2="${g.y1}" stroke="${soft}"/>`;
-    g.rows.forEach((r, i) => { if (i) s += `<line x1="${g.x0}" y1="${r.y}" x2="${g.x1}" y2="${r.y}" stroke="${soft}"/>`; });
-    for (const k of g.majors) s += `<line class="gantt-major" x1="${g.xt + k * g.U}" y1="${g.y0}" x2="${g.xt + k * g.U}" y2="${g.y1}" stroke="${major}" stroke-width="1.2"/>`;
-    for (const t of g.labels) s += `<line x1="${g.xt + t.k * g.U}" y1="${g.yh - 5}" x2="${g.xt + t.k * g.U}" y2="${g.yh}" stroke="#9aa3b2"/><text class="gantt-tick" x="${g.xt + t.k * g.U + 3}" y="${g.y0 + (g.yh - g.y0) / 2 + 3.5}" font-family="Helvetica" font-size="10" fill="#4a5568">${esc(t.text)}</text>`;
-    const head = (x, text) => `<text x="${x + 8}" y="${g.y0 + (g.yh - g.y0) / 2 + 3.5}" font-family="Helvetica" font-size="10" font-weight="bold" fill="#4a5568">${esc(text)}</text>`;
-    const nameFont = (r) => { const f = r.o.font || {}; return { f, size: Math.min(+f.size || 12, g.R * .6) }; };
-    if (g.xt > g.x0) s += `<line x1="${g.xt}" y1="${g.y0}" x2="${g.xt}" y2="${g.y1}" stroke="${line}"/>`;
-    if (g.names) {
-      s += head(g.x0, tr('gantt.nameColumn'));
-      s += `<clipPath id="gantt-names-${l.id}"><rect x="${g.x0}" y="${g.yh}" width="${g.xn - g.x0 - 4}" height="${g.y1 - g.yh}"/></clipPath><g clip-path="url(#gantt-names-${l.id})">`;
-      for (const r of g.rows) {
-        const { f, size } = nameFont(r), cy = r.y + g.R / 2, x = g.x0 + 8 + r.depth * 14;
-        if (r.summary) s += ganttTwisty(r, x, cy);
-        const name = String(r.o.text || '').split('\n')[0];
-        s += `<text class="gantt-name" data-gantt-name="${r.o.id}" x="${x + 12}" y="${cy + size * .35}" font-family="${esc(f.family || 'Helvetica')}" font-size="${size}"${r.kind === 'summary' || f.bold ? ' font-weight="bold"' : ''}${f.italic ? ' font-style="italic"' : ''} fill="${esc(f.color || '#1d1d1f')}">${esc(name)}</text>`;
-      }
-      s += `</g>`;
-      // the cells of the names, to click (select) and click again (edit): outside the clip, which WebKit does not hit-test through
-      for (const r of g.rows) { const x = g.x0 + 8 + r.depth * 14 + 10; s += `<rect class="gantt-name-hit" data-gantt-name="${r.o.id}" x="${x}" y="${r.y}" width="${Math.max(10, g.xn - x - 4)}" height="${g.R}" fill="transparent" pointer-events="all" style="cursor:text"/>`; }
+    const P = Gantt.picture(l), g = P.g;
+    let s = '';
+    for (const r of P.rects) s += `<rect${r.cls ? ` class="${r.cls}"` : ''} x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="${r.fill}" stroke="${r.stroke}"/>`;
+    for (const q of P.lines) s += `<line${q.cls ? ` class="${q.cls}"` : ''} x1="${q.x1}" y1="${q.y1}" x2="${q.x2}" y2="${q.y2}" stroke="${q.color}"${q.width !== 1 ? ` stroke-width="${q.width}"` : ''}/>`;
+    // each column clips its texts
+    for (const c of g.columns) s += `<clipPath id="gantt-${c.key}-${l.id}"><rect x="${c.x}" y="${g.y0}" width="${Math.max(0, c.w - 3)}" height="${g.y1 - g.y0}"/></clipPath>`;
+    for (const t of P.texts) {
+      const f = t.font, cy = t.y + t.h / 2, x = t.align === 'center' ? t.x + t.w / 2 : t.align === 'right' ? t.x + t.w : t.x;
+      s += `<text${t.cls ? ` class="${t.cls}"` : ''}${t.id ? ` data-gantt-${t.cls === 'gantt-name' ? 'name' : t.cls === 'gantt-res' ? 'res' : 'cell'}="${t.id}"` : ''}${t.col ? ` clip-path="url(#gantt-${t.col}-${l.id})"` : ''} x="${x}" y="${cy + f.size * .35}"${t.align === 'center' ? ' text-anchor="middle"' : t.align === 'right' ? ' text-anchor="end"' : ''} font-family="${esc(f.family || 'Helvetica')}" font-size="${f.size}"${f.bold ? ' font-weight="bold"' : ''}${f.italic ? ' font-style="italic"' : ''} fill="${esc(f.color || '#1d1d1f')}">${esc(t.text)}</text>`;
     }
-    if (g.resources) {
-      if (g.xn > g.x0) s += `<line x1="${g.xn}" y1="${g.y0}" x2="${g.xn}" y2="${g.y1}" stroke="${line}"/>`;
-      s += head(g.xn, tr('gantt.resourceColumn'));
-      s += `<clipPath id="gantt-res-${l.id}"><rect x="${g.xn}" y="${g.yh}" width="${g.xt - g.xn - 4}" height="${g.y1 - g.yh}"/></clipPath><g clip-path="url(#gantt-res-${l.id})">`;
-      for (const r of g.rows) {
-        const list = r.kind === 'task' && Array.isArray(r.o.gantt.resources) ? r.o.gantt.resources : []; if (!list.length) continue; // only tasks have resources
-        const { size } = nameFont(r);
-        s += `<text class="gantt-res" data-gantt-res="${r.o.id}" x="${g.xn + 8}" y="${r.y + g.R / 2 + size * .35}" font-family="Helvetica" font-size="${size}" fill="#4a5568">${esc(list.join(', '))}</text>`;
-      }
-      s += `</g>`;
-    }
-    return `<g class="gantt-grid" pointer-events="none">${s}</g>`;
+    let hits = '';
+    // the cells of the names, to click (select) and click again (edit): outside the clip, which WebKit does not hit-test through
+    const nc = g.columns.find(c => c.key === 'name');
+    if (nc) for (const r of g.rows) { const x = nc.x + 8 + r.depth * 14 - 2; hits += `<rect class="gantt-name-hit" data-gantt-name="${r.o.id}" x="${x}" y="${r.y}" width="${Math.max(10, nc.x + nc.w - x - 4)}" height="${g.R}" fill="transparent" pointer-events="all" style="cursor:text"/>`; }
+    return `<g class="gantt-grid" pointer-events="none">${s}${hits}</g>`;
   }
-  // The triangle of a summary: closes or opens it (js/app.js, the pointer)
-  function ganttTwisty(r, x, cy) {
-    return `<rect class="gantt-twisty-hit" data-gantt-twisty="${r.o.id}" x="${x - 4}" y="${cy - 7}" width="14" height="14" fill="transparent" pointer-events="all" style="cursor:pointer"><title>${esc(tr(r.collapsed ? 'gantt.expand' : 'gantt.collapse'))}</title></rect>` +
-      `<path class="gantt-twisty" pointer-events="none" data-gantt-twisty="${r.o.id}" d="${r.collapsed ? `M${x} ${cy - 4}L${x + 6} ${cy}L${x} ${cy + 4}Z` : `M${x - 1} ${cy - 3}L${x + 7} ${cy - 3}L${x + 3} ${cy + 3}Z`}" fill="#4a5568"/>`;
+  // The triangle of a summary, inside its bar: closes or opens it (js/app.js, the pointer)
+  function ganttTwisty(r, x, cy, color) {
+    return `<rect class="gantt-twisty-hit" data-gantt-twisty="${r.o.id}" x="${x - 3}" y="${cy - 7}" width="14" height="14" fill="transparent" pointer-events="all" style="cursor:pointer"><title>${esc(tr(r.collapsed ? 'gantt.expand' : 'gantt.collapse'))}</title></rect>` +
+      `<path class="gantt-twisty" pointer-events="none" data-gantt-twisty="${r.o.id}" d="${r.collapsed ? `M${x + 1} ${cy - 4}L${x + 7} ${cy}L${x + 1} ${cy + 4}Z` : `M${x} ${cy - 3}L${x + 8} ${cy - 3}L${x + 4} ${cy + 3}Z`}" fill="${color}"/>`;
   }
-  // «Names in the bars»: the name inside its bar when it fits (white on a summary), else just after it; a milestone's
-  // after the diamond; the triangle of a summary before its bar. Drawn over the bars.
+  // Over the bars: the triangle of each summary (in its bar) and, with «Names in the bars», the names: inside the bar
+  // when they fit (white on a summary), else just after it; a milestone's after the diamond.
   function ganttBarLabels(l, ctx) {
-    if (!l.layout || l.layout.type !== 'gantt' || !window.Gantt || !l.layout.barLabels) return '';
+    if (!l.layout || l.layout.type !== 'gantt' || !window.Gantt) return '';
     const g = Gantt.grid(l); let s = '';
     for (const r of g.rows) {
-      const o = r.o, f = o.font || {}, size = Math.min(+f.size || 12, g.R * .6), cy = r.y + g.R / 2;
-      if (r.summary) s += ganttTwisty(r, g.x0 + 6, cy);
-      if (ctx && ctx.editingId === o.id) continue;
+      const o = r.o, f = o.font || {}, size = Math.min(+f.size || 12, g.R * .6), cy = o.y + o.h / 2;
+      const tw = r.summary && o.w >= 14;
+      if (tw) s += ganttTwisty(r, o.x + 4, cy, '#ffffff');
+      if (!g.barLabels || (ctx && ctx.editingId === o.id)) continue;
       const name = String(o.text || '').split('\n')[0]; if (!name) continue;
       const font = { family: f.family || 'Helvetica', size, bold: r.kind === 'summary' || !!f.bold, italic: !!f.italic };
-      const w = measureText(name, font).width, inside = r.kind !== 'milestone' && w + 8 <= o.w;
-      const x = inside ? o.x + 4 : o.x + o.w + 5, fill = inside && r.kind === 'summary' ? '#ffffff' : (f.color || '#1d1d1f');
+      const pad = tw ? 16 : 4, w = measureText(name, font).width, inside = r.kind !== 'milestone' && w + pad + 4 <= o.w;
+      const x = inside ? o.x + pad : o.x + o.w + 5, fill = inside && r.kind === 'summary' ? '#ffffff' : (f.color || '#1d1d1f');
       s += `<text class="gantt-bar-label" data-gantt-name="${o.id}" x="${x}" y="${cy + size * .35}" font-family="${esc(font.family)}" font-size="${size}"${font.bold ? ' font-weight="bold"' : ''}${font.italic ? ' font-style="italic"' : ''} fill="${esc(fill)}">${esc(name)}</text>`;
     }
     return s ? `<g class="gantt-bar-labels" pointer-events="none">${s}</g>` : '';

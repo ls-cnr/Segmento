@@ -14,7 +14,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 (function(){
   const A=App,M=Model,R=Render,I=Icons,$=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
   // the layout operations as tiles of the command bar: their icons, and their names without the leading sign
-  const LB_ICON={'add-node':'plus','add-child':'addChild','add-sibling':'addSibling','lane-add':'lane','pool-add':'lanes','pool-remove':'poolOff','compact':'compact','branch-axis':'branchAxis','collapse':'collapse','lane-detach':'laneDetach','gantt-task':'ganttTask','gantt-summary':'ganttSummary','gantt-milestone':'ganttMilestone','gantt-collapse':'collapse'};
+  const LB_ICON={'add-node':'plus','add-child':'addChild','add-sibling':'addSibling','lane-add':'lane','pool-add':'lanes','pool-remove':'poolOff','compact':'compact','branch-axis':'branchAxis','collapse':'collapse','lane-detach':'laneDetach','gantt-task':'ganttTask','gantt-summary':'ganttSummary','gantt-milestone':'ganttMilestone','gantt-excel':'ganttExcel','gantt-collapse':'collapse'};
   const opText=(t)=>String(t).replace(/^[＋+⇲⤒⇹]\s*/,'');
   const esc=R.esc,icon=n=>`<span class="ms" aria-hidden="true">${n}</span>`;
   const P=()=>UI.parts;
@@ -444,14 +444,17 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           ? `<div class="lb-row">${title('lb.title.gantt')}`+
             `<label class="lb-item">${esc(tr('lb.label.unit'))} ${seg('unit',[['day',tr('lb.unit.day'),tr('lb.unit.day.t')],['week',tr('lb.unit.week'),tr('lb.unit.week.t')],['month',tr('lb.unit.month'),tr('lb.unit.month.t')]])}</label>`+
             slider('unitWidth')+slider('rowHeight')+
+            `<label class="lb-item lp-check" title="${esc(tr('lb.nameCol.t'))}"><input type="checkbox" data-layout-k="nameCol"${L.nameCol!==false?' checked':''}> ${esc(tr('lb.nameCol'))}</label>`+
+            (L.nameCol!==false?slider('nameWidth'):'')+
             `<label class="lb-item lp-check" title="${esc(tr('lb.barLabels.t'))}"><input type="checkbox" data-layout-k="barLabels"${L.barLabels?' checked':''}> ${esc(tr('lb.barLabels'))}</label>`+
-            (L.barLabels?'':slider('nameWidth'))+
             `<label class="lb-item lp-check" title="${esc(tr('lb.resources.t'))}"><input type="checkbox" data-layout-k="resources"${L.resources?' checked':''}> ${esc(tr('lb.resources'))}</label>`+
             (L.resources?slider('resourceWidth'):'')+
+            `<label class="lb-item lp-check" title="${esc(tr('lb.dates.t'))}"><input type="checkbox" data-layout-k="dates"${L.dates?' checked':''}> ${esc(tr('lb.dates'))}</label>`+`<label class="lb-item lp-check" title="${esc(tr('lb.percent.t'))}"><input type="checkbox" data-layout-k="percent"${L.percent?' checked':''}> ${esc(tr('lb.percent'))}</label>`+
+            `<label class="lb-item" title="${esc(tr('lb.totalUnits.t'))}">${esc(tr('lb.label.totalUnits'))} <input class="field" type="number" min="0" max="2000" step="1" data-layout-k="totalUnits" value="${+L.totalUnits||0}"></label>`+
             `<label class="lb-item lp-check" title="${esc(tr('lb.major.t'))}"><input type="checkbox" data-layout-k="majorOn"${L.majorOn?' checked':''}> ${esc(tr('lb.major'))}</label>`+
             (L.majorOn?`<label class="lb-item">${esc(tr('lb.label.majorEvery'))} ${seg('major',Gantt.MAJORS[L.unit||'day'].map(p=>[p,tr('lb.major.'+p),tr('lb.major.'+p)]))}</label>`:'')+
             `<label class="lb-item" title="${esc(tr('lb.startDate.t'))}">${esc(tr('lb.label.startDate'))} <input class="field" type="date" data-layout-k="startDate" value="${esc(L.startDate||'')}"></label></div>`+
-            `<div class="lb-row lb-ops">${op('gantt-task',tr('gantt.add.task'),tr('gantt.add.task.t'))+op('gantt-summary',tr('gantt.add.summary'),tr('gantt.add.summary.t'))+op('gantt-milestone',tr('gantt.add.milestone'),tr('gantt.add.milestone.t'))+sep+op('gantt-collapse',tr('gantt.collapse'),tr('gantt.collapse.t'),' data-gantt-collapse-label')}</div>`
+            `<div class="lb-row lb-ops">${op('gantt-task',tr('gantt.add.task'),tr('gantt.add.task.t'))+op('gantt-summary',tr('gantt.add.summary'),tr('gantt.add.summary.t'))+op('gantt-milestone',tr('gantt.add.milestone'),tr('gantt.add.milestone.t'))+sep+op('gantt-collapse',tr('gantt.collapse'),tr('gantt.collapse.t'),' data-gantt-collapse-label')+sep+op('gantt-excel',tr('gantt.excel.short'),tr('gantt.excel.t'))}</div>`
           : L.type==='swimlane'
           ? `<div class="lb-row">${title('lb.title.swimlane')}`+
             (L.kind==='script'?'':`<label class="lb-item">${esc(tr('lb.label.diagram'))} ${seg('kind',[['activity',tr('lb.kind.activity'),tr('lb.kind.activity.t')],['sequence',tr('lb.kind.sequence'),tr('lb.kind.sequence.t')]])}</label>`)+
@@ -503,7 +506,7 @@ dis('branch-axis',!!n&&n!==root);
         const node=sel.length===1&&!Layout.isHeader(sel[0])&&sel[0].layoutLaneId&&lane;$('[data-lane-of]',bar).textContent=node?tr('lb.laneOf',{name:String(lane.text||'—').split('\n')[0]}):'';return;}
       const cl=$('[data-collapse-label]',bar);if(cl)cl.textContent=opText(tr(n?.layoutCollapsed?'lb.op.expand':'lb.op.collapse'));
       if(L.type==='gantt'){const s=A.selectedObjects(),o=s.length===1&&s[0].gantt&&s[0].type!=='line'?s[0]:null,sum=o&&Gantt.kindOf(o)==='summary'?o:null;
-        dis('gantt-task',true);dis('gantt-summary',true);dis('gantt-milestone',true);dis('gantt-collapse',!!sum&&layer.objects.some(x=>x.gantt&&x.gantt.parent===sum.id));
+        dis('gantt-task',true);dis('gantt-excel',true);dis('gantt-summary',true);dis('gantt-milestone',true);dis('gantt-collapse',!!sum&&layer.objects.some(x=>x.gantt&&x.gantt.parent===sum.id));
         const gl=$('[data-gantt-collapse-label]',bar);if(gl)gl.textContent=opText(tr(sum&&sum.gantt.collapsed?'gantt.expand':'gantt.collapse'));}
     },
     // The «+ Type» of a Script in the layout row: what the selected node can grow (script.grow.k) or, with no single node,
