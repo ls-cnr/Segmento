@@ -278,6 +278,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       heading: ctx => ({ title: Computed.presetName(ctx.o), subtitle: I18n.t('ins.computedSubtitle'), glyph: 'dashboard' }),
     });
   }
-  window.Kinds?.bar('computed', { shown: ['computed.editScript', 'computed.convert', 'arrange.bringToFront', 'arrange.sendToBack'] });
+  window.Kinds?.bar('computed', { shown: ['computed.editScript', 'computed.convert', 'arrange.bringToFront', 'arrange.sendToBack'], more: ['computed.saveToLibrary'] });
+  // «Save in library»: the shape (script, properties, data and look) goes to the Computed tool's list, under a name
+  Commands.define('computed.saveToLibrary', { label: 'clib.save', icon: 'library', order: 85, group: 'domain', applies: oneComputed,
+    run: (sel, opts) => { const o = sel[0], name = (opts && opts.name) || prompt(I18n.t('clib.namePrompt'), Computed.presetName(o)); if (!name) return; const r = window.ComputedLib.save(o, name); if (r.ok) App.toast(r.message); } });
   Commands.define('computed.convert', { label: 'diagram.convert', order: 80, important: true, group: 'domain', applies: oneComputed, enabled: (sel) => { const o = sel[0], c = o.computedCache; return !App.isLocked(o) && !!(c && ((c.items || []).length || (c.labels || []).length)); }, run: (sel) => App.convertComputed(sel[0]) });
 })();
