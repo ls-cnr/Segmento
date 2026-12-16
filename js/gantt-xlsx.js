@@ -98,8 +98,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const color = hex(o.fill && o.fill.type !== 'none' && o.fill.color) || (sum ? '3F5A8A' : '9AA8C7');
       let row = cell(0, r, id, S.xf({ bold, bg })) + cell(1, r, String(o.text || '').split('\n')[0], S.xf({ bold, bg, indent: depth }))
         + cell(2, r, k === 'task' && Array.isArray(gg.resources) ? gg.resources.join(', ') : '', S.xf({ bg }))
-        + cell(3, r, d0 !== null ? serial(start) : start, S.xf({ bold, bg, align: 'center', fmt: d0 !== null ? 164 : 0 }))
-        + cell(4, r, d0 !== null ? serial(start + dur) : start + dur, S.xf({ bold, bg, align: 'center', fmt: d0 !== null ? 164 : 0 }))
+        + cell(3, r, d0 !== null ? serial(start) : start + 1, S.xf({ bold, bg, align: 'center', fmt: d0 !== null ? 164 : 0 }))
+        + cell(4, r, d0 !== null ? serial(start + dur) : k === 'milestone' ? start + 1 : start + dur, S.xf({ bold, bg, align: 'center', fmt: d0 !== null ? 164 : 0 }))
         + cell(5, r, dur, S.xf({ bold, bg, align: 'center' }))
         + cell(6, r, k === 'milestone' ? '' : prog / 100, S.xf({ bold, bg, align: 'center', fmt: 9 }));
       for (let u = 0; u < units; u++) {

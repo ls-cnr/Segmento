@@ -38,7 +38,13 @@ test.describe('3.19 Connessione multipart', () => {
 
   test('3.19.2 etichetta, punta dei rami e origine dall’inspector', async ({ omni, page }) => {
     const ids = await joined(omni, page);
-    const label = page.locator('#inspector [data-hub="label"]');
+    // lo stile del nodo centrale: l'etichetta (con il suo contorno) solo per «Etichetta»
+    const label = page.locator('#inspector [data-hub="label"]'), style = page.locator('#inspector [data-hub="style"]');
+    await expect(style).toHaveValue('point');
+    await expect(label).toBeHidden();
+    for (const [v, shape] of [['circle', 'Circle'], ['square', 'Rectangle'], ['triangle', 'Triangle']]) { await style.selectOption(v); expect((await omni.obj(ids.hub)).shape).toBe(shape); }
+    await style.selectOption('label');
+    await expect(label).toBeVisible();
     await label.fill('AND'); await label.press('Enter');
     let hub = await omni.obj(ids.hub);
     expect(hub.text).toBe('AND');
@@ -46,21 +52,22 @@ test.describe('3.19 Connessione multipart', () => {
     expect(hub.w).toBeGreaterThan(24);
     expect(hub.radius).toBe(hub.h / 2);
     expect(hub.fill.color).toBe('#ffffff');
-    await page.locator('#inspector [data-hub="head"]').selectOption('filledArrow');
-    let bs = await branches(page, ids.hub);
-    expect(bs.filter(b => b.branch === 'source').map(b => b.head)).toEqual(['none']);
-    expect(bs.filter(b => b.branch !== 'source').map(b => b.head)).toEqual(['filledArrow', 'filledArrow']);
-    // l'origine passa a B: A prende la punta, B la perde
-    const toB = bs.find(b => b.to === ids.b).id;
-    await page.locator('#inspector [data-hub="source"]').selectOption(toB);
-    bs = await branches(page, ids.hub);
-    expect(bs.find(b => b.to === ids.b)).toMatchObject({ branch: 'source', head: 'none' });
-    expect(bs.find(b => b.to === ids.a)).toMatchObject({ branch: null, head: 'filledArrow' });
+    await page.locator('#inspector [data-hub="outline"]').uncheck();
+    expect((await omni.obj(ids.hub)).stroke.type).toBe('none');
+    await expect(page.locator('#inspector [data-pane="font"]')).toBeVisible(); // font, colore e tipo di testo dell'etichetta
+    // niente più «Origine» e «Punta dei rami»: ogni ramo ha la sua punta, solo all'arrivo
+    await expect(page.locator('#inspector [data-hub="head"], #inspector [data-hub="source"]')).toHaveCount(0);
+    const bs = await branches(page, ids.hub);
+    await omni.clickObj(bs.find(b => b.branch !== 'source').id);
+    await omni.openPane('arrows');
+    await expect(page.locator('#inspector [data-arrow-preview="tail"]')).toBeDisabled();
+    await expect(page.locator('#inspector [data-arrow-preview="head"]')).toBeEnabled();
     // senza etichetta torna un pallino, nello stesso punto
+    await omni.clickObj(ids.hub);
     const c0 = await page.evaluate((id) => Model.center(App.find(id)), ids.hub);
     await label.fill(''); await label.press('Enter');
     hub = await omni.obj(ids.hub);
-    expect([hub.shape, hub.w, hub.fill.color]).toEqual(['Circle', 12, '#1d1d1f']);
+    expect([hub.shape, hub.w, hub.fill.color]).toEqual(['Circle', 10, '#1d1d1f']);
     expect(await page.evaluate((id) => Model.center(App.find(id)), ids.hub)).toEqual(c0);
   });
 
@@ -116,7 +123,7 @@ test.describe('3.19 Connessione multipart', () => {
     expect(r.hub).toMatchObject({ multipart: { head: 'openArrow' }, text: 'OR' });
     expect(r.src).toBe(1);
     await omni.reopen();
-    expect((await omni.obj(ids.hub)).multipart).toEqual({ head: 'openArrow' });
+    expect((await omni.obj(ids.hub)).multipart).toEqual({ head: 'openArrow', style: 'label' });
     // riparazioni: multipart non oggetto, branch su una forma o con un altro valore
     const fixed = await page.evaluate(async (ids) => {
       const doc = JSON.parse(JSON.stringify(App.doc)), objs = doc.canvases[0].layers.flatMap(l => l.objects);

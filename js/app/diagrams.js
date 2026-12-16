@@ -155,6 +155,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         const d = el('task', tr('diagram.gantt.development'), { parent: s.id, order: 1, start: 3, duration: 5, progress: 40 });
         const m = el('milestone', tr('diagram.gantt.release'), { parent: s.id, order: 2, start: 8 });
         for (const [p, q] of [[a, d], [d, m]]) put(this.makeLine(M.center(p), M.center(q), p.id, q.id)).ganttDep = 'FS';
+        L.totalUnits = 10; // the «Project length» field shows the length of the grid, not 0
       } else if (kind === 'class') { // two classes, one attribute and one operation each, and an association between them
         const x = Math.round(p.x / 10) * 10, y = Math.round(p.y / 10) * 10;
         const a = put(this.umlClass(x, y, { name: tr('diagram.uml.classA'), attrs: '-id : Integer', ops: '+ operation() : void' }));
@@ -249,7 +250,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     seqKindOf(l) {
       const a = this.find(l.from), b = this.find(l.to);
       if (l.type !== 'line' || !a || !b || a === b || Layout.isHeader(a)) return null;
-      if (Layout.isHeader(b)) return b.layoutLane === 'lane' && a.layoutLaneId !== b.id ? 'create' : null;
+      if (Layout.isHeader(b)) return b.layoutLane === 'lane' && a.layoutLaneId !== b.id ? (l.seqMsg === 'destroy' ? 'destroy' : 'create') : null; // to the head: creation; to the lifeline: destruction
       if (a.layoutLaneId === b.layoutLaneId) return 'self';
       if (['sync', 'async', 'reply', 'destroy'].includes(l.seqMsg)) return l.seqMsg;
       if (l.seqMsg) return 'sync';
@@ -341,7 +342,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     setSeqMsg(line, k) {
       if (!line || this.isLocked(line) || !['sync', 'async', 'reply', 'destroy'].includes(k)) return;
       const now = this.seqKindOf(line); if (!now || M.SEQ_MSGS[now].auto || now === k) return;
-      this.checkpoint(); line.seqMsg = k; this.changed();
+      const to = this.find(line.to); if (to && Layout.isHeader(to)) return; // a destruction on the lifeline stays one (redraw it to an activation for another kind)
+      this.checkpoint(); line.seqMsg = k;
+      // a destruction ends on the lifeline of the object (where the X is), not on its activation
+      if (k === 'destroy' && to && to.layoutLaneId) { const hd = this.find(to.layoutLaneId); if (hd) { line.to = hd.id; delete line.toMagnet; } }
+      this.changed();
     },
     // The lanes of a swimlane layout as ordinary shapes, drawn as the layout draws them.
     // What a Gantt draws by itself (frame, header, grid, ticks, column of the names) as shapes and lines of a drawing:
@@ -592,6 +597,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       switch (op) {
         case 'add-node': {
           const roots = Layout.graph(layer).nodes.filter(x => !Layout.parents(layer, x.id).length);
+          if (roots.length) break; // a tree has a single root (Hierarchical, Radial): new nodes are children or siblings
           created = add(n, null, Math.max(-1, ...roots.map(x => x.layoutOrder ?? 0)) + 1);
           break;
         }
@@ -603,7 +609,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           break;
         }
         case 'add-sibling': {
-          if (!n) break;
+          if (!n || !Layout.parents(layer, n.id).length) break; // the root has no siblings: there is one root
           const parent = Layout.parents(layer, n.id)[0] || null, sibs = Layout.siblings(layer, n.id);
           created = add(n, parent, 0);
           sibs.splice(sibs.indexOf(n) + 1, 0, created); reorder(sibs);
@@ -646,6 +652,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // In a Script, why the node may not go under that parent: no relation of the profile from the parent's type to its
     // own that builds the tree, or a rule the new relation would break ('' if it may).
     layoutDropBlock(o, target, asSibling = false) {
+      // a tree has a single root: nothing goes beside it
+      if (asSibling && target && this.autoLayer(o) && !Layout.parents(this.autoLayer(o), target.id).length && ['hierarchical', 'radial'].includes(Layout.config(this.autoLayer(o)).type)) return tr('layout.noSecondRoot');
       const layer = target && this.autoLayer(o), h = layer && this.scriptOf(o); if (!h || !o.ptype) return '';
       const P = this.scriptP(h), parent = asSibling ? Layout.parents(layer, target.id)[0] || null : target;
       if (!P || !parent || !parent.ptype || parent === o) return '';

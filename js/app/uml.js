@@ -183,7 +183,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         const l = ctx.o && ctx.o.type === 'line' && ctx.o.seqMsg ? ctx.o : null; if (!l) return;
         const auto = !!M().SEQ_MSGS[l.seqMsg]?.auto;
         $('[data-seq-msgs]', up).hidden = auto;
-        for (const b of $$('[data-seq-msg]', up)) { const on = l.seqMsg === b.dataset.seqMsg; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.disabled = A().isLocked(l); b.title = tr('seq.msgHints.' + b.dataset.seqMsg); }
+        for (const b of $$('[data-seq-msg]', up)) { const on = l.seqMsg === b.dataset.seqMsg; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.disabled = A().isLocked(l) || (l.seqMsg === 'destroy' && b.dataset.seqMsg !== 'destroy' && !!window.Layout && Layout.isHeader(A().find(l.to))); b.title = tr('seq.msgHints.' + b.dataset.seqMsg); }
         $('[data-seq-msg-hint]', up).textContent = tr('seq.msgHints.' + l.seqMsg);
       },
       on: {
@@ -232,7 +232,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const { tr, ta, $, $$ } = Inspector.helpers;
     const A = () => window.App;
     Kinds.kind('ganttel', { order: 50, match: o => o.type !== 'line' && !!o.gantt && !!App.ganttOf(o) });
-    const field = (k, max) => `<label class="lp-row" data-gantt-row="${k}"><span>${tr('gantt.field.' + k)}</span> <input class="field" type="number" min="0"${max ? ` max="${max}"` : ''} step="1" data-gantt-k="${k}"${ta('aria-label', 'gantt.field.' + k)}></label>`;
+    const field = (k, max) => `<label class="lp-row" data-gantt-row="${k}"><span>${tr('gantt.field.' + k)}</span> <input class="field" type="number" min="${k === 'start' ? 1 : 0}"${max ? ` max="${max}"` : ''} step="1" data-gantt-k="${k}"${ta('aria-label', 'gantt.field.' + k)}></label>`;
     Inspector.section('ganttel', {
       body: () => `<label class="lp-row"><span>${tr('gantt.field.name')}</span> <input class="field" type="text" data-gantt-name-field${ta('aria-label', 'gantt.field.name')}></label>` +
         `<p class="hint" data-gantt-kind></p>` + field('start') + field('duration') + field('progress', 100) + `<p class="hint" data-gantt-el-hint></p>` +
@@ -246,7 +246,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           const f = inp.dataset.ganttK;
           $(`[data-gantt-row="${f}"]`, up).hidden = k === 'milestone' && f !== 'start';
           inp.disabled = derived || A().isLocked(o);
-          if (document.activeElement !== inp) inp.value = String(Math.round(+o.gantt[f] || 0));
+          if (document.activeElement !== inp) inp.value = String(Math.round(+o.gantt[f] || 0) + (f === 'start' ? 1 : 0)); // units counted from 1
         }
         $('[data-gantt-el-hint]', up).textContent = derived ? tr('gantt.derived') : '';
         const nf = $('[data-gantt-name-field]', up); if (document.activeElement !== nf) nf.value = String(o.text || '').split('\n')[0]; nf.disabled = A().isLocked(o);
@@ -272,7 +272,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           const nm = e.target.closest('[data-gantt-name-field]'); if (nm) { const o = A().selectedObjects()[0]; if (o && o.gantt) A().setGanttName(o, nm.value); return true; }
           const add = e.target.closest('[data-gantt-res-add]'); if (add) { const o = A().selectedObjects()[0], v = add.value.split(',').map(x => x.trim()).filter(Boolean); add.value = ''; if (o && o.gantt && v.length) A().setGanttResources(o, [...(o.gantt.resources || []), ...v]); return true; } // Return or leaving the field
           const inp = e.target.closest('[data-gantt-k]'); if (!inp) return false;
-          const o = A().selectedObjects()[0]; if (o && o.gantt) A().setGanttField(o, inp.dataset.ganttK, inp.value);
+          const o = A().selectedObjects()[0]; if (o && o.gantt) A().setGanttField(o, inp.dataset.ganttK, inp.dataset.ganttK === 'start' ? +inp.value - 1 : inp.value); // the start is shown counted from 1, as in the header
           return true;
         },
       },

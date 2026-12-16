@@ -17,6 +17,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const App = window.App, M = window.Model, R = window.Render;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const tr = (k, p) => I18n.t(k, p);
+  const HUB_STYLES = ['point', 'circle', 'square', 'triangle', 'label'];
   Object.assign(App, {
     /* ----- multipart connections ----- */
     // A multipart connection is a centre node (a small shape with `multipart`, drawn as a dark dot, or as a pill with
@@ -39,9 +40,20 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (label) { o.text = label; this.fitHub(o); }
       return o;
     },
-    // The look follows the label: a dark dot without one, a white pill around it otherwise (same centre).
+    // The style of the centre (multipart.style): a small dot, a circle, a square, a triangle, or a label (a pill around
+    // the text, with or without an outline: multipart.outline). Without a style: a label if it has a text, a dot otherwise.
+    hubStyle(o) { const s = o && o.multipart && o.multipart.style; return HUB_STYLES.includes(s) ? s : (String(o && o.text || '').trim() ? 'label' : 'point'); },
+    // The look follows the style (same centre).
     fitHub(o) {
-      const c = M.center(o), t = String(o.text || '').trim();
+      const c = M.center(o), t = String(o.text || '').trim(), st = this.hubStyle(o), dark = '#1d1d1f';
+      if (st !== 'label') {
+        const [shape, w, h] = { point: ['Circle', 10, 10], circle: ['Circle', 16, 16], square: ['Rectangle', 12, 12], triangle: ['Triangle', 14, 13] }[st];
+        Object.assign(o, { shape, radius: 0, w, h, text: '' });
+        if (o.stroke.type === 'none') o.stroke = { ...o.stroke, type: 'single', color: dark };
+        o.x = c.x - o.w / 2; o.y = c.y - o.h / 2;
+        return;
+      }
+      o.stroke = { ...o.stroke, type: o.multipart.outline === false ? 'none' : 'single' };
       if (t) { const w = Math.max(24, Math.ceil(R.measureText(t, { ...o.font, size: o.font?.size || 10 }).width + 14)), h = Math.max(16, Math.round((o.font?.size || 10) * 1.2 + 6)); Object.assign(o, { shape: 'Rectangle', radius: h / 2, w, h }); if (o.fill.color === '#1d1d1f') o.fill = { ...o.fill, color: '#ffffff' }; }
       else { Object.assign(o, { shape: 'Circle', radius: 0, w: 12, h: 12 }); if (o.fill.color === '#ffffff') o.fill = { ...o.fill, color: '#1d1d1f' }; }
       o.x = c.x - o.w / 2; o.y = c.y - o.h / 2;
@@ -102,7 +114,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     },
     setHub(hub, k, v) {
       if (!this.isHub(hub) || this.isLocked(hub)) return;
-      if (k === 'label') { v = String(v ?? '').trim(); if ((hub.text || '') === v) return; this.checkpoint(); hub.text = v; this.fitHub(hub); }
+      if (k === 'label') { v = String(v ?? '').trim(); if ((hub.text || '') === v) return; this.checkpoint(); hub.text = v;
+        if (v) hub.multipart = { ...hub.multipart, style: 'label' };
+        else { hub.multipart = { ...hub.multipart, style: 'point' }; hub.fill = { ...hub.fill, type: 'solid', color: '#1d1d1f' }; } // no label: back to a dot
+        this.fitHub(hub); }
+      else if (k === 'style') { if (!HUB_STYLES.includes(v) || this.hubStyle(hub) === v) return; this.checkpoint(); hub.multipart = { ...hub.multipart, style: v }; if (v === 'label' && !String(hub.text || '').trim()) hub.text = tr('multipart.labelDefault');
+        const dark = '#1d1d1f'; hub.fill = { ...hub.fill, type: 'solid', color: v === 'circle' || v === 'label' ? '#ffffff' : dark }; hub.stroke = { ...hub.stroke, color: dark, width: v === 'circle' ? 1.5 : 1 };
+        this.fitHub(hub); }
+      else if (k === 'outline') { const on = v === true || v === 'true'; if ((hub.multipart.outline !== false) === on) return; this.checkpoint(); hub.multipart = { ...hub.multipart, outline: on }; this.fitHub(hub); }
       else if (k === 'head') { if ((hub.multipart.head || 'none') === v) return; this.checkpoint(); hub.multipart = { ...hub.multipart, head: v }; for (const l of this.hubBranches(hub)) if (l.branch !== 'source') l.head = v; }
       else if (k === 'source') { const l = this.find(v); if (!l || l.from !== hub.id) return; this.checkpoint(); for (const b of this.hubBranches(hub)) { if (b === l) { b.branch = 'source'; b.head = 'none'; } else if (b.branch === 'source') { delete b.branch; b.head = hub.multipart.head || 'none'; } } }
       else return;
@@ -128,25 +147,26 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     Inspector
       // ---- the centre node of a multipart connection: its label, the heads of its branches, new branches ----------
       .section('multipart', {
-        body: () => `<div class="irow"><span class="ilabel"${tx('multipart.label')}</span><span class="ictl"><input class="field" type="text" data-hub="label"${ta('placeholder', 'multipart.labelNone')}${ta('aria-label', 'multipart.label')}></span></div>` +
-          `<div class="irow"><span class="ilabel"${tx('multipart.head')}</span><span class="ictl"><select class="popup" data-hub="head"${ta('aria-label', 'multipart.head')}>${Inspector.HEADS.map(k => `<option value="${k}">${esc(tr('arrow.heads.' + k))}</option>`).join('')}</select></span></div>` +
-          `<div class="irow"><span class="ilabel"${tx('multipart.source')}</span><span class="ictl"><select class="popup" data-hub="source"${ta('aria-label', 'multipart.source')}></select></span></div>` +
+        body: () => `<div class="irow"><span class="ilabel"${tx('multipart.style')}</span><span class="ictl"><select class="popup" data-hub="style"${ta('aria-label', 'multipart.style')}>${HUB_STYLES.map(k => `<option value="${k}">${esc(tr('multipart.style.' + k))}</option>`).join('')}</select></span></div>` +
+          `<div class="irow" data-hub-label-row><span class="ilabel"${tx('multipart.label')}</span><span class="ictl"><input class="field" type="text" data-hub="label"${ta('placeholder', 'multipart.labelNone')}${ta('aria-label', 'multipart.label')}></span></div>` +
+          `<div class="irow" data-hub-label-row><span class="ilabel"></span><span class="ictl"><label class="check"><input type="checkbox" data-hub="outline"><span${tx('multipart.outline')}</span></label></span></div>` +
           `<div class="irow"><span class="ilabel"></span><span class="ictl"><span class="hint" data-hub-count></span></span></div>`,
         update(hp, ctx) {
           const App = A(), o = ctx.o && App.isHub(ctx.o) ? ctx.o : null; if (!o) return;
           const lab = hp.querySelector('[data-hub="label"]'); if (document.activeElement !== lab) lab.value = o.text || ''; lab.readOnly = !!(o.ptype && App.scriptOf(o));
-          hp.querySelector('[data-hub="head"]').value = o.multipart.head || 'none';
-          const bs = App.hubBranches(o), name = (l) => { const t = l.to && App.find(l.to); return t ? (objName(t) || '?') : tr('multipart.free'); };
-          hp.querySelector('[data-hub="source"]').innerHTML = `<option value="">${esc(tr('multipart.noSource'))}</option>` + bs.map(l => `<option value="${l.id}"${l.branch === 'source' ? ' selected' : ''}>${esc(name(l))}</option>`).join('');
+          const st = App.hubStyle(o); hp.querySelector('[data-hub="style"]').value = st;
+          for (const r of hp.querySelectorAll('[data-hub-label-row]')) r.hidden = st !== 'label';
+          hp.querySelector('[data-hub="outline"]').checked = o.multipart.outline !== false;
+          const bs = App.hubBranches(o);
           hp.querySelector('[data-hub-count]').textContent = tr('multipart.branches', { n: bs.length });
           for (const x of hp.querySelectorAll('[data-hub]')) x.disabled = App.isLocked(o);
         },
-        on: { change(e) { const he = e.target.closest('[data-hub]'); if (!he) return false; const o = A().selectedObjects()[0]; if (A().isHub(o)) A().setHub(o, he.dataset.hub, he.value); return true; } },
+        on: { change(e) { const he = e.target.closest('[data-hub]'); if (!he) return false; const o = A().selectedObjects()[0]; if (A().isHub(o)) A().setHub(o, he.dataset.hub, he.type === 'checkbox' ? he.checked : he.value); return true; } },
       });
     Kinds
       // the centre node of a multipart connection
       .layout('hub', {
-        sections: [['multipart', 'open'], ['fill', 'closed'], ['stroke', 'closed'], ['font', 'closed'], ['data', 'opt'], ['note', 'opt']],
+        sections: () => [['multipart', 'open'], ['fill', 'closed'], ['stroke', 'closed'], ...(App.selectedObjects().every(o => App.isHub(o) && App.hubStyle(o) === 'label') ? [['font', 'open']] : []), ['data', 'opt'], ['note', 'opt']],
         heading: ctx => ({ title: tr('pane.multipart'), subtitle: tr('ins.multipartSubtitle', { n: A().hubBranches(ctx.o).length }), glyph: 'hub' }),
       })
       .bar('hub', { shown: ['multipart.addBranch'] });

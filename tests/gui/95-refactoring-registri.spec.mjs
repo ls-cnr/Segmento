@@ -117,8 +117,7 @@ test.describe('12 Refactoring – registri', () => {
     expect(r.actions).toBeGreaterThan(5); expect(r.cmds).toBeGreaterThan(10);   // U3: le azioni della selezione sono uscite dall'inspector
     expect(r.noAction).toEqual([]); expect(r.noCmd).toEqual([]); expect(r.ops).toEqual([]); expect(r.layoutOps).toEqual([]);
     // Un clic su «Converti in disegno» diventa Commands.run('computed.convert')
-    await omni.openPanel('stencil');
-    await page.locator('#stencil-browser .stencil-tile[data-name="Pie Chart"]').dblclick();
+    await page.evaluate(() => { const o = Object.assign(App.makeShape(100, 100, 260, 200), Computed.create('pie')); App.addObject(o); App.select(o.id); }); // the Computed presets are no longer in the Stencils
     const pie = await omni.last();
     await expect(omni.svg(pie.id)).toHaveAttribute('data-computed-state', 'ok', { timeout: 10000 });
     await page.evaluate((id) => {
@@ -156,8 +155,7 @@ test.describe('12 Refactoring – registri', () => {
     expect(r.sameForm).toBe(true); expect(r.palette).toBe(true);
     expect(r.wells).toBeGreaterThan(5);
     // il campo colore di una proprietà dichiarata è quello del catalogo e funziona
-    await omni.openPanel('stencil');
-    await page.locator('#stencil-browser .stencil-tile[data-name="Pie Chart"]').dblclick();
+    await page.evaluate(() => { const o = Object.assign(App.makeShape(100, 100, 260, 200), Computed.create('pie')); App.addObject(o); App.select(o.id); }); // the Computed presets are no longer in the Stencils
     const pie = await omni.last();
     await expect(omni.svg(pie.id)).toHaveAttribute('data-computed-state', 'ok', { timeout: 10000 });
     const wellOk = await page.evaluate(() => { const w = Fields.well('fill.color'); return /^<label class="well"><input type="color" data-k="fill.color"><span><\/span><\/label>$/.test(w); });
@@ -186,7 +184,7 @@ test.describe('12 Refactoring – registri', () => {
     expect(r.missing).toEqual([]); expect(r.noLayout).toEqual([]); expect(r.noHeading).toEqual([]);
     for (const n of ['shape', 'line', 'text', 'multi', 'group', 'sagoma', 'diagram', 'compound', 'computed', 'hub', 'umlclass', 'umlline', 'pnode', 'pline', 'phub']) expect(Object.keys(r.layouts)).toContain(n);
     // pnode e pline: il tipo del profilo, poi le sezioni di forma e linea
-    expect(r.layouts.pnode).toEqual(['ptype', ...r.layouts.shape]); expect(r.layouts.pline).toEqual(['ptype', ...r.layouts.line]);
+    expect(r.layouts.pnode).toEqual(['ptype', ...r.layouts.shape]); expect(r.layouts.pline).toEqual(['ptype', ...r.layouts.line.filter(s => s !== 'arrows')]); // the heads come from the profile
     // ogni descrizione ha il suo pannello; le pagine classiche vengono dal registro
     expect(r.noPane).toEqual([]);
     expect(r.pages.every(n => n > 0)).toBe(true);
@@ -194,8 +192,7 @@ test.describe('12 Refactoring – registri', () => {
     // modern.js e ui.js non disegnano più le sezioni speciali
     expect(r.leftovers).toEqual([]);
     // la disposizione e l'intestazione della selezione: una torta, un gruppo
-    await omni.openPanel('stencil');
-    await page.locator('#stencil-browser .stencil-tile[data-name="Pie Chart"]').dblclick();
+    await page.evaluate(() => { const o = Object.assign(App.makeShape(100, 100, 260, 200), Computed.create('pie')); App.addObject(o); App.select(o.id); }); // the Computed presets are no longer in the Stencils
     const pie = await omni.last();
     await expect(omni.svg(pie.id)).toHaveAttribute('data-computed-state', 'ok', { timeout: 10000 });
     const one = await page.evaluate(() => { const ctx = Inspector.context(App.selectedObjects(), ModernUI); return { layout: ctx.layout, heading: Inspector.heading(ctx), title: document.querySelector('#ins-heading strong')?.textContent, shown: [...document.querySelectorAll('#inspector .ins-scroll > .pane')].map(p => p.dataset.pane) }; });

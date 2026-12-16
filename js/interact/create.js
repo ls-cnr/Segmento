@@ -91,11 +91,24 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       end(d, p, e, I, K) {
         if (!App.writableLayer()) { App.renderOverlay(); return; }
         if (!d.moved || (!(d.from&&d.from===d.to)&&Math.hypot(d.end.x - d.start.x, d.end.y - d.start.y) < 4)) { App.renderOverlay(); return; }
+        // a sequence diagram: no message between two activations of the same lifeline (a self message goes from an
+        // activation to itself); a message dropped on the lifeline of another object destroys it (the X ends it there)
+        const sd = !d.hub && d.from && App.sequenceDiagramOf(App.find(d.from)), A0 = sd && App.find(d.from);
+        let lifeline = null;
+        if (sd && A0 && A0.layoutPos && !A0.layoutLane) {
+          const B0 = d.to && App.find(d.to);
+          if (B0 && B0 !== A0 && !B0.layoutLane && B0.layoutLaneId === A0.layoutLaneId) { App.ghost = ''; App.renderOverlay(); App.toast(tr('seq.sameLane')); return; }
+          if (!d.to) {
+            const vert = sd.layout.orient !== 'horizontal', g = Layout.lanes(sd);
+            lifeline = g && g.lanes.find(ln => ln.id !== A0.layoutLaneId && (vert ? Math.abs(d.end.x - ln.line.x1) <= 10 && d.end.y >= ln.line.y1 && d.end.y <= ln.line.y2 + 30 : Math.abs(d.end.y - ln.line.y1) <= 10 && d.end.x >= ln.line.x1 && d.end.x <= ln.line.x2 + 30));
+          }
+        }
         App.checkpoint();
         const hub = d.hub && App.find(d.hub);
         const made = hub ? App.makeBranch(hub, d.to && App.find(d.to), { ...d.end }) : App.makeLine({ ...d.start }, { ...d.end }, d.from, d.to);
         if (d.from && d.fromMagnet != null) made.fromMagnet = d.fromMagnet;
         if (d.to && d.toMagnet != null) made.toMagnet = d.toMagnet;
+        if (lifeline) { made.to = lifeline.id; made.seqMsg = 'destroy'; delete made.toMagnet; const vert = sd.layout.orient !== 'horizontal'; made.layoutMsgAt = Math.max(0, Math.min(vert ? A0.h : A0.w, vert ? d.end.y - A0.y : d.end.x - A0.x)); }
         const ln = App.addObject(made);
         // a message of a sequence diagram: its kind and look follow (App.seqEnforce); one drawn from an activation to
         // itself is a self message, to a new activation nested in it a little further down

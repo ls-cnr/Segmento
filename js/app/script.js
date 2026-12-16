@@ -611,6 +611,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   Kinds.kind('phub', { order: 60, match: o => Kinds.is(o, 'hub') && inScript(o) })
     .kind('pline', { order: 60, match: o => o.type === 'line' && inScript(o) })
     .kind('pnode', { order: 59, match: o => inScript(o) });
+  // A constrained relation: its label comes from the profile's template (a transition: event [guard] / action), so it
+  // is not typed in the drawing; its heads come from the profile's style (docs/ANALISI_TESTO_V2.md, Free/Constrained)
+  const templated = (o) => { const h = App.scriptOf(o), P = h && App.scriptP(h), E = P && o.ptype && P.edges[o.ptype]; return !!(E && E.label); };
+  Kinds.trait('plabel', { match: o => o.type === 'line' && inScript(o) && templated(o), caps: { textEdit: false } });
 
   // The inspector's sections and layouts of the parts of a Script (js/inspector.js, js/kinds.js); in js/inspector-sections.js until
   // phase C6 of the refactoring.
@@ -625,7 +629,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     Kinds
       // a node and a relation of a Script complex object: its type and attributes from the profile first
       .layout('pnode', { sections: () => [['ptype', 'open'], ...shapeRows()], heading: scriptHeading })
-      .layout('pline', { sections: () => [['ptype', 'open'], ...lineRows()], heading: scriptHeading })
+      // the heads come from the profile; the label too when the relation has a template
+      .layout('pline', { sections: () => { const o = A().selectedObjects()[0], tpl = !!o && templated(o); return [['ptype', 'open'], ...lineRows().filter(r => r[0] !== 'arrows' && !(tpl && r[0] === 'label'))]; }, heading: scriptHeading })
       .bar('pnode', { shown: ['script.restyle'], more: ['edit.connectedObjects'] })
       .bar('pline', { shown: ['line.reverse', 'script.restyle'], more: ['edit.connectedObjects'] })
       .bar('phub', { shown: ['multipart.addBranch'] })

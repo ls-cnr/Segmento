@@ -263,9 +263,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (L.unit === 'month') d.setUTCMonth(d.getUTCMonth() + k); else d.setUTCDate(d.getUTCDate() + k * (L.unit === 'week' ? 7 : 1));
     return d;
   }
-  // A unit as a date (with a start date) or as its number: what the Start and Due columns show
-  function unitText(L, k) {
-    const d0 = date0(L); if (!d0) return String(k);
+  // A unit as a date (with a start date) or as its number, counted from 1: what the Start and Due columns show.
+  // end: k is where an element ends (its last unit is k, counted from 1)
+  function unitText(L, k, end) {
+    const d0 = date0(L); if (!d0) return String(end ? Math.max(1, k) : k + 1);
     const d = dateAt(L, d0, k), p = (n) => String(n).padStart(2, '0');
     return L.unit === 'month' ? `${p(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}` : `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${String(d.getUTCFullYear()).slice(2)}`;
   }
@@ -275,7 +276,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (key === 'name') return String(o.text || '').split('\n')[0];
     if (key === 'res') return k === 'task' && Array.isArray(g.resources) ? g.resources.join(', ') : '';
     if (key === 'start') return unitText(L, g.start);
-    if (key === 'due') return unitText(L, g.start + g.duration);
+    if (key === 'due') return k === 'milestone' ? unitText(L, g.start) : unitText(L, g.start + g.duration, true);
     if (key === 'dur') return String(g.duration);
     if (key === 'pct') return k === 'milestone' ? '' : `${g.progress}%`;
     return '';
@@ -309,7 +310,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   function labels(L, U, units) {
     const d0 = /^\d{4}-\d{2}-\d{2}$/.test(L.startDate || '') ? new Date(L.startDate + 'T00:00:00Z') : null;
     const text = (k) => {
-      if (!d0 || isNaN(d0)) return String(k);
+      if (!d0 || isNaN(d0)) return String(k + 1); // the first unit is 1
       const d = dateAt(L, d0, k);
       if (L.unit === 'month') return fmt({ month: 'short' }).format(d); // the year is in the row above
       if (L.unit === 'week') return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`;

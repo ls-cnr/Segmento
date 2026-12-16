@@ -55,8 +55,8 @@ test.describe('41 Gantt: colonne, intestazione, Excel', () => {
     await param(page, ids.gid, 'dates', true); await param(page, ids.gid, 'percent', true);
     expect((await grid(page, ids.gid)).cols).toEqual(['name', 'start', 'due', 'dur', 'pct']);
     const cells = (id) => page.locator(`#content .gantt-cell[data-gantt-cell="${id}"]`).allTextContents();
-    expect(await cells(ids.a)).toEqual(['0', '3', '3', '100%']);
-    expect(await cells(ids.m)).toEqual(['8', '8', '0']); // a milestone has no %
+    expect(await cells(ids.a)).toEqual(['1', '3', '3', '100%']); // units counted from 1
+    expect(await cells(ids.m)).toEqual(['9', '9', '0']); // a milestone has no %
     await param(page, ids.gid, 'startDate', '2027-01-04');
     expect(await cells(ids.a)).toEqual(['04/01/27', '07/01/27', '3', '100%']);
     await expect(page.locator('#content .gantt-col-unit')).toHaveText('giorni');
@@ -68,7 +68,7 @@ test.describe('41 Gantt: colonne, intestazione, Excel', () => {
     const ids = await gantt(page);
     let g = await grid(page, ids.gid);
     expect(g.groups.slice(0, 2)).toEqual(['Sett. 1', 'Sett. 2']);
-    expect(g.labels.slice(0, 2)).toEqual(['0', '1']);
+    expect(g.labels.slice(0, 2)).toEqual(['1', '2']);
     await param(page, ids.gid, 'startDate', '2027-01-04'); // a Monday
     g = await grid(page, ids.gid);
     expect(g.groups[0]).toBe('Sett. 1 · 04/01');

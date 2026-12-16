@@ -58,14 +58,17 @@ test.describe('44 Mermaid, fase 1', () => {
     await expect(page.locator('.import-sheet [data-opt="graph.engine"]')).toHaveCount(0);
     await expect(page.locator('.import-sheet [data-opt="graph.direction"]')).toHaveCount(1);
     await expect(page.locator('.im-meta')).toContainText('diventa Gerarchico');
-    // forme indipendenti: si sceglie ancora il layout con cui disporle
+    // il menu dice già quale oggetto complesso diventa; forme indipendenti: niente da scegliere
+    await expect(page.locator('.import-sheet [data-opt="graph.result"] option').first()).toHaveText('Oggetto complesso: Gerarchia');
     await page.locator('.import-sheet [data-opt="graph.result"]').selectOption('shapes'); await ready(page);
-    await expect(page.locator('.import-sheet [data-opt="graph.engine"]')).toHaveCount(1);
+    await expect(page.locator('.import-sheet [data-opt="graph.engine"]')).toHaveCount(0);
+    await expect(page.locator('.import-sheet [data-opt="graph.direction"]')).toHaveCount(0);
+    await expect(page.locator('.import-sheet [data-opt="graph.edges"]')).toHaveCount(0);
     await expect(page.locator('.im-meta')).not.toContainText('diventa');
     // un file di sequenza scelto in un'altra scheda va nella scheda Mermaid
     await page.locator('.im-fmt', { hasText: 'SVG' }).click();
     await chooseFile(page, 'sequenza.mmd');
-    await expect(page.locator('.im-fmt.on')).toHaveText('Mermaid');
+    await expect(page.locator('.im-fmt.on > span')).toHaveText('Mermaid');
     await expect(page.locator('.im-meta')).toContainText('diventa Sequenza');
   });
 
@@ -126,7 +129,7 @@ test.describe('44 Mermaid, fase 1', () => {
       ['3. apri', 'create', 'Server', 'head:Database'],
       ['4. scrivi', 'async', 'Server', 'Database'],
       ['5. ok', 'reply', 'Database', 'Server'],
-      ['6. chiudi', 'destroy', 'Server', 'Database'],
+      ['6. chiudi', 'destroy', 'Server', 'head:Database'], // the destruction ends on the lifeline (its lane), where the X is
       ['7. stato', 'reply', 'Server', 'Cliente'],
       ['8. risposta', 'reply', 'Server', 'Cliente'],
     ]);

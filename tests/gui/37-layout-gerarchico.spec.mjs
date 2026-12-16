@@ -179,11 +179,12 @@ test.describe('3.11 Layout gerarchico', () => {
     expect(await lineOf(page, ids.A, sib)).toBeTruthy();
     b = await boxes(page, { ...ids, S: sib });
     expect(ranksOf(b).S).toBe(1); expect(b.S.x).toBeGreaterThan(b.B.x);   // subito a destra di B
-    await ui(page).locator('[data-layout-op="add-node"]').click();
-    const root = await page.evaluate(() => App.selection[0]);
-    expect(ranksOf(await boxes(page, { ...ids, R: root })).R).toBe(0);
+    // una sola radice: niente «＋ Nodo», e la radice non ha fratelli
+    await expect(ui(page).locator('[data-layout-op="add-node"]')).toHaveCount(0);
+    await page.evaluate((id) => App.select([id]), ids.A);
+    await expect(ui(page).locator('[data-layout-op="add-sibling"]')).toBeDisabled();
     await expect(page.locator('#text-editor')).toBeHidden();
-    for (let i = 0; i < 4; i++) await omni.cmd('z');   // nodo, fratello, nipote, figlio: un passo ciascuno
+    for (let i = 0; i < 3; i++) await omni.cmd('z');   // fratello, nipote, figlio: un passo ciascuno
     expect(await page.evaluate(() => App.activeLayer().objects.length)).toBe(3);
   });
 
@@ -268,7 +269,7 @@ test.describe('3.11 Layout gerarchico', () => {
     await expect(params.locator('[data-layout-op]')).toHaveCount(0);
     // nella barra in alto restano le operazioni, in ordine
     const order = await bar(page).evaluate(r => [...r.querySelectorAll('[data-layout-set], [data-layout-k], [data-layout-op]')].map(e => e.dataset.layoutOp || 'param'));
-    expect(order).toEqual(['add-node', 'add-child', 'add-sibling', 'collapse', 'mermaid']);
+    expect(order).toEqual(['add-child', 'add-sibling', 'collapse', 'mermaid']);
     // le spiegazioni restano nei tooltip
     await expect(ui(page).locator('[data-layout-op="add-child"]')).toHaveAttribute('title', /figlio/);
     await expect(ui(page).locator('.lb-title')).toHaveAttribute('title', /con ⌥ suo fratello/);

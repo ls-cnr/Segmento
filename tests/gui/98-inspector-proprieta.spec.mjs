@@ -54,8 +54,7 @@ test.describe('15 Inspector con solo proprietà', () => {
 
   test('15.3 Computed shape, oggetto complesso, Script e multipart: niente pulsanti nell\'inspector; le condizioni di prima valgono nella barra', async ({ omni, page }) => {
     // Computed shape: Converti è disattivato se la forma è bloccata, come lo era il pulsante
-    await omni.openPanel('stencil');
-    await page.locator('#stencil-browser .stencil-tile[data-name="Pie Chart"]').dblclick();
+    await page.evaluate(() => { const o = Object.assign(App.makeShape(100, 100, 260, 200), Computed.create('pie')); App.addObject(o); App.select(o.id); }); // the Computed presets are no longer in the Stencils
     const pie = await omni.last();
     await expect(omni.svg(pie.id)).toHaveAttribute('data-computed-state', 'ok', { timeout: 10000 });
     await omni.openPane('computed');
@@ -79,13 +78,13 @@ test.describe('15 Inspector con solo proprietà', () => {
     const gid = await page.evaluate(() => App.selectedDiagram().id);
     await page.evaluate((gid) => App.setScriptProfile(App.host(gid), 'id: x\nnodes: 3\n'), gid);
     await expect.poll(async () => (await omni.barState('script.saveToLibrary')).enabled, 'un profilo con errori non si salva').toBe(false);
-    // multipart: etichetta, punta e origine nell'inspector; + Ramo nella barra
+    // multipart: stile del nodo centrale nell'inspector; + Ramo nella barra
     await omni.clickEmpty();
     const p = await omni.drawShape(700, 60, 80, 40), q = await omni.drawShape(640, 220, 80, 40), r = await omni.drawShape(760, 220, 80, 40);
     await page.evaluate((ids) => App.select(ids), [p.id, q.id, r.id]);
     await omni.barRun('multipart.join');
     await expect.poll(() => page.evaluate(() => App.selectedObjects().some(o => App.isHub(o)))).toBe(true);
-    await expect(page.locator('#inspector [data-hub="label"]')).toBeVisible();
+    await expect(page.locator('#inspector [data-hub="style"]')).toBeVisible();
     expect(await inspectorActions(page)).toEqual([]);
     const before = await page.evaluate(() => App.hubBranches(App.selectedObjects().find(o => App.isHub(o))).length);
     await omni.barRun('multipart.addBranch');

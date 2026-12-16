@@ -305,6 +305,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         for(const [id,mode,req] of Kinds.layoutOf(layout)?.sections||[]){
           if(req&&!when[req]())continue;
           if(id==='align'&&sel.every(o=>A.laidOut(o)))continue; // the automatic layout places them
+          if(id==='typo'&&sel.some(o=>o.type!=='line'&&A.textModeOf(o)!=='simple'))continue; // Markdown and LaTeX have no typography: not even offered
           if(mode==='opt'){optional.push(id);if(!applied(id))continue;}
           for(const pid of paneGroups[id]?.panes||[id])if(!base.includes(pid)){base.push(pid);paneDefaults[pid]=mode!=='closed';}
         }
@@ -345,10 +346,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if(sel.length>1)for(const id of ['fill','stroke','font','shadow','geometry']){const values=sel.map(o=>JSON.stringify(o[id]));if(values.some(v=>v!==values[0])){const summary=$('.pane-summary',paneMap.get(id));if(summary)summary.textContent=tr('common.mixed');}}
       if(this.entity==='document'&&!$('#document-defaults-note',heading)){heading.insertAdjacentHTML('beforeend',`<span id="document-defaults-note" class="dummy-label"${tx('ins.documentNote')}</span>`);}
       Inspector.update(ctx,id=>paneMap.get(id),true); // the area's inheritance, the layer, the ends of the lines
+      {const branches=A.targets().length>0&&A.targets().every(o=>o.type==='line'&&Kinds.is(o,'branch'));const p=$('[data-arrow-preview="tail"]',ins);if(p){p.disabled=branches;p.title=branches?tr('multipart.noTail'):'';}$$('[data-k="tailScale"]',ins).forEach(el=>{el.disabled=branches;});} // a branch of a multipart connection: only the end at the shape has a head
       for(const end of ['tail','head']){const values=A.targets().map(o=>o[end]||'none'),mixed=values.some(v=>v!==values[0]),select=$(`select[data-k="${end}"]`,ins),name=mixed?tr('common.mixed'):tr('arrow.heads.'+(headKindsAll.includes(values[0])?values[0]:'none'));$(`[data-arrow-preview="${end}"]`,ins).innerHTML=(mixed?'':this.arrowPreview(values[0],end))+`<span>${esc(name)}</span>`+icon('expand_more');$$(`[data-arrow-choices="${end}"] button`,ins).forEach(b=>{b.setAttribute('aria-selected',String(!mixed&&b.dataset.arrowKind===values[0]));b.setAttribute('aria-pressed',String(!mixed&&b.dataset.arrowKind===values[0]));});}
       const linked=A.targets().every(o=>o.linkEndSizes),link=$('[data-modern-action="link-end-sizes"]',ins);link.setAttribute('aria-pressed',String(linked));link.innerHTML=icon(linked?'link':'lock_open')+`<span>${esc(tr(linked?'arrow.linked':'arrow.independent'))}</span>`;link.title=tr(linked?'arrow.linkedTitle':'arrow.independentTitle');
       const lineHeightControl=$('[data-k="font.lineHeight"]',ins);if(lineHeightControl&&lineHeightControl!==document.activeElement&&!lineHeightControl.value)lineHeightControl.value=sel.every(o=>o.type==='line')&&sel.length?'1.4':'1.2';
-      for(const element of $$('[data-k]',ins))if(['INPUT','SELECT'].includes(element.tagName)&&sel.length>1){
+      for(const element of $$('[data-k]',ins))if(['INPUT','SELECT'].includes(element.tagName)&&sel.length>1&&element.dataset.k!=='magnets'){ // magnets: no «Mixed» entry (the menu stays blank)
         const vals=sel.map(o=>element.dataset.k.split('.').reduce((v,k)=>v?.[k],o));const mixed=vals.some(v=>JSON.stringify(v)!==JSON.stringify(vals[0]));
         if(element.tagName==='SELECT'){let option=element.querySelector('[data-mixed-option]');if(mixed){if(!option){option=new Option(tr('common.mixed'),'__mixed__');option.disabled=true;option.dataset.mixedOption='1';element.add(option);}element.value='__mixed__';}else option?.remove();}else if(element.type==='number'||element.type==='text')element.placeholder=mixed?tr('common.mixed'):'';
       }
@@ -437,7 +439,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         const alignIcon=(px)=>`<svg class="lb-align-icon" viewBox="0 0 22 16" width="22" height="16" aria-hidden="true"><rect x="${px}" y="1.5" width="8" height="5" rx="1" fill="currentColor"/><rect x="2" y="9.5" width="8" height="5" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="12" y="9.5" width="8" height="5" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>`;
         // the operations are tiles like the commands above: an icon, the name without its leading sign (＋ ⇲ ⤒ ⇹)
         const op=(o,label,title,data='')=>`<button class="cb-tile" data-layout-op="${o}" title="${esc(title)}"><span class="cb-icon" aria-hidden="true">${window.Icons[LB_ICON[o]||'dot']}</span><span class="cb-label"${data}>${esc(opText(label))}</span></button>`,sep='<span class="lb-sep"></span>';
-        const grow=op('add-node',tr('lb.op.add-node'),tr('lb.op.add-node.t'))+op('add-child',tr('lb.op.add-child'),tr('lb.op.add-child.t'))+op('add-sibling',tr('lb.op.add-sibling'),tr('lb.op.add-sibling.t'));
+        const grow=op('add-child',tr('lb.op.add-child'),tr('lb.op.add-child.t'))+op('add-sibling',tr('lb.op.add-sibling'),tr('lb.op.add-sibling.t'));
         const collapse=op('collapse',tr('lb.op.collapse'),tr('lb.op.collapse.t'),' data-collapse-label');
         const title=(name)=>`<strong class="lb-title" title="${esc(tr(L.type==='orthogonal'?'lb.title.orthogonal.t':L.type==='swimlane'?'lb.title.swimlane.t':'lb.title.tree.t'))}">${icon('schema')}${esc(tr(name))} <small>${esc(this.layerName(layer))}</small></strong>`;
         bar.innerHTML=L.type==='gantt'
@@ -504,7 +506,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       for(const o of $$('output[data-layout-out]',pr)){const r=$(`[data-layout-k="${o.dataset.layoutOut}"]`,pr);if(r&&r.dataset.unit==='len'&&!r._live)o.textContent=this.sliderText(+r.value,'len');}
       const root=radial&&Layout.rootOf(layer);
       const dis=(o,v)=>{const b=$(`[data-layout-op="${o}"]`,bar);if(b)b.disabled=!v||layer.locked;};
-      dis('add-node',true);dis('add-child',!!n);dis('add-sibling',!!n);dis('collapse',!!n&&kids>0);
+      dis('add-node',true);dis('add-child',!!n);dis('add-sibling',!!n&&(L.type!=='hierarchical'&&L.type!=='radial'||Layout.parents(layer,n.id).length>0));dis('collapse',!!n&&kids>0);
       dis('focus',!!n&&n!==root);
 dis('branch-axis',!!n&&n!==root);
       if(L.type==='swimlane'){const lane=A.laneOfSelection(layer),sel=A.selectedObjects();dis('lane-add',true);dis('pool-add',Layout.laneList(layer).top.some(x=>x.layoutLane==='lane'));dis('pool-remove',!!A.poolOfSelection(layer));if(L.kind==='sequence'){const ln=lane&&lane.layoutLane==='lane'?lane:null;dis('lane-detach',!!ln);$('[data-detach-label]',bar).textContent=opText(tr(ln?.layoutLaneInset?'lb.op.lane-reattach':'lb.op.lane-detach'));}

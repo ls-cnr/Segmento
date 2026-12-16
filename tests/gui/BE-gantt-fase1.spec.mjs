@@ -67,7 +67,7 @@ test.describe('35 Gantt, fase 1: modello e disegno', () => {
     expect(names.map(n => n[2])).toEqual(['bold', null, null, null]);
     await expect(page.locator('#content .gantt-twisty')).toHaveCount(1);
     const ticks = await page.locator('#content .gantt-tick').allTextContents();
-    expect(ticks.slice(0, 3)).toEqual(['0', '1', '2']);
+    expect(ticks.slice(0, 3)).toEqual(['1', '2', '3']);
   });
 
   test('35.6 con la data d\'avvio l\'intestazione mostra le date (giorni, settimane, mesi); gli elementi restano relativi', async ({ omni, page }) => {
@@ -82,7 +82,7 @@ test.describe('35 Gantt, fase 1: modello e disegno', () => {
     expect((await ticks())[1]).toBe('feb'); // months: the name, the year above
     expect((await el(page, ids.d)).g.start).toBe(3);
     await page.evaluate((gid) => { App.setLayoutParam(App.host(gid), 'startDate', 'domani'); }, ids.gid);
-    expect((await ticks())[0]).toBe('0');
+    expect((await ticks())[0]).toBe('1');
   });
 
   test('35.7 un riepilogo chiuso nasconde le righe dei figli; le righe sotto salgono', async ({ omni, page }) => {

@@ -900,7 +900,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const made = new Map(), headBox = (q) => turned({ x: q.x, y: q.y, w: q.w, h: q.h }, q.layoutRotated ? q.rotation : 0);
       g.edges.forEach(e => {
         const p = g.byId[e.from], q = g.byId[e.to], f = list.flat.find(x => x.lane === q);
-        if (isHeader(p) || !f || p.layoutLaneId === q.id) return;
+        if (isHeader(p) || !f || p.layoutLaneId === q.id || e.seqMsg === 'destroy') return;
         let m = magnetAt(p, e.fromMagnet); if (m == null && e.layoutMsgAt != null) m = F(p).s + e.layoutMsgAt;
         if (m == null) { m = F(p).s + Math.min(10, along(p) / 2); for (let t = m; t <= F(p).e; t += 10) if (!busy(p, t)) { m = t; break; } }
         m = Math.min(F(p).e - Math.min(2, along(p) / 2), Math.max(F(p).s + Math.min(2, along(p) / 2), m));
@@ -940,6 +940,18 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       g.edges.forEach(e => {
         const p = g.byId[e.from], q = g.byId[e.to];
         if (isHeader(p)) return;
+        if (isHeader(q) && e.seqMsg === 'destroy') { // destruction: to the lifeline of the object, which ends there on an X
+          const l = at.get(q.id); if (!l || p.layoutLaneId === q.id) return;
+          const c = l.s + l.W / 2, k = along(p), m = F(p).s + Math.min(k - Math.min(2, k / 2), Math.max(Math.min(2, k / 2), e.layoutMsgAt != null ? +e.layoutMsgAt : k / 2));
+          e.layoutMsgAt = Math.round((m - F(p).s) * 100) / 100; take(p, m);
+          const first = A(p).s < c;
+          keep(e);
+          e.fromPort = vert ? { fx: first ? 1 : 0, fy: (m - p.y) / p.h } : { fx: (m - p.x) / p.w, fy: first ? 1 : 0 };
+          const end = vert ? { x: c, y: m } : { x: m, y: c };
+          e.toPort = { fx: (end.x - q.x) / (q.w || 1), fy: (end.y - q.y) / (q.h || 1) };
+          e.points = [at2(p, e.fromPort), end];
+          return;
+        }
         if (isHeader(q)) { // creation: straight to the side of the head
           if (!made.has(e.id)) return;
           const hb = headBox(q), first = A(p).s < A(hb).s;
@@ -993,7 +1005,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const byId = Object.fromEntries(own(layer).map(o => [o.id, o]));
     const out = ls.map(l => {
       const a = A(l.hb), c = (a.s + a.e) / 2, s0 = l.drop ? F(l.hb).e : bodyStart;
-      const ends = lineObjs.filter(o => byId[o.to] && byId[o.to].layoutLaneId === l.lane.id).map(o => { const q = o.points[o.points.length - 1]; return vert ? q.y : q.x; });
+      const ends = lineObjs.filter(o => byId[o.to] && (byId[o.to].layoutLaneId === l.lane.id || o.to === l.lane.id)).map(o => { const q = o.points[o.points.length - 1]; return vert ? q.y : q.x; });
       const e0 = ends.length ? Math.min(...ends) : end;
       return { id: l.lane.id, header: l.lane, pool: l.pool, body: rect(a.s, a.e, bodyStart, end),
         line: vert ? { x1: c, y1: s0, x2: c, y2: e0 } : { x1: s0, y1: c, x2: e0, y2: c },

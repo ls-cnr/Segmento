@@ -96,3 +96,15 @@ Restano:
 - **«Altro»** è l'ultima tessera e apre una **seconda fila** di tessere nello stesso stile, al posto del menu a tendina. Resta aperta finché la selezione ha gli stessi comandi; una selezione diversa la chiude.
 - **Riga del layout.** I «+ Tipo» degli Script e le operazioni (Compatta, Collassa, Corsia, Pool, Stacca…) sono tessere come i comandi; i parametri (cursori, segmenti) restano controlli compatti, e la riga va a capo se serve.
 - **Esc** non compare più neppure come suggerimento dentro «Modifica parti».
+
+## 7. Elementi liberi ed elementi vincolati (da fare, 2026-12-16)
+
+Le forme, le linee e i testi di un diagramma con layout (statechart, sequenza, UML, Gantt, profili) non sono liberi:
+il layout ne decide la posizione, il percorso, le punte e spesso il testo (una transizione mostra «evento [guardia] /
+azione» dai suoi campi). Oggi i comandi e le sezioni che non valgono sono tolti a mano, tipo per tipo: una relazione
+di uno Script con un modello d'etichetta non ha «Aggiungi etichetta», né la sezione Etichetta, né le Punte; le linee
+UML, di sequenza e del Gantt non hanno le Punte.
+
+Da sistematizzare: due famiglie di elementi, **liberi** (Forma, Linea, Testo) e **vincolati** (Forma, Linea, Testo
+vincolati), con un unico registro di ciò che il layout controlla (posizione, misura, percorso, punte, testo, stile) da
+cui l'inspector e la barra dei Comandi ricavano da soli cosa mostrare.

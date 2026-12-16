@@ -51,12 +51,12 @@ test.describe('22 «+ Tipo» del profilo nella riga del diagramma', () => {
     expect(await page.evaluate((id) => !!App.find(id), d.id)).toBe(false);
   });
 
-  test('22.4 un diagramma che non è uno Script tiene + Nodo, + Figlio, + Fratello', async ({ omni, page }) => {
+  test('22.4 un diagramma che non è uno Script tiene + Figlio e + Fratello (un albero ha una sola radice: niente + Nodo)', async ({ omni, page }) => {
     await page.evaluate(() => { App.createDiagram('hierarchical', { x: 120, y: 120 }); });
     await page.evaluate(() => { const h = App.selectedDiagram(); App.enterFocus(h.diagram.id); App.select([h.objects.find(o => o.type !== 'line').id]); });
     await expect(page.locator('#layout-bar [data-layout-op="add-child"]')).toBeVisible();
     await expect(page.locator('#layout-bar [data-layout-op="add-sibling"]')).toBeVisible();
-    await expect(page.locator('#layout-bar [data-layout-op="add-node"]')).toBeVisible();
+    await expect(page.locator('#layout-bar [data-layout-op="add-node"]')).toHaveCount(0);
     await expect(page.locator('#layout-bar [data-lb-grow]')).toHaveCount(0);
   });
 });
