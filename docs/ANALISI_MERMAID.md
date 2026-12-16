@@ -1,6 +1,6 @@
 # Analisi — Mermaid: importazione di più tipi, esportazione degli oggetti complessi
 
-Stato: **fase 1 fatta (2026-12-16): diagrammi di flusso e di sequenza.** Fasi 2–4 da fare.
+Stato: **fasi 1 e 2 fatte (2026-12-16): diagrammi di flusso, di sequenza, di classi, di stato, entità-relazione.** Fasi 3–4 da fare.
 
 ## 1. Da dove si parte
 
@@ -74,7 +74,15 @@ Ogni fase con i suoi test GUI, la suite completa, PIANO e REPORT.
 - **Sequenza:** `participant` / `actor` (con `as`), `create participant`, `destroy`, `activate` / `deactivate`, `+` / `-` sul messaggio, `autonumber` (numero davanti al testo), `title`. Frecce: `->>` sincrono, `-)` asincrono, `-->>` e `--)` ritorno; `->`, `-->`, `-x`, `--x`, `<<->>` diventano sincroni o di ritorno (avviso). Ogni messaggio termina su un'attivazione: quella aperta, altrimenti una implicita che copre i messaggi del partecipante dall'ultima attivazione esplicita. Automessaggio: un'attivazione breve annidata. Note e frammenti (`loop`, `alt`, …): i messaggi dentro restano, il resto nel resoconto.
 - Test 44.1–44.5 (`BN-mermaid-fase1`); 8.1.1, 8.5.1 e 8.5.2 aggiornati.
 
-## 7. Per il futuro
+## 7. Fase 2 — cosa c'è (2026-12-16)
+
+- **Classi → Classi UML:** `class X { … }` (anche su una riga, membri separati da `;`), `X : membro`, `class X["Etichetta"]`, generici `~T~` → `<T>`, stereotipi `<<interface>>` / `<<abstract>>` / `<<enumeration>>` (diventano il tipo di classe; gli altri restano stereotipo). Membri: `+String owner` → `+owner : String`, `+deposit(amount) bool` → `+deposit(amount) : bool`; `$` e `*` tolti (avviso). Relazioni `<|--`, `..|>`, `*--`, `o--`, `-->`, `..>`, `--`, `..` in entrambi i versi; molteplicità `"1"` / `"*"` sulle estremità; etichetta dopo `:`. Le classi sono disposte una volta (superclasse e tutto sopra), poi restano dove sono. Namespace, note, stili: nel resoconto.
+- **Stato → Statechart** (Script del profilo della libreria): stati, `state "Nome" as S`, `S : descrizione` (diventa il nome), stati composti `state X { … }` con i loro iniziali e finali (`[*]`), transizioni `evento [guardia] / azione`. Ogni composto contiene i suoi sottostati (disposti dentro, dal basso verso l'alto). Fork, join, scelte → stati normali; regioni concorrenti unite; note e stili nel resoconto.
+- **Entità-relazione → Entità-relazione** (Script del profilo della libreria): entità con attributi `tipo nome PK`, relazioni con le cardinalità (`||`, `|o`, `}o`, `}|` e speculari) e il verbo. FK, UK, commenti e relazioni non identificanti (`..`) nel resoconto.
+- Gli Script si costruiscono con i meccanismi dell'app in un documento di prova (`App.inScratch`): il documento vero, la sua cronologia e la vista non cambiano finché non si importa.
+- Test 45.1–45.4 (`BO-mermaid-fase2`).
+
+## 8. Per il futuro
 
 - **Timeline:** periodi con eventi. Possibili strade discusse: Gantt con riepiloghi e traguardi, gerarchia orizzontale, sequenza. Da decidere quando servirà.
 - Esportazione Mermaid del Gantt (`gantt`) e delle forme Computed (torta, grafico XY): non richiesta ora, facile dopo la fase 4.

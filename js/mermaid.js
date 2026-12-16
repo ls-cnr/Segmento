@@ -4,7 +4,9 @@
  *   - flowchart / graph: with subgraphs → Activity (a lane per subgraph); a tree → Hierarchical; else Orthogonal
  *     (or independent shapes, as the import panel asks);
  *   - sequenceDiagram → Sequence: participants → lifelines, messages → messages between activations (sync, async,
- *     reply, create, destroy, self), activate / deactivate and +/- → activations.
+ *     reply, create, destroy, self), activate / deactivate and +/- → activations;
+ *   - classDiagram → UML Classes; stateDiagram → a Script of the Statechart profile; erDiagram → a Script of the ER
+ *     profile (the Scripts made by the app itself in a scratch document, App.inScratch).
  * Used by js/importer.js (the Mermaid tab), which lends its helpers (Importer._h: shapes, lines, fonts, fragments). */
 (function () {
   'use strict';
@@ -26,13 +28,16 @@
   // 'flowchart', 'sequence', or the keyword of a kind not read (yet), '' for an empty text
   function kindOf(text) {
     const k = prep(text).keyword;
-    return /^(flowchart|graph)$/i.test(k) ? 'flowchart' : k === 'sequenceDiagram' ? 'sequence' : k;
+    return /^(flowchart|graph)$/i.test(k) ? 'flowchart' : k === 'sequenceDiagram' ? 'sequence' : /^classDiagram(-v2)?$/.test(k) ? 'class' : /^stateDiagram(-v2)?$/.test(k) ? 'state' : k === 'erDiagram' ? 'er' : k;
   }
   function parse(text) {
     const p = prep(text), kind = kindOf(text);
     if (!p.keyword) throw fail(tr('imp.err.mermaidEmpty'));
     if (kind === 'flowchart') return parseFlowchart(p.src, p.title);
     if (kind === 'sequence') return parseSequence(p.src.split('\n'), p.title);
+    if (kind === 'class') return parseClasses(p.src.split('\n'), p.title);
+    if (kind === 'state') return parseStates(p.src.split('\n'), p.title);
+    if (kind === 'er') return parseER(p.src.split('\n'), p.title);
     throw fail(tr('imp.err.mermaidKind', { kind: kind.replace(/[^\w-]/g, '') || '?' }));
   }
   // subgraph id [Title] · subgraph id["Title"] · subgraph Title with spaces · subgraph
@@ -359,7 +364,252 @@
     frag.target = target;
     return frag;
   }
-  function build(g, opt, title) { return g.mm === 'sequence' ? fromSequence(g, title) : fromFlowchart(g, opt, title); }
+
+  /* ---------- Placing the nodes once (the layered layout over some pairs), then they stay where they are ---------- */
+  function arrange(nodes, pairs, dir) {
+    const I = H(), lines = pairs.filter(([a, b]) => a !== b).map(([a, b]) => I.lineObj([{ x: 0, y: 0 }, { x: 1, y: 1 }], { from: a, to: b }));
+    const host = { id: 'arrange', diagram: { layout: { ...Layout.defaultsFor('hierarchical'), type: 'hierarchical', direction: dir || 'TB', origin: { x: 0, y: 0 } } }, objects: [...nodes, ...lines] };
+    Object.defineProperty(host, 'layout', { get() { return host.diagram.layout; }, set(v) { host.diagram.layout = v; } });
+    Layout.apply(host); Layout.clear(host);
+    nodes.forEach(o => { delete o.layoutAt; delete o.layoutOrder; });
+  }
+  const DIRS = { TB: 'TB', TD: 'TB', BT: 'BT', LR: 'LR', RL: 'RL' };
+  const unq = (s) => String(s).trim().replace(/^"([\s\S]*)"$/, '$1');
+
+  /* ---------- Class diagrams → UML Classes ---------- */
+  // [token, relation, the side the line starts from]: our line goes from the child, the part, the client (head at `to`)
+  const CLASS_RELS = [['<|--', 'generalization', 'b'], ['--|>', 'generalization', 'a'], ['<|..', 'realization', 'b'], ['..|>', 'realization', 'a'],
+    ['*--', 'composition', 'b'], ['--*', 'composition', 'a'], ['o--', 'aggregation', 'b'], ['--o', 'aggregation', 'a'],
+    ['<--', 'association', 'b'], ['-->', 'association', 'a'], ['<..', 'dependency', 'b'], ['..>', 'dependency', 'a'], ['--', 'association', 'a'], ['..', 'dependency', 'a']];
+  const CLASS_REL = new RegExp('^("[^"]+"|[\\w.$-]+(?:~[^~]*~)?)\\s*(?:"([^"]*)"\\s*)?(' + CLASS_RELS.map(r => r[0].replace(/[|*.()]/g, '\\$&')).join('|') + ')\\s*(?:"([^"]*)"\\s*)?("[^"]+"|[\\w.$-]+(?:~[^~]*~)?)\\s*(?::\\s*(.*))?$');
+  const generic = (s) => String(s).replace(/~([^~]*)~/g, '<$1>');
+  // +String owner → +owner : String · +deposit(amount) bool → +deposit(amount) : bool
+  function classMember(s, note) {
+    s = s.trim(); if (/[$*]$/.test(s)) { note('imp.w.classStatic'); s = s.slice(0, -1).trim(); }
+    const m = /^([+\-#~]?)\s*([\s\S]*)$/.exec(s), vis = m[1]; let rest = generic(m[2]).trim();
+    if (rest.includes('(')) { const r = /^(.*\))\s*(.*)$/.exec(rest); return { op: true, text: vis + (r ? r[1] + (r[2].trim() ? ' : ' + r[2].trim() : '') : rest) }; }
+    const a = /^(\S+)\s+(\S+)$/.exec(rest); if (a && !rest.includes(':')) rest = a[2] + ' : ' + a[1];
+    return { op: false, text: vis + rest };
+  }
+  function parseClasses(lines, title) {
+    const m = { mm: 'class', title, classes: new Map(), rels: [], notes: [], dir: 'TB' };
+    const note = (k) => { const s = tr(k); if (!m.notes.includes(s)) m.notes.push(s); };
+    const cls = (raw) => {
+      const id = unq(raw).replace(/~[^~]*~$/, '');
+      let c = m.classes.get(id); if (!c) { c = { id, name: generic(unq(raw)), attrs: [], ops: [], kind: 'class', stereo: '' }; m.classes.set(id, c); }
+      if (/~[^~]*~$/.test(unq(raw))) c.name = generic(unq(raw));
+      return c;
+    };
+    const stereo = (c, s) => { const k = s.trim().toLowerCase(); if (k === 'interface') c.kind = 'interface'; else if (k === 'abstract') c.kind = 'abstract'; else if (k === 'enumeration' || k === 'enum') c.kind = 'enum'; else c.stereo = '«' + s.trim() + '»'; };
+    const blocks = []; let r, seen = false;
+    for (const raw of lines) {
+      const s = raw.trim(); if (!s) continue;
+      if (!seen) { seen = true; if (/^classDiagram(-v2)?\b/.test(s)) continue; }
+      const open = blocks[blocks.length - 1];
+      if (open && open.type === 'class') { // inside class X { … }
+        if (s === '}') { blocks.pop(); continue; }
+        if ((r = /^<<(.+)>>$/.exec(s))) { stereo(open.c, r[1]); continue; }
+        const mb = classMember(s, note); (mb.op ? open.c.ops : open.c.attrs).push(mb.text); continue;
+      }
+      if (s === '}') { blocks.pop(); continue; }
+      if ((r = /^direction\s+(\w+)$/i.exec(s))) { m.dir = DIRS[r[1].toUpperCase()] || 'TB'; continue; }
+      if ((r = /^namespace\s+\S+\s*\{?$/.exec(s))) { note('imp.w.classNamespaces'); blocks.push({ type: 'ns' }); continue; }
+      if (/^note\b/i.test(s)) { note('imp.w.mmNotes'); continue; }
+      if (/^(classDef|cssClass|style|click|link|callback)\b/.test(s)) { note('imp.w.mmStyles'); continue; }
+      if ((r = /^<<(.+)>>\s*(\S+)$/.exec(s))) { stereo(cls(r[2]), r[1]); continue; }
+      if ((r = /^class\s+("[^"]+"|[\w.$-]+(?:~[^~]*~)?)\s*\{(.*)\}$/.exec(s))) { // on one line: class X { +member; +other() }
+        const c = cls(r[1]); r[2].split(';').map(x => x.trim()).filter(Boolean).forEach(x => { if (/^<<(.+)>>$/.test(x)) stereo(c, x.slice(2, -2)); else { const mb = classMember(x, note); (mb.op ? c.ops : c.attrs).push(mb.text); } });
+        continue;
+      }
+      if ((r = /^class\s+("[^"]+"|[\w.$-]+(?:~[^~]*~)?)(?:\s*\["([^"]*)"\])?(?::::[\w-]+)?\s*(\{)?\s*(?:<<(.+)>>)?\s*$/.exec(s))) {
+        const c = cls(r[1]); if (r[2]) c.name = r[2]; if (r[4]) stereo(c, r[4]);
+        if (r[3]) blocks.push({ type: 'class', c });
+        continue;
+      }
+      if ((r = CLASS_REL.exec(s))) {
+        const [, a, ca, tok, cb, b, label] = r, def = CLASS_RELS.find(x => x[0] === tok);
+        const A = cls(a), B = cls(b), fromA = def[2] === 'a';
+        m.rels.push({ from: fromA ? A.id : B.id, to: fromA ? B.id : A.id, rel: def[1], text: label ? mmText(label) : '', fromMult: fromA ? ca : cb, toMult: fromA ? cb : ca });
+        continue;
+      }
+      if ((r = /^("[^"]+"|[\w.$-]+)\s*:\s*(.+)$/.exec(s))) { const c = cls(r[1]), mb = classMember(r[2], note); (mb.op ? c.ops : c.attrs).push(mb.text); continue; }
+      note('imp.w.unknownLines');
+    }
+    if (!m.classes.size) throw fail(tr('imp.err.mermaidNoNodes'));
+    return m;
+  }
+  function fromClasses(m, title) {
+    const I = H(), frag = I.newFragment(title), objs = frag.layers[0].objects, gid = M.uid('g'), ids = new Map();
+    m.notes.forEach(n => frag.notes.warn(n));
+    for (const c of m.classes.values()) {
+      const o = I.shapeObj(0, 0, 120, 60, { text: '', radius: 0, fill: I.solid('#ffffff') });
+      o.uml = { kind: c.kind, name: c.name, attrs: c.attrs.join('\n'), ops: c.ops.join('\n') }; if (c.stereo) o.uml.stereotype = c.stereo;
+      const L = Render.umlLayout(o); o.w = L.w; o.h = L.h; o.group = gid;
+      ids.set(c.id, o.id); objs.push(o);
+    }
+    const UP = ['generalization', 'realization', 'composition', 'aggregation']; // drawn below what they point to
+    const pairs = [];
+    for (const r of m.rels) {
+      const a = ids.get(r.from), b = ids.get(r.to), R = M.UML_RELS[r.rel];
+      const l = I.lineObj([{ x: 0, y: 0 }, { x: 1, y: 1 }], { from: a, to: b, head: R.head, tail: 'none', text: r.text, stroke: I.stroke('#000000', 1, R.pattern), font: I.font({ size: 11 }) });
+      l.umlRel = r.rel; l.group = gid;
+      if (R.ends && (r.fromMult || r.toMult)) l.umlEnds = { from: { mult: r.fromMult || '', role: '' }, to: { mult: r.toMult || '', role: '' } };
+      objs.push(l); pairs.push(UP.includes(r.rel) ? [b, a] : [a, b]);
+    }
+    arrange(objs.filter(o => o.type !== 'line'), pairs, m.dir);
+    place(frag, gid, m.title || title, { ...Layout.defaultsFor('orthogonal'), type: 'orthogonal', kind: 'class', origin: { x: 0, y: 0 } }, objs);
+    frag.target = 'class';
+    return frag;
+  }
+
+  /* ---------- Script diagrams (a profile of the library), made in a scratch document by the app itself ---------- */
+  async function scriptFragment(file, title, name, fill) {
+    if (!window.YAML) await Profile.load();
+    const b = (window.PROFILE_BUILTIN || []).find(x => x.file === file); if (!b) throw fail(tr('imp.err.noProfile', { name: file }));
+    const frag = H().newFragment(title);
+    App.inScratch((c) => {
+      const gid = App.createDiagram('script', { x: 0, y: 0, source: b.source }), layer = App.activeLayer();
+      const sample = new Set(layer.objects.filter(o => o.group === gid).map(o => o.id));
+      const h = App.host(gid), P = Profile.parse(h.layout.profile.source).profile;
+      const node = (type, attrs) => {
+        const o = App.makeShape(0, 0, 120, 60); o.group = gid; layer.objects.push(o);
+        App.scriptTypeShape(App.host(gid), P, o, type); o.pattrs = { ...o.pattrs, ...attrs };
+        const T = P.nodes[type]; if (T && T.text) { o.text = Profile.render(T.text, o.pattrs); o._ptext = o.text; }
+        return o;
+      };
+      const edge = (type, a, z, attrs) => {
+        const l = App.makeLine(M.center(a), M.center(z), a.id, z.id); l.group = gid; layer.objects.push(l);
+        const E = P.edges[type]; l.ptype = type; l.pattrs = { ...Profile.defaults(E), ...attrs }; if (E.label) l.text = Profile.render(E.label, l.pattrs);
+        return l;
+      };
+      const settle = () => { App.changed(); };
+      fill({ node, edge, settle, drop: () => { layer.objects = layer.objects.filter(o => !sample.has(o.id)); } });
+      App.changed();
+      const g = c.groups.find(x => x.id === gid); g.name = name || title;
+      frag.layers[0].objects.push(...layer.objects.filter(o => o.group === gid)); frag.groups.push(g);
+    });
+    return frag;
+  }
+
+  /* ---------- State diagrams → Statechart ---------- */
+  function parseStates(lines, title) {
+    const m = { mm: 'state', title, states: new Map(), trans: [], notes: [], dir: 'TB' };
+    const note = (k) => { const s = tr(k); if (!m.notes.includes(s)) m.notes.push(s); };
+    const scope = [null], cur = () => scope[scope.length - 1];
+    const st = (id) => { let s = m.states.get(id); if (!s) { s = { id, name: id, type: 'State', parent: cur() }; m.states.set(id, s); } return s; };
+    const pseudo = (type) => { const id = `[*]${type}@${cur() || ''}`; let s = m.states.get(id); if (!s) { s = { id, name: '', type, parent: cur() }; m.states.set(id, s); } return s; };
+    let r, seen = false, inNote = false;
+    for (const raw of lines) {
+      const s = raw.trim(); if (!s) continue;
+      if (!seen) { seen = true; if (/^stateDiagram(-v2)?\b/.test(s)) continue; }
+      if (inNote) { if (/^end\s+note$/i.test(s)) inNote = false; continue; }
+      if ((r = /^direction\s+(\w+)$/i.exec(s))) { m.dir = DIRS[r[1].toUpperCase()] || 'TB'; continue; }
+      if (/^note\b/i.test(s)) { note('imp.w.mmNotes'); if (!/:/.test(s)) inNote = true; continue; }
+      if (s === '}') { scope.pop(); if (!scope.length) scope.push(null); continue; }
+      if (s === '--') { note('imp.w.stateConcurrency'); continue; }
+      if (/^(classDef|class|style|click)\b/.test(s)) { note('imp.w.mmStyles'); continue; }
+      if ((r = /^state\s+"([^"]*)"\s+as\s+(\S+?)\s*(\{)?$/.exec(s))) { const x = st(r[2]); x.name = mmText(r[1]); if (r[3]) scope.push(x.id); continue; }
+      if ((r = /^state\s+(\S+?)\s*(?:<<(\w+)>>)?\s*(\{)?$/.exec(s))) { const x = st(r[1]); if (r[2]) note('imp.w.statePseudo'); if (r[3]) scope.push(x.id); continue; }
+      if ((r = /^(\S+?)\s*-->\s*(\S+?)\s*(?::\s*(.*))?$/.exec(s))) {
+        const a = r[1] === '[*]' ? pseudo('Initial') : st(r[1].replace(/:::[\w-]+$/, '')), b = r[2] === '[*]' ? pseudo('Final') : st(r[2].replace(/:::[\w-]+$/, ''));
+        const lab = /^([^[/]*?)\s*(?:\[([^\]]*)\])?\s*(?:\/\s*(.*))?$/.exec(r[3] ? mmText(r[3]) : '') || [];
+        m.trans.push({ from: a.id, to: b.id, event: (lab[1] || '').trim(), guard: (lab[2] || '').trim(), action: (lab[3] || '').trim() });
+        continue;
+      }
+      if ((r = /^(\S+?)\s*:\s*(.+)$/.exec(s))) { st(r[1]).name = mmText(r[2]); continue; }
+      if (/^\S+$/.test(s)) { st(s); continue; }
+      note('imp.w.unknownLines');
+    }
+    if (!m.states.size) throw fail(tr('imp.err.mermaidNoNodes'));
+    return m;
+  }
+  function fromStates(m, title) {
+    const I = H();
+    return scriptFragment('statechart', title, m.title || title, ({ node, edge, settle, drop }) => {
+      const obj = new Map();
+      for (const s of m.states.values()) {
+        const o = node(s.type, s.type === 'State' ? { name: s.name } : {});
+        if (s.type === 'State') o.w = Math.max(o.w, Math.round(I.measure(s.name, o.font).w + 30));
+        obj.set(s.id, o);
+      }
+      drop(); settle();
+      // each composite state: its children placed inside it first (bottom up), then the composite among its siblings
+      const kids = (id) => [...m.states.values()].filter(s => s.parent === id);
+      const under = (sid, scopeId) => { let s = m.states.get(sid); while (s && s.parent !== scopeId) s = m.states.get(s.parent); return s ? s.id : null; };
+      const rel = new Map(), PAD = 20, TOP = 34;
+      const level = (scopeId) => {
+        const ks = kids(scopeId); ks.forEach(k => { if (kids(k.id).length) level(k.id); });
+        const pairs = m.trans.map(t => [under(t.from, scopeId), under(t.to, scopeId)]).filter(([a, b]) => a && b && a !== b).map(([a, b]) => [obj.get(a).id, obj.get(b).id]);
+        const os = ks.map(k => obj.get(k.id)); arrange(os, pairs, m.dir);
+        if (scopeId) { // the composite around its children
+          const b = M.bbox(os, () => null), box = obj.get(scopeId);
+          box.w = Math.max(box.w, Math.round(b.w + 2 * PAD)); box.h = Math.round(b.h + PAD + TOP);
+          os.forEach(o => rel.set(o.id, { x: o.x - b.x + PAD, y: o.y - b.y + TOP }));
+        }
+      };
+      level(null);
+      const put = (scopeId) => kids(scopeId).forEach(k => {
+        const o = obj.get(k.id), p = scopeId && obj.get(scopeId), q = rel.get(o.id);
+        if (p && q) { o.x = p.x + q.x; o.y = p.y + q.y; o.pparent = p.id; }
+        put(k.id);
+      });
+      put(null);
+      for (const t of m.trans) edge('transition', obj.get(t.from), obj.get(t.to), { event: t.event, guard: t.guard, action: t.action });
+    }).then(f => { m.notes.forEach(n => f.notes.warn(n)); f.target = 'state'; return f; });
+  }
+
+  /* ---------- Entity-relationship diagrams → Entity-relationship ---------- */
+  const ER_LEFT = { '|o': 'zeroOrOne', '||': 'one', '}o': 'zeroOrMany', '}|': 'oneOrMany' }, ER_RIGHT = { 'o|': 'zeroOrOne', '||': 'one', 'o{': 'zeroOrMany', '|{': 'oneOrMany' };
+  const ER_REL = /^("[^"]+"|[\w.-]+)\s*(\|o|\|\||\}o|\}\|)(--|\.\.)(o\||\|\||o\{|\|\{)\s*("[^"]+"|[\w.-]+)\s*:\s*(.*)$/;
+  function parseER(lines, title) {
+    const m = { mm: 'er', title, entities: new Map(), rels: [], notes: [], dir: 'TB' };
+    const note = (k) => { const s = tr(k); if (!m.notes.includes(s)) m.notes.push(s); };
+    const ent = (raw, label) => { const id = unq(raw); let e = m.entities.get(id); if (!e) { e = { id, name: id, columns: [] }; m.entities.set(id, e); } if (label) e.name = label; return e; };
+    let r, seen = false, open = null;
+    for (const raw of lines) {
+      const s = raw.trim(); if (!s) continue;
+      if (!seen) { seen = true; if (/^erDiagram\b/.test(s)) continue; }
+      if (open) {
+        if (s === '}') { open = null; continue; }
+        if ((r = /^(\S+)\s+(\S+)(?:\s+((?:PK|FK|UK)(?:\s*,\s*(?:PK|FK|UK))*))?(?:\s+"([^"]*)")?$/.exec(s))) {
+          const keys = (r[3] || '').split(/\s*,\s*/).filter(Boolean);
+          if (keys.some(k => k !== 'PK') || r[4]) note('imp.w.erKeys');
+          open.columns.push({ name: r[2], type: generic(r[1]), pk: keys.includes('PK') });
+        } else note('imp.w.unknownLines');
+        continue;
+      }
+      if ((r = /^direction\s+(\w+)$/i.exec(s))) { m.dir = DIRS[r[1].toUpperCase()] || 'TB'; continue; }
+      if (/^(classDef|class|style)\b/.test(s)) { note('imp.w.mmStyles'); continue; }
+      if ((r = /^("[^"]+"|[\w.-]+)(?:\s*\[\s*"?([^"\]]*)"?\s*\])?\s*\{$/.exec(s))) { open = ent(r[1], r[2]); continue; }
+      if ((r = ER_REL.exec(s))) {
+        if (r[3] === '..') note('imp.w.erNonIdentifying');
+        m.rels.push({ from: ent(r[1]).id, to: ent(r[5]).id, from_card: ER_LEFT[r[2]], to_card: ER_RIGHT[r[4]], verb: unq(r[6] || '') });
+        continue;
+      }
+      if ((r = /^("[^"]+"|[\w.-]+)(?:\s*\[\s*"?([^"\]]*)"?\s*\])?$/.exec(s))) { ent(r[1], r[2]); continue; }
+      note('imp.w.unknownLines');
+    }
+    if (!m.entities.size) throw fail(tr('imp.err.mermaidNoNodes'));
+    return m;
+  }
+  function fromER(m, title) {
+    return scriptFragment('er', title, m.title || title, ({ node, edge, settle, drop }) => {
+      const obj = new Map();
+      for (const e of m.entities.values()) obj.set(e.id, node('Entity', { name: e.name, columns: e.columns }));
+      drop(); settle(); // the entities get the size of their compartments
+      arrange([...obj.values()], m.rels.map(r => [obj.get(r.from).id, obj.get(r.to).id]), m.dir);
+      for (const r of m.rels) edge('rel', obj.get(r.from), obj.get(r.to), { from_card: r.from_card, to_card: r.to_card, verb: r.verb });
+    }).then(f => { m.notes.forEach(n => f.notes.warn(n)); f.target = 'er'; return f; });
+  }
+
+  // A parsed diagram → a fragment for the import (a promise: the Script profiles may still have to be loaded)
+  async function build(g, opt, title) {
+    if (g.mm === 'sequence') return fromSequence(g, title);
+    if (g.mm === 'class') return fromClasses(g, title);
+    if (g.mm === 'state') return fromStates(g, title);
+    if (g.mm === 'er') return fromER(g, title);
+    return fromFlowchart(g, opt, title);
+  }
 
   window.MermaidIO = { prep, kindOf, parse, flowTarget, build };
 })();

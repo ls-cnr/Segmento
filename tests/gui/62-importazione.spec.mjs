@@ -347,7 +347,7 @@ test.describe('8. Importazione da altri formati', () => {
       expect(g.layout).toMatchObject({ type: 'hierarchical', direction: 'TB' });
       await openImport(omni, page, 'Mermaid');
       await page.locator('.im-text').fill('journey\n  title Una giornata\n  section Mattina\n    Sveglia: 3: Io');
-      await expect(page.locator('.im-error')).toContainText('per ora si importano solo i diagrammi di flusso e di sequenza');
+      await expect(page.locator('.im-error')).toContainText('per ora si importano solo i diagrammi di flusso');
       await expect(page.locator('.im-go')).toBeDisabled();
     });
   });

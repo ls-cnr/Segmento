@@ -3075,3 +3075,17 @@ Segnalati dall'utente con un file d'esempio (Gantt a mesi, 36 unità, colonne ri
 |---|---:|---:|---:|---:|
 | chromium | 1016 | 1 (6.5, tempo scaduto; da solo passa) | 2 | 1019 |
 | webkit | 1017 | 0 | 2 | 1019 |
+
+## 2026-12-16 — Mermaid, fase 2: classi, stati, entità-relazione (branch `refactoring`)
+
+**Cosa c'è**
+- `classDiagram` → Classi UML (membri, stereotipi, sei relazioni nei due versi, molteplicità).
+- `stateDiagram` → Statechart, `erDiagram` → Entità-relazione: Script dei profili della libreria, costruiti dall'app in un documento di prova (`App.inScratch`, nuovo) senza toccare il documento vero né la sua cronologia.
+- Il pannello dice cosa diventa ogni tipo; l'errore per i tipi non importati elenca i cinque tipi letti.
+
+**Test nuovi:** 45.1–45.4 (`BO-mermaid-fase2`); PIANO §45. **Aggiornato:** 8.5.2 (testo dell'errore). **Suite completa al primo giro:** nessun difetto.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1021 | 0 | 2 | 1023 |
+| webkit | 1021 | 0 | 2 | 1023 |

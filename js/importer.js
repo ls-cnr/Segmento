@@ -1098,7 +1098,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const mm = st.fmt === 'mermaid', kind = mm ? MermaidIO.kindOf(st.texts.mermaid) || 'flowchart' : 'flowchart'; // empty: as a flowchart
       st.mmKind = kind;
       let h = '';
-      if (mm && kind !== 'flowchart') { box.innerHTML = kind === 'sequence' ? `<div class="ex-row gap"><span class="hint">${esc(tr('imp.mm.sequenceHint'))}</span></div>` : ''; return; }
+      if (mm && kind !== 'flowchart') { box.innerHTML = ['sequence', 'class', 'state', 'er'].includes(kind) ? `<div class="ex-row gap"><span class="hint">${esc(tr('imp.mm.' + kind + 'Hint'))}</span></div>` : ''; return; }
       h += `<div class="ex-row gap"><span class="ex-label">${esc(tr('imp.label.result'))}</span>${sel('graph.result', st.graph.result, [['complex', tr('imp.result.complex')], ['shapes', tr('imp.result.shapes')]])}</div>`;
       const complex = st.graph.result === 'complex', auto = mm && complex;
       if (!auto) h += `<div class="ex-row"><span class="ex-label">${esc(tr('imp.label.layout'))}</span>${sel('graph.engine', st.graph.engine, [['hierarchical', tr('imp.engine.hierarchical')], ['radial', tr('imp.engine.radial')]])}</div>`;
@@ -1166,7 +1166,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           if (st.fromDWG) frag.notes.warn(tr('imp.w.dwgConverted'));
         } else {
           if (st.fmt === 'dot') { const g = await parseDOT(st.texts.dot); frag = fromGraph(g, st.graph, title, g.notes); }
-          else frag = MermaidIO.build(MermaidIO.parse(st.texts.mermaid), st.graph, title);
+          else frag = await MermaidIO.build(MermaidIO.parse(st.texts.mermaid), st.graph, title);
         }
         return prepare(frag);
       })();

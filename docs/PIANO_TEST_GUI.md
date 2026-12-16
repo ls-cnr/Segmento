@@ -788,3 +788,14 @@ File: `tests/gui/BN-mermaid-fase1.spec.mjs` (fixture `corsie.mmd`, `sequenza-com
 | 44.3 | Con sottografi diventa Attività: una corsia per sottografo con il suo titolo, i nodi fuori in un'altra; i nodi allo stesso livello affiancati; LR dà corsie orizzontali |
 | 44.4 | Sequenza: partecipanti con `as`, sincrono, automessaggio, creazione (la testa scende), asincrono, ritorno, distruzione (X), `autonumber`, `title`; messaggi orizzontali nell'ordine del testo; resoconto con attori, note e frammenti |
 | 44.5 | Attivazioni: `+` e `-` sul messaggio, `activate` e `deactivate`; i messaggi arrivano sull'attivazione aperta |
+
+## 45. Mermaid, fase 2: classi, stati, entità-relazione (branch `refactoring`, 2026-12-16)
+
+File: `tests/gui/BO-mermaid-fase2.spec.mjs`. Analisi: `docs/ANALISI_MERMAID.md` §7.
+
+| # | Caso |
+|---|---|
+| 45.1 | `classDiagram` → Classi UML: tipi (abstract, interface), membri convertiti, generici, classe su una riga; relazioni nel verso giusto (generalizzazione, realizzazione, composizione, aggregazione, associazione, dipendenza) con molteplicità ed etichetta; superclasse e tutto disposti sopra; resoconto con statici e note |
+| 45.2 | `stateDiagram-v2` → Statechart (Script del profilo): stati, `as`, stati composti con i sottostati dentro, iniziali e finali per regione, transizioni con evento, guardia e azione |
+| 45.3 | `erDiagram` → Entità-relazione (Script del profilo): attributi con PK, cardinalità e verbo, entità alte quanto i loro attributi; resoconto con chiavi esterne e relazioni non identificanti |
+| 45.4 | L'anteprima non tocca la cronologia; l'importazione di uno Script si annulla con un solo ⌘Z; un tipo non importato (`pie`) dà errore |
