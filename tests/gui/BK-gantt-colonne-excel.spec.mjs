@@ -64,20 +64,20 @@ test.describe('41 Gantt: colonne, intestazione, Excel', () => {
     expect((await grid(page, ids.gid)).cols).toEqual(['name', 'pct']);
   });
 
-  test('41.5 intestazione a due righe: settimane sopra i giorni (lettere e fine settimana con la data), mesi sopra le settimane', async ({ omni, page }) => {
+  test('41.5 intestazione a due righe: settimane sopra i giorni (numerati, fine settimana con la data), mesi sopra le settimane', async ({ omni, page }) => {
     const ids = await gantt(page);
     let g = await grid(page, ids.gid);
     expect(g.groups.slice(0, 2)).toEqual(['Sett. 1', 'Sett. 2']);
     expect(g.labels.slice(0, 2)).toEqual(['1', '2']);
     await param(page, ids.gid, 'startDate', '2027-01-04'); // a Monday
     g = await grid(page, ids.gid);
-    expect(g.groups[0]).toBe('Sett. 1 · 04/01');
-    expect(g.labels.slice(0, 7)).toEqual(['L', 'M', 'M', 'G', 'V', 'S', 'D']);
+    expect(g.groups[0]).toBe('Sett. 1'); // always relative: the dates are in the Start and Due columns
+    expect(g.labels.slice(0, 7)).toEqual(['1', '2', '3', '4', '5', '6', '7']);
     expect(g.weekend.slice(0, 2)).toEqual([5, 6]);
     await expect(page.locator('#content .gantt-weekend').first()).toBeAttached();
     await param(page, ids.gid, 'unit', 'week');
     g = await grid(page, ids.gid);
-    expect(g.groups[0]).toMatch(/gen.*2027/);
+    expect(g.groups[0]).toBe('Mese 1');
   });
 
   test('41.6 «Excel» nella barra dei Comandi scarica un .xlsx con la tabella del Gantt', async ({ omni, page }) => {
@@ -94,7 +94,7 @@ test.describe('41 Gantt: colonne, intestazione, Excel', () => {
       return { names: [...z.keys()].sort(), sheet: await txt('xl/worksheets/sheet1.xml'), styles: await txt('xl/styles.xml') };
     });
     expect(r.names).toEqual(['[Content_Types].xml', '_rels/.rels', 'xl/_rels/workbook.xml.rels', 'xl/styles.xml', 'xl/workbook.xml', 'xl/worksheets/sheet1.xml']);
-    for (const t of ['Attività', 'Progetto', 'Anna, Luca', '1.1', 'Sett. 1 · 04/01', '◆']) expect(r.sheet).toContain(t);
+    for (const t of ['Attività', 'Progetto', 'Anna, Luca', '1.1', 'Sett. 1', '◆']) expect(r.sheet).toContain(t);
     expect(r.sheet).toContain('<v>46391</v>'); // 4 January 2027 as an Excel date
     expect(r.sheet).toContain('outlineLevel="1"');
     expect(r.styles).toContain('dd/mm/yy');

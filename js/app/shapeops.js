@@ -19,8 +19,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const tr = (k, p) => I18n.t(k, p);
   Object.assign(App, {
     /* ----- align and distribute (moved here from js/app.js) ----- */
-    align(kind, toCanvas) {
-      // what a click selects moves as one: a group (or a complex object) keeps the places of the objects inside it
+    // The units of the selection, in the order they were selected: what a click selects moves as one (a group or a
+    // complex object keeps the places of the objects inside it). The first is the pivot.
+    selectionUnits() {
       const c = this.canvas(), units = [];
       for (const o of this.selectedObjects()) {
         if (this.isLocked(o)) continue;
@@ -29,6 +30,26 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         if (!shapes.length) continue;
         units.push({ id: u, objs, box: M.bbox(shapes, this.find) });
       }
+      return units;
+    },
+    // The pivot of a selection of two units or more: it stays still when aligning, and the others are cut out of it.
+    pivotUnit() { const u = this.editingId ? [] : this.selectionUnits(); return u.length >= 2 ? u[0] : null; },
+    // A click on one of the selected objects (without moving it) makes it the pivot: its unit goes first.
+    setPivot(id) {
+      const o = this.find(id); if (!o || !this.selection.includes(id)) return;
+      const c = this.canvas(), ids = M.unitObjects(c, M.unitOf(c, o, this.focusGroup) ?? M.unitOf(c, o)).map(x => x.id).filter(x => this.selection.includes(x));
+      this.selection = [...ids, ...this.selection.filter(x => !ids.includes(x))];
+      this.renderOverlay();
+      this.listeners.forEach(fn => fn({ selection: true }));
+    },
+    // A purple dashed outline around the pivot.
+    pivotOverlay() {
+      const u = this.selectedDiagram && this.selectedDiagram() ? null : this.pivotUnit(); if (!u) return '';
+      const z = this.zoom, m = 7 / z, b = u.box;
+      return `<rect class="pivot-outline" data-pivot="${u.id}" x="${b.x - m}" y="${b.y - m}" width="${b.w + 2 * m}" height="${b.h + 2 * m}" rx="${2 / z}" fill="none" stroke="#9b3fe0" stroke-width="${1.5 / z}" stroke-dasharray="${5 / z} ${3 / z}" pointer-events="none"/>`;
+    },
+    align(kind, toCanvas) {
+      const c = this.canvas(), units = this.selectionUnits();
       if (!units.length) return;
       this.checkpoint();
       const ref = toCanvas || units.length === 1 ? { x: 0, y: 0, w: c.width, h: c.height } : units[0].box;
@@ -72,20 +93,24 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const objs = this.shapeOpTargets();
       if (!objs) return null;
       const key = JSON.stringify(objs);
-      if (this._shapeOpCache && this._shapeOpCache.key === key) return this._shapeOpCache.state;
+      const piv = this.pivotFirst(objs), key2 = key + '|' + piv[0].id;
+      if (this._shapeOpCache && this._shapeOpCache.key === key2) return this._shapeOpCache.state;
       const state = {};
-      for (const op of ['union', 'intersection', 'difference']) { const r = M.shapeOperation(objs, op); state[op] = { ok: r.ok, reason: r.reason }; }
-      this._shapeOpCache = { key, state };
+      for (const op of ['union', 'intersection', 'difference']) { const r = M.shapeOperation(op === 'difference' ? piv : objs, op); state[op] = { ok: r.ok, reason: r.reason }; }
+      this._shapeOpCache = { key: key2, state };
       return state;
     },
     // Replaces the selected shapes with one Compound shape; the originals are kept inside it to be restored.
+    // The operands with the pivot (the first selected) first: the difference keeps it and cuts the others out.
+    pivotFirst(objs) { const id = this.selection.find(x => objs.some(o => o.id === x)), p = objs.find(o => o.id === id) || objs[0]; return [p, ...objs.filter(o => o !== p)]; },
     combineShapes(op) {
       const objs = this.shapeOpTargets(); if (!objs) return null;
-      const r = M.shapeOperation(objs, op); if (!r.ok) return null;
+      const ops = op === 'difference' ? this.pivotFirst(objs) : objs;
+      const r = M.shapeOperation(ops, op); if (!r.ok) return null;
       this.checkpoint();
       const back = objs[0], layer = this.layerOf(back.id), at = layer.objects.indexOf(back);
       const box = M.normalisePolygons(r.result);
-      const o = M.clone(back);
+      const o = M.clone(ops[0]);
       o.id = M.uid();
       for (const k of ['text', 'image', 'rotation', 'flipH', 'flipV', 'points', 'closed', 'textFit']) delete o[k];
       Object.assign(o, { shape: 'Compound', radius: 0, x: box.x, y: box.y, w: box.w, h: box.h, polygons: box.polygons });

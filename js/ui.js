@@ -276,7 +276,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     swapFill: 'fill.swapColors', swapLineEnds: 'line.swapEnds', reverseLine: 'line.reverse', flipH: 'shape.flipH', flipV: 'shape.flipV',
     setImage: 'image.set', removeImage: 'image.remove', setBg: 'canvas.setBackground', removeBg: 'canvas.removeBackground',
     setDefaults: 'style.setDefaults', restoreDefaults: 'style.restoreDefaults', removePoint: 'points.remove', editLabel: 'line.editLabel',
-    retractHandles: 'points.retractHandles', fitImage: 'image.fit', pointCorner: 'points.corner', straighten: 'points.straighten', addData: 'data.add', combine: 'shape.combine',
+    retractHandles: 'points.retractHandles', fitImage: 'image.fit', panImage: 'image.panToggle', pointCorner: 'points.corner', straighten: 'points.straighten', addData: 'data.add', combine: 'shape.combine',
   };
   for (const [name, id] of Object.entries(INSPECTOR_COMMANDS)) Commands.define(id, { group: 'inspector', run: () => runCmd(name) });
   // The rail's modes.
@@ -431,17 +431,17 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   }
   const FAVORITES = {
     shape: [
-      { name: 'Plain', style: { fill: { type: 'solid', color: '#ffffff', color2: '#b8c8dc', angle: 90 }, stroke: { type: 'single', color: '#000000', width: 1, pattern: 'solid', join: 'miter', cap: 'butt' }, radius: 0, shadow: { type: 'none', color: '#000000', opacity: .45, blur: 4, distance: 2, angle: 270, spread: 0 } } },
-      { name: 'Soft Blue', style: { fill: { type: 'solid', color: '#d7e8fb', color2: '#9cc3f2', angle: 90 }, stroke: { type: 'single', color: '#4a86d0', width: 1, pattern: 'solid', join: 'round', cap: 'round' }, radius: 8, shadow: { type: 'none', color: '#000000', opacity: .45, blur: 4, distance: 2, angle: 270, spread: 0 } } },
-      { name: 'Sunny Gradient', style: { fill: { type: 'linear', color: '#fff6c7', color2: '#ffd35b', angle: 90 }, stroke: { type: 'single', color: '#b98a00', width: 1, pattern: 'solid', join: 'round', cap: 'round' }, radius: 6, shadow: { type: 'drop', color: '#000000', opacity: .3, blur: 4, distance: 2, angle: 270, spread: 0 } } },
-      { name: 'Dark', style: { fill: { type: 'solid', color: '#3a3f47', color2: '#22262b', angle: 90 }, stroke: { type: 'none', color: '#000000', width: 1, pattern: 'solid', join: 'miter', cap: 'butt' }, radius: 4, font: { family: 'Helvetica', size: 12, color: '#ffffff', bold: false, italic: false } } },
-      { name: 'Dashed Outline', style: { fill: { type: 'none', color: '#ffffff', color2: '#ffffff', angle: 90 }, stroke: { type: 'single', color: '#666666', width: 1, pattern: 'dash', join: 'miter', cap: 'butt' }, radius: 0 } },
+      { name: 'Plain', style: { fill: { type: 'solid', color: '#ffffff', color2: '#b8c8dc', angle: 90 }, stroke: { type: 'single', color: '#000000', width: 1, pattern: 'solid' }, radius: 0, shadow: { type: 'none', color: '#000000', opacity: .45, blur: 4, distance: 2, angle: 270, spread: 0 } } },
+      { name: 'Soft Blue', style: { fill: { type: 'solid', color: '#d7e8fb', color2: '#9cc3f2', angle: 90 }, stroke: { type: 'single', color: '#4a86d0', width: 1, pattern: 'solid' }, radius: 8, shadow: { type: 'none', color: '#000000', opacity: .45, blur: 4, distance: 2, angle: 270, spread: 0 } } },
+      { name: 'Sunny Gradient', style: { fill: { type: 'linear', color: '#fff6c7', color2: '#ffd35b', angle: 90 }, stroke: { type: 'single', color: '#b98a00', width: 1, pattern: 'solid' }, radius: 6, shadow: { type: 'drop', color: '#000000', opacity: .3, blur: 4, distance: 2, angle: 270, spread: 0 } } },
+      { name: 'Dark', style: { fill: { type: 'solid', color: '#3a3f47', color2: '#22262b', angle: 90 }, stroke: { type: 'none', color: '#000000', width: 1, pattern: 'solid' }, radius: 4, font: { family: 'Helvetica', size: 12, color: '#ffffff', bold: false, italic: false } } },
+      { name: 'Dashed Outline', style: { fill: { type: 'none', color: '#ffffff', color2: '#ffffff', angle: 90 }, stroke: { type: 'single', color: '#666666', width: 1, pattern: 'dash' }, radius: 0 } },
     ],
     line: [
-      { name: 'Arrow', style: { lineType: 'straight', head: 'filledArrow', tail: 'none', stroke: { type: 'single', color: '#000000', width: 1, pattern: 'solid', join: 'miter', cap: 'butt' } } },
+      { name: 'Arrow', style: { lineType: 'straight', head: 'filledArrow', tail: 'none', stroke: { type: 'single', color: '#000000', width: 1, pattern: 'solid' } } },
       { name: 'Orthogonal Arrow', style: { lineType: 'orthogonal', head: 'filledArrow', tail: 'none', radius: 6 } },
       { name: 'Curved', style: { lineType: 'curved', head: 'openArrow', tail: 'none' } },
-      { name: 'Dashed Dependency', style: { lineType: 'straight', head: 'openArrow', tail: 'none', stroke: { type: 'single', color: '#555555', width: 1, pattern: 'dash', join: 'miter', cap: 'butt' } } },
+      { name: 'Dashed Dependency', style: { lineType: 'straight', head: 'openArrow', tail: 'none', stroke: { type: 'single', color: '#555555', width: 1, pattern: 'dash' } } },
       { name: 'UML Composition', style: { lineType: 'orthogonal', head: 'none', tail: 'filledDiamond' } },
     ],
     text: [
@@ -1325,19 +1325,19 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const L = c.layers[0];
     // the sample keeps white shapes and arrowheads, whatever the defaults for new objects
     const sh = (x, y, w, h, text, extra = {}) => Object.assign({ id: M.uid(), type: 'shape', shape: 'Rectangle', x, y, w, h, text, rotation: 0 }, M.defaultShapeStyle(), { fill: { type: 'solid', color: '#ffffff', color2: '#b8c8dc', angle: 90 } }, extra);
-    const blue = { fill: { type: 'solid', color: '#e3eefc', color2: '#b8c8dc', angle: 90 }, stroke: { type: 'single', color: '#4a86d0', width: 1, pattern: 'solid', join: 'round', cap: 'round' } };
+    const blue = { fill: { type: 'solid', color: '#e3eefc', color2: '#b8c8dc', angle: 90 }, stroke: { type: 'single', color: '#4a86d0', width: 1, pattern: 'solid' } };
     const start = sh(228, 60, 120, 44, tr('sample.start'), Object.assign({ radius: 22 }, M.clone(blue)));
     const read = sh(213, 150, 150, 60, tr('sample.read'), { shape: 'Parallelogram' });
     const dec = sh(218, 255, 140, 90, tr('sample.valid'), { shape: 'Diamond', fill: { type: 'solid', color: '#fff6d6', color2: '#fff', angle: 90 } });
     const proc = sh(213, 395, 150, 60, tr('sample.process'), M.clone(blue));
-    const err = sh(418, 270, 120, 60, tr('sample.logError'), { shape: 'Document', fill: { type: 'solid', color: '#fde7e7', color2: '#fff', angle: 90 }, stroke: { type: 'single', color: '#d05a5a', width: 1, pattern: 'solid', join: 'miter', cap: 'butt' } });
+    const err = sh(418, 270, 120, 60, tr('sample.logError'), { shape: 'Document', fill: { type: 'solid', color: '#fde7e7', color2: '#fff', angle: 90 }, stroke: { type: 'single', color: '#d05a5a', width: 1, pattern: 'solid' } });
     const db = sh(243, 500, 90, 80, tr('sample.store'), { shape: 'Cylinder', fill: { type: 'linear', color: '#f4f8fd', color2: '#c9dbf1', angle: 90 } });
-    const note = sh(40, 380, 130, 90, tr('sample.note'), { shape: 'Note', fill: { type: 'solid', color: '#fff4a3', color2: '#fff', angle: 90 }, stroke: { type: 'single', color: '#d6b400', width: 1, pattern: 'solid', join: 'miter', cap: 'butt' }, textAlign: 'left', vAlign: 'top', font: Object.assign(M.defaultShapeStyle().font, { size: 11 }), shadow: { type: 'drop', color: '#000000', opacity: .2, blur: 5, distance: 3, angle: 270, spread: 0 } });
+    const note = sh(40, 380, 130, 90, tr('sample.note'), { shape: 'Note', fill: { type: 'solid', color: '#fff4a3', color2: '#fff', angle: 90 }, stroke: { type: 'single', color: '#d6b400', width: 1, pattern: 'solid' }, textAlign: 'left', vAlign: 'top', font: Object.assign(M.defaultShapeStyle().font, { size: 11 }), shadow: { type: 'drop', color: '#000000', opacity: .2, blur: 5, distance: 3, angle: 270, spread: 0 } });
     const title = Object.assign(sh(40, 24, 160, 30, tr('sample.heading'), { isText: true }), M.defaultTextStyle(), { font: { family: 'Helvetica Neue', size: 22, color: '#1d1d1f', bold: true, italic: false }, isText: true, text: tr('sample.heading'), x: 40, y: 24, w: 140, h: 30 });
     const ln = (a, b, extra = {}) => Object.assign({ id: M.uid(), type: 'line', points: [M.center(a), M.center(b)], from: a.id, to: b.id }, M.defaultLineStyle(), { head: 'filledArrow' }, extra);
     L.objects.push(title, start, read, dec, proc, err, db, note,
       ln(start, read), ln(read, dec), ln(dec, proc, { text: tr('sample.yes') }), ln(dec, err, { text: tr('sample.no') }), ln(proc, db),
-      ln(err, read, { lineType: 'curved', stroke: { type: 'single', color: '#d05a5a', width: 1, pattern: 'dash', join: 'miter', cap: 'butt' } }));
+      ln(err, read, { lineType: 'curved', stroke: { type: 'single', color: '#d05a5a', width: 1, pattern: 'dash' } }));
     const c2 = M.newCanvas(tr('sample.notes'));
     d.canvases.push(c2);
     App.doc = d; App.ci = 0; App.selection = []; App.activeLayerId = c.layers[0].id;

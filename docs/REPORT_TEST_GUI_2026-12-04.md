@@ -3160,3 +3160,21 @@ Dopo la correzione: 3.11.15 e 3.7.3 rilanciati passano in entrambi i browser; la
 |---|---:|---:|---:|---:|
 | chromium | 1045 | 0 | 2 | 1047 |
 | webkit | 1045 | 0 | 2 | 1047 |
+
+## 2026-12-16 — Correzioni di dicembre (2): Estremità, pan dell'immagine, oggetto perno, ER, Gantt, alberi, distruzione (branch `refactoring`)
+
+**Cosa c'è**
+- Tratto: tolte le «Estremità» (riquadro, disegno, `.graffle`); le estremità sono sempre piatte, un `stroke.cap` vecchio si toglie all'apertura.
+- Immagine: «Sposta» nel riquadro Immagine e «Sposta immagine» nella barra dei Comandi (`js/app/imagepan.js`): trascinando dentro la forma l'immagine si sposta (`image.ox/oy`), il contorno tratteggiato mostra l'immagine intera; Esc finisce; «Adatta» la ricentra.
+- Oggetto perno: contorno viola tratteggiato sul primo selezionato; un clic su un altro oggetto della selezione lo fa perno; «Allinea» lo tiene fermo, la differenza toglie gli altri da lui.
+- ER Mermaid: un'entità senza PK prende come chiave il primo attributo (lo dice il resoconto).
+- Gantt: l'intestazione resta numerata (1, 2, 3…, «Sett. 1») anche con la data d'avvio; le date sono nelle colonne Inizio e Fine (anche nell'Excel).
+- Gerarchico e Radiale: una forma disegnata dentro l'oggetto diventa figlia del nodo più vicino.
+- Sequenza: l'estremo di un messaggio trascinato sulla linea di vita di un altro oggetto lo distrugge (anche una distruzione già fatta si sposta).
+
+**Test nuovi:** 50.1–50.7 (`BT-correzioni-pan-perno`); PIANO §50. Aggiornati: 3.1 Estremità (tolta), 35.6 e 41.5–41.6 (intestazione del Gantt). **Suite completa:** al primo giro 2 difetti in entrambi i browser, tutti e due miei: 12.5 (il pulsante «Sposta» non passava dal registro dei comandi) e 17.8 (un messaggio lasciato su un'attivazione di un'altra linea di vita diventava una distruzione). Corretti; la suite rilanciata non ha difetti.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1051 | 0 | 2 | 1053 |
+| webkit | 1051 | 0 | 2 | 1053 |

@@ -847,3 +847,17 @@ File: `tests/gui/BS-impostazioni-tasti.spec.mjs`. Codice: `js/keymap.js`, `js/se
 | 49.3 | Impostazioni ▸ Tastiera: i tasti di Vincola, Variante, Ignora, Speciale si scelgono; due intenzioni non possono avere gli stessi; i nuovi tasti valgono nel trascinamento e restano |
 | 49.4 | Scorciatoia di un comando cambiata premendo i nuovi tasti; vale subito; chi l'aveva la perde («Tolto da…»); ↺ e «Ripristina tutti» |
 | 49.5 | Tasto di uno strumento: solo una lettera o una cifra senza modificatori; vale subito, il vecchio no |
+
+## 50. Correzioni di dicembre (2): Estremità, pan dell'immagine, oggetto perno, ER, Gantt, alberi, distruzione (branch `refactoring`, 2026-12-16)
+
+File: `tests/gui/BT-correzioni-pan-perno.spec.mjs`. Codice: `js/app/imagepan.js` (nuovo), perno in `js/app/shapeops.js`, `joinNearest` e `seqDropEnd` in `js/app/diagrams.js`.
+
+| # | Caso |
+|---|---|
+| 50.1 | Tratto senza «Estremità»: il tratto è sempre piatto (`butt`); un file vecchio con `stroke.cap` la perde all'apertura |
+| 50.2 | Riquadro Immagine ▸ «Sposta» (e «Sposta immagine» nella barra dei Comandi): trascinando nella forma l'immagine si sposta (`image.ox/oy`), la forma no; Esc finisce; «Adatta» la ricentra |
+| 50.3 | Oggetto perno: contorno viola tratteggiato sul primo selezionato; un clic su un altro oggetto selezionato lo fa perno; «Allinea» lo tiene fermo; la differenza toglie gli altri dal perno |
+| 50.4 | Import ER Mermaid senza PK: il primo attributo di ogni entità diventa la chiave primaria, il resoconto lo dice, nessuna entità in errore |
+| 50.5 | Gantt con data d'avvio: intestazione sempre numerata (1, 2, 3…, «Sett. 1»), le date nelle colonne Inizio e Fine |
+| 50.6 | Gerarchico: una forma disegnata dentro l'oggetto diventa figlia del nodo più vicino, mai una seconda radice; ⌘Z la toglie |
+| 50.7 | Sequenza: l'estremo di una distruzione trascinato sulla linea di vita di un altro oggetto distrugge quello (la X si sposta) |

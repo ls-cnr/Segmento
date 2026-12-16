@@ -77,7 +77,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const fillOpacity = (o) => { const a = o && o.fill ? +o.fill.opacity : NaN; return Number.isFinite(a) ? Math.max(0, Math.min(1, a)) : 1; };
   const defaultShapeStyle = () => ({
     fill: { type: 'none', color: '#ffffff', color2: '#b8c8dc', angle: 90 },
-    stroke: { type: 'single', color: '#000000', width: 1, pattern: 'solid', cap: 'butt' },
+    stroke: { type: 'single', color: '#000000', width: 1, pattern: 'solid' },
     shadow: { ...SHADOW },
     innerShadow: { ...INNER_SHADOW },
     font: { family: 'Helvetica', size: 12, color: '#000000', bold: false, italic: false, underline: false },
@@ -86,14 +86,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   });
 
   const defaultLineStyle = () => ({
-    stroke: { type: 'single', color: '#000000', width: 1, pattern: 'solid', cap: 'butt' },
+    stroke: { type: 'single', color: '#000000', width: 1, pattern: 'solid' },
     shadow: { ...SHADOW },
     lineType: 'straight', head: 'none', tail: 'none', headScale: 1, tailScale: 1, linkEndSizes: false, radius: 8, hops: 'none',
   });
 
   const defaultTextStyle = () => Object.assign(defaultShapeStyle(), {
     fill: { type: 'none', color: '#ffffff', color2: '#b8c8dc', angle: 90 },
-    stroke: { type: 'none', color: '#000000', width: 1, pattern: 'solid', cap: 'butt' },
+    stroke: { type: 'none', color: '#000000', width: 1, pattern: 'solid' },
     textAlign: 'left', textFit: 'resize',
   });
 

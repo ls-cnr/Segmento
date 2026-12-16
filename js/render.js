@@ -26,7 +26,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   function strokeAttrs(st, scale = 1) {
     if (!st || st.type === 'none') return 'stroke="none"';
     const d = DASH[st.pattern] ? DASH[st.pattern].split(' ').map(v => v * Math.max(1, st.width) * scale).join(' ') : '';
-    return `stroke="${st.color}" stroke-width="${st.width}" stroke-linejoin="miter" stroke-linecap="${st.cap}"${d ? ` stroke-dasharray="${d}"` : ''}`;
+    return `stroke="${st.color}" stroke-width="${st.width}" stroke-linejoin="miter" stroke-linecap="butt"${d ? ` stroke-dasharray="${d}"` : ''}`;
   }
 
   function fillDefs(o, pfx) {
@@ -425,10 +425,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     let body;
     if (isMissing(im.src)) body = missingImage(o.w, o.h);
     else if (im.placement === 'tile') {
-      body = `<defs><pattern id="${pfx}ip-${o.id}" width="${im.nw * im.scale}" height="${im.nh * im.scale}" patternUnits="userSpaceOnUse"><image href="${im.src}" width="${im.nw * im.scale}" height="${im.nh * im.scale}"/></pattern></defs><rect width="${o.w}" height="${o.h}" fill="url(#${pfx}ip-${o.id})"/>`;
+      body = `<defs><pattern id="${pfx}ip-${o.id}" x="${+im.ox || 0}" y="${+im.oy || 0}" width="${im.nw * im.scale}" height="${im.nh * im.scale}" patternUnits="userSpaceOnUse"><image href="${im.src}" width="${im.nw * im.scale}" height="${im.nh * im.scale}"/></pattern></defs><rect width="${o.w}" height="${o.h}" fill="url(#${pfx}ip-${o.id})"/>`;
     } else if (im.placement === 'natural') {
       const w = im.nw * im.scale, h = im.nh * im.scale;
-      body = `<image href="${im.src}" x="${(o.w - w) / 2}" y="${(o.h - h) / 2}" width="${w}" height="${h}"/>`;
+      body = `<image href="${im.src}" x="${(o.w - w) / 2 + (+im.ox || 0)}" y="${(o.h - h) / 2 + (+im.oy || 0)}" width="${w}" height="${h}"/>`; // moved inside the shape (js/app/imagepan.js)
     } else {
       body = `<image href="${im.src}" width="${o.w}" height="${o.h}" preserveAspectRatio="none"/>`;
     }

@@ -244,6 +244,20 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     },
     isSequenceDiagram(h) { return !!(h && h.layout && h.layout.type === 'swimlane' && h.layout.kind === 'sequence'); },
     // The sequence diagram a message belongs to.
+    // The end of a message dragged in a sequence diagram (js/interact/edit.js): dropped on the lifeline of another
+    // object, or (for a destruction) on one of its activations, it destroys that object there. true when handled.
+    seqDropEnd(o, p) {
+      const A0 = this.find(o.from), sd = A0 && this.sequenceDiagramOf(A0); if (!sd || !A0.layoutPos || A0.layoutLane) return false;
+      const t = o.to && this.find(o.to), vert = sd.layout.orient !== 'horizontal', g = Layout.lanes(sd); if (!g) return false;
+      let lane = g.lanes.find(ln => ln.id !== A0.layoutLaneId && (vert ? Math.abs(p.x - ln.line.x1) <= 10 && p.y >= ln.line.y1 && p.y <= ln.line.y2 + 30 : Math.abs(p.y - ln.line.y1) <= 10 && p.x >= ln.line.x1 && p.x <= ln.line.x2 + 30));
+      // on an activation: an ordinary message attaches to it; a destruction destroys its object
+      if (t && !t.layoutLane) { if (o.seqMsg !== 'destroy' || !t.layoutLaneId || t.layoutLaneId === A0.layoutLaneId) return false; lane = g.lanes.find(ln => ln.id === t.layoutLaneId); }
+      if (!lane) return false;
+      o.to = lane.id; o.seqMsg = 'destroy'; delete o.toMagnet;
+      o.layoutMsgAt = Math.max(0, Math.min(vert ? A0.h : A0.w, vert ? p.y - A0.y : p.x - A0.x));
+      o.points = [o.points[0], o.points[o.points.length - 1]];
+      return true;
+    },
     sequenceDiagramOf(o) { const g = this.diagramOf(o), h = g && this.host(g.id); return this.isSequenceDiagram(h) ? h : null; },
     // The kind a message of a sequence diagram must have: create to the head of an object, self between two
     // activations of the same lifeline, otherwise the one chosen (sync when none). null: not a message.
@@ -671,6 +685,18 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         if (n) return { host: h, node: n };
       }
       return null;
+    },
+    // A shape drawn inside a tree (hierarchical, radial) that already has its root: the last child of the nearest node,
+    // never a second root. The first shape of an empty tree is its root.
+    joinNearest(o, h) {
+      if (!o || o.type === 'line' || o.isText || !window.Layout || !['hierarchical', 'radial'].includes(Layout.config(h)?.type)) return;
+      const nodes = Layout.graph(h).nodes.filter(n => n.id !== o.id && !n.layoutHidden); if (!nodes.length) return;
+      const c = M.center(o), dist = (n) => Math.hypot(Math.max(n.x - c.x, 0, c.x - n.x - n.w), Math.max(n.y - c.y, 0, c.y - n.y - n.h));
+      const node = nodes.reduce((a, b) => dist(b) < dist(a) ? b : a), kids = Layout.children(h, node.id);
+      this.addObject(this.makeLine(M.center(node), c, node.id, o.id), h);
+      o.layoutOrder = Math.max(-1, ...kids.map(k => k.layoutOrder ?? 0)) + 1;
+      delete node.layoutCollapsed;
+      this.scriptTypeNew(h, o, node);
     },
     // The free shape joins the complex object as the last child of the node (inside the undo step already open).
     adoptChild(o, h, node) {

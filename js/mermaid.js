@@ -596,6 +596,8 @@
       note('imp.w.unknownLines');
     }
     if (!m.entities.size) throw fail(tr('imp.err.mermaidNoNodes'));
+    // Mermaid often leaves the keys out: by convention the first attribute of an entity without a PK is its primary key
+    for (const e of m.entities.values()) if (e.columns.length && !e.columns.some(c => c.pk)) { e.columns[0].pk = true; note('imp.w.erFirstPk'); }
     return m;
   }
   function fromER(m, title) {

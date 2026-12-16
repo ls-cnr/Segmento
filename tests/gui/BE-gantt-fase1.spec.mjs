@@ -70,16 +70,16 @@ test.describe('35 Gantt, fase 1: modello e disegno', () => {
     expect(ticks.slice(0, 3)).toEqual(['1', '2', '3']);
   });
 
-  test('35.6 con la data d\'avvio l\'intestazione mostra le date (giorni, settimane, mesi); gli elementi restano relativi', async ({ omni, page }) => {
+  test('35.6 con la data d\'avvio l\'intestazione resta numerata da 1 (giorni, settimane, mesi); gli elementi restano relativi', async ({ omni, page }) => {
     const ids = await gantt(page);
     const ticks = async () => page.locator('#content .gantt-tick').allTextContents();
     // columns wide enough for a date each (narrower, the header shows one date every few columns)
     await page.evaluate((gid) => { App.setLayoutParam(App.host(gid), 'unitWidth', 60); App.setLayoutParam(App.host(gid), 'startDate', '2027-01-04'); }, ids.gid);
-    expect((await ticks())[0]).toBe('L'); // days: the weekday, the dates are in the row of the weeks (41.5)
+    expect((await ticks())[0]).toBe('1'); // the dates are in the Start and Due columns, the header stays relative
     await page.evaluate((gid) => { App.setLayoutParam(App.host(gid), 'unit', 'week'); }, ids.gid);
-    expect((await ticks()).slice(0, 2)).toEqual(['04/01', '11/01']);
+    expect((await ticks()).slice(0, 2)).toEqual(['1', '2']);
     await page.evaluate((gid) => { App.setLayoutParam(App.host(gid), 'unit', 'month'); }, ids.gid);
-    expect((await ticks())[1]).toBe('feb'); // months: the name, the year above
+    expect((await ticks())[1]).toBe('2');
     expect((await el(page, ids.d)).g.start).toBe(3);
     await page.evaluate((gid) => { App.setLayoutParam(App.host(gid), 'startDate', 'domani'); }, ids.gid);
     expect((await ticks())[0]).toBe('1');

@@ -262,7 +262,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       this.markFocus(); this.markGridCopy(); this.renderOverlay();
     },
     renderOverlay() {
-      $('#overlay').innerHTML = R.overlaySVG(this) + this.groupOverlay() + this.pointOverlay() + this.gridCopyOverlay() + this.guideOverlay();
+      $('#overlay').innerHTML = R.overlaySVG(this) + this.groupOverlay() + this.pointOverlay() + this.gridCopyOverlay() + this.guideOverlay() + (this.pivotOverlay?.() || '') + (this.imagePanOverlay?.() || '');
       this.drawRulers();
     },
     // Focus: everything outside the edited group fades.
@@ -412,7 +412,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       layer = this.writableLayer(layer);
       if (!layer) return null;
       // into a complex object: given as the target, being edited from inside, or a line between two of its members
-      let gid = layer.diagram ? layer.id : null;
+      let gid = layer.diagram ? layer.id : null, drawnIn = null;
       if (layer.diagram) layer = layer.layer;
       else if (!o.group) {
         const fd = this.focusDiagram();
@@ -421,13 +421,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           const box = window.Layout && Layout.bounds(fd), margin = 16 / this.zoom;
           const p = o.type === 'line' ? { x: (o.points[0].x + o.points.at(-1).x) / 2, y: (o.points[0].y + o.points.at(-1).y) / 2 } : M.center(o);
           const inside = box && p.x >= box.x - margin && p.x <= box.x + box.w + margin && p.y >= box.y - margin && p.y <= box.y + box.h + margin;
-          if (inside) gid = fd.id;
+          if (inside) { gid = fd.id; drawnIn = fd; } // drawn inside the object being edited: a tree takes it under its nearest node
           else { this.focusGroup = null; if (!this._quietOutside) this.toast(tr('diagram.outsideFrame', { name: fd.diagram?.name || tr('pane.group') })); }
         }
         if (o.type === 'line' && o.from && o.to) { const a = this.diagramOf(this.find(o.from)), b = this.diagramOf(this.find(o.to)); if (a && a === b) gid = a.id; }
       }
       if (gid) { o.group = gid; const i = layer.objects.map(x => x.group).lastIndexOf(gid); layer.objects.splice(i < 0 ? layer.objects.length : i + 1, 0, o); }
       else layer.objects.push(o);
+      if (drawnIn) this.joinNearest?.(o, drawnIn);
       return o;
     },
     makeShape(x, y, w, h, kind = 'shape', extra = {}) {
@@ -956,6 +957,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       App.checkpoint(); drag = { kind: 'layout-seg', o, k, horiz: Math.abs(a.y - b.y) < .01, grid: Math.max(1, +Layout.config(layer).grid || 1), moved: false };
       return;
     }
+    if (target.dataset.handle === 'img-pan') { drag = App.imagePanDrag(App.find(target.dataset.id), p); return; } // an image moved inside its shape (js/app/imagepan.js)
     if (target.dataset.handle === 'label-anchor') {
       const o = App.find(target.dataset.id);
       if (!o || App.isLocked(o)) return;
@@ -1028,7 +1030,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (App.focusGroup && M.unitOf(cv, o, App.focusGroup) === null) App.exitFocus(false); // a click outside the group ends the focus
       const unit = M.unitOf(cv, o, App.focusGroup), unitIds = M.unitObjects(cv, unit).map(x => x.id);
       const groupWasSelected = M.isGroupId(cv, unit) && App.selection.length === unitIds.length && unitIds.every(id => App.selection.includes(id));
-      const multiCopy = I.special && !I.free; // Shift+Option drag: multiple copy, never a selection toggle
+      const multiCopy = I.special && !I.free, wasIn = App.selection.length > 1 && App.selection.includes(o.id); // Shift+Option drag: multiple copy, never a selection toggle
       if (multiCopy) { if (!App.selection.includes(o.id)) App.select(o.id); }
       else if (I.constrain || I.free) {
         if (unitIds.every(id => App.selection.includes(id))) App.select(App.selection.filter(id => !unitIds.includes(id)), false, { raw: true });
@@ -1053,7 +1055,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         // nodes and lines placed by an automatic layout do not move by hand
         const objs = App.selectedObjects().filter(x => !App.isLocked(x) && !App.laidOut(x));
         const focusOn = groupWasSelected && !I.constrain && !I.free ? { unit, o } : null;
-        if (objs.length || focusOn) drag = { kind: 'move', p0: p, last: p, moved: false, dup: I.alternate, multi: multiCopy, objs, focusOn };
+        if (objs.length || focusOn) drag = { kind: 'move', p0: p, last: p, moved: false, dup: I.alternate, multi: multiCopy, objs, focusOn, pivot: wasIn && !I.constrain && !I.free && !I.alternate && !multiCopy ? o.id : null };
         else if (App.laidOut(o) && o.type !== 'line' && !App.isLocked(o) && App.selection.length === 1)
           drag = { kind: 'layout-reparent', o, p0: p, moved: false };
       }
@@ -1294,7 +1296,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     }
     if (window.UI && UI.handleShortcut(e)) { e.preventDefault(); return; }
     if (mod || e.altKey) return;
-    if (e.key === 'Escape' && App.gridCopy) { App.cancelGridCopy(); return; }
+    if (e.key === 'Escape' && App.gridCopy) { App.cancelGridCopy(); return; } if (e.key === 'Escape' && App.imagePan) { App.toggleImagePan(false); return; }
     if (e.key === 'Enter' && App.gridCopy) { e.preventDefault(); App.confirmGridCopy(); return; }
     if (App.guideMode) {
       const ar = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];

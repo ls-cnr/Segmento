@@ -253,9 +253,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     for (let k = len; k < units; k += len) out.push(k);
     return out;
   }
-  // The labels of the header: every k units, so that they do not touch. Relative (0, 1, 2…) or, with a start date, dates.
-  const lang = () => (window.I18n && I18n.lang) || 'en';
-  const fmt = (o) => new Intl.DateTimeFormat(lang(), { timeZone: 'UTC', ...o });
+  // The labels of the header: every k units, so that they do not touch.
   const date0 = (L) => { const d = /^\d{4}-\d{2}-\d{2}$/.test(L.startDate || '') ? new Date(L.startDate + 'T00:00:00Z') : null; return d && !isNaN(d) ? d : null; };
   // The date of unit k
   function dateAt(L, d0, k) {
@@ -281,22 +279,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (key === 'pct') return k === 'milestone' ? '' : `${g.progress}%`;
     return '';
   }
-  // The periods of the row above the units: weeks for days, months for weeks, years for months. With a start date they
-  // follow the calendar (weeks from Monday), without they are 7 days, 4 weeks, 12 months. [{ k0, k1, text }]
+  // The periods of the row above the units: weeks for days, months for weeks, years for months, always relative to the
+  // start (7 days, 4 weeks, 12 months: Week 1, Week 2…), also with a start date: the dates are in the Start and Due
+  // columns. [{ k0, k1, text }]
   function groups(L, units) {
-    const P = { day: 'week', week: 'month', month: 'year' }[L.unit] || 'week', d0 = date0(L), out = [];
-    if (d0) {
-      const key = (d) => P === 'year' ? d.getUTCFullYear() : P === 'month' ? d.getUTCFullYear() * 12 + d.getUTCMonth() : Math.floor((d.getTime() / 864e5 + 3) / 7);
-      let k0 = 0, n = 1;
-      for (let k = 1; k <= units; k++) {
-        if (k < units && key(dateAt(L, d0, k)) === key(dateAt(L, d0, k - 1))) continue;
-        const d = dateAt(L, d0, k0);
-        const text = P === 'year' ? String(d.getUTCFullYear()) : P === 'month' ? fmt({ month: 'short', year: 'numeric' }).format(d)
-          : `${I18n.t('gantt.group.week', { n })} · ${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
-        out.push({ k0, k1: k, text }); k0 = k; n++;
-      }
-      return out;
-    }
+    const P = { day: 'week', week: 'month', month: 'year' }[L.unit] || 'week', out = [];
     const len = { week: 7, month: 4, year: 12 }[P];
     for (let k0 = 0, n = 1; k0 < units; k0 += len, n++) out.push({ k0, k1: Math.min(units, k0 + len), text: I18n.t('gantt.group.' + P, { n }) });
     return out;
@@ -307,15 +294,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const out = []; for (let k = 0; k < units; k++) { const w = dateAt(L, d0, k).getUTCDay(); if (w === 0 || w === 6) out.push(k); }
     return out;
   }
+  // The units of the header are always numbered from 1, with or without a start date
   function labels(L, U, units) {
-    const d0 = /^\d{4}-\d{2}-\d{2}$/.test(L.startDate || '') ? new Date(L.startDate + 'T00:00:00Z') : null;
-    const text = (k) => {
-      if (!d0 || isNaN(d0)) return String(k + 1); // the first unit is 1
-      const d = dateAt(L, d0, k);
-      if (L.unit === 'month') return fmt({ month: 'short' }).format(d); // the year is in the row above
-      if (L.unit === 'week') return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
-      return fmt({ weekday: 'narrow' }).format(d).toUpperCase(); // the week is in the row above
-    };
+    const text = (k) => String(k + 1);
     const wide = Math.max(...[0, Math.max(0, units - 1)].map(k => text(k).length)) * 6.2 + 6;
     const step = Math.max(1, Math.ceil(wide / U));
     const out = []; for (let k = 0; k < units; k += step) out.push({ k, text: text(k) });

@@ -302,14 +302,10 @@ test.describe('3.1 Inspector forma', () => {
         if (p === 'solid') expect(html).not.toMatch(/stroke-dasharray="[1-9]/); else expect(html).toMatch(/stroke-dasharray/);
       });
     }
-    for (const [k, v] of [['stroke.cap', 'round'], ['stroke.cap', 'square']]) {
-      test(`3.1.stroke-${k.split('.')[1]}-${v}`, async ({ omni }) => {
-        const id = await box(omni);
-        await omni.seg(k, v, 'stroke');
-        expect((await omni.obj(id)).stroke[k.split('.')[1]]).toBe(v);
-        await expect(omni.pane('stroke').locator(`[data-seg-k="${k}"] [data-v="${v}"]`)).toHaveClass(/on|active|sel/);
-      });
-    }
+    test('3.1.stroke-cap-tolta', async ({ omni }) => {
+      await box(omni);
+      await expect(omni.pane('stroke').locator('[data-seg-k="stroke.cap"]')).toHaveCount(0);
+    });
   });
 
   test.describe('Testo', () => {

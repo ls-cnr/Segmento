@@ -897,8 +897,8 @@ end
     };
     const strokeOf = (p, def) => {
       const col = paint(color(R, p.stroke, def), p.opacity);
-      return col ? { type: 'single', color: col, width: Math.max(0.1, (Number.isFinite(+p.width) ? +p.width : 1) * k), pattern: dashName(p.dash), join: 'round', cap: 'butt' }
-        : { type: 'none', color: '#000000', width: 1, pattern: 'solid', join: 'miter', cap: 'butt' };
+      return col ? { type: 'single', color: col, width: Math.max(0.1, (Number.isFinite(+p.width) ? +p.width : 1) * k), pattern: dashName(p.dash) }
+        : { type: 'none', color: '#000000', width: 1, pattern: 'solid' };
     };
     const base = () => ({ ...M.defaultShapeStyle(), id: M.uid(), type: 'shape', text: '', rotation: 0 });
     // a box given in local coordinates: axis-aligned on the page when the shape is not rotated, otherwise rotated with it

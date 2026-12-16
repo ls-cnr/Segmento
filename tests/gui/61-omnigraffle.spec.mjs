@@ -174,7 +174,7 @@ test.describe('7. .graffle', () => {
     const l = await omni.drawLine(a.id, b.id);
     await page.evaluate(([a, b, l]) => {
       const c = App.canvas();
-      Object.assign(App.find(a), { text: 'Uno', rotation: 30, shape: 'Hexagon', stroke: { type: 'single', color: '#cc0000', width: 3, pattern: 'dash', cap: 'butt' }, notes: 'nota', data: [{ k: 'k', v: 'v' }] });
+      Object.assign(App.find(a), { text: 'Uno', rotation: 30, shape: 'Hexagon', stroke: { type: 'single', color: '#cc0000', width: 3, pattern: 'dash' }, notes: 'nota', data: [{ k: 'k', v: 'v' }] });
       Object.assign(App.find(b), { text: 'Due', shape: 'Circle', fill: { type: 'linear', color: '#ffffff', color2: '#3366ff', angle: 90 }, font: { family: 'Times', size: 18, color: '#336699', bold: true, italic: false, underline: false } });
       Object.assign(App.find(l), { lineType: 'orthogonal', head: 'filledArrow', tail: 'openDiamond', text: 'collega' });
       const s = App.makeShape(500, 400, 60, 60); s.shape = 'Star'; App.addObject(s);

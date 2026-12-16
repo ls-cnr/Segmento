@@ -24,12 +24,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (d.kind === 'move') App._freezeCanvas = false;
     if (d.kind === 'point' && d.moved && d.reattach) {
       const o = d.o, key = d.index === 0 ? 'from' : 'to', t = App.find(o[key]);
-      if (!t || t.type === 'line' || Layout.isHeader(t) || App.autoLayer(t) !== App.autoLayer(o)) { o.from = d.reattach.from; o.to = d.reattach.to; o.points = d.reattach.points; }
+      if (key === 'to' && App.seqDropEnd(o, p)) {} // a message of a sequence: onto another lifeline it destroys that object
+      else if (!t || t.type === 'line' || Layout.isHeader(t) || App.autoLayer(t) !== App.autoLayer(o)) { o.from = d.reattach.from; o.to = d.reattach.to; o.points = d.reattach.points; }
     }
     if(d.kind==='point'&&d.moved)App.ensureSelfLoop(d.o);
     if (d.kind === 'move' && d.adopt) { App.ghost = ''; if (d.moved) App.adoptChild(d.objs[0], d.adopt.host, d.adopt.node); }
     if (d.moved || d.inserted) App.changed(); else { if (!['move','label'].includes(d.kind)) M.History.undo.pop(); App.renderOverlay(); }
     if (d.kind === 'move' && !d.moved && d.focusOn) App.enterFocus(d.focusOn.unit, d.focusOn.o);
+    if (d.kind === 'move' && !d.moved && d.pivot) App.setPivot(d.pivot); // a click on a selected object: it becomes the pivot
     if (d.kind === 'move' && d.moved && d.dup && d.origIds && (d.multi || (I.special))) App.openGridCopy(d.origIds, d.objs.map(o => o.id), d.applied.x, d.applied.y);
   }
   Interact

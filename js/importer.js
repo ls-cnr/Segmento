@@ -100,8 +100,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const font = (extra) => Object.assign({ family: 'Helvetica', size: 12, color: '#000000', bold: false, italic: false, underline: false }, extra);
   const fillNone = () => ({ type: 'none', color: '#ffffff', color2: '#b8c8dc', angle: 90 });
   const solid = (color) => ({ type: 'solid', color, color2: '#b8c8dc', angle: 90 });
-  const stroke = (color = '#000000', width = 1, pattern = 'solid', extra = {}) => Object.assign({ type: 'single', color, width: round(width, 3), pattern, cap: 'butt' }, extra);
-  const noStroke = () => ({ type: 'none', color: '#000000', width: 1, pattern: 'solid', cap: 'butt' });
+  const stroke = (color = '#000000', width = 1, pattern = 'solid', extra = {}) => Object.assign({ type: 'single', color, width: round(width, 3), pattern }, extra);
+  const noStroke = () => ({ type: 'none', color: '#000000', width: 1, pattern: 'solid' });
   function shapeObj(x, y, w, h, extra = {}) {
     return Object.assign(M.defaultShapeStyle(), { id: M.uid(), type: 'shape', shape: 'Rectangle', x: round(x, 3), y: round(y, 3), w: round(Math.max(w, 0.5), 3), h: round(Math.max(h, 0.5), 3), rotation: 0, text: '' }, extra);
   }
@@ -346,7 +346,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         const sw = (parseFloat(cs.strokeWidth) || 0) * meanScale(m);
         if (sc && sc.a > 0 && sw > 0) {
           if (/url\(/.test(cs.stroke)) notes.warn(tr('imp.w.gradientStroke'));
-          out.stroke = stroke(colorString(sc), sw, dashPattern(cs.strokeDasharray, sw), { cap: ['round', 'square'].includes(cs.strokeLinecap) ? cs.strokeLinecap : 'butt' });
+          out.stroke = stroke(colorString(sc), sw, dashPattern(cs.strokeDasharray, sw));
         } else out.stroke = noStroke();
         return out;
       };
@@ -741,7 +741,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const used = [...new Set(prims.map(p => p.st.layer))].sort((a, b) => (order.indexOf(a) + 1 || 1e9) - (order.indexOf(b) + 1 || 1e9));
     if (opt.layer === 'file') frag.layers = used.map(n => ({ name: n, visible: !off(n), objects: [] }));
     const sinkOf = (name) => opt.layer === 'file' ? frag.layers[used.indexOf(name)].objects : frag.layers[0].objects;
-    const strokeOf = (st) => stroke(st.color, st.width, st.pattern, { cap: 'round' });
+    const strokeOf = (st) => stroke(st.color, st.width, st.pattern);
     for (const p of prims) {
       let o = null;
       if (p.t === 'poly') {

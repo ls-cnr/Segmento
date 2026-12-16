@@ -224,7 +224,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // (computed-ui.js, app/multipart.js, app/uml.js, app/diagrams.js, app/script.js, shapelib.js).
   const front = ['arrange.bringToFront', 'arrange.sendToBack'];
   Kinds
-    .bar('shape', { shown: ['edit.pointEditor', ...front, 'edit.similarObjects', 'sagoma.unlink'], more: ['edit.connectedObjects'] })
+    .bar('shape', { shown: ['edit.pointEditor', 'image.pan', ...front, 'edit.similarObjects', 'sagoma.unlink'], more: ['edit.connectedObjects'] })
     .bar('text', { shown: [...front, 'edit.similarObjects'], more: ['arrange.sizeToFitText', 'edit.connectedObjects'] })
     .bar('line', { shown: ['line.editLabel', 'line.toShape', ['line.swapEnds', 'arrow.swapEnds'], 'line.detachFrom', 'line.detachTo', ...front], more: ['edit.connectedObjects', 'edit.similarObjects'] })
     .bar('multi', {
