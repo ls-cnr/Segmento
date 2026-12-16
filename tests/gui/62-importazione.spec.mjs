@@ -18,7 +18,7 @@ async function openImport(omni, page, tab = null) {
   await page.locator('#command-search').fill('Importa');
   await page.locator('.command-row', { hasText: 'Importa…' }).first().click();
   await expect(page.locator('.import-sheet')).toBeVisible();
-  if (tab) { await page.locator('.im-fmt', { hasText: tab }).click(); await expect(page.locator('.im-fmt.on')).toHaveText(tab); }
+  if (tab) { await page.locator('.im-fmt', { hasText: tab }).click(); await expect(page.locator('.im-fmt.on > span')).toHaveText(tab); }
 }
 /** Sceglie un file con «Scegli file…» e aspetta anteprima e pulsante Importa (o un errore). */
 async function chooseFile(page, name) {
@@ -64,26 +64,27 @@ test.describe('8. Importazione da altri formati', () => {
       const rows = (await page.locator('.command-row span:not(.ms)').allInnerTexts()).filter(t => /Importa/.test(t));
       expect(rows).toEqual(['Importa…']);
       await page.locator('.command-row', { hasText: 'Importa…' }).first().click();
-      await expect(page.locator('.im-fmt')).toHaveText(['SVG', 'DXF / DWG', 'DOT', 'Mermaid']);
-      await expect(page.locator('.im-fmt.on')).toHaveText('SVG');
+      await expect(page.locator('.im-fmt > span')).toHaveText(['SVG', 'DXF / DWG', 'DOT', 'Mermaid']);
+      await expect(page.locator('.im-fmt.on > span')).toHaveText('SVG');
       await expect(page.locator('.im-go')).toBeDisabled();
       await expect(page.locator('[data-opt="dest"] option')).toHaveText(['Area corrente', 'Nuova area', 'Nuovo documento']);
       await page.locator('.im-fmt', { hasText: 'Mermaid' }).click();
       await expect(page.locator('.im-text')).toBeVisible();
       await expect(page.locator('[data-opt="graph.result"] option')).toHaveText(['Oggetto complesso con layout', 'Forme indipendenti']);
-      await page.locator('.im-fmt', { hasText: 'DOT' }).click(); // in Mermaid l'oggetto si sceglie da solo (sezione 44)
-      await expect(page.locator('[data-opt="graph.engine"] option')).toHaveText(['Gerarchico', 'Radiale']);
+      await page.locator('.im-fmt', { hasText: 'DOT' }).click(); // anche in DOT l'oggetto si sceglie da solo (sezione 44)
+      await expect(page.locator('[data-opt="graph.engine"]')).toHaveCount(0);
+      await expect(page.locator('.im-fmt svg text')).toHaveText(['SVG', 'DXF', 'DOT', 'MMD']); // le immagini dei documenti, come in Esporta
     });
     test('8.1.2 le schede mostrano le opzioni del formato; Esc e Annulla chiudono senza cambiare niente', async ({ omni, page }) => {
       await openImport(omni, page, 'DXF / DWG');
-      await expect(page.locator('.im-fmt.on')).toHaveText('DXF / DWG');
+      await expect(page.locator('.im-fmt.on > span')).toHaveText('DXF / DWG');
       await expect(page.locator('[data-opt="dxf.view"]')).toBeVisible();
       await expect(page.locator('[data-opt="dxf.unit"] option')).toHaveText(['mm', 'cm', 'm', 'pollici', 'piedi']);
       await expect(page.locator('[data-opt="dxf.fit"]')).toBeChecked();
       await page.keyboard.press('Escape');
       await expect(page.locator('.import-sheet')).toHaveCount(0);
       await openImport(omni, page, 'DOT');
-      await expect(page.locator('.im-fmt.on')).toHaveText('DOT');
+      await expect(page.locator('.im-fmt.on > span')).toHaveText('DOT');
       await page.locator('.im-cancel').click();
       await expect(page.locator('.import-sheet')).toHaveCount(0);
       expect((await state(page)).objs.length).toBe(0);
@@ -254,16 +255,17 @@ test.describe('8. Importazione da altri formati', () => {
   });
 
   test.describe('8.4 DOT (Graphviz)', () => {
-    test('8.4.1 oggetto complesso gerarchico nella direzione del file, archi come connettori', async ({ omni, page }) => {
+    test('8.4.1 oggetto complesso (Ortogonale: il grafo ha un ciclo) nella direzione del file, archi come connettori', async ({ omni, page }) => {
       await openImport(omni, page, 'DOT');
       await chooseFile(page, 'grafo.dot');
       await expect(page.locator('.im-text')).toHaveValue(/digraph Processo/);
       await expect(page.locator('.im-meta')).toContainText('8 oggetti');
       await expect(page.locator('.im-warnings')).toContainText('Sottografi');
+      await expect(page.locator('[data-opt="graph.result"] option').first()).toHaveText('Oggetto complesso: Ortogonale');
       await doImport(page);
       const s = await state(page);
       expect(s.groups).toHaveLength(1);
-      expect(s.groups[0]).toMatchObject({ name: 'Processo', layout: { type: 'hierarchical', direction: 'LR' } });
+      expect(s.groups[0]).toMatchObject({ name: 'Processo', layout: { type: 'orthogonal', direction: 'LR' } });
       const nodes = s.objs.filter(o => o.type !== 'line'), lines = s.objs.filter(o => o.type === 'line');
       expect(nodes.map(n => n.text).sort()).toEqual(['Analisi', 'Fine', 'Inizio', 'Va\nbene?']);
       expect(lines).toHaveLength(4);
@@ -276,25 +278,20 @@ test.describe('8. Importazione da altri formati', () => {
       expect(lines.find(l => l.text === 'no').stroke.pattern).toBe('dash');
       expect(lines.every(l => l.head === 'filledArrow')).toBe(true);
     });
-    test('8.4.2 radiale, forme indipendenti e linee semplici', async ({ omni, page }) => {
+    test('8.4.2 un albero diventa Gerarchia; forme indipendenti senza opzioni, unite da connettori', async ({ omni, page }) => {
       await openImport(omni, page, 'DOT');
       await page.locator('.im-text').fill('graph { a -- b; a -- c; a -- d; a -- e }');
       await ready(page);
-      await option(page, 'graph.engine', 'radial');
-      await expect(page.locator('[data-opt="graph.direction"]')).toHaveCount(0);
-      await expect(page.locator('[data-opt="graph.edges"]')).toBeDisabled();
+      await expect(page.locator('[data-opt="graph.result"] option').first()).toHaveText('Oggetto complesso: Gerarchia');
+      await expect(page.locator('[data-opt="graph.direction"] option')).toHaveCount(5); // dal file, ↓ ↑ → ←
       await option(page, 'graph.result', 'shapes');
-      await option(page, 'graph.edges', 'lines');
+      for (const k of ['graph.engine', 'graph.direction', 'graph.edges']) await expect(page.locator(`[data-opt="${k}"]`)).toHaveCount(0);
       await doImport(page);
       const s = await state(page);
       expect(s.groups).toHaveLength(0);
-      const lines = s.objs.filter(o => o.type === 'line'), a = s.objs.find(o => o.text === 'a');
+      const lines = s.objs.filter(o => o.type === 'line');
       expect(lines).toHaveLength(4);
-      expect(lines.every(l => !l.from && !l.to && l.head === 'none')).toBe(true);
-      // radiale: le foglie sono alla stessa distanza dal centro
-      const c = (o) => ({ x: o.x + o.w / 2, y: o.y + o.h / 2 }), d = (o) => Math.hypot(c(o).x - c(a).x, c(o).y - c(a).y);
-      const leaves = s.objs.filter(o => ['b', 'c', 'd', 'e'].includes(o.text)).map(d);
-      expect(Math.max(...leaves) - Math.min(...leaves)).toBeLessThan(1);
+      expect(lines.every(l => l.from && l.to)).toBe(true);
     });
     test('8.4.3 un DOT con errori di sintassi indica la riga', async ({ omni, page }) => {
       await openImport(omni, page, 'DOT');
@@ -356,7 +353,7 @@ test.describe('8. Importazione da altri formati', () => {
     test('8.6.1 un file scelto nella scheda sbagliata passa alla scheda del suo formato', async ({ omni, page }) => {
       await openImport(omni, page, 'SVG');
       await chooseFile(page, 'grafo.dot');
-      await expect(page.locator('.im-fmt.on')).toHaveText('DOT');
+      await expect(page.locator('.im-fmt.on > span')).toHaveText('DOT');
       await expect(page.locator('.im-meta')).toContainText('8 oggetti');
     });
   });

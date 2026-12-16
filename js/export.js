@@ -1286,5 +1286,5 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const cv = await rasterize(svgDocument(page, k, false), W, H, c.fill && c.fill.type !== 'none' ? null : '#ffffff');
     return blobBytes(cv, 'image/png');
   }
-  window.Exporter = { open, generate, previewPNG, FORMATS, zip, encodeGIF, encodeTIFF, encodeBMP, encodePSD, buildPDF, parsePath };
+  window.Exporter = { open, generate, previewPNG, fileIcon, FORMATS, zip, encodeGIF, encodeTIFF, encodeBMP, encodePSD, buildPDF, parsePath };
 })();

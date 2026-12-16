@@ -290,7 +290,7 @@
       act.set(a, o); objs.push(o);
     }
     for (const x of m.msgs) {
-      const a = act.get(x.src), b = x.create ? head.get(x.dst) : act.get(x.dstAct); if (!a || !b) continue;
+      const a = act.get(x.src), b = x.create || x.kind === 'destroy' ? head.get(x.dst) : act.get(x.dstAct); if (!a || !b) continue; // a destruction ends on the lifeline, where the X is
       const k = x.create ? 'create' : x.self ? 'self' : x.kind, r = M.SEQ_MSGS[k];
       const l = I.lineObj([{ x: 0, y: 0 }, { x: 10, y: 0 }], { from: a.id, to: b.id, head: r.head, tail: 'none', text: r.stereo ? (x.text ? r.stereo + '\n' + x.text : r.stereo) : x.text, stroke: I.stroke('#000000', 1, r.pattern), font: f });
       l.seqMsg = k; l.group = gid;
@@ -792,5 +792,5 @@
     return fromFlowchart(g, opt, title);
   }
 
-  window.MermaidIO = { prep, kindOf, parse, flowTarget, build };
+  window.MermaidIO = { prep, kindOf, parse, flowTarget, fromFlowchart, build };
 })();
