@@ -29,7 +29,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // 1.2 (§15): a text in Markdown or LaTeX, or «Fit to shape» (textFit "size"); a 1.1 reader shows the source as text
   const TEXT_MODES = new Set(['markdown', 'latex']);
   const usesTextModes = (d) => (d.canvases || []).some(c => (c.layers || []).some(l => (l.objects || []).some(o => o && (TEXT_MODES.has(o.textMode) || o.textFit === 'size'))));
-  const needsVersion = (d) => usesTextModes(d) ? '1.2' : needsVersion11(d);
+  // 1.2 also with a Gantt (layout.type "gantt", docs/ANALISI_GANTT.md): a 1.1 reader keeps the bars where they are, without the grid
+  const usesGantt = (d) => (d.canvases || []).some(c => (c.groups || []).some(g => g && g.layout && g.layout.type === 'gantt'));
+  const needsVersion = (d) => usesTextModes(d) || usesGantt(d) ? '1.2' : needsVersion11(d);
   const needsVersion11 = (d) => (Array.isArray(d.shapes) && d.shapes.length) || (d.canvases || []).some(c => (c.groups || []).some(g => g && g.sagoma) || (c.layers || []).some(l => (l.objects || []).some(o => o && o.sagoma))) ? '1.1' : (d.canvases || []).some(c => (c.groups || []).some(g => g && g.layout && g.layout.kind === 'script') ||
     (c.layers || []).some(l => (l.objects || []).some(o => o && ((o.shape === 'Computed' && o.computed) || o.multipart || (o.fill && typeof o.fill.opacity === 'number' && o.fill.opacity < 1))))) ? '1.1' : '1.0';
   const enc = new TextEncoder(), dec = new TextDecoder();

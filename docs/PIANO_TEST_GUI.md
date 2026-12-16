@@ -713,3 +713,16 @@ File: `tests/gui/BH-gantt-fase4.spec.mjs`.
 | 38.4 | + Task dopo l'elemento selezionato, nello stesso riepilogo, dove quello finisce; il nuovo è selezionato |
 | 38.5 | + Traguardo con il riepilogo selezionato va in fondo al gruppo; + Riepilogo senza selezione va in fondo al Gantt; ⌘Z |
 | 38.6 | Inspector: inizio, durata (mai sotto 1 per un task) e avanzamento; quelli del riepilogo ricavati e bloccati; il traguardo non ha durata né avanzamento |
+
+## 39. Gantt predefinito, fase 5: formato, esportazioni, profilo ritirato (branch `refactoring`, 2026-12-16)
+
+File: `tests/gui/BI-gantt-fase5.spec.mjs`. Aggiornati per il profilo ritirato: 11.48, 11.49, 11.55 (`91-profili-libreria`), 17.9, 17.11, 17.13 (`A0-dopo-refactoring`), 19.1 (`B1-modello-computed-sfondo`).
+
+| # | Caso |
+|---|---|
+| 39.1 | Un documento con un Gantt si salva come `.oc` 1.2; senza Gantt la versione non cambia |
+| 39.2 | All'apertura un tipo sconosciuto vale task, una dipendenza sconosciuta FS, un inizio non valido 0, una durata negativa di un task 1 |
+| 39.3 | SVG e PDF contengono la griglia, l'intestazione con i numeri e la colonna dei nomi |
+| 39.4 | `.graffle`: la griglia e i nomi diventano forme e linee del gruppo, dietro le barre |
+| 39.5 | Converti in disegno: la griglia e i nomi restano come forme; niente più automatico |
+| 39.6 | Modello non offre più il profilo «Diagramma di Gantt»; uno Script che lo usa si salva, si riapre e non ha problemi |

@@ -288,7 +288,33 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       this.checkpoint(); line.seqMsg = k; this.changed();
     },
     // The lanes of a swimlane layout as ordinary shapes, drawn as the layout draws them.
+    // What a Gantt draws by itself (frame, header, grid, ticks, column of the names) as shapes and lines of a drawing:
+    // for «Convert to Drawing» and for the .graffle export (the same picture as js/render.js ganttGrid)
+    ganttAsShapes(h) {
+      if (!this.isGantt(h) || !window.Gantt) return [];
+      const g = Gantt.grid(h), line = '#d5d9e1', soft = '#eceef3', out = [];
+      const rect = (x, y, w, hh, fill, stroke) => { const s = this.makeShape(x, y, w, hh); s.text = ''; s.fill = fill ? { ...s.fill, type: 'solid', color: fill } : { ...s.fill, type: 'none' }; s.stroke = { ...s.stroke, color: stroke, width: 1 }; out.push(s); return s; };
+      const seg = (x1, y1, x2, y2, color) => { const l = this.makeLine({ x: x1, y: y1 }, { x: x2, y: y2 }); l.stroke = { ...l.stroke, color, width: 1, pattern: 'solid' }; l.head = 'none'; l.tail = 'none'; l.lineType = 'straight'; out.push(l); };
+      const text = (x, y, w, hh, str, font, align = 'left') => { const s = rect(x, y, w, hh, null, '#000'); s.stroke = { ...s.stroke, type: 'none' }; s.text = str; s.font = { ...s.font, ...font }; s.textAlign = align; s.vAlign = 'middle'; s.wrap = false; s.margin = 0; return s; };
+      rect(g.x0, g.y0, g.x1 - g.x0, g.y1 - g.y0, '#ffffff', line);
+      rect(g.x0, g.y0, g.x1 - g.x0, g.yh - g.y0, '#f4f6fa', line);
+      for (let k = 1; k < g.units; k++) seg(g.xt + k * g.U, g.yh, g.xt + k * g.U, g.y1, soft);
+      g.rows.forEach((r, i) => { if (i) seg(g.x0, r.y, g.x1, r.y, soft); });
+      const small = { family: 'Helvetica', size: 10, color: '#4a5568', bold: false, italic: false };
+      for (const t of g.labels) { seg(g.xt + t.k * g.U, g.yh - 5, g.xt + t.k * g.U, g.yh, '#9aa3b2'); text(g.xt + t.k * g.U + 3, g.y0, Math.max(20, g.U * 2), g.yh - g.y0 - 4, t.text, small); }
+      if (g.xt > g.x0) {
+        seg(g.xt, g.y0, g.xt, g.y1, line);
+        text(g.x0 + 8, g.y0, g.xt - g.x0 - 12, g.yh - g.y0, tr('gantt.nameColumn'), { ...small, bold: true });
+        for (const r of g.rows) {
+          const f = r.o.font || {}, size = Math.min(+f.size || 12, g.R * .6), x = g.x0 + 8 + r.depth * 14;
+          const mark = r.summary ? (r.collapsed ? '▸ ' : '▾ ') : '';
+          text(x, r.y, Math.max(10, g.xt - x - 4), g.R, mark + String(r.o.text || '').split('\n')[0], { family: f.family || 'Helvetica', size, color: f.color || '#1d1d1f', bold: r.kind === 'summary' || !!f.bold, italic: !!f.italic });
+        }
+      }
+      return out;
+    },
     lanesAsShapes(h) {
+      if (this.isGantt(h)) return this.ganttAsShapes(h);
       const g = window.Layout && Layout.lanes(h); if (!g) return [];
       const col = (o) => o.stroke && o.stroke.type !== 'none' ? o.stroke.color : '#9aa3b2', sw = (o) => Math.max(1, (o.stroke && o.stroke.width) || 1);
       const tint = (o) => { // the header's colour at 18%, over white

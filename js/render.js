@@ -839,17 +839,17 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     s += `<rect class="gantt-header" x="${g.x0}" y="${g.y0}" width="${g.x1 - g.x0}" height="${g.yh - g.y0}" fill="#f4f6fa" stroke="${line}"/>`;
     for (let k = 1; k < g.units; k++) s += `<line x1="${g.xt + k * g.U}" y1="${g.yh}" x2="${g.xt + k * g.U}" y2="${g.y1}" stroke="${soft}"/>`;
     g.rows.forEach((r, i) => { if (i) s += `<line x1="${g.x0}" y1="${r.y}" x2="${g.x1}" y2="${r.y}" stroke="${soft}"/>`; });
-    for (const t of g.labels) s += `<line x1="${g.xt + t.k * g.U}" y1="${g.yh - 5}" x2="${g.xt + t.k * g.U}" y2="${g.yh}" stroke="#9aa3b2"/><text class="gantt-tick" x="${g.xt + t.k * g.U + 3}" y="${g.y0 + (g.yh - g.y0) / 2}" dominant-baseline="central" font-family="Helvetica" font-size="10" fill="#4a5568">${esc(t.text)}</text>`;
+    for (const t of g.labels) s += `<line x1="${g.xt + t.k * g.U}" y1="${g.yh - 5}" x2="${g.xt + t.k * g.U}" y2="${g.yh}" stroke="#9aa3b2"/><text class="gantt-tick" x="${g.xt + t.k * g.U + 3}" y="${g.y0 + (g.yh - g.y0) / 2 + 3.5}" font-family="Helvetica" font-size="10" fill="#4a5568">${esc(t.text)}</text>`;
     if (g.xt > g.x0) {
       s += `<line x1="${g.xt}" y1="${g.y0}" x2="${g.xt}" y2="${g.y1}" stroke="${line}"/>`;
-      s += `<text x="${g.x0 + 8}" y="${g.y0 + (g.yh - g.y0) / 2}" dominant-baseline="central" font-family="Helvetica" font-size="10" font-weight="bold" fill="#4a5568">${esc(tr('gantt.nameColumn'))}</text>`;
+      s += `<text x="${g.x0 + 8}" y="${g.y0 + (g.yh - g.y0) / 2 + 3.5}" font-family="Helvetica" font-size="10" font-weight="bold" fill="#4a5568">${esc(tr('gantt.nameColumn'))}</text>`;
       s += `<clipPath id="gantt-names-${l.id}"><rect x="${g.x0}" y="${g.yh}" width="${g.xt - g.x0 - 4}" height="${g.y1 - g.yh}"/></clipPath><g clip-path="url(#gantt-names-${l.id})">`;
       for (const r of g.rows) {
         const f = r.o.font || {}, size = +f.size || 12, cy = r.y + g.R / 2, x = g.x0 + 8 + r.depth * 14;
         if (r.summary) s += `<rect class="gantt-twisty-hit" data-gantt-twisty="${r.o.id}" x="${x - 4}" y="${cy - 7}" width="14" height="14" fill="transparent" pointer-events="all" style="cursor:pointer"><title>${esc(tr(r.collapsed ? 'gantt.expand' : 'gantt.collapse'))}</title></rect>` +
           `<path class="gantt-twisty" pointer-events="none" data-gantt-twisty="${r.o.id}" d="${r.collapsed ? `M${x} ${cy - 4}L${x + 6} ${cy}L${x} ${cy + 4}Z` : `M${x - 1} ${cy - 3}L${x + 7} ${cy - 3}L${x + 3} ${cy + 3}Z`}" fill="#4a5568"/>`;
         const name = String(r.o.text || '').split('\n')[0];
-        s += `<text class="gantt-name" data-gantt-name="${r.o.id}" x="${x + 12}" y="${cy}" dominant-baseline="central" font-family="${esc(f.family || 'Helvetica')}" font-size="${Math.min(size, g.R * .6)}"${r.kind === 'summary' || f.bold ? ' font-weight="bold"' : ''}${f.italic ? ' font-style="italic"' : ''} fill="${esc(f.color || '#1d1d1f')}">${esc(name)}</text>`;
+        s += `<text class="gantt-name" data-gantt-name="${r.o.id}" x="${x + 12}" y="${cy + Math.min(size, g.R * .6) * .35}" font-family="${esc(f.family || 'Helvetica')}" font-size="${Math.min(size, g.R * .6)}"${r.kind === 'summary' || f.bold ? ' font-weight="bold"' : ''}${f.italic ? ' font-style="italic"' : ''} fill="${esc(f.color || '#1d1d1f')}">${esc(name)}</text>`;
       }
       s += `</g>`;
     }

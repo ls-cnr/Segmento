@@ -117,8 +117,20 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   }
 
   // Lays the rows out: places and sizes every element, writes the derived values of the summaries.
+  // The data of an element as the Gantt uses it: a known kind, whole numbers not below 0, a task at least 1 long,
+  // a milestone 0, progress 0–100 (a file may say otherwise: it is put right at the first layout)
+  function tidy(o) {
+    const g = o.gantt, k = kindOf(o);
+    if (g.kind !== k) g.kind = k;
+    g.start = Math.max(0, int(g.start)); g.order = int(g.order);
+    g.duration = k === 'milestone' ? 0 : Math.max(k === 'task' ? 1 : 0, int(g.duration, 1));
+    g.progress = Math.max(0, Math.min(100, int(g.progress)));
+    if (g.parent !== undefined && typeof g.parent !== 'string') delete g.parent;
+    if (g.collapsed !== undefined && g.collapsed !== true) delete g.collapsed;
+  }
   function apply(layer) {
     const L = conf(layer);
+    layer.objects.filter(isEl).forEach(tidy);
     let T = tree(layer);
     if (readBack(layer, L, T)) T = tree(layer);
     const memo = new Map();

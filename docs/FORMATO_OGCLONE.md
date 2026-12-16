@@ -567,6 +567,7 @@ Avvisi: contorni doppi, riempimenti speciali, forme con più contorni (resta il 
 | 2026-12-15 | 1.2 | §15: tre modi del testo (`textMode`: semplice, Markdown, LaTeX) anche per le etichette di linea; il sorgente resta in `text`; `textFit: "size"`. Versione 1.2 e non 2.0, perché i lettori 1.x aprano il file mostrando il sorgente. Lettura, scrittura e riparazione implementate (fase 1); il disegno di Markdown e LaTeX arriva nelle fasi 2–3. |
 | 2026-12-15 | 1.2 | Sequenza: `seqMsg` sulle linee (sincrono, asincrono, ritorno, distruzione, creazione, automessaggio) e `layoutCreated` sulle intestazioni. Campi nuovi che i lettori precedenti conservano senza usarli: la versione non cambia. |
 | 2026-12-15 | 1.2 | Gantt predefinito (fase 1): `layout.type: "gantt"` e il campo `gantt` delle forme. |
+| 2026-12-16 | 1.2 | Gantt (fasi 3–5): `ganttDep` sulle linee, `gantt.collapsed` dei riepiloghi; un file con un Gantt è 1.2 (un lettore 1.1 tiene le barre dove sono, senza griglia né colonna dei nomi). All'apertura un `kind` sconosciuto vale `task`, un `ganttDep` sconosciuto `FS`, numeri non validi 0; il profilo «Diagramma di Gantt» non è più fra i modelli inclusi, ma uno Script che lo usa si apre come prima (il profilo è nel file). |
 
 ---
 

@@ -2969,3 +2969,19 @@ Decisioni in ANALISI_TESTO_V2 (§2–3); questa è la fase 1 (§4).
 |---|---:|---:|---:|---:|
 | chromium | 983 | 1 (6.5, timeout, poi passa) | 2 | 986 |
 | webkit | 984 | 0 | 2 | 986 |
+
+## 2026-12-16 — Gantt predefinito, fase 5: formato, esportazioni, profilo ritirato (branch `refactoring`)
+
+**Cosa c'è**
+- Un documento con un Gantt si salva come `.oc` 1.2 (un lettore 1.1 tiene le barre dove sono, senza griglia). FORMATO aggiornato.
+- Dati non validi in un file (tipo sconosciuto, numeri non interi o negativi, avanzamento fuori da 0–100) sono sistemati al primo layout (`Gantt.tidy`); una dipendenza di tipo sconosciuto diventa FS.
+- Esportazioni: SVG e PNG avevano già griglia e nomi; nel PDF nomi e numeri erano qualche punto troppo in alto (il PDF ignora `dominant-baseline`): ora la linea di base è esplicita. Controllato a vista il PDF convertito in immagine.
+- `.graffle`: griglia, intestazione, numeri e colonna dei nomi diventano forme e linee del gruppo del Gantt, dietro le barre (`App.ganttAsShapes`). Lo stesso per «Converti in disegno». L'anteprima JPEG dentro il `.graffle` non mostra la griglia (come già per le corsie). Da controllare in OmniGraffle.
+- Il profilo «Diagramma di Gantt» non è più fra i modelli inclusi (`scripts/build-profiles.mjs`, `RETIRED`); il file resta in `docs/profili` come esempio del linguaggio e gli Script che lo usano si aprono come prima.
+
+**Test nuovi:** 39.1–39.6 (`BI-gantt-fase5`); aggiornati 11.48, 11.49, 11.55, 17.9, 17.11, 17.13, 19.1 per il profilo ritirato. Prima della suite, nei test della sezione, 39.2 ha trovato che i dati non validi restavano nel modello: aggiunto `Gantt.tidy`. PIANO §39. **Suite completa al primo giro:** nessun difetto.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 990 | 0 | 2 | 992 |
+| webkit | 990 | 0 | 2 | 992 |

@@ -1120,9 +1120,25 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (empty) this.warn(tr('og.w.computedEmpty'), empty);
       return { ...c, layers, groups };
     }
+    // A Gantt draws its grid, header and column of the names by itself: in the .graffle they become shapes of its group,
+    // behind its bars (App.ganttAsShapes)
+    expandGantt(c) {
+      if (!window.App || !App.ganttAsShapes) return c;
+      const hosts = (c.groups || []).filter(g => g && g.layout && g.layout.type === 'gantt');
+      if (!hosts.length) return c;
+      const layers = c.layers.map(l => ({ ...l, objects: [...l.objects] }));
+      for (const g of hosts) {
+        const layer = layers.find(l => l.objects.some(o => o.group === g.id)); if (!layer) continue;
+        const drawn = App.ganttAsShapes({ ...g, objects: layer.objects.filter(o => o.group === g.id) });
+        drawn.forEach(o => { o.group = g.id; });
+        layer.objects.splice(layer.objects.findIndex(o => o.group === g.id), 0, ...drawn);
+      }
+      return { ...c, layers };
+    }
     async sheet(c, index) {
       const original = c.layers.flatMap(l => l.objects);
       c = await this.expandComputed(c);
+      c = this.expandGantt(c);
       // custom shapes (docs/FORMATO_OGCLONE.md §19): references are written as the shapes and groups they are made of
       { const n = c.layers.reduce((k, l) => k + l.objects.filter(o => o.sagoma).length, 0) + (c.groups || []).filter(g => g.sagoma).length;
         if (n) this.warn(tr('og.w.sagoma'), n); }

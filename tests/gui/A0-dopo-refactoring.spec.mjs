@@ -1,4 +1,5 @@
 // Sezione 17 – Correzioni dopo il refactoring (2026-12-12).
+import fs from 'node:fs';
 import { test, expect } from './support/omni.mjs';
 
 test.describe('17 Correzioni dopo il refactoring', () => {
@@ -149,7 +150,7 @@ test.describe('17 Correzioni dopo il refactoring', () => {
       return out;
     });
     for (const [id, v] of Object.entries(r)) { expect(v.problems, id).toBe(0); expect(v.nodes, id).toBeGreaterThan(1); expect(v.whole, id).toBe(true); }
-    expect(Object.keys(r)).toEqual(expect.arrayContaining(['services', 'statechart', 'er', 'gantt', 'goal-model']));
+    expect(Object.keys(r)).toEqual(expect.arrayContaining(['services', 'statechart', 'er', 'goal-model']));
   });
 
   const make = (page, id) => page.evaluate(async (id) => { await Profile.load(); const e = ProfileLib.list().find(x => x.id === id); const gid = App.createDiagram('script', { x: 120, y: 120, source: e.source }); App.focusGroup = gid; App.select([]); App.render(); return gid; }, id);
@@ -172,8 +173,9 @@ test.describe('17 Correzioni dopo il refactoring', () => {
     expect(await page.evaluate((gid) => App.scriptProblems(App.host(gid)).length, gid)).toBe(0);
   });
 
-  test('17.11 Gantt: orizzontale, traguardo senza testo, le barre si allungano solo lungo il tempo', async ({ omni, page }) => {
-    const gid = await make(page, 'gantt');
+  test('17.11 Gantt (il profilo di docs/profili, non più fra i modelli): orizzontale, traguardo senza testo, le barre si allungano solo lungo il tempo', async ({ omni, page }) => {
+    const src = fs.readFileSync(new URL('../../docs/profili/gantt.yaml', import.meta.url), 'utf8');
+    const gid = await page.evaluate(async (src) => { await Profile.load(); const gid = App.createDiagram('script', { x: 120, y: 120, source: src }); App.focusGroup = gid; App.select([]); App.render(); return gid; }, src);
     expect(await page.evaluate((gid) => App.host(gid).layout.orient, gid)).toBe('horizontal');
     const ids = await page.evaluate((gid) => { const h = App.host(gid); return { m: h.objects.find(o => o.ptype === 'Milestone').id, t: h.objects.find(o => o.ptype === 'Task').id }; }, gid);
     expect((await omni.obj(ids.m)).text || '').toBe('');
@@ -207,7 +209,8 @@ test.describe('17 Correzioni dopo il refactoring', () => {
     await page.locator('#chooser-flyout button.on').click();
     const ch = page.locator('#command-choose');
     await expect(ch).toBeVisible();
-    expect(await ch.locator('select option').allInnerTexts()).toEqual(expect.arrayContaining(['Statechart', 'Entità-relazione', 'Diagramma di Gantt', 'Goal model', 'Vuoto']));
+    expect(await ch.locator('select option').allInnerTexts()).toEqual(expect.arrayContaining(['Statechart', 'Entità-relazione', 'Goal model', 'Vuoto']));
+    expect(await ch.locator('select option').allInnerTexts()).not.toContain('Diagramma di Gantt'); // the Gantt profile is retired: Gantt is a native diagram
     await expect(page.locator('#command-hints')).toContainText('Clicca nel punto in cui vuoi inserire il layout');
     await expect(ch.locator('[data-choose="stencils"]')).toBeChecked();
     await ch.locator('select').selectOption('statechart');

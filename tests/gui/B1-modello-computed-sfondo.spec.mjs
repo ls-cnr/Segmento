@@ -19,9 +19,9 @@ test.describe('19 Modello, Computed, sfondo e unità', () => {
     await page.locator('[data-rail-model]').click();
     await expect(page.locator('[data-rail-model]')).toHaveClass(/active/);
     await expect(page.locator('[data-rail-object]')).not.toHaveClass(/active/);
-    await expect(items(page).locator('.cf-name')).toHaveText(['Classi UML', 'Attività', 'Sequenza', 'Gantt', 'Architettura a servizi', 'Statechart', 'Entità-relazione', 'Diagramma di Gantt', 'Goal model', 'Vuoto']);   // i modelli UML in testa (32.1)
+    await expect(items(page).locator('.cf-name')).toHaveText(['Classi UML', 'Attività', 'Sequenza', 'Gantt', 'Architettura a servizi', 'Statechart', 'Entità-relazione', 'Goal model', 'Vuoto']);   // i modelli UML in testa (32.1)
     await pictured(page);
-    for (let i = 0; i < 9; i++) await expect(items(page).nth(i).locator('.cf-picture svg')).toHaveCount(1);
+    for (let i = 0; i < 8; i++) await expect(items(page).nth(i).locator('.cf-picture svg')).toHaveCount(1);
     await expect(items(page).last().locator('.cf-picture')).toHaveClass(/cf-empty/);
     await expect(items(page).last().locator('.cf-picture svg')).toHaveCount(0);
     // l'anteprima è il diagramma di partenza del profilo (sample): per lo statechart, i suoi stati
