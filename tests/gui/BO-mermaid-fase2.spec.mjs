@@ -155,7 +155,7 @@ test.describe('45 Mermaid, fase 2', () => {
     expect(big.h).toBeGreaterThan(small.h); // alto quanto i suoi attributi
   });
 
-  test('45.4 l\'importazione di uno Script si annulla con un ⌘Z e non lascia altro nella cronologia; un tipo non importato dà errore', async ({ omni, page }) => {
+  test('45.4 l\'importazione di uno Script si annulla con un ⌘Z e non lascia altro nella cronologia; un tipo non importato (timeline) dà errore', async ({ omni, page }) => {
     const before = await page.evaluate(() => Model.History.undo.length);
     await openMermaid(omni, page);
     await paste(page, 'stateDiagram\n  [*] --> A\n  A --> B');
@@ -166,7 +166,7 @@ test.describe('45 Mermaid, fase 2', () => {
     await omni.cmd('z');
     expect(await page.evaluate(() => App.allObjects().length)).toBe(0);
     await openMermaid(omni, page);
-    await page.locator('.im-text').fill('pie title Animali\n  "Cani" : 3');
-    await expect(page.locator('.im-error')).toContainText('per ora si importano solo i diagrammi di flusso, di sequenza, di classi, di stato ed entità-relazione');
+    await page.locator('.im-text').fill('timeline\n  title Storia\n  2024 : inizio');
+    await expect(page.locator('.im-error')).toContainText('«timeline», che per ora non si importa');
   });
 });

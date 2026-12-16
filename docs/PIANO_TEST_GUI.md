@@ -799,3 +799,14 @@ File: `tests/gui/BO-mermaid-fase2.spec.mjs`. Analisi: `docs/ANALISI_MERMAID.md` 
 | 45.2 | `stateDiagram-v2` → Statechart (Script del profilo): stati, `as`, stati composti con i sottostati dentro, iniziali e finali per regione, transizioni con evento, guardia e azione |
 | 45.3 | `erDiagram` → Entità-relazione (Script del profilo): attributi con PK, cardinalità e verbo, entità alte quanto i loro attributi; resoconto con chiavi esterne e relazioni non identificanti |
 | 45.4 | L'anteprima non tocca la cronologia; l'importazione di uno Script si annulla con un solo ⌘Z; un tipo non importato (`pie`) dà errore |
+
+## 46. Mermaid, fase 3: Gantt, mappa mentale, torta, grafico XY (branch `refactoring`, 2026-12-16)
+
+File: `tests/gui/BP-mermaid-fase3.spec.mjs`. Analisi: `docs/ANALISI_MERMAID.md` §8.
+
+| # | Caso |
+|---|---|
+| 46.1 | `gantt` → Gantt: sezioni come riepiloghi, attività prima delle sezioni fuori, inizio e durata in giorni dalla prima data, `after` come dipendenze FS, `done`/`active` come avanzamento, traguardo; resoconto con `excludes` e `crit` |
+| 46.2 | Unità secondo la durata: settimane (con `until`, durate `w`, `dateFormat DD/MM/YYYY`) e mesi (dal primo del mese) |
+| 46.3 | `mindmap` → Radiale: figli dal rientro, forme (cerchio, nuvola, esagono), il primo anello alla stessa distanza dalla radice; resoconto con le icone |
+| 46.4 | `pie` → Torta con le fette come dati e il titolo sopra; `xychart-beta` → Barre (orizzontali, una colonna per serie) o Linee; resoconto con assi e linee diventate barre |

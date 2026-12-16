@@ -3089,3 +3089,18 @@ Segnalati dall'utente con un file d'esempio (Gantt a mesi, 36 unità, colonne ri
 |---|---:|---:|---:|---:|
 | chromium | 1021 | 0 | 2 | 1023 |
 | webkit | 1021 | 0 | 2 | 1023 |
+
+## 2026-12-16 — Mermaid, fase 3: Gantt, mappa mentale, torta, grafico XY (branch `refactoring`)
+
+**Cosa c'è**
+- `gantt` → Gantt: sezioni come riepiloghi, `after` come dipendenze FS, `done`/`active` come avanzamento, traguardi; l'unità (giorni, settimane, mesi) segue la durata del progetto, la data d'avvio è la prima data.
+- `mindmap` → Radiale, con le forme dei nodi.
+- `pie` → Computed «Torta»; `xychart-beta` → Computed «Barre» (o «Linee»); il titolo diventa un testo sopra.
+- L'errore per i tipi non importati ora nomina il tipo («timeline», «journey»…).
+
+**Test nuovi:** 46.1–46.4 (`BP-mermaid-fase3`); PIANO §46. **Aggiornati:** 8.5.2 e 45.4 (testo dell'errore). **Suite completa al primo giro:** nessun difetto.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1025 | 0 | 2 | 1027 |
+| webkit | 1025 | 0 | 2 | 1027 |

@@ -1,6 +1,6 @@
 # Analisi — Mermaid: importazione di più tipi, esportazione degli oggetti complessi
 
-Stato: **fasi 1 e 2 fatte (2026-12-16): diagrammi di flusso, di sequenza, di classi, di stato, entità-relazione.** Fasi 3–4 da fare.
+Stato: **importazione completa (fasi 1–3, 2026-12-16): nove tipi.** Fase 4 (esportazione) da fare.
 
 ## 1. Da dove si parte
 
@@ -82,7 +82,15 @@ Ogni fase con i suoi test GUI, la suite completa, PIANO e REPORT.
 - Gli Script si costruiscono con i meccanismi dell'app in un documento di prova (`App.inScratch`): il documento vero, la sua cronologia e la vista non cambiano finché non si importa.
 - Test 45.1–45.4 (`BO-mermaid-fase2`).
 
-## 8. Per il futuro
+## 8. Fase 3 — cosa c'è (2026-12-16)
+
+- **Gantt → Gantt:** `title`, `dateFormat` (YYYY, YY, MM, M, DD, D, HH, mm, ss), `section` → riepiloghi (le attività prima della prima sezione restano fuori), attività con `done` (100%), `active` (50%), `milestone`, id, inizio (data o `after a b`), fine (data, durata `3d` / `2w` / `5h` / `1M` / `1y`, `until x`), oppure solo la durata (dopo la precedente). `after` → dipendenze FS. L'unità segue la durata del progetto: giorni fino a 120, settimane fino a 730, poi mesi; la data d'avvio è la prima data (per i mesi, il primo del mese). `crit`, `excludes`, `includes` nel resoconto.
+- **Mappa mentale → Radiale:** i figli dal rientro; forme `((cerchio))`, `(arrotondato)`, `[rettangolo]`, `{{esagono}}`, `)nuvola(`, `))esplosione((` (stella); `::icon` e `:::classe` nel resoconto; più radici → figlie della prima.
+- **Torta → Computed «Torta»:** le fette come dati della forma, il titolo come testo sopra.
+- **Grafico XY → Computed «Barre»** (o «Linee» se ha solo linee): `x-axis [ … ]` come etichette, una colonna per serie, `horizontal` → barre orizzontali; titoli e intervalli degli assi nel resoconto; barre e linee insieme → tutte barre.
+- Test 46.1–46.4 (`BP-mermaid-fase3`).
+
+## 9. Per il futuro
 
 - **Timeline:** periodi con eventi. Possibili strade discusse: Gantt con riepiloghi e traguardi, gerarchia orizzontale, sequenza. Da decidere quando servirà.
 - Esportazione Mermaid del Gantt (`gantt`) e delle forme Computed (torta, grafico XY): non richiesta ora, facile dopo la fase 4.

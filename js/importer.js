@@ -1098,7 +1098,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const mm = st.fmt === 'mermaid', kind = mm ? MermaidIO.kindOf(st.texts.mermaid) || 'flowchart' : 'flowchart'; // empty: as a flowchart
       st.mmKind = kind;
       let h = '';
-      if (mm && kind !== 'flowchart') { box.innerHTML = ['sequence', 'class', 'state', 'er'].includes(kind) ? `<div class="ex-row gap"><span class="hint">${esc(tr('imp.mm.' + kind + 'Hint'))}</span></div>` : ''; return; }
+      if (mm && kind !== 'flowchart') { box.innerHTML = ['sequence', 'class', 'state', 'er', 'gantt', 'mindmap', 'pie', 'xy'].includes(kind) ? `<div class="ex-row gap"><span class="hint">${esc(tr('imp.mm.' + kind + 'Hint'))}</span></div>` : ''; return; }
       h += `<div class="ex-row gap"><span class="ex-label">${esc(tr('imp.label.result'))}</span>${sel('graph.result', st.graph.result, [['complex', tr('imp.result.complex')], ['shapes', tr('imp.result.shapes')]])}</div>`;
       const complex = st.graph.result === 'complex', auto = mm && complex;
       if (!auto) h += `<div class="ex-row"><span class="ex-label">${esc(tr('imp.label.layout'))}</span>${sel('graph.engine', st.graph.engine, [['hierarchical', tr('imp.engine.hierarchical')], ['radial', tr('imp.engine.radial')]])}</div>`;

@@ -6,7 +6,9 @@
  *   - sequenceDiagram → Sequence: participants → lifelines, messages → messages between activations (sync, async,
  *     reply, create, destroy, self), activate / deactivate and +/- → activations;
  *   - classDiagram → UML Classes; stateDiagram → a Script of the Statechart profile; erDiagram → a Script of the ER
- *     profile (the Scripts made by the app itself in a scratch document, App.inScratch).
+ *     profile (the Scripts made by the app itself in a scratch document, App.inScratch);
+ *   - gantt → Gantt (sections → summaries, milestones, after → FS); mindmap → Radial; pie → Computed pie;
+ *     xychart-beta → Computed bars (or lines, when it has only lines).
  * Used by js/importer.js (the Mermaid tab), which lends its helpers (Importer._h: shapes, lines, fonts, fragments). */
 (function () {
   'use strict';
@@ -28,7 +30,7 @@
   // 'flowchart', 'sequence', or the keyword of a kind not read (yet), '' for an empty text
   function kindOf(text) {
     const k = prep(text).keyword;
-    return /^(flowchart|graph)$/i.test(k) ? 'flowchart' : k === 'sequenceDiagram' ? 'sequence' : /^classDiagram(-v2)?$/.test(k) ? 'class' : /^stateDiagram(-v2)?$/.test(k) ? 'state' : k === 'erDiagram' ? 'er' : k;
+    return /^(flowchart|graph)$/i.test(k) ? 'flowchart' : k === 'sequenceDiagram' ? 'sequence' : /^classDiagram(-v2)?$/.test(k) ? 'class' : /^stateDiagram(-v2)?$/.test(k) ? 'state' : k === 'erDiagram' ? 'er' : k === 'gantt' ? 'gantt' : k === 'mindmap' ? 'mindmap' : k === 'pie' ? 'pie' : /^xychart(-beta)?$/.test(k) ? 'xy' : k;
   }
   function parse(text) {
     const p = prep(text), kind = kindOf(text);
@@ -38,6 +40,10 @@
     if (kind === 'class') return parseClasses(p.src.split('\n'), p.title);
     if (kind === 'state') return parseStates(p.src.split('\n'), p.title);
     if (kind === 'er') return parseER(p.src.split('\n'), p.title);
+    if (kind === 'gantt') return parseGantt(p.src.split('\n'), p.title);
+    if (kind === 'mindmap') return parseMindmap(p.src.split('\n'), p.title);
+    if (kind === 'pie') return parsePie(p.src.split('\n'), p.title);
+    if (kind === 'xy') return parseXY(p.src.split('\n'), p.title);
     throw fail(tr('imp.err.mermaidKind', { kind: kind.replace(/[^\w-]/g, '') || '?' }));
   }
   // subgraph id [Title] · subgraph id["Title"] · subgraph Title with spaces · subgraph
@@ -602,12 +608,187 @@
     }).then(f => { m.notes.forEach(n => f.notes.warn(n)); f.target = 'er'; return f; });
   }
 
+
+  /* ---------- Gantt → Gantt ---------- */
+  const DAY = 86400000;
+  // A date written in the dateFormat (YYYY, YY, MM, M, DD, D, HH, mm, ss) → days since 1970 (UTC), or null
+  function readDate(s, fmt) {
+    const toks = [], re = fmt.replace(/YYYY|YY|MM|M|DD|D|HH|H|mm|ss|[.*+?^${}()|[\]\\]/g, (t) => {
+      if (/^(YYYY|YY|MM|M|DD|D|HH|H|mm|ss)$/.test(t)) { toks.push(t); return t === 'YYYY' ? '(\\d{4})' : '(\\d{1,2})'; }
+      return '\\' + t;
+    });
+    const m = new RegExp('^' + re + '$').exec(s.trim()); if (!m) return null;
+    const v = { Y: 1970, M: 1, D: 1, h: 0, m: 0, s: 0 };
+    toks.forEach((t, i) => { const n = +m[i + 1]; if (t === 'YYYY') v.Y = n; else if (t === 'YY') v.Y = 2000 + n; else if (t[0] === 'M') v.M = n; else if (t[0] === 'D') v.D = n; else if (t[0] === 'H') v.h = n; else if (t === 'mm') v.m = n; else v.s = n; });
+    const t = Date.UTC(v.Y, v.M - 1, v.D, v.h, v.m, v.s); return isNaN(t) ? null : t / DAY;
+  }
+  const DUR = { ms: 1 / DAY, s: 1 / 86400, m: 1 / 1440, h: 1 / 24, d: 1, w: 7, M: 30, y: 365 };
+  const readDuration = (s) => { const m = /^(\d+(?:\.\d+)?)(ms|s|m|h|d|w|M|y)$/.exec(s.trim()); return m ? +m[1] * DUR[m[2]] : null; };
+  function parseGantt(lines, title) {
+    const m = { mm: 'gantt', title, items: [], sections: [], notes: [], fmt: 'YYYY-MM-DD' };
+    const note = (k) => { const s = tr(k); if (!m.notes.includes(s)) m.notes.push(s); };
+    const byId = new Map(); let section = null, prevEnd = null, seen = false, r, n = 0;
+    for (const raw of lines) {
+      const s = raw.trim().replace(/;$/, ''); if (!s) continue;
+      if (!seen) { seen = true; if (/^gantt\b/.test(s)) continue; }
+      if ((r = /^title\s+(.+)$/i.exec(s))) { m.title = r[1].trim(); continue; }
+      if ((r = /^dateFormat\s+(.+)$/i.exec(s))) { m.fmt = r[1].trim(); continue; }
+      if (/^(axisFormat|tickInterval|todayMarker|weekday|inclusiveEndDates|topAxis|displayMode|accTitle|accDescr)\b/i.test(s)) continue;
+      if (/^(excludes|includes)\b/i.test(s)) { note('imp.w.ganttExcludes'); continue; }
+      if (/^(click|classDef|class|style)\b/.test(s)) { note('imp.w.mmStyles'); continue; }
+      if ((r = /^section\s+(.+)$/i.exec(s))) { section = { id: '§s' + m.sections.length, name: r[1].trim() }; m.sections.push(section); m.items.push({ section }); continue; }
+      if (!(r = /^(.+?)\s*:\s*(.*)$/.exec(s))) { note('imp.w.unknownLines'); continue; }
+      const parts = r[2].split(',').map(x => x.trim()).filter(Boolean), tags = new Set();
+      while (parts.length && /^(done|active|crit|milestone)$/.test(parts[0])) tags.add(parts.shift());
+      if (tags.has('crit')) note('imp.w.ganttCrit');
+      let id = null, a = null, b = null;
+      if (parts.length >= 3) [id, a, b] = parts; else if (parts.length === 2) [a, b] = parts; else b = parts[0] || null;
+      if (parts.length === 2 && !readDate(a, m.fmt) && !/^after\s/.test(a) && (readDate(b, m.fmt) != null || /^after\s/.test(b))) { id = a; a = b; b = null; } // id, start
+      const deps = [];
+      let start = null;
+      if (a && /^after\s/.test(a)) {
+        for (const d of a.slice(6).trim().split(/\s+/)) { const x = byId.get(d); if (x) { deps.push(x); start = Math.max(start ?? -Infinity, x.end); } else note('imp.w.ganttUnknownRef'); }
+      } else if (a) { start = readDate(a, m.fmt); if (start == null) note('imp.w.ganttBadDate'); }
+      if (start == null) start = prevEnd ?? 0;
+      let end = null;
+      if (b && /^until\s/.test(b)) { const x = byId.get(b.slice(6).trim()); if (x) end = x.start; else note('imp.w.ganttUnknownRef'); }
+      else if (b) { const d = readDuration(b); end = d != null ? start + d : readDate(b, m.fmt); if (end == null) note('imp.w.ganttBadDate'); }
+      if (end == null) end = start + (tags.has('milestone') ? 0 : 1);
+      const it = { key: id || '§t' + (n++), name: mmText(r[1]), start, end: Math.max(start, end), milestone: tags.has('milestone'), progress: tags.has('done') ? 100 : tags.has('active') ? 50 : 0, section, deps };
+      if (id) byId.set(id, it);
+      m.items.push(it); prevEnd = it.end;
+    }
+    if (!m.items.some(x => !x.section || x.name)) throw fail(tr('imp.err.mermaidNoNodes'));
+    if (!m.items.some(x => x.name)) throw fail(tr('imp.err.mermaidNoNodes'));
+    return m;
+  }
+  function fromGantt(m, title) {
+    const I = H(), frag = I.newFragment(title), objs = frag.layers[0].objects, gid = M.uid('g');
+    m.notes.forEach(n => frag.notes.warn(n));
+    const tasks = m.items.filter(x => x.name);
+    const t0 = Math.floor(Math.min(...tasks.map(x => x.start))), t1 = Math.max(...tasks.map(x => x.end)), span = t1 - t0;
+    const unit = span > 730 ? 'month' : span > 120 ? 'week' : 'day';
+    const d0 = new Date(t0 * DAY), first = unit === 'month' ? Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth(), 1) / DAY : t0;
+    const monthOf = (t) => { const d = new Date(t * DAY); return d.getUTCFullYear() * 12 + d.getUTCMonth() + (d.getUTCDate() - 1) / new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate(); };
+    const at = (t) => unit === 'day' ? t - first : unit === 'week' ? (t - first) / 7 : monthOf(t) - monthOf(first);
+    const iso = new Date(first * DAY).toISOString().slice(0, 10);
+    const el = (kind, text, g) => { const o = App.ganttElement(kind, 0, 0); o.text = text; Object.assign(o.gantt, g); o.group = gid; objs.push(o); return o; };
+    const sums = new Map(), order = new Map(), next = (p) => { const k = p || ''; const v = order.get(k) || 0; order.set(k, v + 1); return v; };
+    const made = new Map();
+    for (const x of m.items) {
+      if (!x.name) { sums.set(x.section, el('summary', x.section.name, { order: next(null) })); continue; }
+      const p = x.section ? sums.get(x.section).id : null, s = Math.max(0, Math.round(at(x.start)));
+      const g = { order: next(p), start: s, progress: x.progress }; if (p) g.parent = p;
+      if (!x.milestone) g.duration = Math.max(1, Math.round(at(x.end)) - s);
+      made.set(x, el(x.milestone ? 'milestone' : 'task', x.name, g));
+    }
+    for (const x of tasks) for (const d of x.deps) {
+      const a = made.get(d), b = made.get(x); if (!a || !b) continue;
+      const l = App.makeLine(M.center(a), M.center(b), a.id, b.id); l.ganttDep = 'FS'; l.group = gid; objs.push(l);
+    }
+    place(frag, gid, m.title || title, { ...Gantt.DEFAULTS, type: 'gantt', unit, startDate: iso, origin: { x: 0, y: 0 } }, objs);
+    frag.target = 'gantt';
+    return frag;
+  }
+
+  /* ---------- Mind maps → Radial ---------- */
+  const MIND_SHAPES = [['((', '))', 'Circle', { round: true }], ['))', '((', 'Star', {}], [')', '(', 'Cloud', {}], ['{{', '}}', 'Hexagon', {}], ['(', ')', 'Rectangle', { radius: 10 }], ['[', ']', 'Rectangle', {}]];
+  function parseMindmap(lines, title) {
+    const g = { mm: 'mindmap', directed: true, direction: 'TB', nodes: new Map(), edges: [], clusters: 0, title, notes: [] };
+    const note = (k) => { const s = tr(k); if (!g.notes.includes(s)) g.notes.push(s); };
+    const stack = []; let seen = false, k = 0, root = null;
+    for (const raw of lines) {
+      if (!raw.trim()) continue;
+      if (!seen) { seen = true; if (/^\s*mindmap\b/.test(raw)) continue; }
+      const indent = raw.replace(/\t/g, '  ').match(/^ */)[0].length; let s = raw.trim();
+      if (/^::icon\(/.test(s)) { note('imp.w.mindIcons'); continue; }
+      if (/:::[\w\s-]+$/.test(s)) { note('imp.w.mmStyles'); s = s.replace(/\s*:::[\w\s-]+$/, ''); }
+      let label = s, shape = 'Rectangle', extra = { radius: 10 }, round = false;
+      for (const [o, c, sh, ex] of MIND_SHAPES) {
+        const i = s.indexOf(o); if (i < 0 || !s.endsWith(c) || s.length < i + o.length + c.length) continue;
+        if (/[\s]/.test(s.slice(0, i))) continue; // the id has no spaces: else it is plain text with brackets
+        label = s.slice(i + o.length, s.length - c.length); shape = sh; extra = { ...ex }; round = !!ex.round; delete extra.round; break;
+      }
+      const id = '§m' + (k++), n = { id, label: mmText(label), shapeName: shape, extra, round, fill: '#ECECFF', stroke: '#9370DB', strokeWidth: 1 };
+      while (stack.length && stack[stack.length - 1].indent >= indent) stack.pop();
+      const parent = stack.length ? stack[stack.length - 1].id : root;
+      if (!stack.length && root) note('imp.w.mindRoots');
+      g.nodes.set(id, n); if (parent) g.edges.push({ from: parent, to: id, label: '', head: 'none', tail: 'none', pattern: 'solid', width: 1 });
+      if (!root) root = id;
+      stack.push({ indent, id });
+    }
+    if (!g.nodes.size) throw fail(tr('imp.err.mermaidNoNodes'));
+    return g;
+  }
+  function fromMindmap(g, title) {
+    const frag = H().fromGraph(g, { result: 'complex', engine: 'radial', edges: 'connectors' }, title, g.notes);
+    frag.target = 'mindmap';
+    return frag;
+  }
+
+  /* ---------- Pie and XY charts → Computed charts ---------- */
+  function parsePie(lines, title) {
+    const m = { mm: 'pie', title, rows: [], notes: [] }; let seen = false, r;
+    for (const raw of lines) {
+      const s = raw.trim(); if (!s) continue;
+      if (!seen) { seen = true; if ((r = /^pie\b(?:\s+showData)?(?:\s+title\s+(.+))?$/.exec(s))) { if (r[1]) m.title = r[1].trim(); continue; } }
+      if ((r = /^title\s+(.+)$/.exec(s))) { m.title = r[1].trim(); continue; }
+      if (/^showData$/.test(s)) continue;
+      if ((r = /^"([^"]*)"\s*:\s*(-?[\d.]+)$/.exec(s))) { m.rows.push([r[1], +r[2]]); continue; }
+      const t = tr('imp.w.unknownLines'); if (!m.notes.includes(t)) m.notes.push(t);
+    }
+    if (!m.rows.length) throw fail(tr('imp.err.mermaidNoNodes'));
+    return m;
+  }
+  const list = (s) => s.replace(/^\[|\]$/g, '').split(',').map(x => unq(x.trim())).filter(x => x !== '');
+  function parseXY(lines, title) {
+    const m = { mm: 'xy', title, x: [], series: [], horizontal: false, notes: [] }; let seen = false, r;
+    const note = (k) => { const s = tr(k); if (!m.notes.includes(s)) m.notes.push(s); };
+    for (const raw of lines) {
+      const s = raw.trim(); if (!s) continue;
+      if (!seen) { seen = true; if ((r = /^xychart(?:-beta)?\b\s*(horizontal)?/.exec(s))) { m.horizontal = !!r[1]; continue; } }
+      if ((r = /^title\s+(.+)$/.exec(s))) { m.title = unq(r[1]); continue; }
+      if ((r = /^x-axis\s*(?:("[^"]*"|\w+)\s*)?(\[.*\])$/.exec(s))) { m.x = list(r[2]); continue; }
+      if ((r = /^x-axis\b/.exec(s))) { note('imp.w.xyAxes'); continue; }
+      if (/^y-axis\b/.test(s)) { note('imp.w.xyAxes'); continue; }
+      if ((r = /^(bar|line)\s*(?:("[^"]*"|\w+)\s*)?(\[.*\])$/.exec(s))) { m.series.push({ kind: r[1], name: r[2] ? unq(r[2]) : '', values: list(r[3]).map(Number) }); continue; }
+      note('imp.w.unknownLines');
+    }
+    if (!m.series.length) throw fail(tr('imp.err.mermaidNoNodes'));
+    return m;
+  }
+  function chartFragment(m, title, preset, data, props) {
+    const I = H(), frag = I.newFragment(title), objs = frag.layers[0].objects;
+    m.notes.forEach(n => frag.notes.warn(n));
+    const c = Computed.create(preset, props); const o = I.shapeObj(0, 30, c.w, c.h, c); o.computed.data = data;
+    if (m.title) objs.push(I.shapeObj(0, 0, c.w, 24, { text: m.title, fill: I.fillNone(), stroke: I.noStroke(), font: I.font({ size: 14, bold: true }) }));
+    objs.push(o);
+    frag.target = preset;
+    return frag;
+  }
+  function fromPie(m, title) {
+    return chartFragment(m, title, 'pie', { columns: [{ name: 'label', type: 'text' }, { name: 'value', type: 'number' }], rows: m.rows });
+  }
+  function fromXY(m, title) {
+    const bars = m.series.some(s => s.kind === 'bar');
+    if (bars && m.series.some(s => s.kind === 'line')) m.notes.push(tr('imp.w.xyMixed'));
+    const n = Math.max(m.x.length, ...m.series.map(s => s.values.length));
+    const names = m.series.map((s, i) => s.name || (m.series.length > 1 ? tr('imp.xy.series', { n: i + 1 }) : (m.title || tr('imp.xy.values'))));
+    const data = { columns: [{ name: bars ? 'label' : 'x', type: 'text' }, ...names.map(name => ({ name, type: 'number' }))],
+      rows: Array.from({ length: n }, (_, i) => [m.x[i] ?? String(i + 1), ...m.series.map(s => Number.isFinite(s.values[i]) ? s.values[i] : null)]) };
+    return chartFragment(m, title, bars ? 'bars' : 'lines', data, bars ? { direction: m.horizontal ? 'horizontal' : 'vertical', legend: m.series.length > 1 } : { legend: m.series.length > 1 });
+  }
+
   // A parsed diagram → a fragment for the import (a promise: the Script profiles may still have to be loaded)
   async function build(g, opt, title) {
     if (g.mm === 'sequence') return fromSequence(g, title);
     if (g.mm === 'class') return fromClasses(g, title);
     if (g.mm === 'state') return fromStates(g, title);
     if (g.mm === 'er') return fromER(g, title);
+    if (g.mm === 'gantt') return fromGantt(g, title);
+    if (g.mm === 'mindmap') return fromMindmap(g, title);
+    if (g.mm === 'pie') return fromPie(g, title);
+    if (g.mm === 'xy') return fromXY(g, title);
     return fromFlowchart(g, opt, title);
   }
 
