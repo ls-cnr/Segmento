@@ -254,6 +254,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         $('[data-gantt-chips]', up).innerHTML = res.map(r => `<span class="gantt-chip">${esc(r)}<button type="button" data-gantt-res-del="${esc(r)}" title="${esc(tr('gantt.resRemove'))}" aria-label="${esc(tr('gantt.resRemove'))}">×</button></span>`).join('');
         $('[data-gantt-res-list]', up).innerHTML = Gantt.allResources(A().ganttOf(o)).filter(r => !res.includes(r)).map(r => `<option value="${esc(r)}"></option>`).join('');
         $('[data-gantt-res-add]', up).disabled = A().isLocked(o);
+        $('.gantt-res-edit', up).hidden = o.gantt.kind !== 'task'; // resources are assigned to tasks
       },
       on: {
         click(e) {
@@ -263,13 +264,13 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         },
         keydown(e) {
           const add = e.target.closest('[data-gantt-res-add]'), nm = e.target.closest('[data-gantt-name-field]');
-          if (e.key === 'Enter' && add) { e.preventDefault(); const o = A().selectedObjects()[0], v = add.value.split(',').map(x => x.trim()).filter(Boolean); add.value = ''; if (o && o.gantt && v.length) A().setGanttResources(o, [...(o.gantt.resources || []), ...v]); return true; }
+          if (e.key === 'Enter' && add) { e.preventDefault(); add.dispatchEvent(new Event('change', { bubbles: true })); return true; }
           if (e.key === 'Enter' && nm) { e.preventDefault(); nm.blur(); return true; }
           return false;
         },
         change(e) {
           const nm = e.target.closest('[data-gantt-name-field]'); if (nm) { const o = A().selectedObjects()[0]; if (o && o.gantt) A().setGanttName(o, nm.value); return true; }
-          const add = e.target.closest('[data-gantt-res-add]'); if (add) { const o = A().selectedObjects()[0], v = add.value.split(',').map(x => x.trim()).filter(Boolean); if (o && o.gantt && v.length && (o.gantt.resources || []).concat(Gantt.allResources(A().ganttOf(o))).includes(v[0])) { add.value = ''; A().setGanttResources(o, [...(o.gantt.resources || []), ...v]); } return true; }
+          const add = e.target.closest('[data-gantt-res-add]'); if (add) { const o = A().selectedObjects()[0], v = add.value.split(',').map(x => x.trim()).filter(Boolean); add.value = ''; if (o && o.gantt && v.length) A().setGanttResources(o, [...(o.gantt.resources || []), ...v]); return true; } // Return or leaving the field
           const inp = e.target.closest('[data-gantt-k]'); if (!inp) return false;
           const o = A().selectedObjects()[0]; if (o && o.gantt) A().setGanttField(o, inp.dataset.ganttK, inp.value);
           return true;

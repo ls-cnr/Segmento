@@ -862,7 +862,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       s += head(g.xn, tr('gantt.resourceColumn'));
       s += `<clipPath id="gantt-res-${l.id}"><rect x="${g.xn}" y="${g.yh}" width="${g.xt - g.xn - 4}" height="${g.y1 - g.yh}"/></clipPath><g clip-path="url(#gantt-res-${l.id})">`;
       for (const r of g.rows) {
-        const list = Array.isArray(r.o.gantt.resources) ? r.o.gantt.resources : []; if (!list.length) continue;
+        const list = r.kind === 'task' && Array.isArray(r.o.gantt.resources) ? r.o.gantt.resources : []; if (!list.length) continue; // only tasks have resources
         const { size } = nameFont(r);
         s += `<text class="gantt-res" data-gantt-res="${r.o.id}" x="${g.xn + 8}" y="${r.y + g.R / 2 + size * .35}" font-family="Helvetica" font-size="${size}" fill="#4a5568">${esc(list.join(', '))}</text>`;
       }

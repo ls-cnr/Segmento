@@ -113,4 +113,21 @@ test.describe('40 Gantt: nomi, risorse, linea scura, nomi nelle barre', () => {
     expect(r.major).toBe(true);
     expect(r.label).toBeGreaterThan(r.bar); // drawn over its bar
   });
+
+  test('40.8 risorse solo sui task: un nome scritto si aggiunge anche uscendo dal campo; riepilogo e traguardo non hanno la lista', async ({ omni, page }) => {
+    const ids = await gantt(page);
+    await param(page, ids.gid, 'resources', true);
+    await select(page, ids.d);
+    const add = page.locator('#inspector [data-gantt-res-add]');
+    await add.fill('Marco'); await add.press('Enter');
+    await add.fill('Giulia'); await add.blur();
+    expect(await page.evaluate((id) => App.find(id).gantt.resources, ids.d)).toEqual(['Marco', 'Giulia']);
+    await expect(page.locator(`#content .gantt-res[data-gantt-res="${ids.d}"]`)).toHaveText('Marco, Giulia');
+    for (const id of [ids.s, ids.m]) {
+      await select(page, id);
+      await expect(page.locator('#inspector .gantt-res-edit')).toBeHidden();
+      await page.evaluate((id) => App.setGanttResources(App.find(id), ['X']), id);
+      expect(await page.evaluate((id) => App.find(id).gantt.resources, id)).toBeUndefined();
+    }
+  });
 });

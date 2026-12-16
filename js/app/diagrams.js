@@ -288,7 +288,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     },
     // The resources assigned to an element of a Gantt: a list of names, without repeats
     setGanttResources(o, list) {
-      if (!o || !o.gantt || this.isLocked(o) || !this.ganttOf(o)) return;
+      if (!o || !o.gantt || o.gantt.kind !== 'task' || this.isLocked(o) || !this.ganttOf(o)) return;
       const r = [...new Set((list || []).map(x => String(x).trim()).filter(Boolean))];
       if (JSON.stringify(r) === JSON.stringify(o.gantt.resources || [])) return;
       this.checkpoint(); if (r.length) o.gantt.resources = r; else delete o.gantt.resources; this.changed();
@@ -322,7 +322,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (g.resources) {
         if (g.xn > g.x0) seg(g.xn, g.y0, g.xn, g.y1, line);
         text(g.xn + 8, g.y0, g.xt - g.xn - 12, g.yh - g.y0, tr('gantt.resourceColumn'), { ...small, bold: true });
-        for (const r of g.rows) { const list = r.o.gantt.resources || []; if (list.length) text(g.xn + 8, r.y, g.xt - g.xn - 12, g.R, list.join(', '), { ...small, size: Math.min(+(r.o.font || {}).size || 12, g.R * .6) }); }
+        for (const r of g.rows) { const list = r.kind === 'task' ? r.o.gantt.resources || [] : []; if (list.length) text(g.xn + 8, r.y, g.xt - g.xn - 12, g.R, list.join(', '), { ...small, size: Math.min(+(r.o.font || {}).size || 12, g.R * .6) }); }
       }
       if (g.barLabels) for (const r of g.rows) {
         const o = r.o, f = o.font || {}, size = Math.min(+f.size || 12, g.R * .6), name = String(o.text || '').split('\n')[0]; if (!name) continue;

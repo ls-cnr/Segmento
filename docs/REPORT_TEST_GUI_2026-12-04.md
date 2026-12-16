@@ -3001,3 +3001,15 @@ Decisioni in ANALISI_TESTO_V2 (§2–3); questa è la fase 1 (§4).
 |---|---:|---:|---:|---:|
 | chromium | 996 | 1 (40.3, attesa del test, corretto) | 2 | 999 |
 | webkit | 997 | 0 | 2 | 999 |
+
+## 2026-12-16 — Gantt: risorse solo sui task (branch `refactoring`)
+
+- Le risorse appartengono ai task: riepilogo e traguardo non mostrano la lista, la colonna e le proposte considerano solo i task.
+- Un nome scritto nel campo si aggiunge anche uscendo dal campo, non solo con Invio (prima andava perso).
+
+**Test nuovi:** 40.8; PIANO §40. **Suite completa al primo giro:** nessun difetto.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 998 | 0 | 2 | 1000 |
+| webkit | 998 | 0 | 2 | 1000 |

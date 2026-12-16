@@ -740,3 +740,4 @@ File: `tests/gui/BJ-gantt-nomi-risorse.spec.mjs`.
 | 40.5 | Linea scura: senza data ogni 7 giorni; con la data all'inizio di ogni mese; i periodi proposti dipendono dall'unità (giorno 4, mese 2) |
 | 40.6 | Nomi nelle barre: la colonna dei nomi sparisce; nome bianco sul riepilogo, dentro la barra di un task, dopo il rombo del traguardo; il triangolo del riepilogo funziona ancora |
 | 40.7 | Converti in disegno (e .graffle): la colonna delle risorse, la linea scura e i nomi nelle barre diventano forme, i nomi davanti alle barre |
+| 40.8 | Le risorse sono dei soli task: un nome scritto si aggiunge anche uscendo dal campo; la colonna le elenca separate da virgola; riepilogo e traguardo non hanno la lista |

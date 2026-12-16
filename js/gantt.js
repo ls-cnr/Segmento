@@ -298,7 +298,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     return { x, y: r.y, w: Math.max(40, g.xn - x - 4), h: g.R };
   }
   // Every resource named in the Gantt, sorted
-  const allResources = (layer) => [...new Set(layer.objects.filter(isEl).flatMap(o => Array.isArray(o.gantt.resources) ? o.gantt.resources : []))].sort((a, b) => a.localeCompare(b));
+  const allResources = (layer) => [...new Set(layer.objects.filter(o => isEl(o) && kindOf(o) === 'task').flatMap(o => Array.isArray(o.gantt.resources) ? o.gantt.resources : []))].sort((a, b) => a.localeCompare(b));
   function bounds(layer) { const g = grid(layer); return { x: g.x0, y: g.y0, w: g.x1 - g.x0, h: g.y1 - g.y0 }; }
 
   window.Gantt = { DEFAULTS, MAJORS, majorOf, nameBox, allResources, DEPS, depOf, placeNew, isEl, kindOf, tree, span, apply, grid, bounds, dragOf, snapOf, readBack };
