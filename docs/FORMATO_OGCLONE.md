@@ -237,7 +237,7 @@ Un oggetto complesso è un gruppo con un `layout`:
 | `points`, `closed` | solo `Custom`: punti `[fx, fy, curvo]` in frazioni del riquadro, contorno chiuso o aperto |
 | `combined` | forma combinata: `{ op: "union"\|"intersection"\|"difference", originals: [oggetti], box, links }`. `originals` sono le forme di partenza complete, per poterle ripristinare. |
 | `fill` | `{ type: "none"\|"solid"\|"linear"\|"radial"\|"doubleLinear"\|"stipple"\|"marker"\|"plastic", color, color2, angle, opacity }`. `opacity` (dalla 1.1, facoltativo): da 0 a 1, assente = 1 (opaco); vale per ogni tipo di riempimento, non per tratto, immagine e testo. Un file con almeno un riempimento sotto 1 è 1.1; la 1.0 lo apre e disegna quei riempimenti opachi. In apertura un valore non numerico diventa 1, uno fuori da 0–1 si riporta dentro. In .graffle è il canale alfa dei colori del riempimento. |
-| `stroke` | `{ type: "none"\|"single"\|"double", color, width, pattern: "solid"\|"dash"\|"dot"\|"dashdot"\|"longdash"\|"fine", join, cap }` |
+| `stroke` | `{ type: "none"\|"single"\|"double", color, width, pattern: "solid"\|"dash"\|"dot"\|"dashdot"\|"longdash"\|"fine", cap }` (un vecchio `join` si ignora e si toglie all'apertura: gli angoli sono sempre vivi) |
 | `image` | immagine nella forma: `{ src: "asset:…", nw, nh, placement, opacity, scale }` (§6) |
 | `magnets` | insieme dei magneti: `"0"`, `"4"`, `"corners"`, `"8"`, `"12"`, `"16"`, `"vertices"`, `"vertices-sides"`, `"center"`, `"lr"`, `"tb"`. Se manca vale `"4"`. |
 | `allowConnections` | `false` se le linee non si possono collegare |

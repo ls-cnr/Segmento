@@ -15,7 +15,7 @@ test.describe('2.10 Magneti', () => {
     await omni.clickEmpty(); await omni.clickObj(a.id);
     await omni.addProperty('magnets');
     const opts = await omni.pane('magnets').locator('[data-k="magnets"] option').allTextContents();
-    expect(opts).toEqual(['Solo centro', 'Quattro lati', 'Quattro angoli', 'Otto punti', 'Dodici punti', 'Sedici punti', 'Vertici della sagoma', 'Vertici e metà lati', 'Fitti a sinistra e a destra', 'Fitti in alto e in basso']);
+    expect(opts).toEqual(['Solo centro', 'Quattro lati', 'Quattro angoli', 'Otto punti', 'Dodici punti', 'Sedici punti', 'Vertici della sagoma', 'Vertici e metà lati', 'Fitti a sinistra e a destra', 'Fitti in alto e in basso', 'Fitti su tutti i lati']);
     await omni.setField('magnets', 'corners', 'magnets');
     expect((await omni.obj(a.id)).magnets).toBe('corners');
     await omni.setField('magnets', '12', 'magnets');

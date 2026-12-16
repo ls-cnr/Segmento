@@ -70,17 +70,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       ['Server', S('Rectangle', 60, 90, { radius: 4, fill: { type: 'linear', color: '#f2f2f2', color2: '#cfcfcf', angle: 90 }, text: 'Server', vAlign: 'bottom' })],
       ['Database', S('Cylinder', 80, 90, { fill: { type: 'linear', color: '#eaf3ff', color2: '#b9d3f2', angle: 90 }, text: 'DB' })],
     ] },
-    // shapes drawn by a script (js/computed.js): computedPreset names the preset, stencilObjects builds the recipe
-    { name: 'Computed', items: [
-      ['Pie Chart', S('Computed', 260, 200, { computedPreset: 'pie' })],
-      ['Donut Chart', S('Computed', 260, 200, { computedPreset: 'pie', computedProps: { inner: 0.55 } })],
-      ['Bar Chart', S('Computed', 300, 200, { computedPreset: 'bars' })],
-      ['Line Chart', S('Computed', 300, 200, { computedPreset: 'lines' })],
-      ['Scatter Plot', S('Computed', 280, 220, { computedPreset: 'scatter' })],
-      ['Function Plot', S('Computed', 300, 200, { computedPreset: 'function' })],
-      ['Polygon', S('Computed', 160, 160, { computedPreset: 'polygon' })],
-      ['Custom Script', S('Computed', 200, 200, { computedPreset: 'custom' })],
-    ] },
   ];
 
   function stencilObjects(spec) {

@@ -100,6 +100,29 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       this.selectedObjects().forEach(o => { o.locked = lock; });
       this.changed();
     },
+    // A free line whose two ends meet (within 1 pt): it can become a custom shape, filled, with the line's stroke
+    closedLine(o) {
+      if (!o || o.type !== 'line' || this.laidOut(o) || o.multipart) return false;
+      const r = M.routePoints(o, this.find); if (r.length < 4) return false;
+      const a = r[0], b = r[r.length - 1];
+      return Math.hypot(a.x - b.x, a.y - b.y) <= 1;
+    },
+    // «Turn into Shape»: the line becomes a closed custom shape in its place (one step of Undo)
+    lineToShape(o) {
+      if (!this.closedLine(o) || this.isLocked(o)) return null;
+      const r = M.routePoints(o, this.find).slice(0, -1).filter((p, i, a) => !i || Math.hypot(p.x - a[i - 1].x, p.y - a[i - 1].y) > 0.01);
+      const xs = r.map(p => p.x), ys = r.map(p => p.y), x = Math.min(...xs), y = Math.min(...ys);
+      const w = Math.max(1, Math.max(...xs) - x), h = Math.max(1, Math.max(...ys) - y);
+      this.checkpoint();
+      const s = this.makeShape(x, y, w, h, 'shape', { shape: 'Custom', closed: true, points: r.map(p => [(p.x - x) / w, (p.y - y) / h]) });
+      s.stroke = M.clone(o.stroke); if (o.text) s.text = o.text; if (o.group) s.group = o.group;
+      const layer = this.layerOf(o.id), i = layer.objects.indexOf(o);
+      layer.objects.splice(i, 1, s); // in the line's place in the stacking order
+      for (const l of this.allObjects()) if (l.type === 'line') { if (l.from === o.id) { l.from = s.id; delete l.fromMagnet; } if (l.to === o.id) { l.to = s.id; delete l.toMagnet; } }
+      this.selection = [s.id];
+      this.changed();
+      return s;
+    },
   });
 
   // Commands of lines (js/commands.js).
@@ -109,6 +132,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   Commands.define('line.editLabel', { label: () => { const l = App.selectedLine && App.selectedLine(); return l && l.text ? 'cmd.editLabel' : 'cmd.addLabel'; }, group: 'edit', order: 1, important: true,
     applies: (sel) => sel.length === 1 && sel[0].type === 'line' && Kinds.can(sel[0], 'textEdit') !== false && !App.isLocked(sel[0]),
     run: (sel) => App.beginTextEdit(sel[0]) });
+  Commands.define('line.toShape', { label: 'cmd.lineToShape', icon: 'shape', group: 'edit', order: 2, important: true,
+    applies: (sel) => sel.length === 1 && App.closedLine(sel[0]), enabled: (sel) => !App.isLocked(sel[0]), run: (sel) => App.lineToShape(sel[0]) });
   Commands.define('line.detachFrom', { label: 'connections.detachTail', group: 'edit', applies: attached('from'), run: detach(0) });
   Commands.define('line.detachTo', { label: 'connections.detachHead', group: 'edit', applies: attached('to'), run: detach(1) });
   Commands.decorate('line.detachFrom', { order: 45, important: true }).decorate('line.detachTo', { order: 46, important: true }).decorate('line.reverse', { icon: 'swap', order: 40, important: true }).decorate('line.swapEnds', { icon: 'swap', order: 40, important: true });

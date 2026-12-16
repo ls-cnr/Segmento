@@ -302,7 +302,7 @@ test.describe('3.1 Inspector forma', () => {
         if (p === 'solid') expect(html).not.toMatch(/stroke-dasharray="[1-9]/); else expect(html).toMatch(/stroke-dasharray/);
       });
     }
-    for (const [k, v] of [['stroke.join', 'round'], ['stroke.join', 'bevel'], ['stroke.cap', 'round'], ['stroke.cap', 'square']]) {
+    for (const [k, v] of [['stroke.cap', 'round'], ['stroke.cap', 'square']]) {
       test(`3.1.stroke-${k.split('.')[1]}-${v}`, async ({ omni }) => {
         const id = await box(omni);
         await omni.seg(k, v, 'stroke');
@@ -497,10 +497,15 @@ test.describe('3.2 Proprietà aggiuntive della forma', () => {
     await omni.cmdButton('setImage'); await (await chooser).setFiles(ICON);
     await expect.poll(async () => !!(await omni.obj(id)).image).toBe(true);
     for (const v of ['natural', 'stretch']) { await omni.seg('image.placement', v, 'image'); expect((await omni.obj(id)).image.placement).toBe(v); }
+    await expect(omni.pane('image').locator('.img-zoom')).toBeHidden(); // «Stretch» fills the shape: no zoom
+    await omni.seg('image.placement', 'natural', 'image');
     await omni.setField('image.opacity', 0.5, 'image');
-    await omni.setField('image.scale', 2, 'image');
+    await omni.setField('image.scale', Math.log10(2), 'image'); // the slider is logarithmic
     const im = (await omni.obj(id)).image;
-    expect(im.opacity).toBe(0.5); expect(im.scale).toBe(2);
+    expect(im.opacity).toBe(0.5); expect(im.scale).toBeCloseTo(2, 3);
+    await omni.cmdButton('fitImage');
+    const o = await omni.obj(id);
+    expect(o.image.scale).toBeCloseTo(Math.min(o.w / o.image.nw, o.h / o.image.nh), 6);
     await omni.cmdButton('removeImage');
     expect((await omni.obj(id)).image ?? null).toBeNull();
   });

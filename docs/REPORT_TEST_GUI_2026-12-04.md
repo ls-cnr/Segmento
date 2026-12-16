@@ -3122,3 +3122,27 @@ Dopo la correzione: 3.11.15 e 3.7.3 rilanciati passano in entrambi i browser; la
 |---|---:|---:|---:|---:|
 | chromium | 1033 | 1 | 2 | 1036 |
 | webkit | 1032 | 2 | 2 | 1036 |
+
+## 2026-12-16 — Correzioni di dicembre (branch `refactoring`)
+
+**Cosa c'è**
+- Stencil senza il gruppo Computed; «Modifica script…» primo comando dello Script.
+- Gantt: durata del progetto 10 di partenza, numerazione da 1 (intestazione, inizio nell'inspector, Excel).
+- Tratto senza giunzioni (sempre ad angolo vivo); file vecchi: `join` ignorato.
+- Tipografia offerta solo per il testo Semplice.
+- Immagine: zoom logaritmico, nascosto in «Stira»; «Adatta» e adattamento automatico uscendo da «Stira».
+- Magneti: «Quattro lati» mostrato di partenza, nuovo «Fitti su tutti i lati», niente «Misti».
+- Importazione Mermaid e DOT: l'oggetto complesso è previsto e nominato («Oggetto complesso: Gerarchia»); la direzione solo per l'oggetto complesso; le forme indipendenti senza opzioni. Icone dei formati come in Esporta.
+- «Trasforma in sagoma» per una linea chiusa; Allinea tratta gruppi e oggetti complessi come una forma sola.
+- Multipart: stile del nodo centrale (punto, cerchio, quadrato, triangolo, etichetta con contorno e font); niente punta e origine; la coda dei rami disattivata.
+- Gerarchico e Radiale: una sola radice (niente «＋ Nodo», la radice senza fratelli, anche trascinando).
+- Sequenza: niente messaggio fra attivazioni della stessa linea di vita; un messaggio sulla linea di vita di un altro oggetto è una distruzione con la X in fondo.
+- Linee vincolate: una relazione di uno Script con modello d'etichetta (transizione) senza etichetta modificabile; nessuna relazione di Script ha la sezione Punte. Nota sugli elementi liberi/vincolati in `ANALISI_BARRA_COMANDI.md` §7.
+
+**Test nuovi:** 48.1–48.8 (`BR-correzioni-dicembre`); PIANO §48. Aggiornati i test toccati (3.2.5, 3.11.x, 3.19.x, 8.1.1, 8.4.x, 17.3, 35–41, 44.1, 44.4, 6.x). **Suite completa:** 4 difetti al primo giro, in entrambi i browser, tutti test che si aspettavano il comportamento di prima:
+- 2.10.1 (elenco dei magneti senza «Fitti su tutti i lati»), 12.7 (relazione di Script con la sezione Punte), 15.3 (etichetta del nodo centrale sempre visibile), 22.4 («＋ Nodo» nel Gerarchico): aggiornati, rilanciati passano in entrambi i browser.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1036 | 4 | 2 | 1042 |
+| webkit | 1036 | 4 | 2 | 1042 |

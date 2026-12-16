@@ -820,3 +820,18 @@ File: `tests/gui/BQ-mermaid-fase4.spec.mjs`. Analisi: `docs/ANALISI_MERMAID.md` 
 | 47.1–47.7 | Andata e ritorno per Gerarchico, Radiale, Classi UML, Attività, Sequenza, Statechart, Entità-relazione: importato da Mermaid, esportato con «Mermaid», reimportato; tipo, corsie, nodi (nome, forma, attributi, contenitore), linee (estremi, testo, relazione, molteplicità, tipo di messaggio, attributi) uguali. Per la sequenza: `create participant` e niente sulla linea di vita dopo `destroy` |
 | 47.8 | Il comando «Mermaid» c'è per i sette oggetti e non per Ortogonale, Gantt e gli altri profili; scarica `<nome>.mmd` con il titolo |
 | 47.9 | «Importa» subito prima di «Esporta» nella barra in alto; apre l'importazione |
+
+## 48. Correzioni di dicembre (branch `refactoring`, 2026-12-16)
+
+File: `tests/gui/BR-correzioni-dicembre.spec.mjs`, più i test aggiornati delle sezioni 3, 8, 10, 17, 35–41, 44 e 6.
+
+| # | Caso |
+|---|---|
+| 48.1 | Magneti: una forma nuova mostra «Quattro lati»; «Fitti su tutti i lati» li mette sui quattro lati e resta riaprendo; niente «Misti» |
+| 48.2 | Tipografia offerta per il testo Semplice, non per Ricco o Formula |
+| 48.3 | Una linea con le estremità sovrapposte: «Trasforma in sagoma» la rende una sagoma chiusa (Custom), le linee attaccate la seguono; una linea aperta non ha il comando |
+| 48.4 | Allinea con un gruppo e una forma esterna: il gruppo si muove come una forma sola |
+| 48.5 | Gerarchico: una sola radice; niente «＋ Nodo», la radice non ha fratelli né con il comando né trascinando |
+| 48.6 | Sequenza: niente messaggio fra due attivazioni della stessa linea di vita; un messaggio trascinato sulla linea di vita di un altro oggetto è una distruzione, con la X in fondo alla linea |
+| 48.7 | Statechart: una transizione non offre etichetta né punte; il doppio clic non la modifica |
+| 48.8 | Gantt nuovo con durata del progetto 10 e intestazione da 1; niente gruppo Computed negli stencil |

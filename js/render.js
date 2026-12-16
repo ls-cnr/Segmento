@@ -26,7 +26,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   function strokeAttrs(st, scale = 1) {
     if (!st || st.type === 'none') return 'stroke="none"';
     const d = DASH[st.pattern] ? DASH[st.pattern].split(' ').map(v => v * Math.max(1, st.width) * scale).join(' ') : '';
-    return `stroke="${st.color}" stroke-width="${st.width}" stroke-linejoin="${st.join}" stroke-linecap="${st.cap}"${d ? ` stroke-dasharray="${d}"` : ''}`;
+    return `stroke="${st.color}" stroke-width="${st.width}" stroke-linejoin="miter" stroke-linecap="${st.cap}"${d ? ` stroke-dasharray="${d}"` : ''}`;
   }
 
   function fillDefs(o, pfx) {

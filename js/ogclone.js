@@ -177,6 +177,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       for (const l of c.layers || []) for (const o of l.objects || []) {
         const cache = {};
         for (const k of CACHE_KEYS) if (o[k] !== undefined) { cache[k] = o[k]; delete o[k]; }
+        if (o.stroke) delete o.stroke.join; // joins were removed: corners are always mitred
         delete o._ptext; delete o._pmark; delete o._plook; delete o.layoutRole; delete o.layoutSides; delete o.layoutJoin; delete o.layoutRankKey; delete o.layoutBox; delete o._ppos; delete o._pbox; delete o._plane; delete o._pplace; // derived from the profile // what a Script keeps of its template and rules (js/app.js scriptEnforce): memory only
         // the result of a Computed shape's script (§16.3): o.computedCache in memory
         if (o.computedCache !== undefined) { if (o.shape === 'Computed' && o.computed) cache.computed = o.computedCache; delete o.computedCache; }
@@ -395,6 +396,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           if (o.multipart !== undefined) {
             if (o.type === 'line' || !o.multipart || typeof o.multipart !== 'object' || Array.isArray(o.multipart)) { delete o.multipart; tally('value'); }
             else if (o.multipart.head !== undefined && typeof o.multipart.head !== 'string') { delete o.multipart.head; tally('value'); }
+            if (o.multipart && o.multipart.style !== undefined && !['point', 'circle', 'square', 'triangle', 'label'].includes(o.multipart.style)) { delete o.multipart.style; tally('value'); }
+            if (o.multipart && o.multipart.outline !== undefined && typeof o.multipart.outline !== 'boolean') { delete o.multipart.outline; tally('value'); }
           }
           if (o.branch !== undefined && (o.type !== 'line' || o.branch !== 'source')) { delete o.branch; tally('value'); }
           if (o.pparent !== undefined && (typeof o.pparent !== 'string' || o.pparent === o.id || !o.group)) { delete o.pparent; tally('value'); } // the container node it is in (a Script's part)

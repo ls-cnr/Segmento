@@ -25,14 +25,11 @@ test.describe('17 Correzioni dopo il refactoring', () => {
     expect(bb).toBeGreaterThanOrEqual(rb);
   });
 
-  test('17.3 Giunzioni: il pulsante cambia il modello e il disegno (si vede con un tratto spesso)', async ({ omni, page }) => {
-    const id = await page.evaluate(() => { const l = App.makeLine({ x: 0, y: 0 }, { x: 0, y: 0 }); l.points = [{ x: 100, y: 100 }, { x: 300, y: 100 }, { x: 300, y: 300 }]; l.stroke.width = 14; App.addObject(l); App.select(l.id); return l.id; });
+  test('17.3 Giunzioni: non ci sono più; gli angoli sono sempre vivi', async ({ omni, page }) => {
+    const id = await page.evaluate(() => { const l = App.makeLine({ x: 0, y: 0 }, { x: 0, y: 0 }); l.points = [{ x: 100, y: 100 }, { x: 300, y: 100 }, { x: 300, y: 300 }]; l.stroke.width = 14; l.stroke.join = 'round'; App.addObject(l); App.select(l.id); return l.id; });
     await omni.openPane('stroke');
-    for (const v of ['round', 'bevel', 'miter']) {
-      await page.locator('#inspector .seg[data-seg-k="stroke.join"] button[data-v="' + v + '"]').click();
-      expect(await page.evaluate((id) => App.find(id).stroke.join, id)).toBe(v);
-      expect(await page.evaluate((id) => document.querySelector(`[data-id="${id}"] [stroke-linejoin]`).getAttribute('stroke-linejoin'), id)).toBe(v);
-    }
+    await expect(page.locator('#inspector .seg[data-seg-k="stroke.join"]')).toHaveCount(0);
+    expect(await page.evaluate((id) => !!document.querySelector(`[data-id="${id}"] [stroke-linejoin="round"]`), id)).toBe(false);
   });
 
   test('17.4 una forma combinata mostra il suo testo', async ({ omni, page }) => {

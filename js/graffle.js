@@ -419,8 +419,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const s = st.stroke || {};
       const draws = s.Draws === undefined ? true : yes(s.Draws);
       const k = color(s.Color, '#000000');
-      const join = ['miter', 'round', 'bevel'][num(s.Join, 0)] || 'miter', cap = ['butt', 'round', 'square'][num(s.Cap, line ? 0 : 0)] || 'butt';
-      return { type: draws ? 'single' : 'none', color: rgba(k.color, k.alpha), width: Math.max(0, num(s.Width, 1)), pattern: PATTERNS[num(s.Pattern, 0)] || 'dash', join, cap };
+      const cap = ['butt', 'round', 'square'][num(s.Cap, line ? 0 : 0)] || 'butt';
+      return { type: draws ? 'single' : 'none', color: rgba(k.color, k.alpha), width: Math.max(0, num(s.Width, 1)), pattern: PATTERNS[num(s.Pattern, 0)] || 'dash', cap };
     }
     fill(st) {
       const f = st.fill || {};
@@ -962,7 +962,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       out.Color = ogColor(s.color);
       out.Width = r4(+s.width || 1);
       if (PATTERNS_OUT[s.pattern]) out.Pattern = PATTERNS_OUT[s.pattern];
-      if (s.join === 'round') out.Join = 1; else if (s.join === 'bevel') out.Join = 2;
       if (s.cap === 'round') out.Cap = 1; else if (s.cap === 'square') out.Cap = 2;
       if (s.type === 'double') this.warn(tr('og.w.doubleStroke'));
       if (!line && o.shape === 'Terminator') out.CornerRadius = r4(o.h / 2);

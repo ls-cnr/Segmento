@@ -226,7 +226,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   Kinds
     .bar('shape', { shown: ['edit.pointEditor', ...front, 'edit.similarObjects', 'sagoma.unlink'], more: ['edit.connectedObjects'] })
     .bar('text', { shown: [...front, 'edit.similarObjects'], more: ['arrange.sizeToFitText', 'edit.connectedObjects'] })
-    .bar('line', { shown: ['line.editLabel', ['line.swapEnds', 'arrow.swapEnds'], 'line.detachFrom', 'line.detachTo', ...front], more: ['edit.connectedObjects', 'edit.similarObjects'] })
+    .bar('line', { shown: ['line.editLabel', 'line.toShape', ['line.swapEnds', 'arrow.swapEnds'], 'line.detachFrom', 'line.detachTo', ...front], more: ['edit.connectedObjects', 'edit.similarObjects'] })
     .bar('multi', {
       shown: ['arrange.group', 'shape.union', 'shape.difference', 'shape.intersection', 'multipart.join'],
       more: ['arrange.leftEdges', 'arrange.horizontalCenters', 'arrange.rightEdges', 'arrange.topEdges', 'arrange.verticalCenters', 'arrange.bottomEdges',

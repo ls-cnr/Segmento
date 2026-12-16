@@ -18,6 +18,46 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const tr = (k, p) => I18n.t(k, p);
   Object.assign(App, {
+    /* ----- align and distribute (moved here from js/app.js) ----- */
+    align(kind, toCanvas) {
+      // what a click selects moves as one: a group (or a complex object) keeps the places of the objects inside it
+      const c = this.canvas(), units = [];
+      for (const o of this.selectedObjects()) {
+        if (this.isLocked(o)) continue;
+        const u = M.unitOf(c, o, this.focusGroup) ?? M.unitOf(c, o); if (units.some(x => x.id === u)) continue;
+        const objs = M.unitObjects(c, u).filter(x => !this.isLocked(x)), shapes = objs.filter(x => x.type !== 'line');
+        if (!shapes.length) continue;
+        units.push({ id: u, objs, box: M.bbox(shapes, this.find) });
+      }
+      if (!units.length) return;
+      this.checkpoint();
+      const ref = toCanvas || units.length === 1 ? { x: 0, y: 0, w: c.width, h: c.height } : units[0].box;
+      const move = (u, x, y) => this.moveObjects(u.objs, x - u.box.x, y - u.box.y);
+      units.forEach(u => {
+        if (u.box === ref) return;
+        const b = u.box;
+        if (kind === 'left') move(u, ref.x, b.y);
+        if (kind === 'right') move(u, ref.x + ref.w - b.w, b.y);
+        if (kind === 'hcenter') move(u, ref.x + ref.w / 2 - b.w / 2, b.y);
+        if (kind === 'top') move(u, b.x, ref.y);
+        if (kind === 'bottom') move(u, b.x, ref.y + ref.h - b.h);
+        if (kind === 'vcenter') move(u, b.x, ref.y + ref.h / 2 - b.h / 2);
+      });
+      if (kind === 'spreadH' || kind === 'spreadV') {
+        const h = kind === 'spreadH';
+        const s = [...units].sort((a, b) => h ? a.box.x - b.box.x : a.box.y - b.box.y);
+        if (s.length > 2) {
+          const first = s[0].box, last = s[s.length - 1].box;
+          const total = h ? (last.x + last.w - first.x) : (last.y + last.h - first.y);
+          const sizes = s.reduce((t, u) => t + (h ? u.box.w : u.box.h), 0);
+          const gap = (total - sizes) / (s.length - 1);
+          let pos = h ? first.x : first.y;
+          s.forEach(u => { if (h) { move(u, pos, u.box.y); pos += u.box.w + gap; } else { move(u, u.box.x, pos); pos += u.box.h + gap; } });
+        }
+      }
+      this.changed();
+    },
+
     /* ----- shape operations (Operazioni con le forme) ----- */
     // Selected shapes, back to front (layer order, then order in the layer); null unless every selected object can take part.
     shapeOpTargets() {

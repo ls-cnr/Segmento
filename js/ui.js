@@ -276,7 +276,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     swapFill: 'fill.swapColors', swapLineEnds: 'line.swapEnds', reverseLine: 'line.reverse', flipH: 'shape.flipH', flipV: 'shape.flipV',
     setImage: 'image.set', removeImage: 'image.remove', setBg: 'canvas.setBackground', removeBg: 'canvas.removeBackground',
     setDefaults: 'style.setDefaults', restoreDefaults: 'style.restoreDefaults', removePoint: 'points.remove', editLabel: 'line.editLabel',
-    retractHandles: 'points.retractHandles', pointCorner: 'points.corner', straighten: 'points.straighten', addData: 'data.add', combine: 'shape.combine',
+    retractHandles: 'points.retractHandles', fitImage: 'image.fit', pointCorner: 'points.corner', straighten: 'points.straighten', addData: 'data.add', combine: 'shape.combine',
   };
   for (const [name, id] of Object.entries(INSPECTOR_COMMANDS)) Commands.define(id, { group: 'inspector', run: () => runCmd(name) });
   // The rail's modes.

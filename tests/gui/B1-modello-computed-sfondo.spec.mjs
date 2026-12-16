@@ -65,11 +65,9 @@ test.describe('19 Modello, Computed, sfondo e unità', () => {
     await expect(page.locator('.script-editor')).toHaveCount(1);
   });
 
-  test('19.3 la Stella dagli stencil disegna subito, come le altre forme, senza aprire l\'editor', async ({ omni, page }) => {
-    await omni.openPanel('stencil');
-    const tile = page.locator('#stencil-browser .stencil-tile[data-name="Custom Script"]');
-    await expect(tile).toContainText('Stella');
-    await tile.dblclick();
+  test('19.3 la Stella dello strumento Computed disegna subito, come le altre forme, senza aprire l\'editor', async ({ omni, page }) => {
+    await page.evaluate(() => { localStorage.setItem('segmento.computed.choice', 'custom'); App.setTool('computed'); });
+    await omni.clickAt(400, 300);
     await expect.poll(() => page.evaluate(() => Computed.status(App.selectedObjects()[0]).state)).toBe('ok');
     await expect(page.locator('.script-editor')).toHaveCount(0);
   });

@@ -64,8 +64,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         row('ins.color', `${well('stroke.color')}${swatches('stroke.color')}`) +
         row('ins.width', `${Fields.range('stroke.width', 0, 20, 0.1, 'k', 'data-i18n-aria-label="ins.strokeWidth"')}${num('stroke.width', 'pt', 'k', 'min="0" data-i18n-aria-label="ins.strokeWidthInPoints"')}`) +
         row('ins.pattern', popup('stroke.pattern', PATTERNS, 'k', 'mono')) +
-        row('ins.joins', seg('stroke.join', [['miter', '<svg viewBox="0 0 20 20" width="18" height="18"><path d="M4 16 V4 H16" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="miter"/></svg>', 'ins.miter'], ['round', '<svg viewBox="0 0 20 20" width="18" height="18"><path d="M4 16 V4 H16" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></svg>', 'ins.round'], ['bevel', '<svg viewBox="0 0 20 20" width="18" height="18"><path d="M4 16 V4 H16" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="bevel"/></svg>', 'ins.bevel']]) +
-          seg('stroke.cap', [['butt', '<svg viewBox="0 0 20 20" width="18" height="18"><path d="M4 10 H14" stroke="currentColor" stroke-width="5" stroke-linecap="butt"/></svg>', 'ins.buttCap'], ['round', '<svg viewBox="0 0 20 20" width="18" height="18"><path d="M4 10 H14" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>', 'ins.roundCap'], ['square', '<svg viewBox="0 0 20 20" width="18" height="18"><path d="M4 10 H14" stroke="currentColor" stroke-width="5" stroke-linecap="square"/></svg>', 'ins.squareCap']])), 'shape line'),
+        row('ins.lineCaps', seg('stroke.cap', [['butt', '<svg viewBox="0 0 20 20" width="18" height="18"><path d="M4 10 H14" stroke="currentColor" stroke-width="5" stroke-linecap="butt"/></svg>', 'ins.buttCap'], ['round', '<svg viewBox="0 0 20 20" width="18" height="18"><path d="M4 10 H14" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>', 'ins.roundCap'], ['square', '<svg viewBox="0 0 20 20" width="18" height="18"><path d="M4 10 H14" stroke="currentColor" stroke-width="5" stroke-linecap="square"/></svg>', 'ins.squareCap']])), 'shape line'),
       sec('textshadow', 'ins.textShadow', 'pShadow',
         row('', popup('textShadow.type', [['none', 'ins.none'], ['drop', 'ins.underTheText']])) +
         row('ins.color', `${well('textShadow.color')}${swatches('textShadow.color')}`, 'when-text-shadow') +
@@ -98,7 +97,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         row('', `<button class="push" data-cmd="setImage" data-i18n="ins.setImage"></button><button class="push" data-cmd="removeImage" data-i18n="ins.remove"></button>`) +
         row('ins.placement', seg('image.placement', [['natural', '<svg viewBox="0 0 20 20" width="18" height="18"><rect x="2" y="2" width="16" height="16" fill="none" stroke="currentColor"/><rect x="6" y="6" width="8" height="8" fill="currentColor"/></svg>', 'ins.naturalSize'], ['stretch', '<svg viewBox="0 0 20 20" width="18" height="18"><rect x="2" y="2" width="16" height="16" fill="currentColor"/></svg>', 'ins.stretch'], ['tile', '<svg viewBox="0 0 20 20" width="18" height="18"><rect x="2" y="2" width="7" height="7" fill="currentColor"/><rect x="11" y="2" width="7" height="7" fill="currentColor"/><rect x="2" y="11" width="7" height="7" fill="currentColor"/><rect x="11" y="11" width="7" height="7" fill="currentColor"/></svg>', 'ins.tile']])) +
         row('ins.opacity', `${Fields.range('image.opacity', 0, 1, 0.05, 'k')}<output class="range-out" data-pct></output>`) +
-        row('ins.zoom', `${Fields.range('image.scale', 0.1, 3, 0.05, 'k')}<output class="range-out" data-pct></output>`), 'shape'),
+        // the zoom is a share of the image's own pixels, on a logarithmic slider (1 %–400 %): a large photo can shrink enough to fit;
+        // «Stretch» fills the shape, so there is no zoom to set
+        row('ins.zoom', `${Fields.range('image.scale', -2, 0.6021, 'any', 'k', 'data-log')}<output class="range-out" data-pct></output><button class="push" data-cmd="fitImage" data-i18n="ins.fitImage" data-i18n-title="ins.fitImage.t"></button>`, 'img-zoom'), 'shape'),
       sec('font', 'ins.text', 'pFont',
         // the mode of the text (docs/ANALISI_TESTO_V2.md): simple, Markdown, LaTeX; the rows below follow it
         row('ins.textMode', seg('textMode', [['simple', '<span data-i18n="ins.textModeSimple"></span>', 'ins.textModeSimple.t'], ['markdown', '<span data-i18n="ins.textModeMarkdown"></span>', 'ins.textModeMarkdown.t'], ['latex', '<span data-i18n="ins.textModeLatex"></span>', 'ins.textModeLatex.t']]), 'when-text-mode label-above') +
@@ -137,7 +138,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       sec('connections', 'ins.connections', 'pConnect',
         row('', check('allowConnections', 'ins.allowConnectionsFromLines')) +
         row('', check('labelLines', 'ins.allowShapesToBecomeLabels')) +
-        row('ins.magnets', popup('magnets', [['0', 'ins.noMagnets'], ['4', 'ins.fourSides'], ['corners', 'ins.fourCorners'], ['8', 'ins.eightAround'], ['12', 'ins.twelveAround'], ['16', 'ins.sixteenAround'], ['vertices', 'ins.shapeVertices'], ['vertices-sides', 'ins.verticesAndSides'], ['lr', 'ins.leftAndRightDense'], ['tb', 'ins.topAndBottomDense']])), 'shape'),
+        row('ins.magnets', popup('magnets', [['0', 'ins.noMagnets'], ['4', 'ins.fourSides'], ['corners', 'ins.fourCorners'], ['8', 'ins.eightAround'], ['12', 'ins.twelveAround'], ['16', 'ins.sixteenAround'], ['vertices', 'ins.shapeVertices'], ['vertices-sides', 'ins.verticesAndSides'], ['lr', 'ins.leftAndRightDense'], ['tb', 'ins.topAndBottomDense'], ['dense', 'ins.denseMagnets']])), 'shape'),
       sec('action', 'ins.linksAndActions', 'pAction',
         row('ins.onClick', popup('action.type', [['none', 'ins.doesNothing'], ['url', 'ins.opensAURL'], ['canvas', 'ins.jumpsToArea'], ['next', 'ins.jumpsToNextArea'], ['prev', 'ins.jumpsToPreviousArea'], ['layer', 'ins.showsOrHidesALayer']])) +
         row('ins.url', `<input class="field" type="text" placeholder="https://" data-k="action.url">`, 'when-url') +
@@ -315,7 +316,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   }
 
   function bindInspector(ins) {
-    const valOf = (el) => el.type === 'checkbox' ? el.checked : (el.type === 'number' || el.type === 'range') ? parseFloat(el.value) * (el.dataset.len !== undefined ? lenF(el) : 1) : el.value;
+    const valOf = (el) => el.type === 'checkbox' ? el.checked : el.dataset.log !== undefined ? Math.pow(10, parseFloat(el.value)) : (el.type === 'number' || el.type === 'range') ? parseFloat(el.value) * (el.dataset.len !== undefined ? lenF(el) : 1) : el.value;
     // kerning pairs
     const kernTargets = () => App.selectedObjects().filter(o => o.type !== 'line' && !App.isLocked(o));
     ins.addEventListener('click', (e) => {
@@ -357,7 +358,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           ins._liveEdit={element:el,isStyle:!el.dataset.ck&&App.targets().every(o=>o.id.startsWith('style-'))};
           if (App.selectedObjects().length || el.dataset.ck) App.checkpoint();
         }
-        const v = el.type === 'range' ? parseFloat(el.value) : el.value;
+        const v = el.type === 'range' ? valOf(el) : el.value;
         if (el.dataset.k) {
           App.targets().filter(o => o.id.startsWith('style-') || !App.isLocked(o)).forEach(o => { if (!(el.dataset.k.startsWith('fill') && o.type === 'line') && !(el.dataset.k.startsWith('shadow') && o.type === 'line' && App.selectedDiagram && App.selectedDiagram())) setObjectValue(o, el.dataset.k, v); });
         } else { setPath(canvasTarget(), el.dataset.ck, v); inheritanceAfterEdit(el.dataset.ck); }
@@ -382,6 +383,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (sb) {
         const segEl = sb.closest('.seg');
         if (segEl.dataset.segK) applyAll(segEl.dataset.segK, sb.dataset.v);
+        // leaving «Stretch» at the image's own pixels would often show a corner of a photo: start from the zoom that fits
+        if (segEl.dataset.segK === 'image.placement' && sb.dataset.v !== 'stretch') { let fit = false; App.targets().forEach(o => { if (o.image?.nw && o.image.scale === 1 && (o.image.nw > o.w || o.image.nh > o.h)) { o.image.scale = Math.min(o.w / o.image.nw, o.h / o.image.nh); fit = true; } }); if (fit) App.changed(); }
         if (segEl.dataset.segCk) setCanvas(segEl.dataset.segCk, sb.dataset.v);
         return;
       }
@@ -506,6 +509,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         });
         break;
       }
+      case 'fitImage': { // the largest zoom at which the whole image stays inside the shape
+        const imgs = editable.filter(o => o.image && o.image.nw && o.image.nh && !App.isLocked(o));
+        if (!imgs.length) break;
+        App.checkpoint(); imgs.forEach(o => { o.image.scale = Math.min(o.w / o.image.nw, o.h / o.image.nh); }); App.changed(); break;
+      }
       case 'removeImage': App.checkpoint(); editable.forEach(o => { delete o.image; }); App.changed(); break;
       case 'setBg': pickImage((src) => { App.checkpoint(); const old = App.canvas().background; App.canvas().background = { src, opacity: 1, mode: 'fit', ...(old?.repeat ? { repeat: old.repeat } : {}) }; App.changed(); }); break;
       case 'removeBg': App.checkpoint(); delete App.canvas().background; App.changed(); break;
@@ -543,7 +551,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
   // ---- refreshing ----
   function common(objs, path) {
-    const vals = objs.map(o => {const value=getPath(o,path);if(value===undefined&&path==='fill.opacity'&&o.fill)return 1;/* opaque until set */if(value===undefined&&path==='textMode')return 'simple';return value===undefined&&o.type==='line'&&path.startsWith('font.')?getPath(M.defaultShapeStyle(),path):value;});
+    const vals = objs.map(o => {const value=getPath(o,path);if(value===undefined&&path==='fill.opacity'&&o.fill)return 1;/* opaque until set */if(value===undefined&&path==='textMode')return 'simple';if((value===undefined||value===null)&&path==='magnets')return o.sagoma?undefined:'4';return value===undefined&&o.type==='line'&&path.startsWith('font.')?getPath(M.defaultShapeStyle(),path):value;});
     const defined = vals.filter(v => v !== undefined);
     if (!defined.length) return undefined;
     return defined.every(v => v === defined[0]) ? defined[0] : '__mixed__';
@@ -563,6 +571,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       else if (el.type === 'color') { el.value = v && v !== '__mixed__' ? v : '#000000'; el.parentElement.classList.toggle('mixed', v === '__mixed__'); el.parentElement.style.setProperty('--c', el.value); }
       else if (v === '__mixed__') { el.value = ''; if (el.tagName === 'SELECT') el.selectedIndex = -1; }
       else if (v === undefined) { el.value = el.tagName === 'SELECT' ? (el.options[0] && el.options[0].value) : ''; }
+      else if (el.dataset.log !== undefined && typeof v === 'number') el.value = Math.log10(Math.max(1e-6, v));
       else el.value = typeof v === 'number' ? fmt(el.dataset.len !== undefined ? v / lenF(el) : v) : v;
     };
     // links point to areas and layers by id (renaming keeps them); the menus list the document's areas and the area's layers
@@ -576,7 +585,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     $$('[data-ck]', ins).forEach(el => setCtl(el, getPath(ct, el.dataset.ck)));
     $$('[data-dk]', ins).forEach(el => setCtl(el, getPath(App.doc, el.dataset.dk)));
     $$('[data-ck="scale"]', ins).forEach(el => setCtl(el, M.measure(ct).f));
-    $$('output[data-pct]', ins).forEach(o => { const r = o.previousElementSibling?.querySelector('input[type="range"]'); o.textContent = r && r.value !== '' ? `${Math.round(+r.value * 100)} %` : ''; }); // without a scale of its own: the unit's real size
+    $$('output[data-pct]', ins).forEach(o => { const r = o.previousElementSibling?.querySelector('input[type="range"]'); o.textContent = r && r.value !== '' ? `${Math.round((r.dataset.log !== undefined ? Math.pow(10, +r.value) : +r.value) * 100)} %` : ''; });
+    $$('.img-zoom', ins).forEach(r => { r.hidden = common(ts, 'image.placement') === 'stretch'; }); // without a scale of its own: the unit's real size
     $$('[data-len-unit]', ins).forEach(el => { const dk = el.closest('.num')?.querySelector('[data-dk]'); el.textContent = M.measure(dk ? M.ensureInheritance(App.doc).master : el.closest('[data-pane="units"],[data-pane="grid"]') ? ct : c).abbr; });
     $$('[data-pref]', ins).forEach(el => { el.value = prefs[el.dataset.pref] || el.options[0].value; });
     $$('.swatches[data-swatch]', ins).forEach(s=>{const color=common(ts,s.dataset.swatch);$$('i',s).forEach(i=>i.classList.toggle('on',i.dataset.c===color));});

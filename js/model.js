@@ -77,7 +77,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const fillOpacity = (o) => { const a = o && o.fill ? +o.fill.opacity : NaN; return Number.isFinite(a) ? Math.max(0, Math.min(1, a)) : 1; };
   const defaultShapeStyle = () => ({
     fill: { type: 'none', color: '#ffffff', color2: '#b8c8dc', angle: 90 },
-    stroke: { type: 'single', color: '#000000', width: 1, pattern: 'solid', join: 'miter', cap: 'butt' },
+    stroke: { type: 'single', color: '#000000', width: 1, pattern: 'solid', cap: 'butt' },
     shadow: { ...SHADOW },
     innerShadow: { ...INNER_SHADOW },
     font: { family: 'Helvetica', size: 12, color: '#000000', bold: false, italic: false, underline: false },
@@ -86,14 +86,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   });
 
   const defaultLineStyle = () => ({
-    stroke: { type: 'single', color: '#000000', width: 1, pattern: 'solid', join: 'miter', cap: 'butt' },
+    stroke: { type: 'single', color: '#000000', width: 1, pattern: 'solid', cap: 'butt' },
     shadow: { ...SHADOW },
     lineType: 'straight', head: 'none', tail: 'none', headScale: 1, tailScale: 1, linkEndSizes: false, radius: 8, hops: 'none',
   });
 
   const defaultTextStyle = () => Object.assign(defaultShapeStyle(), {
     fill: { type: 'none', color: '#ffffff', color2: '#b8c8dc', angle: 90 },
-    stroke: { type: 'none', color: '#000000', width: 1, pattern: 'solid', join: 'miter', cap: 'butt' },
+    stroke: { type: 'none', color: '#000000', width: 1, pattern: 'solid', cap: 'butt' },
     textAlign: 'left', textFit: 'resize',
   });
 
@@ -507,10 +507,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       });
       return out;
     }
-    // dense magnets on two opposite sides, about every 10 pt (activations of a sequence diagram): 'lr' left and right, 'tb' top and bottom
-    if (set === 'lr' || set === 'tb') {
-      const len = set === 'lr' ? o.h : o.w, k = Math.max(1, Math.round(len / 10) - 1), out = [];
-      for (let i = 1; i <= k; i++) { const t = i / (k + 1); if (set === 'lr') out.push(shapeLocalToPage(o, 0, t * o.h), shapeLocalToPage(o, o.w, t * o.h)); else out.push(shapeLocalToPage(o, t * o.w, 0), shapeLocalToPage(o, t * o.w, o.h)); }
+    // dense magnets, about every 10 pt: 'lr' left and right (activations of a sequence diagram), 'tb' top and bottom, 'dense' all four sides
+    if (set === 'lr' || set === 'tb' || set === 'dense') {
+      const out = [], dense = (len) => Math.max(1, Math.round(len / 10) - 1);
+      if (set !== 'tb') { const k = dense(o.h); for (let i = 1; i <= k; i++) { const t = i / (k + 1); out.push(shapeLocalToPage(o, 0, t * o.h), shapeLocalToPage(o, o.w, t * o.h)); } }
+      if (set !== 'lr') { const k = dense(o.w); for (let i = 1; i <= k; i++) { const t = i / (k + 1); out.push(shapeLocalToPage(o, t * o.w, 0), shapeLocalToPage(o, t * o.w, o.h)); } }
       return out;
     }
     const n = +set;

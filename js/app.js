@@ -595,36 +595,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         if (l.from && l.to && ids.has(l.from) && ids.has(l.to)) { l.points.slice(1, -1).forEach(p => { p.x += dx; p.y += dy; }); if (l.labelAt) l.labelAt = { x: l.labelAt.x + dx, y: l.labelAt.y + dy }; }
       });
     },
-    align(kind, toCanvas) {
-      const sel = this.selectedObjects().filter(o => o.type !== 'line' && !this.isLocked(o));
-      if (!sel.length) return;
-      this.checkpoint();
-      const c = this.canvas();
-      const ref = toCanvas || sel.length === 1 ? { x: 0, y: 0, w: c.width, h: c.height } : sel[0];
-      sel.forEach(o => {
-        if (o === ref) return;
-        if (kind === 'left') o.x = ref.x;
-        if (kind === 'right') o.x = ref.x + ref.w - o.w;
-        if (kind === 'hcenter') o.x = ref.x + ref.w / 2 - o.w / 2;
-        if (kind === 'top') o.y = ref.y;
-        if (kind === 'bottom') o.y = ref.y + ref.h - o.h;
-        if (kind === 'vcenter') o.y = ref.y + ref.h / 2 - o.h / 2;
-      });
-      if (kind === 'spreadH' || kind === 'spreadV') {
-        const h = kind === 'spreadH';
-        const s = [...sel].sort((a, b) => h ? a.x - b.x : a.y - b.y);
-        if (s.length > 2) {
-          const first = s[0], last = s[s.length - 1];
-          const total = h ? (last.x + last.w - first.x) : (last.y + last.h - first.y);
-          const sizes = s.reduce((t, o) => t + (h ? o.w : o.h), 0);
-          const gap = (total - sizes) / (s.length - 1);
-          let pos = h ? first.x : first.y;
-          s.forEach(o => { if (h) { o.x = pos; pos += o.w + gap; } else { o.y = pos; pos += o.h + gap; } });
-        }
-      }
-      this.changed();
-    },
-
     /* ----- canvases & layers ----- */
     addCanvas() {
       this.checkpoint();

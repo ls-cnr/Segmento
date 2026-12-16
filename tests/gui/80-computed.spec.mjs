@@ -4,12 +4,9 @@
 import { test, expect, MOD } from './support/omni.mjs';
 import { readFile, readdir } from 'node:fs/promises';
 
-/** Inserisce il Grafico a torta con doppio clic sullo Stencil e aspetta il primo risultato. */
+/** Inserisce il Grafico a torta (come lo strumento Computed) e aspetta il primo risultato. */
 async function insertPie(omni, page) {
-  await omni.openPanel('stencil');
-  const tile = page.locator('#stencil-browser .stencil-tile[data-name="Pie Chart"]');
-  await expect(tile).toBeVisible();
-  await tile.dblclick();
+  await page.evaluate(() => { App.checkpoint(); const o = Object.assign(App.makeShape(100, 100, 260, 200), Computed.create('pie')); App.addObject(o); App.select(o.id); App.changed(); });
   const o = await omni.last();
   await expect(omni.svg(o.id)).toHaveAttribute('data-computed-state', 'ok', { timeout: 10000 });
   return o;
@@ -295,9 +292,8 @@ end`;
     expect((await rows(page, o.id))[0]).toEqual(['Ricerca', 58]);
   });
 
-  test('10.17 Stella dallo Stencil: la forma nasce con uno script di partenza e disegna subito; «Modifica script…» apre l\'editor a tutta finestra, con anteprima', async ({ omni, page }) => {
-    await omni.openPanel('stencil');
-    await page.locator('#stencil-browser .stencil-tile[data-name="Custom Script"]').dblclick();
+  test('10.17 Stella dello strumento Computed: la forma nasce con uno script di partenza e disegna subito; «Modifica script…» apre l\'editor a tutta finestra, con anteprima', async ({ omni, page }) => {
+    await page.evaluate(() => { App.checkpoint(); const o = Object.assign(App.makeShape(100, 100, 200, 200), Computed.create('custom')); App.addObject(o); App.select(o.id); App.changed(); }); // the Star of the Computed tool
     // la Stella disegna subito, come le altre forme: l'editor si apre da «Modifica script…»
     await expect.poll(() => page.evaluate(() => Computed.status(App.selectedObjects()[0]).state)).toBe('ok');
     await expect(editor(page)).toHaveCount(0);
@@ -327,8 +323,7 @@ end`;
   });
 
   test('10.18 nell\'editor: scrivere aggiorna anteprima e proprietà; un errore segna la riga; Applica cambia lo script in un passo', async ({ omni, page }) => {
-    await omni.openPanel('stencil');
-    await page.locator('#stencil-browser .stencil-tile[data-name="Custom Script"]').dblclick();
+    await page.evaluate(() => { App.checkpoint(); const o = Object.assign(App.makeShape(100, 100, 200, 200), Computed.create('custom')); App.addObject(o); App.select(o.id); App.changed(); }); // the Star of the Computed tool
     await omni.barRun('computed.editScript');
     await expect(page.locator('.script-editor .cm-editor')).toBeVisible();
     const o = await omni.last();
@@ -410,8 +405,8 @@ end`;
   // ---------- fase 3: gli altri preset ----------
   /** Inserisce un preset dallo Stencil e aspetta il risultato. */
   async function insertPreset(omni, page, name) {
-    await omni.openPanel('stencil');
-    await page.locator(`#stencil-browser .stencil-tile[data-name="${name}"]`).dblclick();
+    const PRESET = { 'Pie Chart': ['pie'], 'Donut Chart': ['pie', { inner: 0.55 }], 'Bar Chart': ['bars'], 'Line Chart': ['lines'], 'Scatter Plot': ['scatter'], 'Function Plot': ['function'], 'Polygon': ['polygon'] }[name];
+    await page.evaluate(([pr, props]) => { const o = Object.assign(App.makeShape(100, 100, 260, 200), Computed.create(pr, props)); App.addObject(o); App.select(o.id); App.changed(); }, PRESET);
     const o = await omni.last();
     await expect(omni.svg(o.id)).toHaveAttribute('data-computed-state', 'ok', { timeout: 10000 });
     return o;
@@ -431,11 +426,9 @@ end`;
     for (let i = 0; i < list.length; i++) await expect(omni.svg('q' + i)).toHaveAttribute('data-computed-state', /ok|error/, { timeout: 10000 });
   }
 
-  test('10.22 lo Stencil ha tutti i preset: ognuno si inserisce, si disegna e ha il suo nome nell\'inspector', async ({ omni, page }) => {
+  test('10.22 i preset non sono più negli Stencil; ognuno si inserisce, si disegna e ha il suo nome nell\'inspector', async ({ omni, page }) => {
     await omni.openPanel('stencil');
-    const grid = page.locator('#stencil-browser .stencil-grid').filter({ has: page.locator('.stencil-tile[data-name="Pie Chart"]') });
-    expect(await grid.locator('.stencil-tile').evaluateAll(t => t.map(x => x.dataset.name)))
-      .toEqual(['Pie Chart', 'Donut Chart', 'Bar Chart', 'Line Chart', 'Scatter Plot', 'Function Plot', 'Polygon', 'Custom Script']);
+    await expect(page.locator('#stencil-browser .stencil-tile[data-name="Pie Chart"]')).toHaveCount(0);
     const want = [['Pie Chart', 'pie', 'Grafico a torta'], ['Donut Chart', 'pie', 'Grafico a torta'], ['Bar Chart', 'bars', 'Grafico a barre'], ['Line Chart', 'lines', 'Grafico a linee'],
       ['Scatter Plot', 'scatter', 'Grafico a dispersione'], ['Function Plot', 'function', 'Grafico di funzione'], ['Polygon', 'polygon', 'Poligono']];
     for (const [tile, preset, name] of want) {
