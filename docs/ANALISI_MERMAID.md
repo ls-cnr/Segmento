@@ -1,0 +1,69 @@
+# Analisi — Mermaid: importazione di più tipi, esportazione degli oggetti complessi
+
+Stato: **analisi con le decisioni prese (2026-12-16), nessun codice ancora.**
+
+## 1. Da dove si parte
+
+- `js/importer.js` legge solo i flowchart (`graph` / `flowchart`), con un parser proprio (`parseMermaid`). Il risultato è un grafo (nodi, archi, sottografi) che diventa un oggetto complesso Gerarchico o Radiale, oppure forme semplici. Un altro tipo (`sequenceDiagram`, `classDiagram`…) è rifiutato con un messaggio.
+- Non c'è nessuna esportazione Mermaid.
+
+## 2. Decisioni (prese il 2026-12-16)
+
+| Domanda | Scelta |
+|---|---|
+| Parser | **Propri**, come per i flowchart: piccoli, senza rete, danno direttamente il modello. Coprono la sintassi comune; quello che non capiscono finisce nel resoconto dell'importazione. Niente libreria Mermaid. |
+| Timeline | **Rimandata**: non c'è un oggetto complesso che le corrisponda direttamente. Da riprendere in futuro (§6). |
+| Corsie e organigramma | **Solo automatico**: un flowchart con sottografi diventa Attività con le corsie; un flowchart che è un albero (una radice, ogni nodo con un solo genitore, senza cicli) diventa Gerarchico; gli altri Ortogonale. |
+| Esportazione | **Solo file**: il comando «Mermaid» nella barra dei Comandi scarica un `.mmd`, come «Excel» per il Gantt. |
+
+Resta la scelta già presente nell'importazione: **oggetto complesso** oppure **forme semplici**.
+
+## 3. Importazione: tipo Mermaid → oggetto
+
+| Mermaid | Parola chiave | Diventa |
+|---|---|---|
+| Flowchart | `flowchart`, `graph` | Attività con corsie (con sottografi); Gerarchico (se è un albero: organigramma, vista ad albero); altrimenti Ortogonale |
+| Sequenza | `sequenceDiagram` | Sequenza: partecipanti → linee di vita; messaggi `->>` sincroni, `-)` asincroni, `-->>` di ritorno; `create`/`destroy` → creazione e distruzione; `activate`/`+`/`-` → attivazioni |
+| Classi | `classDiagram` | Classi UML: attributi, operazioni, visibilità, stereotipi (`<<interface>>`); relazioni `<|--` generalizzazione, `*--` composizione, `o--` aggregazione, `-->` associazione, `..>` dipendenza, `..|>` realizzazione; molteplicità ed etichette |
+| Stato | `stateDiagram`, `stateDiagram-v2` | Script con il profilo Statechart: stati, `[*]` iniziale e finale, transizioni con etichetta; stati composti, scelte e note dove il profilo li ha (gli altri nel resoconto) |
+| Entità-Relazione | `erDiagram` | Script con il profilo ER: entità con attributi (tipo, PK/FK), relazioni con cardinalità `\|o`, `\|\|`, `}o`, `}\|` |
+| Gantt | `gantt` | Gantt: `section` → riepiloghi, attività → task, `milestone` → traguardi, `after` → dipendenze FS; date e durate (`3d`, `2w`) convertite nell'unità del Gantt, `dateFormat` letto; `done`/`active` → avanzamento 100/50 |
+| Mappa mentale | `mindmap` | Radiale: la radice al centro, i figli dal rientro; le forme dei nodi (`[ ]`, `( )`, `(( ))`) dove ci sono |
+| Torta | `pie` | Forma Computed «Torta» con i valori e le etichette; `title` → titolo |
+| Grafico XY | `xychart-beta` | Forma Computed «Barre» (serie `bar`) o «Linee» (serie `line`; con entrambe, barre), con asse x, asse y e titolo |
+| Timeline | `timeline` | Rimandata (§6): nel frattempo un messaggio dice che non è ancora supportata |
+
+Note:
+- «Vista ad albero», «Organigramma» e «Corsie» non sono tipi Mermaid: si scrivono come flowchart, e il riconoscimento automatico di §2 li porta all'oggetto giusto.
+- Le forme semplici restano possibili per i flowchart (come oggi). Per gli altri tipi l'oggetto complesso è l'unico risultato sensato (una sequenza o un Gantt come forme sciolte perderebbero il loro comportamento); si può sempre usare dopo «Converti in disegno».
+- Il riconoscimento del tipo avviene dalla prima riga utile (dopo un eventuale frontmatter `---` e i commenti `%%`), come oggi per i flowchart.
+
+## 4. Esportazione: oggetto → Mermaid
+
+Comando «Mermaid» nella barra dei Comandi dell'oggetto complesso; scarica `nome.mmd`.
+
+| Oggetto | Mermaid |
+|---|---|
+| Gerarchico | `flowchart TD` (Mermaid non ha una «vista ad albero»: il flowchart dall'alto in basso è la forma usuale) |
+| Radiale | `mindmap` (rientri dalla radice) |
+| Classi UML | `classDiagram` |
+| Attività | `flowchart` con un `subgraph` per corsia; forme Mermaid per azione, decisione, inizio e fine |
+| Sequenza | `sequenceDiagram` (tipi di messaggio, attivazioni, creazione e distruzione) |
+| Statechart (profilo) | `stateDiagram-v2` |
+| Entità-Relazione (profilo) | `erDiagram` |
+
+Esportare e reimportare dà lo stesso modello (non le stesse posizioni: il layout lo rifà l'app). Un test per ogni oggetto lo controlla.
+
+## 5. Fasi
+
+1. **Base e flowchart:** riconoscimento del tipo, resoconto; flowchart automatico verso Attività (corsie), Gerarchico (albero), Ortogonale; sequenza.
+2. **Classi, stati, ER.**
+3. **Gantt, mappa mentale, torta, grafico XY.**
+4. **Esportazione** dei sette oggetti e comando «Mermaid»; test di andata e ritorno.
+
+Ogni fase con i suoi test GUI, la suite completa, PIANO e REPORT.
+
+## 6. Per il futuro
+
+- **Timeline:** periodi con eventi. Possibili strade discusse: Gantt con riepiloghi e traguardi, gerarchia orizzontale, sequenza. Da decidere quando servirà.
+- Esportazione Mermaid del Gantt (`gantt`) e delle forme Computed (torta, grafico XY): non richiesta ora, facile dopo la fase 4.
