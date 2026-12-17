@@ -1,12 +1,12 @@
 {
   "name": "segmento",
   "productName": "Segmento",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "A cross operating system vectorial diagram application.",
   "private": true,
   "scripts": {
     "start": "tauri dev",
-    "dist": "CI=true tauri build",
+    "dist": "node scripts/dist.mjs",
     "test:app": "SEGMENTO_TEST=1 tauri dev",
     "test:gui": "playwright test",
     "test:gui:report": "playwright show-report test-results/gui-html"

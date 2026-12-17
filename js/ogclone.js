@@ -20,7 +20,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
  * message completes the sentence "“name” …". The reader repairs what it can and lists the repairs (§10). */
 (function () {
   const M = window.Model;
-  const MIME = 'application/vnd.omniclone+zip', FORMAT = 'segmento', VERSION = '1.2', APP_VERSION = '1.0.0';
+  const MIME = 'application/vnd.omniclone+zip', FORMAT = 'segmento', VERSION = '1.2', APP_VERSION = window.APP_VERSION || '0.0.0';
   // The version a document needs: 1.1 only with Computed shapes (§16) or see-through fills (fill.opacity below 1,
   // §5.3), so that files without them still open in 1.0 without the "newer version" notice. 1.0 opens see-through
   // fills too, and draws them opaque.

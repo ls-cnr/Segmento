@@ -11,13 +11,19 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 */
 
 // Copies the web app (index.html, css/, js/) into web-dist/, the folder Tauri bundles.
-import { cpSync, rmSync, mkdirSync } from 'node:fs';
+import { cpSync, rmSync, mkdirSync, appendFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+execFileSync(process.execPath, [join(root, 'scripts/sync-version.mjs'), '--check'], { stdio: 'inherit' }); // the page must say the version Tauri builds
 const out = join(root, 'web-dist');
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out);
 for (const p of ['index.html', 'css', 'js', 'assets', 'LICENSE', 'NOTICE.md']) cpSync(join(root, p), join(out, p), { recursive: true });
+// a build for trying an update before publishing it checks another latest.json (scripts/dist.mjs)
+if (process.env.SEGMENTO_UPDATE_URL) appendFileSync(join(out, 'js/version.js'), `window.SEGMENTO_UPDATE_URL = ${JSON.stringify(process.env.SEGMENTO_UPDATE_URL)};\n`);
+// …and with SEGMENTO_UPDATE_AUTOINSTALL=1 installs what it finds by itself, to try the whole path unattended
+if (process.env.SEGMENTO_UPDATE_URL && process.env.SEGMENTO_UPDATE_AUTOINSTALL === '1') appendFileSync(join(out, 'js/version.js'), 'window.SEGMENTO_UPDATE_AUTOINSTALL = true;\n');
 console.log('staged web app in web-dist/');

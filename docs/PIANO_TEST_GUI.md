@@ -862,3 +862,21 @@ File: `tests/gui/BT-correzioni-pan-perno.spec.mjs`. Codice: `js/app/imagepan.js`
 | 50.6 | Gerarchico: una forma disegnata dentro l'oggetto diventa figlia del nodo più vicino, mai una seconda radice; ⌘Z la toglie |
 | 50.7 | Sequenza: l'estremo di una distruzione trascinato sulla linea di vita di un altro oggetto distrugge quello (la X si sposta) |
 | 50.8 | Gantt in giorni: sabato e domenica più scuri anche senza data d'avvio (giorni 6 e 7 di ogni settimana); con la data, quelli veri; niente in settimane e mesi |
+
+## 51. Aggiornamenti: versione unica, avviso, installazione dall'app (branch `refactoring`, 2026-12-17)
+
+File: `tests/gui/BU-aggiornamenti.spec.mjs`. Codice: `js/updater.js` (nuovo), `js/version.js`, `src-tauri/src/update.rs`; script `scripts/sync-version.mjs`, `scripts/latest-json.mjs`, `scripts/dist.mjs`. `latest.json` è intercettato: i casi non vanno in rete.
+
+| # | Caso |
+|---|---|
+| 51.1 | Una sola versione: `APP_VERSION` della pagina = `package.json` (2.0.0) = `Cargo.toml`; `tauri.conf.json` la legge da `package.json`; l'aggiornatore ha endpoint, chiave pubblica e pacchetti firmati |
+| 51.2 | Confronto SemVer con le pre-release (`2.1.0-beta.1 < 2.1.0`, `beta.2 < beta.10`, `alpha < beta`); una versione sbagliata non si confronta |
+| 51.3 | Web: pillola per una versione minore o maggiore nuova («2.1 disponibile», «3.0.0-beta.1 disponibile»), non per una correzione 2.0.x né per una più vecchia; un errore (JSON sbagliato, 404) non sposta l'ultimo controllo |
+| 51.4 | Foglio: note nella lingua dell'interfaccia (titoli, grassetto, codice), «Apri Segmento 2.1»; «Più tardi» nasconde la pillola fino al prossimo controllo; «Salta questa versione» fino alla successiva; Esc chiude |
+| 51.5 | Una versione trovata resta segnalata alla riapertura; nessun nuovo controllo prima di 24 ore |
+| 51.6 | Controllo automatico: 3 s dopo l'avvio, solo se attivo; sul server locale solo con il permesso dei test |
+| 51.7 | Impostazioni ▸ Generale: «Controlla gli aggiornamenti» (si salva), «Controlla adesso» con la risposta (aggiornato, errore); una versione nuova apre il foglio; testi tradotti |
+| 51.8 | Segmento ▸ «Controlla aggiornamenti…»: risponde sempre; con una versione nuova mostra il foglio |
+| 51.9 | App (ponte simulato): senza pacchetto «Scarica» apre la release nel browser; con il pacchetto «Installa e riavvia» mostra l'avanzamento, installa e chiede il riavvio; un errore lascia «Scarica» come via d'uscita |
+
+Prova a mano con due build vere (2026-12-17): una 1.9.9 di prova con `SEGMENTO_UPDATE_URL` e `SEGMENTO_UPDATE_AUTOINSTALL=1` ha trovato la 2.0.1 su un server locale, l'ha scaricata, installata al suo posto e si è riavviata (bundle 2.0.1, processo nuovo) in 6 s; con il pacchetto manomesso di un byte l'ha rifiutato ed è rimasta 1.9.9.

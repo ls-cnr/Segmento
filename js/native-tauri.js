@@ -74,5 +74,20 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       invoke('window_ready').then((p) => { if (p) cb(p); });
     },
     onSaveBeforeClose: (cb) => win.listen('doc:save-before-close', () => cb()),
+    // updates (js/updater.js): a page of the project's site in the browser; the updater's target
+    // ("darwin-aarch64"); download and install with its progress; restart through the usual save questions
+    openExternal: (url) => invoke('open_external', { url }),
+    updateTarget: () => invoke('update_target'),
+    updateInstall: (onProgress) => new Promise((resolve, reject) => {
+      const offs = [];
+      const end = (f) => (v) => { offs.forEach((off) => off()); f(v); };
+      Promise.all([
+        win.listen('update:progress', (e) => onProgress?.(e.payload)),
+        win.listen('update:done', end(() => resolve())),
+        win.listen('update:failed', end((e) => reject(new Error(String(e.payload))))),
+      ]).then((o) => { offs.push(...o); return invoke('update_install'); }).catch(end(reject));
+    }),
+    updateCancel: () => invoke('update_cancel'),
+    updateRestart: () => invoke('update_restart'),
   };
 })();

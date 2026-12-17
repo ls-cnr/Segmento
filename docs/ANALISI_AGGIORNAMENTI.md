@@ -1,6 +1,6 @@
 # Analisi: aggiornamento automatico
 
-Stato: **analisi, nessun codice** (2026-12-16). Le scelte da prendere sono in §8.
+Stato: **fatto per la 2.0.0** (2026-12-17): avviso e installazione dall'app, tutti e due prima di pubblicare la 2.0. Le scelte sono in §8, come pubblicare in §10.
 
 ## 1. Da dove si parte
 
@@ -26,7 +26,7 @@ Conseguenze:
 - questa firma non è quella di Apple: funziona anche con la firma ad-hoc. Un aggiornamento scaricato dall'app non ha la «quarantena» del browser, quindi **non ripresenta l'avviso di Gatekeeper**. Il passaggio manuale dal `.dmg` resta solo per la prima installazione;
 - `.deb` e `.rpm` (Linux) non si aggiornano così: lì resta l'avviso (A).
 
-Proposta: **A subito, B come seconda fase**. A ha bisogno solo del file di versione; B ha bisogno anche della chiave e di build che producano i pacchetti firmati. Il codice di A (controllo, indicatore, finestra) resta tale e quale anche dopo: B cambia solo cosa fa il pulsante.
+Proposta iniziale: A subito, B come seconda fase. **Deciso:** tutti e due nella 2.0, perché l'aggiornatore deve essere già nella versione installata: chi ha la 1.0 installa la 2.0 a mano in ogni caso, e da lì in poi aggiorna dall'app. A ha bisogno solo del file di versione; B ha bisogno anche della chiave e di build che producano i pacchetti firmati. Il codice di A (controllo, indicatore, finestra) resta tale e quale anche dopo: B cambia solo cosa fa il pulsante.
 
 ## 3. Il file della versione
 
@@ -108,8 +108,28 @@ Questa è anche la strada naturale per arrivare a Windows e Linux. In alternativ
 4. **Controllo automatico nell'app.** Attivo di partenza, disattivabile (proposta), oppure spento di partenza.
 5. **Web.** Avviso solo per una nuova versione minore o maggiore (proposta), oppure mai.
 
+**Decise** (2026-12-17): A e B nella 2.0.0; `latest.json` su Pages; build in locale per ora (solo macOS), GitHub Actions più avanti; controllo automatico attivo e disattivabile; nella web avviso solo per una versione minore o maggiore nuova. La versione dell'app è 2.0.0, il formato dei file resta `.oc` 1.2.
+
 ## 9. Fasi, dopo le scelte
 
 1. Versione unica (§6), `latest.json` scritto da `build-pages.mjs`, controllo e indicatore, foglio dell'aggiornamento con «Scarica» e «Salta», impostazione e voce di menu; test con un `latest.json` finto servito in locale.
 2. `tauri-plugin-updater`, chiave di aggiornamento, pacchetti firmati, «Installa e riavvia»: da provare a mano con due build vere, la vecchia installata e la nuova pubblicata su un `latest.json` di prova.
 3. Facoltativa: GitHub Actions multi-piattaforma.
+
+## 10. Com'è fatto e come si pubblica una versione
+
+**Codice**
+- `package.json` è l'unica fonte della versione. `node scripts/sync-version.mjs` la scrive in `js/version.js` (`window.APP_VERSION`) e in `src-tauri/Cargo.toml`; `tauri.conf.json` la legge da `package.json`; `stage-web.mjs` si ferma se una copia è vecchia.
+- `js/updater.js`: controllo, pillola (`#update-pill`, accanto a Impostazioni), foglio, Impostazioni ▸ Generale, Segmento ▸ «Controlla aggiornamenti…». Chiavi in `localStorage`: `segmento.update.auto`, `.lastCheck`, `.found`, `.later`, `.skipped`.
+- `src-tauri/src/update.rs`: `tauri-plugin-updater` usato da Rust (comandi `update_target`, `update_install`, `update_cancel`, `open_external`); `update_restart` (in `main.rs`) chiude le finestre con le solite domande sui documenti non salvati e riavvia l'app. Se l'utente annulla, la nuova versione parte al prossimo avvio.
+- `tauri.conf.json`: `plugins.updater` (endpoint e chiave pubblica), `bundle.createUpdaterArtifacts`.
+
+**Chiave di aggiornamento.** Generata il 2026-12-17 in `~/.tauri/segmento-updater.key` (senza password; la pubblica è in `tauri.conf.json`). **Va conservata in un posto sicuro (copia di backup)**: se si perde, le versioni installate non accettano più aggiornamenti e bisogna reinstallare a mano. Prima di pubblicare la 2.0 si può rigenerarla con una password (`npx tauri signer generate -w ~/.tauri/segmento-updater.key`, poi la nuova pubblica in `tauri.conf.json` e `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` al momento della build).
+
+**Pubblicare la versione X.Y.Z**
+1. `package.json` → X.Y.Z; `node scripts/sync-version.mjs`; note in `docs/release-notes/X.Y.Z.md` e `X.Y.Z.it.md`.
+2. `npm run dist` (`scripts/dist.mjs`): con la chiave produce `.app`, `.dmg` e il pacchetto firmato `Segmento.app.tar.gz(.sig)`.
+3. `python3 scripts/package-web.py`, poi `node scripts/build-pages.mjs <cartella di gh-pages>`: copia web e manuale e scrive `latest.json`; il pacchetto, rinominato `Segmento-X.Y.Z-macOS-arm64.app.tar.gz`, va in `dist/release-vX.Y.Z/`. Un pacchetto di un'altra versione o di una build di prova non entra in `latest.json`.
+4. Release `vX.Y.Z` su GitHub con dmg, zip web, manuale e il `.app.tar.gz`; **poi** il push di `gh-pages` con `latest.json` (prima la release, altrimenti l'app scarica un indirizzo che non c'è ancora).
+
+**Provare un aggiornamento prima di pubblicarlo.** `SEGMENTO_UPDATE_URL=<latest.json di prova> SEGMENTO_BUILD_VERSION=<versione> npm run dist` costruisce un'app che legge quel file (anche `http://` locale) e ha un identificativo suo (`local.omniclone.app.updatetrial`), quindi non tocca i dati dell'app vera; con `SEGMENTO_UPDATE_AUTOINSTALL=1` installa da sola quello che trova.

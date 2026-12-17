@@ -3189,3 +3189,20 @@ Dopo la correzione: 3.11.15 e 3.7.3 rilanciati passano in entrambi i browser; la
 |---|---:|---:|---:|---:|
 | chromium | 1052 | 0 | 2 | 1054 |
 | webkit | 1052 | 0 | 2 | 1054 |
+
+## 2026-12-17 — Aggiornamenti e versione 2.0.0 (branch `refactoring`)
+
+**Cosa c'è**
+- Versione unica 2.0.0: la fonte è `package.json`; `scripts/sync-version.mjs` la scrive in `js/version.js` e `Cargo.toml`, `tauri.conf.json` la legge da sé. Il formato dei file resta `.oc` 1.2.
+- `latest.json` scritto da `build-pages.mjs` (`scripts/latest-json.mjs`): versione, note in inglese e italiano (`docs/release-notes/`), indirizzi della release, della web e del manuale, e il pacchetto firmato per macOS arm64 quando c'è.
+- Avviso (`js/updater.js`): controllo 3 s dopo l'avvio e al massimo una volta al giorno, errori ignorati; pillola «2.1 disponibile» accanto a Impostazioni, mai una finestra da sola; foglio con le note, «Più tardi», «Salta questa versione»; Impostazioni ▸ Generale («Controlla gli aggiornamenti», «Controlla adesso»); Segmento ▸ «Controlla aggiornamenti…». Nella web solo per una versione minore o maggiore nuova, con «Apri Segmento x.y».
+- Installazione dall'app (`src-tauri/src/update.rs`, `tauri-plugin-updater`): «Installa e riavvia» scarica il pacchetto, ne verifica la firma, lo installa e riavvia passando dalle domande sui documenti non salvati; senza pacchetto «Scarica» apre la release nel browser. Chiave di firma in `~/.tauri/segmento-updater.key`; `npm run dist` (`scripts/dist.mjs`) la usa da sola.
+
+**Prova con due build vere:** una 1.9.9 di prova ha trovato la 2.0.1 su un server locale, l'ha installata al suo posto e si è riavviata in 6 s; con il pacchetto manomesso l'ha rifiutato ed è rimasta 1.9.9.
+
+**Test nuovi:** 51.1–51.9 (`BU-aggiornamenti`); PIANO §51. **Suite completa:** nessun difetto al primo giro.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1061 | 0 | 2 | 1063 |
+| webkit | 1061 | 0 | 2 | 1063 |

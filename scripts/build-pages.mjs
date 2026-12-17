@@ -1,7 +1,8 @@
 // Copyright (C) 2026 Luca Sabatucci
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Stage versioned manuals and the distributable static web frontend; omit internal reports.
-import { readFileSync, readdirSync, mkdirSync, copyFileSync, cpSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, mkdirSync, copyFileSync, cpSync, existsSync, writeFileSync } from 'node:fs';
+import { latestJson } from './latest-json.mjs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -29,4 +30,9 @@ if (!existsSync(join(web, 'index.html'))) throw new Error('Run python3 scripts/p
 cpSync(web, join(output, 'app', version), { recursive: true });
 copyFileSync(join(root, 'docs/website/index.html'), join(output, 'index.html'));
 copyFileSync(join(root, 'docs/website/.nojekyll'), join(output, '.nojekyll'));
+// the file the app and the web check for a new version (scripts/latest-json.mjs)
+const latest = latestJson({ version: releaseVersion });
+writeFileSync(join(output, 'latest.json'), JSON.stringify(latest, null, 2) + '\n');
+if (!latest.notes) console.warn(`No docs/release-notes/${releaseVersion}.md: latest.json has no notes`);
+if (!latest.platforms) console.warn('No signed update package: the app will offer «Download» instead of «Install and restart»');
 console.log(`Staged ${count} public manual files in ${version}/ and web app in app/${version}/; existing version folders preserved.`);

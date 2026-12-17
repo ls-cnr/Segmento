@@ -102,6 +102,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const MENUS = [
     { label: 'menu.segmento', bold: true, items: [
       { label: 'menu.segmento.aboutSegmento', action: () => about() },
+      { label: 'menu.segmento.checkUpdates', action: () => window.Updater?.checkNow() },
       { label: 'menu.segmento.settings', sc: 'cmd+,', action: () => window.Settings?.open() },
       '-',
       { label: 'menu.segmento.keyboardShortcuts', action: () => showShortcuts() },
@@ -1002,6 +1003,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       zoom.addEventListener('change', () => { StartZoom.mode = zoom.value; });
       const rulers = $('#settings-rulers', back); rulers.checked = ViewPrefs.rulers();
       rulers.addEventListener('change', () => { ViewPrefs.rulers(rulers.checked); });
+      window.Updater?.fillSettings($('#settings-page-general', back)); // js/updater.js
       window.SettingsKeys?.fill($('[data-settings-page="keys"]', back), back); // js/settings-keys.js
       const show = (t) => $$('[data-settings-tab]', back).forEach(b => { const on = b.dataset.settingsTab === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); $(`[data-settings-page="${b.dataset.settingsTab}"]`, back).hidden = !on; });
       back.addEventListener('click', (e) => { const b = e.target.closest('[data-settings-tab]'); if (b) show(b.dataset.settingsTab); if (e.target.closest('[data-settings-close]')) Settings.close(); });

@@ -473,3 +473,25 @@ button.sk-shape{cursor:pointer}.sk-shape:hover{border-color:var(--accent);color:
 .chooser-flyout .cf-script{position:absolute;left:5px;top:5px;display:flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:5px;background:#fff;color:#5b4bd6;border:1px solid #dcd8f5;box-shadow:0 1px 2px rgba(0,0,0,.08)}
 /* a check among the layout's parameters: the box and its name on one line */
 #layout-params .lp-row.lp-check{flex-direction:row;align-items:center;justify-content:flex-start;gap:6px}#layout-params .lp-row.lp-check input{margin:0}
+/* updates (js/updater.js): a quiet pill beside Settings, and the sheet it opens */
+.update-pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;margin-right:4px;border:1px solid #cfe0fb;border-radius:12px;background:#eef5ff;color:#0a5bd3;font:inherit;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer}
+.update-pill[hidden]{display:none}
+.update-pill:hover{background:#e2eeff}
+.update-pill .update-dot{width:7px;height:7px;border-radius:50%;background:#0a7cff}
+[data-theme="dark"] .update-pill{background:#17304f;border-color:#244a78;color:#9cc6ff}
+.update-sheet{width:min(500px,calc(100vw - 32px))}
+.update-sheet .update-versions{margin:0 0 8px;color:#6b6b70}
+.update-sheet .update-notes{max-height:260px;overflow:auto;padding:4px 12px;border:1px solid #e1e1e5;border-radius:8px;background:#fafafb;font-size:12.5px;line-height:1.45}
+.update-sheet .update-notes h4{margin:8px 0 4px;font-size:13px}
+.update-sheet .update-notes ul{margin:4px 0;padding-left:18px}
+.update-sheet .update-notes p{margin:6px 0}
+.update-sheet .update-notes code{font-family:Menlo,monospace;font-size:11.5px}
+.update-sheet .update-progress{margin-top:12px}
+.update-sheet .update-bar{height:6px;border-radius:3px;background:#e6e6ea;overflow:hidden}
+.update-sheet .update-bar i{display:block;width:0;height:100%;background:#0a7cff;transition:width .2s}
+.update-sheet .update-bar.busy i{width:35%;animation:update-busy 1.2s linear infinite}
+@keyframes update-busy{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
+.update-sheet .modal-btns{display:flex;align-items:center;gap:8px}
+.update-sheet .modal-btns .spacer{flex:1}
+.update-sheet .update-status.busy{color:#6b6b70}
+[data-theme="dark"] .update-sheet .update-notes{background:#2a2a2e;border-color:#3a3a3f}

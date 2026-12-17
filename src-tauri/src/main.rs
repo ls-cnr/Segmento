@@ -24,6 +24,9 @@ use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::{AppHandle, Emitter, LogicalPosition, Manager, RunEvent, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent, Wry};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind, MessageDialogResult};
 
+mod update;
+use update::{open_external, update_cancel, update_install, update_target, UpdateState};
+
 // documents are saved as .oc; .ogclone (the first name of the format) still opens
 const DOC_EXTS: &[&str] = &["oc", "ogclone", "graffle"];
 const MAX_RECENT: usize = 10;
@@ -267,7 +270,10 @@ fn on_close_requested(win: &tauri::Window, api: &tauri::CloseRequestApi) {
           let _ = app2.emit_to(label.as_str(), "doc:save-before-close", ());
         }
         "discard" => force_close(&app2, &label),
-        _ => *app2.state::<AppState>().quitting.lock().unwrap() = false,
+        _ => {
+          *app2.state::<AppState>().quitting.lock().unwrap() = false;
+          *app2.state::<UpdateState>().relaunch.lock().unwrap() = false; // the update starts next time
+        }
       }
     });
 }
@@ -284,13 +290,28 @@ fn force_close(app: &AppHandle, label: &str) {
 fn quit(app: &AppHandle) {
   let windows: Vec<_> = app.webview_windows().into_values().collect();
   if windows.is_empty() {
-    app.exit(0);
+    exit_or_restart(app);
     return;
   }
   *app.state::<AppState>().quitting.lock().unwrap() = true;
   for w in windows {
     let _ = w.close();
   }
+}
+
+// The last window has closed while quitting: after an installed update the app starts again.
+fn exit_or_restart(app: &AppHandle) {
+  if *app.state::<UpdateState>().relaunch.lock().unwrap() {
+    app.restart();
+  }
+  app.exit(0);
+}
+
+// After an update: close every window through the usual save questions, then start again.
+#[tauri::command]
+fn update_restart(app: AppHandle) {
+  *app.state::<UpdateState>().relaunch.lock().unwrap() = true;
+  quit(&app);
 }
 
 /* ---------------- recent documents ---------------- */
@@ -819,11 +840,14 @@ fn selftest_exit(app: AppHandle) {
 fn main() {
   let app = tauri::Builder::default()
     .plugin(tauri_plugin_dialog::init())
+    .plugin(tauri_plugin_updater::Builder::new().build())
     .manage(AppState::default())
+    .manage(UpdateState::default())
     .invoke_handler(tauri::generate_handler![
       open_dialog, save_document, write_document, export_file, export_files_begin, write_bytes,
       window_ready, set_menu, set_strings, set_state, close_ok, cancel_close, close_window, new_window, reveal,
-      selftest_log, selftest_info, selftest_open, selftest_raw, selftest_exit
+      selftest_log, selftest_info, selftest_open, selftest_raw, selftest_exit,
+      update_target, update_install, update_cancel, update_restart, open_external
     ])
     .on_menu_event(|app, ev| on_menu_event(app, ev.id().as_ref()))
     .on_window_event(|win, ev| match ev {
@@ -835,7 +859,7 @@ fn main() {
         let none_left = app.webview_windows().keys().all(|l| l == win.label());
         if none_left {
           if *app.state::<AppState>().quitting.lock().unwrap() || test_mode() {
-            app.exit(0);
+            exit_or_restart(app);
           } else if let Ok(m) = fallback_menu(app) {
             let _ = app.set_menu(m);
           }
