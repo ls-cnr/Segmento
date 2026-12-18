@@ -80,19 +80,22 @@ test.describe('3.11 Layout gerarchico', () => {
 
   test('3.11.4 distanza tra livelli e tra nodi con i cursori della barra', async ({ page }) => {
     const ids = await diagram(page, ['A', 'B', 'C'], [['A', 'B'], ['A', 'C']]);
-    await expect(ui(page).locator('input[type="range"][data-layout-k="rankSep"]')).toBeVisible();
-    await ui(page).locator('[data-layout-k="rankSep"]').fill('100');
-    await ui(page).locator('[data-layout-k="nodeSep"]').fill('16');
-    await expect(ui(page).locator('[data-layout-out="rankSep"]')).toHaveText('100 pt');
+    const rank = ui(page).locator('[data-layout-k="rankSep"]'), node = ui(page).locator('[data-layout-k="nodeSep"]');
+    await expect(rank).toBeVisible();
+    await expect(node).toBeVisible();
+    await rank.fill('100');
+    await node.fill('16');
+    await expect(rank).toHaveValue('100');
     const b = await boxes(page, ids);
     expect(b.B.y - (b.A.y + b.A.h)).toBeCloseTo(100, 0);
     expect(Math.abs(b.C.x - b.B.x) - 100).toBeCloseTo(16, 0);
     await page.keyboard.press(`${MOD}+z`);
     expect(await page.evaluate(() => T()?.layout.nodeSep)).toBe(40);
-    await expect(ui(page).locator('[data-layout-out="nodeSep"]')).toHaveText('40 pt');
+    await expect(node).toHaveValue('40');
     // trascinando il cursore il diagramma segue dal vivo; tutto il trascinamento è un solo passo di ⌘Z
     const undo0 = await page.evaluate(() => Model.History.undo.length);
-    const rb = await ui(page).locator('[data-layout-k="rankSep"]').boundingBox();
+    await rank.scrollIntoViewIfNeeded();
+    const rb = await rank.boundingBox();
     await page.mouse.move(rb.x + rb.width * 0.4, rb.y + rb.height / 2); await page.mouse.down();
     const ys = [];
     for (const f of [0.6, 0.8, 0.95]) { await page.mouse.move(rb.x + rb.width * f, rb.y + rb.height / 2, { steps: 3 }); ys.push((await box(page, ids.B)).y); }

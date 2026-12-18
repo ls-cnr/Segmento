@@ -1,6 +1,6 @@
 // Sezione 41 – Gantt: triangolo nella barra del riepilogo, colonna Attività separata dai nomi nelle barre, durata del
 // progetto, colonne Inizio/Fine/Durata e %, intestazione a due righe con l'unità, «Esporta come Excel» (2026-12-16).
-import { test, expect } from './support/omni.mjs';
+import { test, expect, MOD } from './support/omni.mjs';
 
 async function gantt(page) {
   return page.evaluate(() => {
@@ -46,8 +46,95 @@ test.describe('41 Gantt: colonne, intestazione, Excel', () => {
     const f = page.locator('#layout-params [data-layout-k="totalUnits"]');
     await f.fill('40'); await f.press('Enter');
     expect((await grid(page, ids.gid)).units).toBe(40);
-    await param(page, ids.gid, 'totalUnits', 0);
+    const duration = page.locator('#layout-params .irow:has([data-layout-k="totalUnits"])');
+    const increase = duration.getByRole('button', { name: 'Aumenta valore' });
+    const decrease = duration.getByRole('button', { name: 'Diminuisci valore' });
+    await increase.click();
+    expect((await grid(page, ids.gid)).units).toBe(41);
+    await decrease.click();
+    expect((await grid(page, ids.gid)).units).toBe(40);
+    await f.fill('1'); await f.press('Enter');
+    await decrease.click();
+    await expect(f).toHaveValue('0');
+    await decrease.click();
+    await expect(f).toHaveValue('0');
     expect((await grid(page, ids.gid)).units).toBe(before);
+  });
+
+  test('41.3b dimensioni a punti, Mostra/Nascondi e inizio del progetto', async ({ page }) => {
+    const { gid } = await gantt(page);
+    const params = page.locator('#layout-params');
+    const config = () => page.evaluate(id => App.host(id).layout, gid);
+    await expect(params.locator('[data-inspector-placeholder]')).toHaveCount(0);
+    const columns = params.getByRole('group', { name: 'Mostra/Nascondi', exact: true });
+    const group = columns.getByRole('group', { name: 'Opzioni di visibilità del Gantt' });
+    await expect(group.locator('.check')).toHaveText([
+      'Attività', 'Nomi nelle barre', 'Risorse', 'Inizio, scadenza e durata', 'Percentuale completata',
+    ]);
+    const [first, second] = await group.locator('.check').evaluateAll(rows => rows.map(row => row.getBoundingClientRect().top));
+    expect(second - first).toBe(24);
+    const resources = group.getByRole('checkbox', { name: 'Risorse', exact: true });
+    await resources.press('Space');
+    await expect(resources).toBeChecked();
+    await expect(resources).toBeFocused();
+    await resources.press('Space');
+    await expect(resources).not.toBeChecked();
+    await expect(columns.locator('[data-layout-k="nameWidth"]')).toHaveCount(0);
+    await expect(params.locator('.lp-body > .irow:has([data-layout-k="nameWidth"]) + .field-subgroup')).toHaveCount(1);
+    expect(await params.getByRole('slider').evaluateAll(inputs => inputs.map(input => input.dataset.layoutK)))
+      .toEqual(['unitWidth', 'rowHeight', 'nameWidth']);
+
+    await params.getByRole('slider', { name: 'Colonna', exact: true }).fill('32');
+    expect((await config()).unitWidth).toBe(32);
+    await expect(params.locator('[data-layout-out="unitWidth"]')).toHaveText('32 pt');
+    await page.keyboard.press(`${MOD}+z`);
+    expect((await config()).unitWidth).toBe(24);
+
+    await params.getByRole('slider', { name: 'Riga', exact: true }).fill('34');
+    expect((await config()).rowHeight).toBe(34);
+    await params.getByRole('slider', { name: 'Nomi', exact: true }).fill('200');
+    expect((await config()).nameWidth).toBe(200);
+    await expect(params.locator('[data-layout-out="nameWidth"]')).toHaveText('200 pt');
+    await params.locator('input[type="date"][data-layout-k="startDate"]').fill('2027-02-01');
+    expect((await config()).startDate).toBe('2027-02-01');
+  });
+
+  test('41.3c campo data nativo, conferma, ripristino e validazione', async ({ page }) => {
+    const { gid } = await gantt(page);
+    const params = page.locator('#layout-params');
+    const start = params.locator('[data-date-input][data-layout-k="startDate"]');
+    const value = () => page.evaluate(id => App.host(id).layout.startDate, gid);
+    await expect(start).toHaveAttribute('type', 'date');
+    await expect(start).toHaveValue('');
+    await start.fill('2027-02-01');
+    expect(await value()).toBe('2027-02-01');
+
+    // A native keyboard edit can emit change for one part before Enter or Tab confirms it.
+    await start.dispatchEvent('keydown', { key: 'ArrowUp' });
+    await start.fill('2027-03-01');
+    expect(await value()).toBe('2027-02-01');
+    await start.press('Escape');
+    await expect(start).toHaveValue('2027-02-01');
+
+    await start.dispatchEvent('keydown', { key: 'ArrowUp' });
+    await start.fill('2027-03-01');
+    await start.press('Tab');
+    expect(await value()).toBe('2027-03-01');
+
+    await start.evaluate(input => { input.min = '2027-01-01'; });
+    await start.fill('2026-12-01');
+    await expect(start).toHaveAttribute('aria-invalid', 'true');
+    await expect(params.locator('[data-date-error]')).toBeVisible();
+    await expect(start).toBeFocused();
+    expect(await value()).toBe('2027-03-01');
+    await start.press('Escape');
+    await expect(params.locator('[data-date-error]')).toBeHidden();
+    await expect(start).toHaveValue('2027-03-01');
+
+    await start.fill('');
+    expect(await value()).toBe('');
+    await page.locator('#modern-undo').click();
+    await expect(start).toHaveValue('2027-03-01');
   });
 
   test('41.4 colonne Inizio, Fine, Durata (insieme) e %: numeri senza data, date con la data d\'avvio', async ({ omni, page }) => {

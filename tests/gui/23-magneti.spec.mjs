@@ -14,10 +14,13 @@ test.describe('2.10 Magneti', () => {
     const a = await omni.drawShape(100, 100, 120, 80);
     await omni.clickEmpty(); await omni.clickObj(a.id);
     await omni.addProperty('magnets');
-    const opts = await omni.pane('magnets').locator('[data-k="magnets"] option').allTextContents();
-    expect(opts).toEqual(['Solo centro', 'Quattro lati', 'Quattro angoli', 'Otto punti', 'Dodici punti', 'Sedici punti', 'Vertici della sagoma', 'Vertici e metà lati', 'Fitti a sinistra e a destra', 'Fitti in alto e in basso', 'Fitti su tutti i lati']);
-    await omni.setField('magnets', 'corners', 'magnets');
+    const pane = await omni.openPane('magnets');
+    const menu = pane.locator('[aria-controls="field-choice-magnets"]');
+    await menu.click();
+    await expect(pane.locator('[data-field-choice]')).toHaveText(['Solo centro', 'Quattro lati', 'Quattro angoli', 'Otto punti', 'Dodici punti', 'Sedici punti', 'Vertici della sagoma', 'Vertici e metà lati', 'Fitti a sinistra e a destra', 'Fitti in alto e in basso', 'Fitti su tutti i lati']);
+    await pane.locator('[data-field-choice="corners"]').click();
     expect((await omni.obj(a.id)).magnets).toBe('corners');
+    await expect(menu).toHaveText('Quattro angoli');
     await omni.setField('magnets', '12', 'magnets');
     expect((await omni.obj(a.id)).magnets).toBe(12);
     expect(await magnets(page, a.id)).toHaveLength(12);

@@ -32,15 +32,506 @@
 
   /* ---------- labels, numbers, choices ---------- */
   // Labels given as keys of js/locales become data-i18n attributes, filled by I18n.apply (and on every language change).
-  const lab = (l) => I18n.has(l) ? ` data-i18n="${l}">${esc(tr(l))}` : `>${l}`;
-  const opt = (list) => list.map(([v, l]) => l === '-' ? '<option disabled>──────────</option>' : `<option value="${v}"${lab(l)}</option>`).join('');
-  const popup = (k, list, attr = 'k', cls = '') => `<select class="popup ${cls}" data-${attr}="${k}">${opt(list)}</select>`;
-  const num = (k, unit = 'pt', attr = 'k', extra = '', pre = '') => `<span class="num">${pre ? `<b class="axis">${pre}</b>` : ''}<input type="number" step="any" data-${attr}="${k}" ${extra}><span class="unit">${unit}</span><span class="stepper"><button data-step="1" tabindex="-1">▴</button><button data-step="-1" tabindex="-1">▾</button></span></span>`;
+  const lab = (l) => I18n.has(l) ? ` data-i18n="${l}">${esc(tr(l))}` : `>${esc(l)}`;
+  const opt = (list, separators = true) => list.map(([v, l]) => separators && l === '-' ? '<option disabled data-choice-separator>──────────</option>' : `<option value="${esc(v)}"${lab(l)}</option>`).join('');
+  const popup = (k, list, attr = 'k', cls = '', extra = '', separators = true) => `<select class="popup ${cls}" data-${attr}="${esc(k)}"${extra.trim() ? ' ' + extra.trim() : ''}>${opt(list, separators)}</select>`;
+  const num = (k, unit = 'pt', attr = 'k', extra = '', pre = '', step = 'any') => `<span class="num">${pre ? `<b class="axis">${pre}</b>` : ''}<input type="number" step="${step}" data-${attr}="${k}" ${extra}><span class="unit">${unit}</span><span class="stepper"><button data-step="1" tabindex="-1">▴</button><button data-step="-1" tabindex="-1">▾</button></span></span>`;
   // a length of the drawing: shown and typed in the area's unit (data-len), stored in points
   const len = (k, attr = 'k', extra = '', pre = '') => num(k, '<i data-len-unit>pt</i>', attr, `data-len ${extra}`, pre);
-  const range = (k, min, max, step, attr = 'k', extra = '') => `<span class="slider-wrap"><input type="range" min="${min}" max="${max}" step="${step}" data-${attr}="${k}"${extra ? ' ' + extra : ''}></span>`;
-  const check = (k, label, attr = 'k') => `<label class="check"><input type="checkbox" data-${attr}="${k}"><span${lab(label)}</span></label>`;
+  const range = (k, min, max, step, attr = 'k', extra = '', cls = '') => `<span class="slider-wrap${cls ? ' ' + cls : ''}"><input type="range" min="${min}" max="${max}" step="${step}" data-${attr}="${k}"${extra ? ' ' + extra : ''}></span>`;
+  const check = (k, label, attr = 'k', p = {}) => `<label class="check"${p.tooltip ? I18n.attr('title', p.tooltip) : ''}><input type="checkbox" data-${attr}="${esc(k)}"${p.checked ? ' checked' : ''}${p.disabled ? ' disabled' : ''}${p.mixed ? ' data-check-mixed' : ''}>${p.group ? '<span class="check-box" aria-hidden="true"></span>' : ''}<span${lab(label)}</span></label>`;
   const dial = (k, attr = 'k') => `<span class="dial" data-dial-${attr}="${k}"><i></i></span>`;
+
+  // An overlay attached to a field. Native popovers stay above the inspector's scroll container.
+  const fieldIcon = (name) => `<span class="ms" aria-hidden="true">${name}</span>`;
+  const fieldLabel = (label, params) => I18n.has(label)
+    ? `aria-label="${esc(tr(label, params))}" data-i18n-aria-label="${esc(label)}"${params ? ` data-i18n-params="${esc(JSON.stringify(params))}"` : ''}`
+    : `aria-label="${esc(label)}" data-field-label="${esc(label)}"`;
+  const fieldPopover = (id, label, content, trigger, variant = '') =>
+    `<button type="button" class="field-trigger ${variant}" data-field-trigger aria-controls="${esc(id)}" aria-expanded="false" ${fieldLabel(label)}>${trigger}</button>
+    <div id="${esc(id)}" class="field-popover ${variant}" popover>${content}</div>`;
+  const slider = (k, min, max, step, label, params, attrs = '') =>
+    range(k, min, max, step, 'k', fieldLabel(label, params) + ' ' + attrs, 'field-range');
+  const numberField = (k, unit, label, min, step, params, extra = '', attrs = '', binding = 'k') => {
+    const stepper = (sign, symbol, key) => `<button type="button" class="field-step" data-number-delta="${sign * step}" ${fieldLabel(key)}>${symbol}</button>`;
+    return `<span class="field-number${extra ? '' : ' field-number-single'}">${stepper(-1, '−', 'ins.decreaseValue')}
+      <span class="num"><input type="number" step="${step}" min="${min}" data-${binding}="${esc(k)}" ${fieldLabel(label, params)} ${attrs}><span class="unit">${unit}</span></span>
+      ${stepper(1, '+', 'ins.increaseValue')}${extra}
+    </span>`;
+  };
+  const indexedValues = slider => slider.dataset.rangeValues.split(',').map(Number);
+  const numberWithSlider = (k, unit, label, min, max, step, { popupLabel = 'ins.widthSlider', length = false, indexed, binding = 'k', rangeBinding = binding, inputAttrs = {} } = {}) => {
+    const lengthAttr = length && binding === 'k' ? 'data-len' : '';
+    const track = indexed
+      ? slider(k, 0, indexed.length - 1, 1, label, null, `data-range-values="${esc(indexed.join(','))}" data-range-unit="${esc(unit)}"`)
+      : range(k, min, max, step, rangeBinding, `${fieldLabel(label)} ${lengthAttr}`, 'field-range');
+    const id = 'field-slider-' + (binding === 'k' ? k : binding + '-' + k);
+    return numberField(k, unit, label, min, step, null,
+      fieldPopover(id, popupLabel, track, fieldIcon('tune'), 'field-slider'), lengthAttr + attrs(inputAttrs), binding);
+  };
+  const pairLinkIcon = (variant, pressed) => {
+    const icons = window.Icons;
+    const icon = variant === 'lock'
+      ? (pressed ? icons.lockClosed : icons.lockOpen)
+      : (pressed ? icons.link : icons.unlink);
+    return `<span aria-hidden="true">${icon}</span>`;
+  };
+  function setPairLink(button, state) {
+    if (button.getAttribute('aria-pressed') === String(state)) return;
+    button.setAttribute('aria-pressed', String(state));
+    button.innerHTML = pairLinkIcon(button.dataset.pairLink, state !== false);
+  }
+  const numberPair = (x, y, linkLabel, attr = 'k', linkVariant = 'chain', sliders) => {
+    const errorId = `pair-error-${x[0]}`;
+    const prefixMarkup = prefix => Icons[prefix] || `<span${lab(prefix)}</span>`;
+    const field = ([key, prefix, label]) => `<span class="num field-pair-value">
+      <button type="button" class="field-pair-prefix" data-pair-prefix="${key}" ${fieldLabel(label)}>${prefixMarkup(prefix)}</button>
+      <input type="text" inputmode="decimal" maxlength="80" data-${attr}="${key}" data-pair-input aria-describedby="${errorId}" ${fieldLabel(label)}>
+      <span class="unit" data-pair-unit>${esc(sliders?.unit)}</span>
+    </span>`;
+    const tracks = sliders ? [x, y].map(([key, prefix, label]) => `<span class="field-pair-track" data-pair-track>
+      <span aria-hidden="true">${prefixMarkup(prefix)}</span>
+      ${slider(key, sliders.min, sliders.max, sliders.step, label, null,
+        `data-pair-range data-display-scale="${sliders.scale}" data-range-unit="${esc(sliders.unit)}"`)}
+    </span>`).join('') : '';
+    return `<span class="field-pair-block"><span class="field-pair${linkLabel ? '' : ' unlinked-pair'}">${field(x)}
+      ${linkLabel ? `<button type="button" class="field-pair-link" data-pair-link="${linkVariant}" aria-pressed="false" ${fieldLabel(linkLabel)}${I18n.attr('title', linkLabel)}>${pairLinkIcon(linkVariant, false)}</button>` : ''}
+      ${field(y)}</span>${tracks}<small id="${errorId}" class="field-pair-error" data-pair-error role="alert" hidden${I18n.text(sliders ? 'ins.invalidNumber' : 'ins.invalidLength')}</small></span>`;
+  };
+
+  function numberExpression(value, unit = '') {
+    const pattern = unit === '%' ? /^(.+?)(%)?$/ : /^(.+?)(mm|cm|pt|in|px|pc)?$/i;
+    const match = pattern.exec(value.trim());
+    if (!match || match[1].length > 80) return null;
+    const source = match[1].replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/');
+    const tokens = source.match(/\d+(?:[.,]\d*)?|[.,]\d+|[-+*/()]/g);
+    if (!tokens || tokens.join('') !== source.replace(/\s/g, '')) return null;
+    let index = 0;
+    function atom() {
+      const token = tokens[index++];
+      if (token === '-') return -atom();
+      if (token === '+') return atom();
+      if (token !== '(') return token && !')*/'.includes(token) ? parseNum(token) : NaN;
+      const value = expression();
+      return tokens[index++] === ')' ? value : NaN;
+    }
+    function product() {
+      let value = atom();
+      while (tokens[index] === '*' || tokens[index] === '/') {
+        const operator = tokens[index++], right = atom();
+        value = operator === '*' ? value * right : value / right;
+      }
+      return value;
+    }
+    function expression() {
+      let value = product();
+      while (tokens[index] === '+' || tokens[index] === '-') {
+        const operator = tokens[index++], right = product();
+        value = operator === '+' ? value + right : value - right;
+      }
+      return value;
+    }
+    const result = expression();
+    return index === tokens.length && Number.isFinite(result) ? { value: result, unit: match[2]?.toLowerCase() } : null;
+  }
+
+  function bindNumberPairs(root, { edit, toggle, restore }) {
+    let drag, keyboard, clickFocus;
+    const finishKeyboard = (commit = true) => {
+      const active = keyboard;
+      keyboard = null;
+      active?.edit.finish(commit);
+    };
+    const finishDrag = commit => {
+      const active = drag;
+      drag = null;
+      active?.edit.finish(commit);
+    };
+    const setError = (input, invalid) => {
+      if (invalid) input.setAttribute('aria-invalid', 'true');
+      else input.removeAttribute('aria-invalid');
+      const block = input.closest('.field-pair-block');
+      block.querySelector('[data-pair-error]').hidden = !block.querySelector('[aria-invalid="true"]');
+    };
+    const inputFor = prefix => prefix.parentElement.querySelector('[data-pair-input]');
+    const rangeFor = input => [...input.closest('.field-pair-block').querySelectorAll('[data-pair-range]')]
+      .find(slider => slider.dataset.k === input.dataset.k);
+    const step = event => event.shiftKey ? 10 : event.altKey ? 0.1 : 1;
+    root.addEventListener('pointerdown', event => {
+      clickFocus = event.target.closest('[data-pair-input]');
+      const prefix = event.target.closest('[data-pair-prefix]');
+      if (!prefix || event.button !== 0) return;
+      finishKeyboard();
+      prefix.focus({ preventScroll: true });
+      const input = inputFor(prefix);
+      if (input.disabled) return;
+      drag = { input, x: event.clientX, id: event.pointerId, edit: edit(input.dataset.geo ?? input.dataset.k, true, rangeFor(input)) };
+      prefix.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    });
+    root.addEventListener('pointermove', event => {
+      if (drag?.id === event.pointerId) drag.edit.preview(Math.trunc((event.clientX - drag.x) / 2) * step(event));
+    });
+    root.addEventListener('pointerup', event => { if (drag?.id === event.pointerId) finishDrag(true); });
+    root.addEventListener('pointercancel', event => { if (drag?.id === event.pointerId) finishDrag(false); });
+    root.addEventListener('click', event => {
+      const link = event.target.closest('[data-pair-link]');
+      if (link) toggle(link, link.getAttribute('aria-pressed') !== 'true');
+    });
+    root.addEventListener('focusin', event => {
+      if (event.target.matches('[data-pair-input]') && event.target !== clickFocus) event.target.select();
+      clickFocus = null;
+    });
+    root.addEventListener('input', event => {
+      if (event.target.matches('[data-pair-input]')) {
+        event.target._typing = true;
+        finishKeyboard();
+      }
+    });
+    const commit = input => {
+      if (keyboard?.input === input) { finishKeyboard(); return true; }
+      if (!input._typing) return true;
+      const slider = rangeFor(input);
+      const parsed = numberExpression(input.value, slider?.dataset.rangeUnit);
+      if (!parsed && input.value.trim()) { setError(input, true); return false; }
+      setError(input, false);
+      input._typing = false;
+      if (parsed) {
+        const transaction = edit(input.dataset.geo ?? input.dataset.k, false, slider);
+        transaction.preview(parsed.value, parsed.unit);
+        transaction.finish(true);
+      }
+      restore();
+      return true;
+    };
+    root.addEventListener('focusout', event => {
+      const field = event.target;
+      if (field.matches('[data-pair-input]') && !commit(field)) {
+        queueMicrotask(() => { if (field._typing && field.getClientRects().length) field.focus({ preventScroll: true }); });
+      } else if (field.matches('[data-pair-prefix]')) finishKeyboard();
+    });
+    root.addEventListener('keydown', event => {
+      const input = event.target.closest('[data-pair-input], [data-pair-prefix]');
+      if (!input) return;
+      if (event.key === 'Escape' && (drag || keyboard || input._typing)) {
+        input._typing = false;
+        if (input.matches('[data-pair-input]')) setError(input, false);
+        finishDrag(false);
+        finishKeyboard(false);
+        restore();
+      } else if (event.key === 'Enter' && input.matches('[data-pair-input]')) commit(input);
+      else if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown'].includes(event.key)) {
+        const field = input.matches('[data-pair-input]') ? input : inputFor(input);
+        if (field._typing && !commit(field)) {
+          event.stopPropagation();
+          event.preventDefault();
+          return;
+        }
+        if (keyboard?.input !== field) {
+          finishKeyboard();
+          keyboard = { input: field, delta: 0, edit: edit(field.dataset.geo ?? field.dataset.k, true, rangeFor(field)) };
+        }
+        keyboard.delta += (event.key.endsWith('Up') ? 1 : -1) * (event.key.startsWith('Page') ? 10 : step(event));
+        keyboard.edit.preview(keyboard.delta);
+      } else if (event.key === 'Tab') {
+        finishKeyboard();
+        if (!input.matches('[data-pair-input]') || commit(input)) return;
+      } else return;
+      event.stopPropagation();
+      event.preventDefault();
+    }, true);
+    return () => {
+      for (const input of root.querySelectorAll('[data-pair-input]')) {
+        input._typing = false;
+        setError(input, false);
+      }
+      finishDrag(false);
+      finishKeyboard(false);
+    };
+  }
+
+  const normalizeAngle = value => ((Math.round(value) % 360) + 360) % 360;
+  // The dial is clockwise from the top. The gradient model is clockwise from the right.
+  const toDialAngle = value => normalizeAngle(value + 90);
+  const fromDialAngle = value => normalizeAngle(value - 90);
+  const angle = (key, label, params, binding = 'k') => {
+    const id = 'field-angle-' + (binding === 'k' ? key : binding + '-' + key);
+    const presets = [0, 90, 180, 270].map(value =>
+      `<button type="button" class="field-step" data-angle-value="${value}">${value}°</button>`).join('');
+    return `<span class="num field-angle-control" data-angle-key="${key}">
+      ${fieldPopover(id, 'ins.angleDial', `<div class="field-angle-face" aria-hidden="true"><i></i></div><div class="field-angle-presets">${presets}</div>`,
+        '<span class="field-angle-icon" aria-hidden="true"><i></i></span>', 'field-angle')}
+      <input type="number" step="1" data-${binding}="${esc(key)}" data-angle-input ${fieldLabel(label, params)}><span class="unit">°</span>
+    </span>`;
+  };
+
+  const colorPopover = (k, label, role) =>
+    fieldPopover('field-color-' + k, label, `<div class="field-palette-heading"><span data-i18n="ins.documentPalette"></span><output></output></div><div class="field-palette" data-palette-role="${role}" data-palette-key="${k}"></div>`,
+      `<span class="field-color-sample"></span>${fieldIcon('expand_more')}`, 'field-color');
+  const shapePicker = (label, key = 'shape') =>
+    fieldPopover('field-' + key, label, '<div class="shape-picker"></div>', '<span class="field-shape-preview"></span>', 'field-shape');
+  const menuArrows = '<span class="field-menu-arrows" aria-hidden="true"></span>';
+  const fontPicker = (label, key = 'font.family') =>
+    fieldPopover(key === 'font.family' ? 'field-font' : 'field-' + key, label, '<div class="field-font-heading" data-i18n="ins.documentFonts"></div><div class="field-font-list"></div>',
+      '<span class="field-font-current"></span>' + menuArrows, 'field-font')
+      .replace('data-field-trigger', `data-field-trigger data-k="${esc(key)}"`);
+  const cssFontName = family => '"' + family.replace(/["\\]/g, '\\$&').replace(/[\n\r\f]/g, ' ') + '"';
+  const fontFace = (family, available) => available ? ` style="font-family:${esc(cssFontName(family))}"` : '';
+  const fontPreview = (family, available) => `<span class="field-font-name"${fontFace(family, available)}>${esc(family)}${available ? '' : ` <small>${esc(tr('ins.missingFont'))}</small>`}</span>`;
+  const fontOptions = (families, current, hasFont) => families.map(family => {
+    const available = hasFont(family);
+    return `<button type="button" class="field-option" data-font-choice="${esc(family)}" aria-pressed="${family === current}">${fieldIcon('check')}${fontPreview(family, available)}<span class="field-font-sample" aria-hidden="true"${fontFace(family, available)}>Aa 123</span></button>`;
+  }).join('');
+  const shapeTiles = (choices, current) => choices.length ? choices.map(({ id, name, icon }) =>
+    `<button type="button" data-shape="${esc(id)}"${id.startsWith('sagoma:') ? ` data-sagoma="${esc(id.slice(7))}"` : ''} title="${esc(name)}" aria-label="${esc(name)}" aria-pressed="${id === current}">${icon}</button>`
+  ).join('') : `<p class="hint">${esc(tr('ins.noPreferredShapes'))}</p>`;
+  const selectPreview = (k, label, choices, preview, textMenu = false, params = {}) => {
+    const id = params.popupId || 'field-choice-' + (params.binding && params.binding !== 'k' ? `${params.binding}-` : '') + k;
+    const variant = textMenu ? `field-preview field-text-menu${params.showCheck === false ? ' field-text-menu-no-check' : ''}` : 'field-preview';
+    return popup(k, choices, params.binding, 'field-binding', params.source ? `data-choices="${esc(params.source)}"` : '', params.separators)
+      .replace('<select ', '<select tabindex="-1" aria-hidden="true" ') +
+      fieldPopover(id, label, textMenu ? '' : choices.map(([v, t]) =>
+        `<button type="button" class="field-option${preview ? ' field-option-with-preview' : ''}" data-field-choice="${esc(v)}" aria-pressed="false">${preview?.(v) ?? ''}<span${lab(t)}</span></button>`).join(''),
+        `<span class="field-current"></span>${textMenu ? menuArrows : fieldIcon('expand_more')}`, variant);
+  };
+  function textMenuOptions(select, panel) {
+    const choices = [...select.options].filter(option => !option.hasAttribute('data-choice-separator') && !option.dataset.mixedOption);
+    const key = JSON.stringify(choices.map(option => [option.value, option.textContent, option.disabled, option.title]));
+    if (panel._optionsKey === key) return;
+    panel._optionsKey = key;
+    panel.innerHTML = choices.map(option =>
+      `<button type="button" class="field-option" data-field-choice="${esc(option.value)}" aria-pressed="false"${option.disabled ? ' disabled' : ''}${option.title ? ` title="${esc(option.title)}"` : ''}>${esc(option.textContent)}</button>`).join('');
+  }
+
+  function updateSelectPreview(select) {
+    const trigger = select.nextElementSibling;
+    const panel = trigger.nextElementSibling;
+    if (trigger.matches('.field-text-menu')) {
+      textMenuOptions(select, panel);
+      trigger.disabled = select.disabled;
+    }
+    const options = [...panel.querySelectorAll('[data-field-choice]')];
+    const selected = options.find(option => option.dataset.fieldChoice === select.value);
+    const current = trigger.querySelector('.field-current');
+    const content = selected?.innerHTML ?? esc(tr('common.mixed'));
+    if (current.innerHTML !== content) current.innerHTML = content;
+    const label = trigger.dataset.fieldLabel ?? tr(trigger.dataset.i18nAriaLabel);
+    trigger.setAttribute('aria-label', label ? `${label}: ${current.textContent}` : current.textContent);
+    for (const option of options) option.setAttribute('aria-pressed', String(option === selected));
+  }
+
+  function closePopover(root) {
+    root.querySelector('.field-popover:popover-open')?.hidePopover();
+  }
+  function bindPopovers(root, { colors, colorLabel, choose, step, editAngle, shapes, chooseShape, fonts, hasFont }) {
+    const scroll = root.querySelector('.ins-scroll');
+    let scrollAtOpen, angleEdit, drag, skipClick, optionSearch = '', lastOptionKey = 0, cancelAngle = false;
+    const triggerFor = (panel) => panel.previousElementSibling;
+    const groupFor = (panel) => panel.closest('[data-angle-key]');
+    const open = (trigger, panel) => {
+      panel.showPopover();
+      const bounds = root.getBoundingClientRect(), group = groupFor(panel);
+      const row = (group || trigger.closest('.irow')).getBoundingClientRect(), height = panel.getBoundingClientRect().height, gap = group ? 6 : panel.classList.contains('field-shape') ? 2 : 4;
+      panel.style.left = `${group ? group.getBoundingClientRect().left : bounds.left + 14}px`;
+      panel.style.top = `${row.bottom + height + gap <= bounds.bottom ? row.bottom + gap : Math.max(bounds.top + 4, row.top - height - gap)}px`;
+      const selected = panel.querySelector('[aria-pressed="true"]:not(:disabled)');
+      (selected || panel.querySelector('input, button:not(:disabled)'))?.focus({ preventScroll: true });
+      if (selected && panel.matches('.field-preview')) {
+        panel.scrollTop += selected.getBoundingClientRect().top - panel.getBoundingClientRect().top
+          - (panel.clientHeight - selected.offsetHeight) / 2;
+      }
+      const fontList = panel.querySelector('.field-font-list');
+      const currentFont = fontList?.querySelector('[aria-pressed="true"]');
+      if (currentFont) fontList.scrollTop = currentFont.offsetTop - fontList.clientHeight / 2 + currentFont.offsetHeight / 2;
+      scrollAtOpen = scroll?.scrollTop;
+    };
+    root.addEventListener('beforetoggle', ev => {
+      const panel = ev.target;
+      if (!panel.matches('.field-popover')) return;
+      const opened = ev.newState === 'open';
+      triggerFor(panel).setAttribute('aria-expanded', String(opened));
+      if (!opened && groupFor(panel)) {
+        const edit = angleEdit;
+        angleEdit = null;
+        if (drag?.panel === panel) drag = null;
+        edit?.finish(!cancelAngle);
+        cancelAngle = false;
+      }
+    }, true);
+    const previewAngle = (panel, value) => {
+      const group = groupFor(panel);
+      angleEdit ??= editAngle(group.dataset.angleKey, group);
+      angleEdit?.preview(value);
+    };
+    root.addEventListener('pointerdown', (ev) => {
+      skipClick = null;
+      const surface = ev.target.closest('.field-angle-face, button.field-angle');
+      if (!surface || ev.button !== 0) return;
+      const panel = surface.matches('button') ? surface.nextElementSibling : surface.closest('.field-popover');
+      drag = { surface, panel, x: ev.clientX, y: ev.clientY, id: ev.pointerId, moved: false };
+      surface.setPointerCapture(ev.pointerId);
+      if (surface.matches('.field-angle-face')) ev.preventDefault();
+    });
+    root.addEventListener('pointermove', (ev) => {
+      const current = drag;
+      if (!current || ev.pointerId !== current.id) return;
+      const { surface, panel } = current;
+      if (!current.moved) {
+        if (Math.hypot(ev.clientX - current.x, ev.clientY - current.y) < 3) return;
+        current.moved = true;
+        if (!panel.matches(':popover-open')) open(surface, panel);
+      }
+      const rect = surface.getBoundingClientRect();
+      const degrees = Math.atan2(ev.clientY - rect.top - rect.height / 2, ev.clientX - rect.left - rect.width / 2) * 180 / Math.PI;
+      previewAngle(panel, toDialAngle(ev.shiftKey ? Math.round(degrees / 15) * 15 : degrees));
+    });
+    root.addEventListener('pointerup', (ev) => {
+      if (!drag || drag.id !== ev.pointerId) return;
+      const { surface, panel, moved } = drag;
+      drag = null;
+      if (moved && surface.matches('button')) {
+        skipClick = surface;
+        panel.hidePopover();
+      }
+    });
+    root.addEventListener('pointercancel', (ev) => {
+      if (drag?.id !== ev.pointerId) return;
+      const { panel } = drag;
+      drag = null;
+      if (panel.matches(':popover-open')) { cancelAngle = true; panel.hidePopover(); }
+    });
+    root.addEventListener('click', (ev) => {
+      const trigger = ev.target.closest('[data-field-trigger]');
+      if (trigger) {
+        if (trigger === skipClick) { skipClick = null; return; }
+        const panel = trigger.nextElementSibling;
+        if (panel.matches(':popover-open')) { panel.hidePopover(); return; }
+        const palette = panel.querySelector('[data-palette-role]');
+        if (palette) {
+          const current = palette.dataset.value || '';
+          const mixed = trigger.classList.contains('mixed');
+          palette.innerHTML = colors(palette.dataset.paletteRole).map(c => {
+            const label = esc(colorLabel(c));
+            return `<button type="button" data-palette-color="${esc(c)}" aria-label="${label}" title="${label}" aria-pressed="${!mixed && c.toLowerCase() === current.toLowerCase()}" style="--sample:${esc(c)}"></button>`;
+          }).join('');
+          panel.querySelector('output').textContent = mixed ? tr('common.mixed') : current.toUpperCase();
+        }
+        const grid = panel.querySelector('.shape-picker');
+        if (grid) grid.innerHTML = shapeTiles(shapes(), trigger.dataset.currentShape);
+        const fontList = panel.querySelector('.field-font-list');
+        optionSearch = '';
+        if (fontList) {
+          fontList.innerHTML = fontOptions(fonts(), trigger.dataset.currentFont, hasFont);
+        }
+        open(trigger, panel);
+        return;
+      }
+      const preset = ev.target.closest('[data-angle-value]');
+      if (preset) {
+        const panel = preset.closest('.field-popover');
+        previewAngle(panel, +preset.dataset.angleValue);
+        panel.hidePopover();
+        triggerFor(panel).focus();
+        return;
+      }
+      const delta = ev.target.closest('[data-number-delta]');
+      if (delta) { step(delta.closest('.field-number').querySelector('input'), +delta.dataset.numberDelta * (ev.shiftKey ? 10 : 1)); return; }
+      const shape = ev.target.closest('.shape-picker [data-shape]');
+      if (shape) {
+        const panel = shape.closest('.field-popover');
+        panel.hidePopover();
+        triggerFor(panel).focus();
+        chooseShape(shape.dataset.shape);
+        return;
+      }
+      const option = ev.target.closest('[data-field-choice], [data-palette-color], [data-font-choice]');
+      if (!option) return;
+      const panel = option.closest('.field-popover'), anchor = triggerFor(panel);
+      panel.hidePopover();
+      anchor.focus();
+      if (option.hasAttribute('data-field-choice')) {
+        const select = anchor.previousElementSibling;
+        select.value = option.dataset.fieldChoice;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+      } else {
+        const key = option.hasAttribute('data-font-choice') ? anchor.dataset.k : option.closest('[data-palette-key]').dataset.paletteKey;
+        choose(key, option.dataset.paletteColor ?? option.dataset.fontChoice);
+      }
+    });
+    root.addEventListener('pointerover', (ev) => {
+      const color = ev.target.closest('[data-palette-color]');
+      if (color) color.closest('.field-popover').querySelector('output').textContent = color.dataset.paletteColor.toUpperCase();
+    });
+    root.addEventListener('keydown', (ev) => {
+      if (['Enter', ' '].includes(ev.key) && !ev.metaKey && !ev.ctrlKey &&
+        ev.target.matches('button[data-number-delta], .field-list button')) {
+        ev.stopPropagation(); // Keep native button activation; the canvas also binds Enter and Space.
+        return;
+      }
+      const panel = ev.target.closest('.field-popover') || ev.target.closest('[data-field-trigger]')?.nextElementSibling;
+      const shapeTrigger = ev.target.matches('button.field-shape');
+      const shapeTile = ev.target.matches('.shape-picker [data-shape]');
+      const fontTrigger = ev.target.matches('button.field-font');
+      const choiceTrigger = ev.target.matches('button.field-preview');
+      const choiceOption = ev.target.matches('[data-field-choice]:not(:disabled)');
+      const fontOption = ev.target.matches('[data-font-choice]');
+      if ((shapeTrigger || shapeTile || fontTrigger || fontOption || choiceTrigger || choiceOption) && ['Enter', ' '].includes(ev.key)
+        || (shapeTrigger || fontTrigger || choiceTrigger) && ['ArrowDown', 'ArrowUp'].includes(ev.key) && !panel?.matches(':popover-open')) {
+        ev.target.click();
+        ev.preventDefault();
+        ev.stopPropagation();
+        return;
+      }
+      if (!panel?.matches(':popover-open')) return;
+      if (ev.key === 'Escape' || ev.key === 'Tab') {
+        cancelAngle = ev.key === 'Escape' && !!groupFor(panel);
+        panel.hidePopover();
+        triggerFor(panel).focus();
+        if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); }
+      } else if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(ev.key) && shapeTile) {
+        const tiles = [...panel.querySelectorAll('[data-shape]')];
+        const move = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -6, ArrowDown: 6 }[ev.key];
+        const index = tiles.indexOf(ev.target) + move;
+        tiles[index]?.focus();
+        ev.preventDefault();
+        ev.stopPropagation();
+      } else if (['ArrowLeft', 'ArrowRight'].includes(ev.key) && ev.target.matches('[data-angle-value]')) {
+        const presets = [...panel.querySelectorAll('[data-angle-value]')];
+        const index = presets.indexOf(ev.target) + (ev.key === 'ArrowRight' ? 1 : -1);
+        presets[(index + presets.length) % presets.length].focus();
+        ev.preventDefault();
+      } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(ev.key) && (choiceOption || fontOption)) {
+        const options = [...panel.querySelectorAll('.field-option:not(:disabled)')];
+        const index = ev.key === 'Home' ? 0 : ev.key === 'End' ? options.length - 1
+          : (options.indexOf(ev.target) + (ev.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length;
+        options[index].focus();
+        ev.preventDefault();
+        ev.stopPropagation();
+      } else if ((fontOption || choiceOption) && ev.key.length === 1 && !ev.altKey && !ev.ctrlKey && !ev.metaKey) {
+        const letter = ev.key.toLocaleLowerCase();
+        optionSearch = ev.timeStamp - lastOptionKey > 650 ? letter : optionSearch + letter;
+        lastOptionKey = ev.timeStamp;
+        const match = [...panel.querySelectorAll('.field-option:not(:disabled)')].find(button =>
+          (button.dataset.fontChoice ?? button.textContent.trim()).toLocaleLowerCase().startsWith(optionSearch));
+        match?.focus();
+        ev.preventDefault();
+        ev.stopPropagation();
+      } else if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(ev.key)
+        && ev.target.matches('[data-palette-color]')) {
+        const choices = [...panel.querySelectorAll('[data-palette-color]')];
+        const move = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -8, ArrowDown: 8 }[ev.key];
+        const index = Math.max(0, Math.min(choices.length - 1, choices.indexOf(ev.target) + move));
+        choices[index].focus();
+        const color = choices[index].dataset.paletteColor;
+        if (color) panel.querySelector('output').textContent = color.toUpperCase();
+        ev.preventDefault();
+      }
+    }, true);
+    scroll?.addEventListener('scroll', () => {
+      if (scroll.scrollTop !== scrollAtOpen) closePopover(root);
+    });
+    window.addEventListener('resize', () => closePopover(root));
+  }
 
   /* ---------- values typed by people ---------- */
   // Numbers as people type them: "3,5" and "3.5".
@@ -52,7 +543,7 @@
   // valueLabel, validValue, columnLabel), which reads the declarations.
   // A form for the declared properties. get(name) gives the value, set(name, value, live) stores it
   // (live: while a slider moves, so that the caller can make a single undo step of the gesture).
-  function form(o, schema, get, set) {
+  function form(o, schema, get, set, inspectorKind) {
     const box = h('<div class="computed-props"></div>');
     if (!schema) { box.append(h(`<p class="hint">${esc(tr('computed.readingSchema'))}</p>`)); return box; }
     if (schema.error) box.append(h(`<p class="uml-warning">${esc(schema.error)}</p>`));
@@ -61,16 +552,34 @@
       const label = Computed.propLabel(o, d), v = get(d);
       const row = h(`<div class="irow" data-prop="${esc(d.name)}"><span class="ilabel" title="${esc(d.name)}">${esc(label)}</span><span class="ictl"></span></div>`);
       const ctl = row.lastElementChild;
+      const field = (type, params) => inspectorControl({
+        type, property: d.name, label, params: { binding: 'prop-input', ...params },
+      });
+      const placeholder = (kind, caption) => {
+        if (inspectorKind) ctl.append(h(inspectorControl({
+          type: 'placeholder', property: kind, params: { caption, render: () => '' },
+        })));
+      };
       const step = Number.isFinite(+d.step) && +d.step > 0 ? +d.step : d.type === 'integer' ? 1 : d.type === 'angle' ? 1 : null;
       if (d.type === 'boolean') {
-        const c = h(`<label class="check"><input type="checkbox"${v ? ' checked' : ''} data-prop-input="${esc(d.name)}"><span></span></label>`);
+        const c = h(field('checkbox', { checked: !!v, text: '' }));
+        c.firstElementChild.setAttribute('aria-label', label);
         c.firstElementChild.addEventListener('change', (e) => set(d, e.target.checked, false));
         ctl.append(c);
       } else if (d.type === 'enum') {
-        const sel = h(`<select class="popup" data-prop-input="${esc(d.name)}">${(d.values || []).map((x, i) => `<option value="${i}"${x === v ? ' selected' : ''}>${esc(Computed.valueLabel(o, d, x, i))}</option>`).join('')}</select>`);
+        const template = document.createElement('template');
+        template.innerHTML = field(inspectorKind ? 'select/text' : 'select', {
+          options: (d.values || []).map((value, i) => [i, Computed.valueLabel(o, d, value, i)]), separators: false,
+          popupId: inspectorKind ? `field-choice-${inspectorKind}-prop-${d.name}` : undefined,
+        });
+        ctl.append(template.content);
+        const sel = ctl.querySelector('select');
+        const index = d.values?.indexOf(v) ?? -1;
+        if (index >= 0) sel.value = String(index);
+        if (inspectorKind) updateSelectPreview(sel);
         sel.addEventListener('change', () => set(d, d.values[+sel.value], false));
-        ctl.append(sel);
       } else if (d.type === 'color') {
+        placeholder('scriptable-color', 'ins.color');
         const hex = /^#[0-9a-f]{6}$/i.test(v || '') ? v : '#000000';
         const c = h(`<span class="computed-color">${colorInput(` data-prop-input="${esc(d.name)}"`, hex)}<input class="field" type="text" value="${esc(v ?? '')}" spellcheck="false"></span>`);
         const [pick, text] = c.children;
@@ -79,13 +588,14 @@
         text.addEventListener('change', () => { const x = Computed.validValue(d, text.value.trim()); if (x === undefined) { text.value = get(d) ?? ''; return; } set(d, x, false); });
         ctl.append(c);
       } else if (d.type === 'text') {
-        const t = h(`<input class="field" type="text" value="${esc(v ?? '')}" data-prop-input="${esc(d.name)}">`);
+        const t = h(field('text', { attrs: { value: v ?? '' } }));
         t.addEventListener('change', () => set(d, t.value, false));
         ctl.append(t);
       } else { // number, integer, angle
         const hasRange = Number.isFinite(+d.min) && Number.isFinite(+d.max);
+        if (hasRange || d.type === 'angle') placeholder('scriptable-number', d.type === 'angle' ? 'ins.angle' : 'ins.kvValue');
         const wrap = h(`<span class="computed-num"></span>`);
-        const num = h(`<input class="field" type="text" inputmode="decimal" value="${esc(showNum(v))}" data-prop-input="${esc(d.name)}"${d.type === 'angle' ? ' aria-describedby=""' : ''}>`);
+        const num = h(field('text', { attrs: { inputmode: 'decimal', value: showNum(v) } }));
         const store = (x, live) => { const n = Computed.validValue(d, x); if (n === undefined) { num.value = showNum(get(d)); return; } num.value = showNum(n); if (range) range.value = n; set(d, n, live); };
         let range = null;
         if (hasRange) {
@@ -190,5 +700,294 @@
     return box;
   }
 
-  window.Fields = { PALETTE, CANVAS_PALETTE, colorInput, well, miniWell, swatchItems, swatches, lab, opt, popup, num, len, range, check, dial, parseNum, showNum, form, table, esc };
+  function arrowPreview(kind, property) {
+    const tail = property === 'tail';
+    const tip = { x: tail ? 8 : 48, y: 14 }, from = { x: tail ? 48 : 8, y: 14 };
+    return `<svg width="36" height="16" viewBox="0 0 56 28" aria-hidden="true"><path d="M8 14 H48" fill="none" stroke="currentColor" stroke-width="1.5"/>${Render.arrowHead(kind, tip, from, 1.5, 'currentColor', 1)}</svg>`;
+  }
+
+  // Inspector declarations name a control and its model property. The binding is the
+  // data attribute used by the inspector's existing change and refresh handlers.
+  const unitMarkup = unit => unit === 'length' ? '<i data-len-unit>pt</i>' : esc(unit);
+  const attrs = values => Object.entries(values ?? {}).map(([name, value]) => ` ${name}="${esc(value)}"`).join('');
+  const numberAttrs = p => [
+    p.unit === 'length' ? 'data-len' : '',
+    p.min != null ? `min="${esc(p.min)}"` : '',
+    p.max != null ? `max="${esc(p.max)}"` : '',
+    p.ariaLabel ? fieldLabel(p.ariaLabel) : '',
+  ].filter(Boolean).join(' ');
+  const command = (property, p) => `<button type="button" class="${p.className ?? 'push'}" data-${p.binding ?? 'cmd'}="${esc(property)}"${attrs(p.attrs)}${p.title ? I18n.attr('title', p.title) : ''}${p.ariaLabel ? ' ' + fieldLabel(p.ariaLabel) : ''}>${p.icon ? Icons[p.icon] : ''}${p.text ? `<span${lab(p.text)}</span>` : ''}</button>`;
+  const pairControl = (keys, p, sliders) => numberPair(
+    [keys[0], ...p.first], [keys[1], ...p.second], p.linkLabel, p.binding, p.linkVariant, sliders);
+  const twoButtons = (keys, actions) => `<span class="field-actions">${keys.map((key, index) => command(key, actions[index])).join('')}</span>`;
+  const fileField = (key, p) => `<span class="field-file" data-file-property="${esc(key)}" data-file-types="${esc(JSON.stringify(p.types))}">
+    <span class="field-file-info" data-file-info><img alt="" data-file-preview hidden><span data-file-name></span></span>
+    ${twoButtons([p.choose.property, p.remove.property], [p.choose, p.remove])}
+    <small data-file-error role="status" hidden></small>
+  </span>`;
+  const segmented = (key, p, icons = false) => {
+    const keyboard = icons || p.text || p.action;
+    const variant = icons ? ' field-icon-segments' : p.text ? ' field-text-segments' : '';
+    const activeIndex = p.options.findIndex(([value]) => p.value !== undefined && String(p.value) === String(value));
+    return `<span class="seg${variant}" data-seg-${p.binding ?? 'k'}="${esc(key)}"${attrs(p.attrs)}${keyboard ? ' role="group" data-keyboard-segments' : ''}${keyboard && p.ariaLabel ? ' ' + fieldLabel(p.ariaLabel) : ''}>${p.options.map(([value, name, title, accessibleName], index) =>
+      `<button type="button" class="${index === activeIndex ? 'on' : ''}" data-v="${esc(value)}"${p.optionBinding ? ` data-${p.optionBinding}="${esc(value)}"` : ''}${p.action ? ` data-${p.action}="${esc(key)}:${esc(value)}"` : ''}${I18n.has(title) ? I18n.attr('title', title) : ` title="${esc(title)}"`}${icons || accessibleName ? ' ' + fieldLabel(accessibleName ?? title) : ''}${keyboard ? ` aria-pressed="${index === activeIndex}" tabindex="${index === Math.max(0, activeIndex) ? 0 : -1}"` : ''}>${p.preview ? p.preview(value) : p.text ? '' : Icons[name] || name}${p.text || p.showText ? `<span${lab(name)}</span>` : ''}</button>`
+    ).join('')}</span>`;
+  };
+  function setSegmentedValue(group, value) {
+    const buttons = [...group.querySelectorAll('button[data-v]')];
+    const active = buttons.find(button => button.dataset.v === value);
+    const tab = active && !active.disabled ? active : buttons.find(button => !button.disabled);
+    for (const button of buttons) {
+      button.classList.toggle('on', button === active);
+      button.setAttribute('aria-pressed', String(button === active));
+      button.tabIndex = button === tab ? 0 : -1;
+    }
+  }
+
+  const singleNumber = (key, p) => `<span class="num field-single"><input type="number" step="${p.step ?? 'any'}" data-${p.binding ?? 'k'}="${esc(key)}" ${numberAttrs(p)}${attrs(p.attrs)}><span class="unit">${unitMarkup(p.unit)}</span></span>`;
+  const checkboxGroup = (key, p) => `<div class="field-check-group" role="group" ${fieldLabel(p.ariaLabel)}>${p.items.map(item =>
+    check(item.property, item.text, item.binding ?? p.binding, { ...item, group: true })).join('')}</div>`;
+
+  const listField = (key, p) => `<span class="field-list" data-field-list="${esc(key)}">
+    ${p.columns ? `<span class="field-list-labels" aria-hidden="true">${p.columns.map(column => `<span${lab(column.label)}</span>`).join('')}</span>` : ''}
+    <span class="field-list-items" data-list-items role="list" ${fieldLabel(p.ariaLabel)}></span>
+    <span class="field-list-add">${(p.inputs ?? (p.input ? [{ ...p.input, label: p.ariaLabel }] : [])).map(inspectorControl).join('')}${inspectorControl(p.add)}</span>
+    ${p.suggestions ? `<datalist id="${esc(p.suggestions)}"></datalist>` : ''}
+  </span>`;
+
+  function setListItems(list, values, { removeBinding, removeLabel, disabled, columns, owner, focusIndex }) {
+    const items = list.querySelector('[data-list-items]');
+    const shape = JSON.stringify([I18n.lang, owner, values.length, disabled]);
+    const key = JSON.stringify([shape, values]);
+    if (columns && items._shape === shape && items._key !== key) {
+      // Reuse editable rows while changing their values so Tab and the caret keep working.
+      for (const [index, row] of [...items.children].entries()) {
+        row.querySelectorAll('input').forEach((input, column) => {
+          const value = String(values[index]?.[columns[column].property] ?? '');
+          if (input.value !== value && (input !== document.activeElement || !input._typing)) input.value = value;
+        });
+        row.querySelector('button').setAttribute('aria-label', removeLabel(values[index], index));
+      }
+      items._key = key;
+    }
+    if (items._key !== key) {
+      const buttons = [...items.querySelectorAll('button')], active = document.activeElement;
+      const index = buttons.indexOf(active);
+      const activeValue = index < 0 ? undefined : active.getAttribute(`data-${removeBinding}`);
+      items.innerHTML = values.map((value, row) => `<span class="field-list-item" role="listitem" data-list-index="${row}">
+        ${columns ? columns.map(column => inspectorControl({
+          type: column.type ?? 'text', label: column.label, property: column.property,
+          params: { binding: 'list-column', placeholderKey: column.label, ...column.params,
+            attrs: { ...column.params?.attrs, value: value?.[column.property] ?? '', ...(disabled ? { disabled: '' } : {}) } },
+        })).join('') : `<span class="field-list-value">${esc(value)}</span>`}
+        ${command(columns ? row : value, { binding: removeBinding, className: 'field-step', text: '×', ariaLabel: removeLabel(value, row),
+          attrs: disabled ? { disabled: '' } : {} })}
+      </span>`).join('');
+      items._key = key;
+      items._shape = shape;
+      if (index >= 0 && !disabled && focusIndex == null) {
+        const current = [...items.querySelectorAll('button')];
+        (current.find(button => button.getAttribute(`data-${removeBinding}`) === activeValue)
+          || current[index] || list.querySelector('.field-list-add input, .field-list-add button'))?.focus({ preventScroll: true });
+      }
+    }
+    if (focusIndex != null && !disabled) (items.children[focusIndex]?.querySelector('input')
+      || list.querySelector('.field-list-add button'))?.focus();
+  }
+
+  let dateId = 0;
+  const dateField = (key, p) => {
+    const id = 'inspector-date-error-' + ++dateId;
+    const picker = typeof HTMLInputElement.prototype.showPicker === 'function';
+    const options = { min: p.min, max: p.max, 'data-date-min-message': p.minMessage, 'data-date-max-message': p.maxMessage, ...p.attrs };
+    const limits = Object.fromEntries(Object.entries(options).filter(([, value]) => value != null));
+    return `<span class="field-date"${p.mixed ? ' data-date-mixed' : ''}>
+      <span class="field-date-surface${picker ? ' has-calendar-button' : ''}">
+        <input type="date" data-date-input data-${p.binding ?? 'k'}="${esc(key)}"${p.optional ? ' data-date-optional' : ''}${p.disabled ? ' disabled' : ''}
+          ${fieldLabel(p.ariaLabel)} aria-describedby="${id}"${p.mixed ? I18n.attr('aria-description', 'common.mixed') : ''}${attrs(limits)}>
+        <span class="field-date-mixed" aria-hidden="true"${lab('common.mixed')}</span>
+        ${picker ? `<button type="button" class="field-date-calendar" data-date-calendar${p.disabled ? ' disabled' : ''} ${fieldLabel('ins.openCalendar', { what: tr(p.ariaLabel) })}><span aria-hidden="true">${Icons.calendar}</span></button>` : ''}
+      </span>
+      <small id="${id}" class="field-date-error" data-date-error role="alert" hidden></small>
+    </span>`;
+  };
+
+  const dateDrafts = new WeakSet();
+  const dateControl = input => input.closest('.field-date');
+  function showDateError(input, message = '') {
+    const feedback = dateControl(input).querySelector('[data-date-error]');
+    feedback.textContent = message;
+    feedback.hidden = !message;
+    if (message) input.setAttribute('aria-invalid', 'true');
+    else input.removeAttribute('aria-invalid');
+  }
+  function syncDate(input, value) {
+    if (!input || input.defaultValue === value) return;
+    input.defaultValue = input.value = value;
+    dateDrafts.delete(input);
+    showDateError(input);
+  }
+  function bindDates(root, setValue) {
+    const format = iso => new Date(iso + 'T00:00:00Z').toLocaleDateString(I18n.locale, { timeZone: 'UTC' });
+    const restore = input => {
+      dateDrafts.delete(input);
+      input.value = input.defaultValue;
+      showDateError(input);
+    };
+    const commit = input => {
+      const { badInput, rangeUnderflow, rangeOverflow } = input.validity;
+      const { dateMinMessage, dateMaxMessage } = input.dataset;
+      const message = badInput ? tr('ins.invalidDate')
+        : rangeUnderflow ? tr(dateMinMessage || 'ins.dateMin', { date: format(input.min) })
+        : rangeOverflow ? tr(dateMaxMessage || 'ins.dateMax', { date: format(input.max) }) : '';
+      showDateError(input, message);
+      if (message) {
+        queueMicrotask(() => { if (input.isConnected && input.hasAttribute('aria-invalid')) input.focus({ preventScroll: true }); });
+        return false;
+      }
+      dateDrafts.delete(input);
+      if (input.value === '' && !input.hasAttribute('data-date-optional')) input.value = input.defaultValue;
+      if (input.value !== input.defaultValue) {
+        input.defaultValue = input.value;
+        dateControl(input).removeAttribute('data-date-mixed');
+        input.removeAttribute('aria-description');
+        input.removeAttribute('data-i18n-aria-description');
+        setValue(input, input.value);
+      }
+      return true;
+    };
+    const open = input => {
+      if (!input.showPicker || input.disabled) return false;
+      dateDrafts.delete(input);
+      input.focus({ preventScroll: true });
+      try {
+        input.showPicker();
+        return true;
+      } catch {
+        dateControl(input).querySelector('[data-date-calendar]').hidden = true;
+        input.parentElement.classList.remove('has-calendar-button');
+        return false;
+      }
+    };
+    root.addEventListener('change', event => {
+      const input = event.target.closest('[data-date-input]');
+      if (input && !dateDrafts.has(input)) commit(input);
+    });
+    root.addEventListener('focusout', event => {
+      const date = event.target.closest('.field-date');
+      if (date && !date.contains(event.relatedTarget)) commit(date.querySelector('[data-date-input]'));
+    });
+    root.addEventListener('click', event => {
+      const button = event.target.closest('[data-date-calendar]');
+      if (button) open(dateControl(button).querySelector('[data-date-input]'));
+    });
+    root.addEventListener('keydown', event => {
+      const input = event.target.closest('[data-date-input]');
+      if (!input || input.disabled) return;
+      if (event.key === 'Escape') restore(input);
+      else if (event.key === 'Enter' || event.key === 'Tab') {
+        if (commit(input) && event.key === 'Tab') return;
+      } else if (event.altKey && event.key === 'ArrowDown') {
+        if (!open(input)) return;
+      } else {
+        if (!event.metaKey && !event.ctrlKey && /^(?:[0-9]|Delete|Backspace|ArrowUp|ArrowDown)$/.test(event.key)) dateDrafts.add(input);
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+    });
+  }
+
+  const inspectorControls = {
+    select: (key, p) => popup(key, p.options ?? [], p.binding, '', [
+      p.ariaLabel ? fieldLabel(p.ariaLabel) : '',
+      p.source ? `data-choices="${esc(p.source)}"` : '',
+    ].join(' '), p.separators),
+    'select/preview': (key, p) => selectPreview(key, p.ariaLabel, p.options, p.preview),
+    'select/text': (key, p) => selectPreview(key, p.ariaLabel, p.options ?? [], null, true, p),
+    'color/palette': (key, p) => colorPopover(key, p.ariaLabel, p.palette),
+    'color/well': (key, p) => well(key, p.binding) + swatches(key, p.colors, p.swatchBinding),
+    'number/slider': (key, p) => numberWithSlider(key, unitMarkup(p.unit), p.ariaLabel, p.min, p.max, p.step,
+      { popupLabel: p.popupLabel, length: p.unit === 'length', indexed: p.indexed, binding: p.binding, rangeBinding: p.rangeBinding, inputAttrs: p.attrs }),
+    'number/range': (key, p) => {
+      const label = p.labelParams ? p.labelParams() : undefined;
+      const logAttr = p.logarithmic ? 'data-log' : '';
+      const track = range(key, p.min, p.max, p.step, p.binding, fieldLabel(p.ariaLabel, label) + ' ' + logAttr + attrs(p.attrs), 'field-range');
+      if (p.editableReadout) {
+        const scale = p.displayScale ?? 1;
+        const display = value => p.logarithmic ? Math.round(10 ** value * scale) : value * scale;
+        return track + `<span class="field-range-value">
+          <button type="button" class="range-out" data-range-value="${esc(key)}" data-range-unit="${esc(p.unit)}" data-display-scale="${scale}"${I18n.attr('title', p.ariaLabel)}></button>
+          <input type="number" step="any" min="${display(p.min)}" max="${display(p.max)}" data-range-edit ${fieldLabel(p.ariaLabel)} hidden>
+        </span>`;
+      }
+      const output = { percent: 'data-pct', points: 'data-pt' }[p.readout];
+      return track + (output ? `<output class="range-out" ${output}></output>` : '');
+    },
+    'number/angle': (key, p) => angle(key, p.ariaLabel, p.labelParams?.(), p.binding),
+    'number/pair': (keys, p) => pairControl(keys, p),
+    'number/pair+link+slider': (keys, p) => pairControl(keys, p, p.sliders),
+    number: (key, p) => num(key, unitMarkup(p.unit ?? 'pt'), p.binding, numberAttrs(p), '', p.step),
+    'number/value': singleNumber,
+    'number/single': (key, p) => numberField(key, unitMarkup(p.unit), p.ariaLabel, p.min ?? '', p.step ?? 1, null, '',
+      attrs(p.max == null ? p.attrs : { ...p.attrs, max: p.max }), p.binding),
+    date: dateField,
+    font: (key, p) => fontPicker(p.ariaLabel, key),
+    shape: (key, p) => shapePicker(p.ariaLabel, key),
+    checkbox: (key, p) => check(key, p.text, p.binding, p),
+    'checkbox/group': checkboxGroup,
+    'checkbox/group+label': checkboxGroup,
+    list: listField,
+    segmented,
+    'segmented/icons': (key, p) => segmented(key, p, true),
+    'segmented/text': (key, p) => segmented(key, { ...p, text: true }),
+    file: fileField,
+    'buttons/two': (keys, p) => twoButtons(keys, p.buttons),
+    toggles: (keys, p) => `<span class="seg toggles">${keys.map((key, index) => {
+      const [title, icon] = p.options[index];
+      return `<button type="button" data-toggle="${esc(key)}"${I18n.attr('title', title)}>${icon}</button>`;
+    }).join('')}</span>`,
+    button: command,
+    'button/group': (keys, p) => `<span class="seg">${keys.map((key, index) => command(key, p.buttons[index])).join('')}</span>`,
+    text: (key, p) => `<input class="field" type="text" data-${p.binding ?? 'k'}="${esc(key)}"${p.placeholder ? ` placeholder="${esc(p.placeholder)}"` : ''}${p.placeholderKey ? I18n.attr('placeholder', p.placeholderKey) : ''}${p.ariaLabel ? ' ' + fieldLabel(p.ariaLabel) : ''}${attrs(p.attrs)}>`,
+    textarea: (key, p) => `<textarea class="field area ${esc(p.className ?? '')}" data-${p.binding ?? 'k'}="${esc(key)}"${p.placeholderKey ? I18n.attr('placeholder', p.placeholderKey) : ''}${p.ariaLabel ? ' ' + fieldLabel(p.ariaLabel) : ''}${attrs(p.attrs)}></textarea>`,
+    slot: (key, p) => `<${p.tag ?? 'div'} class="${esc(p.className ?? '')}"${attrs(p.attrs)}>${p.text ? `<span${lab(p.text)}</span>` : ''}${p.fields ? inspectorRows(p.fields) : ''}</${p.tag ?? 'div'}>`,
+    subgroup: (key, p) => `<fieldset class="field-subgroup ${esc(p.className ?? '')}"><legend${lab(p.title)}</legend>${inspectorRows(p.fields)}</fieldset>`,
+    placeholder: (key, p) => `<div class="field-placeholder" data-inspector-placeholder="${esc(key)}"><p class="hint field-placeholder-caption"><span${lab(p.caption)}</span> · <span${lab('ins.pendingControl')}</span></p>${p.fields ? inspectorRows(p.fields) : p.render?.() ?? ''}</div>`,
+    'unit-equation': () => '<span class="scale-eq">1 <i data-len-unit>pt</i> =</span>',
+    readout: (key, p) => `<${p.tag ?? 'span'} class="${esc(p.className ?? '')}"${p.id ? ` id="${esc(p.id)}"` : ''}${p.binding ? ` data-${p.binding}="${esc(key)}"` : ''}>${esc(p.value)}</${p.tag ?? 'span'}>`,
+  };
+  function inspectorControl({ type, property, params = {}, label = '' }) {
+    const render = inspectorControls[type];
+    if (!render) throw new Error(`Unknown inspector control: ${type}`);
+    return render(property, { ariaLabel: label || undefined, ...params });
+  }
+
+  let helpId = 0;
+  function inspectorRows(fields) {
+    return fields.map(field => {
+      if (field.render) return field.render();
+      const { label = '', className = '', tooltip, help, controls = [field] } = field;
+      const content = controls.map(control => inspectorControl({ ...control, label })).join('');
+      if (field.bare) return content;
+      const title = tooltip ? I18n.attr('title', tooltip) : '';
+      const description = help ? `<small class="control-help" id="inspector-help-${++helpId}"${I18n.text(help)}</small>` : '';
+      return `<div class="irow ${esc(className)}"${attrs(field.attrs)}><span class="ilabel"${attrs(field.labelAttrs)}${lab(label)}</span><span class="ictl${field.controlClass ? ' ' + esc(field.controlClass) : ''}"${title}>${content}${description}</span></div>`;
+    }).join('');
+  }
+
+  function bindInspectorHelp(root) {
+    for (const input of root.querySelectorAll('[data-check-mixed]')) {
+      input.indeterminate = true;
+      input.removeAttribute('data-check-mixed');
+    }
+    for (const help of root.querySelectorAll('.control-help')) {
+      for (const control of help.parentElement.querySelectorAll('button, input, select, textarea')) {
+        const ids = (control.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+        if (!ids.includes(help.id)) control.setAttribute('aria-describedby', [...ids, help.id].join(' '));
+      }
+    }
+  }
+
+  window.Fields = { PALETTE, CANVAS_PALETTE, colorInput, well, miniWell, swatchItems, swatches, lab, opt, popup, num, len, range, check, dial, slider, numberField, numberWithSlider, indexedValues, numberPair, setPairLink, setSegmentedValue, bindNumberPairs, angle, normalizeAngle, toDialAngle, fromDialAngle, colorPopover, shapePicker, fontPicker, fontPreview, cssFontName, selectPreview, updateSelectPreview, bindPopovers, closePopover, inspectorControl, inspectorRows, setListItems, bindInspectorHelp, bindDates, syncDate, arrowPreview, parseNum, showNum, form, table, esc };
 })();

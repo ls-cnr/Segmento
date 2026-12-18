@@ -191,10 +191,16 @@ test.describe('2 Selezione', () => {
       const { a, b, link } = await omni.scene();
       await omni.clickObj(a.id); await omni.clickObj(b.id, { mods: ['Shift'] });
       const p = await omni.linePoint(link.id); await omni.withKeys(['Shift'], () => omni.mouse.click(p.x, p.y));
-      expect(await omni.panes()).toEqual(['geometry', 'align', 'group', 'fill', 'shadow', 'stroke', 'font', 'textpos', 'typo', 'hops', 'label']);
+      expect(await omni.panes()).toEqual(['geometry', 'align', 'group', 'fill', 'shadow', 'stroke', 'font', 'textpos', 'typo', 'line', 'label']);
       const open = await page.$$eval('#inspector .ins-scroll > .pane:not(.collapsed)', ps => ps.map(p => p.dataset.pane));
       expect(open).toEqual(['align', 'group']);
       await expect(page.locator('#add-properties [data-add-property]')).toHaveCount(0);
+      const path = await omni.openPane('line');
+      await expect(path.locator('[data-k="lineType"]')).toBeHidden();
+      await omni.setField('hops', 'arc', 'line');
+      expect((await omni.obj(link.id)).hops).toBe('arc');
+      expect((await omni.obj(a.id)).hops).toBeUndefined();
+      expect((await omni.obj(b.id)).hops).toBeUndefined();
     });
     test('2.3.2 solo forme: proprietà delle forme con Allinea e Gruppo', async ({ omni }) => {
       const { a, b, c } = await omni.scene();
@@ -206,7 +212,7 @@ test.describe('2 Selezione', () => {
       await omni.clickObj(a.id); await omni.clickObj(t.id, { mods: ['Shift'] });
       const panes = await omni.panes();
       for (const p of ['align', 'geometry', 'fill', 'stroke', 'font', 'textshadow']) expect(panes).toContain(p);
-      expect(panes).not.toContain('hops');
+      expect(panes).not.toContain('line');
       await expect(omni.page.locator('#selection-chips')).toContainText('1 forme');
       await expect(omni.page.locator('#selection-chips')).toContainText('1 testi');
     });
@@ -216,12 +222,12 @@ test.describe('2 Selezione', () => {
       p = await omni.linePoint(free.id); await omni.withKeys(['Shift'], () => omni.mouse.click(p.x, p.y));
       const panes = await omni.panes();
       expect(panes).not.toContain('align');
-      expect(panes).toEqual(['group', 'shadow', 'stroke', 'arrows', 'line', 'hops', 'label', 'font', 'line-connections']);
+      expect(panes).toEqual(['group', 'shadow', 'stroke', 'arrows', 'line', 'label', 'font', 'line-connections']);
     });
     test('2.3.5 "Misto" quando i valori differiscono', async ({ omni, page }) => {
       const { a, b } = await omni.scene();
       await omni.clickObj(a.id);
-      await omni.setField('fill.color', '#ff0000', 'fill');
+      await omni.choosePaletteColor('fill.color', '#ff3b30');
       await omni.clickObj(b.id, { mods: ['Shift'] });
       await expect(omni.pane('fill').locator('.pane-summary')).toHaveText('Misto');
     });
@@ -236,7 +242,11 @@ test.describe('2 Selezione', () => {
       await omni.setField('lineType', 'curved', 'line');
       p = await omni.linePoint(free.id); await omni.withKeys(['Shift'], () => omni.mouse.click(p.x, p.y));
       await omni.openPane('line');
-      await expect(omni.field('lineType', 'line')).toHaveValue('__mixed__');
+      const pane = omni.pane('line');
+      const trigger = pane.locator('[aria-controls="field-choice-lineType"]');
+      await expect(trigger).toHaveText('Misto');
+      await trigger.click();
+      await expect(pane.locator('[id="field-choice-lineType"] [data-field-choice][aria-pressed="true"]')).toHaveCount(0);
     });
   });
 
@@ -301,9 +311,9 @@ test.describe('2 Selezione', () => {
     test('2.4.12 modificare il colore di riempimento con più forme le cambia tutte', async ({ omni }) => {
       const a = await omni.drawShape(60, 60, 80, 40), b = await omni.drawShape(220, 60, 80, 40);
       await omni.clickObj(a.id); await omni.clickObj(b.id, { mods: ['Shift'] });
-      await omni.setField('fill.color', '#00ff00', 'fill');
-      expect((await omni.obj(a.id)).fill.color).toBe('#00ff00');
-      expect((await omni.obj(b.id)).fill.color).toBe('#00ff00');
+      await omni.choosePaletteColor('fill.color', '#34c759');
+      expect((await omni.obj(a.id)).fill.color).toBe('#34c759');
+      expect((await omni.obj(b.id)).fill.color).toBe('#34c759');
     });
     test('2.4.13 spessore del tratto su forme + linea', async ({ omni }) => {
       const { a, link } = await omni.scene();

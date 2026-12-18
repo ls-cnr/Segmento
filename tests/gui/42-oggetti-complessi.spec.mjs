@@ -196,12 +196,11 @@ test.describe('3.16 Oggetti complessi', () => {
     expect(d1.bounds.w).toBeGreaterThan(b0.w + 60);
     for (const n of nodes(d1)) { expect(n.w).toBe(100); expect(n.h).toBe(50); }
     // tratto: forme e linee
-    await omni.setField('stroke.color', '#ff0000', 'stroke');
+    await omni.choosePaletteColor('stroke.color', '#ff3b30');
     let parts = await page.evaluate((gid) => App.host(gid).objects.map(o => ({ type: o.type, stroke: o.stroke.color, fill: o.fill && o.fill.type !== 'none' ? o.fill.color : null, shadow: o.shadow && o.shadow.type })), gid);
-    for (const p of parts) expect(p.stroke).toBe('#ff0000');
+    for (const p of parts) expect(p.stroke).toBe('#ff3b30');
     // riempimento: solo le forme
-    await omni.openPane('fill');
-    await page.locator('#inspector [data-pane="fill"] [data-swatch="fill.color"] i').nth(2).click();
+    await (await omni.openPalette('fill.color')).nth(2).click();
     parts = await page.evaluate((gid) => App.host(gid).objects.map(o => ({ type: o.type, fill: o.fill && o.fill.type !== 'none' ? o.fill.color : null, shadow: o.shadow && o.shadow.type })), gid);
     const fills = parts.filter(p => p.type !== 'line').map(p => p.fill);
     expect(fills[0]).toBeTruthy(); expect(new Set(fills).size).toBe(1);

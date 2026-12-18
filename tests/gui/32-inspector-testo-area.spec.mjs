@@ -37,10 +37,10 @@ test.describe('3.4 Inspector testo libero', () => {
     await expect(page.locator('#add-properties [data-add-property]')).toHaveText(['+ Tipografia', '+ Ombra', '+ Ombra del testo', '+ Link e azioni', '+ Dati oggetto', '+ Note']);
     await expect(omni.pane('fill')).toBeVisible();
     await omni.setField('fill.type', 'solid', 'fill');
-    await omni.setField('fill.color', '#ffff00', 'fill');
+    await omni.choosePaletteColor('fill.color', '#ffcc00');
     await omni.setField('stroke.type', 'single', 'stroke');
     const o = await omni.obj(t.id);
-    expect(o.fill).toMatchObject({ type: 'solid', color: '#ffff00' });
+    expect(o.fill).toMatchObject({ type: 'solid', color: '#ffcc00' });
     expect(o.stroke.type).toBe('single');
     await omni.clickEmpty(); await omni.clickObj(t.id);
     await expect.poll(() => omni.panes(), { message: 'un testo con riempimento mostra la Sagoma anche dopo' }).toContain('fill');
@@ -235,7 +235,11 @@ test.describe('3.5 Inspector Area', () => {
     expect((await canvas(omni)).scale).toBeCloseTo(0.5, 6);
     // le distanze della barra del layout sono nell'unità
     await page.evaluate(() => { App.canvas().units = 'cm'; App.canvas().scale = 5; App.diagramFrom(null, 'hierarchical'); App.select(App.diagramHosts()[0].objects.map(o => o.id), false, { raw: true }); App.render(); });
-    await expect(page.locator('#layout-params [data-layout-out="rankSep"]')).toHaveText('12 cm');
+    const rank = page.locator('#layout-params [data-layout-k="rankSep"]');
+    await expect(rank).toHaveAttribute('aria-valuetext', '12 cm');
+    await rank.fill('80');
+    await expect(rank).toHaveAttribute('aria-valuetext', '16 cm');
+    expect(await page.evaluate(() => App.diagramHosts()[0].layout.rankSep)).toBe(80);
   });
   test('3.5.15 Documento: i margini sono nell\'unità del Documento', async ({ omni, page }) => {
     await page.evaluate(() => { const m = Model.ensureInheritance(App.doc).master; m.units = 'cm'; m.scale = 10; Model.applyMaster(App.doc); App.doc.margins.top = 50; App.changed(); });
@@ -349,14 +353,14 @@ test.describe('3.6 Inspector Documento', () => {
 test.describe('3.7 Stile iniziale degli strumenti', () => {
   test('3.7.1 con lo strumento Forma, il colore scelto vale per le forme successive', async ({ omni }) => {
     await omni.useTool('shape');
-    await omni.setField('fill.color', '#ff00ff', 'fill');
+    await omni.choosePaletteColor('fill.color', '#ff2d55');
     await omni.drag(100, 100, 200, 160);
-    expect((await omni.last()).fill.color).toBe('#ff00ff');
+    expect((await omni.last()).fill.color).toBe('#ff2d55');
   });
   test('3.7.2 la sagoma scelta nello stile iniziale si usa per le forme nuove', async ({ omni, page }) => {
     await omni.useTool('shape');
     await omni.openPane('shape');
-    await omni.pane('shape').locator('[data-shape="Circle"]').click();
+    await omni.chooseShape('Circle');
     await omni.drag(100, 100, 200, 160);
     expect((await omni.last()).shape).toBe('Circle');
   });
@@ -364,8 +368,8 @@ test.describe('3.7 Stile iniziale degli strumenti', () => {
     await omni.useTool('line');
     await expect(omni.heading()).toContainText('Nuova linea');
     await omni.openPane('arrows');
-    await page.locator('[data-arrow-preview="head"]').click();
-    await page.locator('[data-arrow-choices="head"] [data-arrow-kind="openDiamond"]').click();
+    await page.locator('button[aria-controls="field-choice-head"]').click();
+    await page.locator('[id="field-choice-head"] [data-field-choice="openDiamond"]').click();
     await omni.drag(100, 300, 300, 300);
     expect((await omni.last()).head).toBe('openDiamond');
   });
@@ -373,7 +377,7 @@ test.describe('3.7 Stile iniziale degli strumenti', () => {
     const s = await omni.drawShape(300, 300, 80, 50);
     const c0 = (await omni.obj(s.id)).fill.color;
     await omni.useTool('shape');
-    await omni.setField('fill.color', '#00ffff', 'fill');
+    await omni.choosePaletteColor('fill.color', '#00c7be');
     expect((await omni.obj(s.id)).fill.color).toBe(c0);
   });
   test('3.7.5 lo stile iniziale del Testo', async ({ omni }) => {

@@ -43,7 +43,7 @@ test.describe('15 Inspector con solo proprietà', () => {
     const l = await omni.drawLine(c.id, d.id);
     await omni.clickEmpty(); await omni.clickObj(l.id);
     await omni.openPane('line-connections');
-    await expect(omni.pane('line-connections').locator('.connection-summary')).toContainText('Coda');
+    await expect(omni.pane('line-connections').locator('.ilabel')).toHaveText(['Coda', 'Punta']);
     expect(await inspectorActions(page)).toEqual([]);
     expect((await omni.barState('line.detachFrom')).enabled).toBe(true);
     expect((await omni.barState('line.detachTo')).enabled).toBe(true);
@@ -94,7 +94,7 @@ test.describe('15 Inspector con solo proprietà', () => {
   test('15.4 riferimento a una sagoma personale: la nota resta nell\'inspector, «Rendi copia» è nella barra', async ({ omni, page }) => {
     const s = await omni.drawShape(100, 100, 80, 50);
     await omni.clickObj(s.id); await omni.openPane('shape');
-    await omni.pane('shape').locator('[data-shape="Star"]').click();
+    await omni.chooseShape('Star');
     await omni.openPanel('styles');
     const h = page.locator('[data-sk-toggle="shapes"]'); if ((await h.getAttribute('aria-expanded')) !== 'true') await h.click();
     await page.locator('[data-sk-action="save-shape"]').click();
@@ -102,7 +102,7 @@ test.describe('15 Inspector con solo proprietà', () => {
     await page.locator('[data-sk-shape="sagoma:stellina"]').dblclick();
     const id = await page.evaluate(() => App.selectedObjects()[0].id);
     await omni.openPane('shape');
-    const box = page.locator('#inspector .shape-picker + .sagoma-ref');
+    const box = page.locator('#inspector [data-inspector-shape-reference]');
     await expect(box).toContainText('Riferimento a «Stellina»');
     expect(await inspectorActions(page)).toEqual([]);
     await expect(box.locator('button')).toHaveCount(0);

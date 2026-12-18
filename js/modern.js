@@ -19,7 +19,16 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const esc=R.esc,icon=n=>`<span class="ms" aria-hidden="true">${n}</span>`;
   const P=()=>UI.parts;
   const tr=I18n.t,tx=I18n.text,ta=I18n.attr;
-  const headKindsAll=Inspector.HEADS;
+  const layoutNumberFactor = input => input.hasAttribute('data-layout-length') ? M.measure(A.canvas()).f : 1;
+  const layoutSlider = input => $('input[type="range"]', input.closest('.field-number'));
+  const clampToControl = (value, input) => Math.min(input.max === '' ? Infinity : +input.max,
+    Math.max(input.min === '' ? -Infinity : +input.min, value));
+  const displayLayoutNumber = (value, input) => Math.round(value / layoutNumberFactor(input) * 1e4) / 1e4;
+  const signedLayoutAngle = angle => {
+    if (angle >= -180 && angle <= 180) return Math.round(angle);
+    const degrees = Fields.normalizeAngle(angle);
+    return degrees > 180 ? degrees - 360 : degrees;
+  };
   // Optional properties made of several sections: "+ Testo" on a shape, "+ Sagoma" (outline, fill, stroke) on a text.
   const paneGroups={'text-group':{panes:['font','textpos'],after:'stroke'},'outline-group':{panes:['shape','fill','stroke'],after:'geometry'}};
   // The sections each kind of selection shows, in order, are its layout in the registry of kinds (Kinds.layout,
@@ -37,7 +46,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   let paneMap=new Map(),initialKind='',inspectorKey='',panelRevision='',stencilKey='',commands=[],lastTool='',layersTab='layers',raf=0;
   const extraPanes=new Set(),toolbarHost=()=>$('#toolbar');
   // The inspector's action buttons (data-modern-action) and the commands they run (js/commands.js, phase C2).
-  const MODERN_ACTIONS={'detach-from':'line.detachFrom','detach-to':'line.detachTo','hub-add':'multipart.addBranch','multipart-join':'multipart.join','computed-convert':'computed.convert','computed-edit':'computed.editScript','group':'arrange.group','ungroup':'arrange.ungroup','restore-shapes':'shape.restore','diagram-edit':'diagram.editParts','diagram-convert':'diagram.convert','exit-focus':'diagram.exitParts','script-profile':'script.editProfile','script-update':'script.updateProfile','script-lib-save':'script.saveToLibrary','script-export':'script.exportProfile','script-restyle':'script.restyle','uml-reverse':'line.reverse','reset-all-inheritance':'inheritance.resetAll','push-all-inheritance':'inheritance.pushAll','draw-on-layer':'layer.drawOn','duplicate-layer':'layer.duplicate','delete-layer':'layer.delete','link-end-sizes':'line.linkEndSizes','guides':'sidebar.guides','outline':'sidebar.outline'};
+  const MODERN_ACTIONS={'detach-from':'line.detachFrom','detach-to':'line.detachTo','hub-add':'multipart.addBranch','multipart-join':'multipart.join','computed-convert':'computed.convert','computed-edit':'computed.editScript','group':'arrange.group','ungroup':'arrange.ungroup','restore-shapes':'shape.restore','diagram-edit':'diagram.editParts','diagram-convert':'diagram.convert','exit-focus':'diagram.exitParts','script-profile':'script.editProfile','script-update':'script.updateProfile','script-lib-save':'script.saveToLibrary','script-export':'script.exportProfile','script-restyle':'script.restyle','uml-reverse':'line.reverse','reset-all-inheritance':'inheritance.resetAll','push-all-inheritance':'inheritance.pushAll','draw-on-layer':'layer.drawOn','duplicate-layer':'layer.duplicate','delete-layer':'layer.delete','guides':'sidebar.guides','outline':'sidebar.outline'};
   const modern=window.ModernUI={actions:MODERN_ACTIONS,ready:false,panelName:null,entity:null,stencilSelection:null,inspectorOverride:null,
     resetSelectionView(){this.entity=null;this.layerId=null;this.stencilSelection=null;this.inspectorOverride=null;},
     refresh(){if(!this.ready)return;window.UI?.parts?.refreshScriptPalette?.();this.toolbar();this.sidebar();this.inspector();this.status();},
@@ -52,28 +61,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       $$('[data-cmd="combine"]',ins).forEach(b=>{b.disabled=true;b.title=tr('group.combineSoon');});
       // the sections of the modern inspector only, built from their descriptions (js/inspector.js, phase C4)
       for(const s of Inspector.list({page:null}))if(!paneMap.has(s.id)){const el=Inspector.build(s.id);pool.append(el);paneMap.set(s.id,el);}
-      paneMap.get('font').querySelector('.pane-body').insertAdjacentHTML('beforeend',`<div class="irow tm-not-latex"><span class="ilabel"${tx('font.lineHeight')}</span><span class="ictl"><span class="num"><input type="number" min="0.5" max="4" step="0.1" data-k="font.lineHeight"${ta('aria-label','font.lineHeightAria')}><span class="unit">×</span></span></span></div>`);
-      for(const key of ['tail','head','headScale']){const el=$(`[data-k="${key}"]`,paneMap.get('line'));if(el)paneMap.get('arrows').querySelector('.pane-body').append(el.closest('.irow'));}
-      const arrowPane=paneMap.get('arrows'),arrowBody=$('.pane-body',arrowPane);
-      const headKinds=headKindsAll;
-      for(const end of ['tail','head']){
-        const select=$(`[data-k="${end}"]`,arrowPane),row=select.closest('.irow');
-        select.dataset.i18nAriaLabel=end==='tail'?'arrow.tailKind':'arrow.headKind';
-        for(const option of select.options)if(headKinds.includes(option.value))option.dataset.i18n='arrow.heads.'+option.value;
-        select.hidden=true;select.setAttribute('aria-hidden','true');select.tabIndex=-1;
-        select.before(Object.assign(document.createElement('button'),{className:'arrow-combobox',type:'button'}));
-        const preview=select.previousElementSibling;preview.dataset.arrowPreview=end;preview.setAttribute('role','combobox');preview.dataset.i18nAriaLabel=end==='tail'?'arrow.tailKind':'arrow.headKind';preview.setAttribute('aria-haspopup','listbox');preview.setAttribute('aria-controls','arrow-options-'+end);preview.setAttribute('aria-expanded','false');
-        const choices=document.createElement('div');choices.className='arrow-choices';choices.hidden=true;choices.dataset.arrowChoices=end;choices.id='arrow-options-'+end;choices.setAttribute('role','listbox');choices.dataset.i18nAriaLabel=end==='tail'?'arrow.tailKinds':'arrow.headKinds';
-        choices.innerHTML=headKinds.map(kind=>`<button type="button" role="option" data-arrow-end="${end}" data-arrow-kind="${kind}"${ta('title','arrow.heads.'+kind)}${ta('aria-label','arrow.heads.'+kind)}>${this.arrowPreview(kind,end)}<span${tx('arrow.heads.'+kind)}</span></button>`).join('');row.after(choices);
-      }
-      const sizeRow=$('[data-k="headScale"]',arrowPane).closest('.irow');$('.ilabel',sizeRow).dataset.i18n='arrow.headSizeShort';
-      $('.ictl',sizeRow).insertAdjacentHTML('beforeend','<span class="num"><input type="number" min="0.5" max="3" step="0.1" data-k="headScale" data-i18n-aria-label="arrow.headSize"><span class="unit">×</span></span>');
-      $('[type="range"]',sizeRow).dataset.i18nAriaLabel='arrow.headSize';
-      const tailSize=sizeRow.cloneNode(true);$('.ilabel',tailSize).dataset.i18n='arrow.tailSizeShort';$$('[data-k]',tailSize).forEach(el=>{el.dataset.k='tailScale';el.dataset.i18nAriaLabel='arrow.tailSize';});sizeRow.after(tailSize);tailSize.insertAdjacentHTML('afterend',`<div class="irow"><span class="ilabel"${tx('arrow.sizes')}</span><button class="push end-size-link" data-modern-action="link-end-sizes" aria-pressed="false">${icon('lock_open')}<span data-end-size-state${tx('arrow.independent')}</span></button></div>`);
-      // Reverse / swap ends is a command of the bar (line.swapEnds): the inspector keeps only properties
-      $('[data-cmd="reverseLine"]',paneMap.get('line')).closest('.irow').remove();
-      
-      const magnets=$('[data-k="magnets"]',paneMap.get('connections'));paneMap.get('magnets').querySelector('.pane-body').append(magnets.closest('.irow'));
       stencil.classList.remove('ins-page');$('#sidebar').append(stencil);stencil.hidden=true;
       const rail=document.createElement('nav');rail.id='tool-rail';rail.dataset.i18nAriaLabel='rail.aria';$('.main').prepend(rail);
       rail.innerHTML=`<div class="rail-tools">${[['select','near_me'],['shape','shapes'],['line','conversion_path'],['pen',''],['multipart',''],['text','title']].map(([id,ic])=>`<button class="rail-item" data-tool="${id}" data-rail-tool="${id}"${ta('title','rail.'+id+'Title')}>${id==='multipart'?window.Icons.multipart:id==='pen'?window.Icons.polyline:id==='line'?window.Icons.arrowLine:icon(ic)}<span${tx('rail.'+id)}</span></button>`).join('')}<button class="rail-item" data-rail-object aria-haspopup="true"${ta('title','rail.objectTitle')}>${icon('schema')}<span${tx('rail.object')}</span></button><button class="rail-item" data-rail-model aria-haspopup="true"${ta('title','rail.modelTitle')}>${window.Icons.model}<span${tx('rail.model')}</span></button><button class="rail-item" data-tool="computed" data-rail-tool="computed" aria-haspopup="true"${ta('title','rail.computedTitle')}>${window.Icons.computed}<span${tx('rail.computed')}</span></button></div><div class="rail-panels"><span class="rail-caption"${tx('rail.panels')}</span>${[['layers','layers'],['stencil','category'],['styles','palette'],['commands','menu']].map(([id,ic])=>`<button class="rail-item" data-rail-panel="${id}">${icon(ic)}<span${tx('panel.'+id)}</span></button>`).join('')}</div>`;
@@ -113,24 +100,49 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       window.CommandBar?.init();
       // the layout's parameters live in the inspector (a section at the top), its operations in the command bar
       const lpar=document.createElement('section');lpar.id='layout-params';lpar.className='ins-section layout-params';lpar.hidden=true;lpar.setAttribute('role','group');
+      Fields.bindDates(lpar, (input, value) => A.setLayoutParam(A.workingLayoutLayer(), input.dataset.layoutK, value));
       for(const lbar of [cbar.querySelector('#layout-bar'),lpar]){
-      lbar.addEventListener('change',e=>{const k=e.target.dataset.layoutK;if(!k)return;if(e.target.type==='range'){e.target._live=false;return;}A.setLayoutParam(A.workingLayoutLayer(),k,e.target.type==='checkbox'?e.target.checked:e.target.value);});
-      // sliders: the diagram follows while dragging, a single ⌘Z step for the whole drag
-      lbar.addEventListener('input',e=>{const el=e.target,k=el.dataset.layoutK,layer=A.workingLayoutLayer();if(el.type!=='range'||!k||!layer)return;if(!el._live){A.checkpoint();el._live=true;}const t=A.layoutParamTarget(layer,k);t.obj[t.key]=+el.value;const out=$(`[data-layout-out="${k}"]`,lbar);if(out)out.textContent=window.ModernUI.sliderText(+el.value,el.dataset.unit);A.changed();});
+      lbar.addEventListener('change', e => {
+        const el = e.target, key = el.dataset.layoutK ?? el.dataset.layoutRange;
+        if (!key || el.hasAttribute('data-date-input')) return;
+        if (el.type === 'range') { el._live = false; return; }
+        const layer = A.workingLayoutLayer();
+        if (!layer) return;
+        let value = el.type === 'checkbox' ? el.checked : el.value;
+        const stepped = el.type === 'number' && el.closest('.field-number');
+        const range = stepped && layoutSlider(el);
+        const angle = el.hasAttribute('data-angle-input');
+        if (stepped || angle) {
+          const current = A.layoutParamTarget(layer, key).value ?? Layout.config(layer)[key];
+          if (angle) value = value === '' ? current : signedLayoutAngle(+value);
+          else if (range) value = value === '' ? current : clampToControl(+value * layoutNumberFactor(el), range);
+          else value = clampToControl(Math.round(+value), el);
+          el.value = displayLayoutNumber(value, el);
+          if (value === current) return;
+        }
+        A.setLayoutParam(layer, key, value);
+      });
+      // A slider updates the diagram live, with a single undo step per gesture.
+      lbar.addEventListener('input', e => {
+        const el = e.target, key = el.dataset.layoutRange ?? el.dataset.layoutK, layer = A.workingLayoutLayer();
+        if (el.type !== 'range' || !key || !layer) return;
+        const target = A.layoutParamTarget(layer, key);
+        if (+el.value === target.value) return;
+        if (!el._live) { A.checkpoint(); el._live = true; }
+        target.obj[target.key] = +el.value;
+        A.changed();
+      });
       lbar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.layoutSet){const [k,v]=b.dataset.layoutSet.split(':');Commands.run('layout.set',k,v);}else if(b.dataset.layoutOp){const id='layout.'+b.dataset.layoutOp;if(Commands.has(id))Commands.run(id);else A.layoutOp(b.dataset.layoutOp);}});
-      lbar.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.layoutK){e.target.blur();}if(!e.metaKey&&!e.ctrlKey)e.stopPropagation();});
+      lbar.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.layoutK&&!e.target.hasAttribute('data-date-input')){e.target.blur();}if(!e.metaKey&&!e.ctrlKey)e.stopPropagation();});
       }
-      const multi=document.createElement('div');multi.id='selection-chips';$('#ins-heading').after(multi);scroll.before(lpar);
+      const multi=document.createElement('div');multi.id='selection-chips';$('#ins-heading').after(multi);scroll.prepend(lpar);
       const add=document.createElement('div');add.id='add-properties';scroll.after(add);
       ins.addEventListener('click',e=>{
         if(e.target.closest('.pane > header')&&this.paneCategory){for(const p of $$('.ins-scroll > .pane',ins))rememberPane(this.paneCategory,p.dataset.pane,!p.classList.contains('collapsed'));savePaneMemory();}
         const chip=e.target.closest('[data-add-property]');if(chip){const id=chip.dataset.addProperty;for(const o of A.selectedObjects())extraPanes.add(o.id+':'+id);if(!A.selection.length)extraPanes.add('tool:'+id);for(const pid of paneGroups[id]?.panes||[id]){paneMap.get(pid)?.classList.remove('collapsed');rememberPane(this.paneCategory,pid,true);}savePaneMemory();if(id==='text-group'&&A.selection.length===1&&!A.isLocked(A.selectedObjects()[0])){this.inspector();A.beginTextEdit(A.selectedObjects()[0]);return;}if(id==='shadow')P().applyAll('shadow.type','drop');if(id==='fill'||id==='arrows'){const ts=A.selectedObjects().filter(o=>!A.isLocked(o)&&(id==='fill'?o.type!=='line'&&(!o.fill||o.fill.type==='none'):o.type==='line'&&!this.paneApplied(o,'arrows')));if(ts.length){A.checkpoint();ts.forEach(o=>{if(id==='fill')o.fill={type:'solid',color:'#ffffff',color2:'#b8c8dc',angle:90,...(o.fill||{}),type:'solid'};else o.head='filledArrow';});A.changed();}}if(id==='textshadow'){const ts=A.selectedObjects().filter(o=>o.type!=='line'&&!A.isLocked(o));if(ts.length){A.checkpoint();ts.forEach(o=>{o.textShadow={type:'drop',color:'#000000',opacity:.5,blur:3,dx:1,dy:2,...(o.textShadow||{}),type:'drop'};});A.changed();}}this.inspector();if(id==='label')A.beginTextEdit(A.selectedLine());}
         const action=e.target.closest('[data-modern-action]')?.dataset.modernAction;if(action&&MODERN_ACTIONS[action])Commands.run(MODERN_ACTIONS[action]);if(action?.startsWith('op-'))Commands.run('shape.'+action.slice(3));
         Inspector.dispatch('click',e);
-        const preview=e.target.closest('[data-arrow-preview]');if(preview){this.toggleArrowMenu(preview.dataset.arrowPreview);}
-        const choice=e.target.closest('[data-arrow-kind]');if(choice){P().applyAll(choice.dataset.arrowEnd,choice.dataset.arrowKind);this.closeArrowMenus();this.inspector();$(`[data-arrow-preview="${choice.dataset.arrowEnd}"]`,ins).focus();}
       });
-      document.addEventListener('pointerdown',e=>{if(!e.target.closest('.arrow-combobox,.arrow-choices'))this.closeArrowMenus();});
       ins.addEventListener('click',e=>{
         const push=e.target.closest('[data-push-section]');
         if(push){e.stopPropagation();e.preventDefault();A.checkpoint();M.pushSection(A.doc,A.canvas(),push.dataset.pushSection);A.changed();return;}
@@ -146,14 +158,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         if(k==='locked'&&v){A.selection=A.selection.filter(id=>!layer.objects.some(o=>o.id===id));if(A.activeLayer().id===layer.id)A.activeLayerId=A.writableLayer()?.id??layer.id;}
         A.changed();
       });
-      ins.addEventListener('keydown',e=>{
-        const combo=e.target.closest('[data-arrow-preview]'),choice=e.target.closest('[data-arrow-kind]');
-        if(e.key==='Escape'&&(combo||choice)){e.preventDefault();e.stopPropagation();this.closeArrowMenus();if(choice)$(`[data-arrow-preview="${choice.dataset.arrowEnd}"]`,ins).focus();return;}
-        if(combo&&['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();if(combo.getAttribute('aria-expanded')!=='true')this.toggleArrowMenu(combo.dataset.arrowPreview);const items=$$(`[data-arrow-choices="${combo.dataset.arrowPreview}"] button`,ins);(items.find(b=>b.getAttribute('aria-selected')==='true')||items[0]).focus();}
-        if(choice&&['ArrowDown','ArrowUp','Home','End'].includes(e.key)){e.preventDefault();const items=$$('button',choice.parentElement),i=items.indexOf(choice);items[e.key==='Home'?0:e.key==='End'?items.length-1:(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length].focus();}
-      });
-      $('.ins-scroll',ins).addEventListener('scroll',()=>this.closeArrowMenus());
-      window.addEventListener('resize',()=>this.closeArrowMenus());
       $('#selection-chips').onclick=e=>{const button=e.target.closest('[data-selection-kind]');if(!button)return;const type=button.dataset.selectionKind,exclude=e.target.closest('[data-exclude-kind]');const ids=A.selectedObjects().filter(o=>(this.kind(o)===type)!==!!exclude).map(o=>o.id);A.select(ids);this.refresh();};
       this.defineCommands();this.buildToolbar();this.buildCommands();this.ready=true;this.panel(null);this.refresh();A.applyStartZoom();/* the first document, as the Settings say */
       A.on(()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>this.refresh());});
@@ -246,9 +250,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if(tab==='document'){this.selectEntity('document');return;}
       this.inspectorOverride=tab==='properties'?'properties':null;this.inspector();
     },
-    closeArrowMenus(){for(const end of ['tail','head']){const list=$(`[data-arrow-choices="${end}"]`),combo=$(`[data-arrow-preview="${end}"]`);if(list)list.hidden=true;combo?.setAttribute('aria-expanded','false');}},
-    toggleArrowMenu(end){const list=$(`[data-arrow-choices="${end}"]`),combo=$(`[data-arrow-preview="${end}"]`),open=list.hidden;this.closeArrowMenus();if(!open)return;list.hidden=false;combo.setAttribute('aria-expanded','true');const r=combo.getBoundingClientRect();list.style.width='264px';list.style.left=Math.max(8,Math.min(innerWidth-272,r.right-264))+'px';const h=Math.min(330,list.scrollHeight);list.style.top=(innerHeight-r.bottom>h+8?r.bottom+4:Math.max(8,r.top-h-4))+'px';},
-    arrowPreview(kind,end){const tail=end==='tail',tip={x:tail?8:48,y:14},from={x:tail?48:8,y:14};return `<svg viewBox="0 0 56 28" aria-hidden="true"><path d="M8 14 H48" fill="none" stroke="currentColor" stroke-width="1.5"/>${Render.arrowHead(kind,tip,from,1.5,'currentColor',1)}</svg>`;},
     kind:o=>o.type==='line'?'line':o.isText?'text':'shape',
     paneName:id=>paneName(id),
     // does the object already use this optional section?
@@ -261,7 +262,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       case 'image':return !!o.image;
       case 'magnets':return o.type!=='line'&&o.magnets!=null&&String(o.magnets)!=='4';
       case 'label':return o.type==='line'&&!!o.text;
-      case 'hops':return !!o.hops&&o.hops!=='none';
       case 'data':return !!o.data?.length;
       case 'action':return !!o.action?.type&&o.action.type!=='none';
       case 'note':return !!o.notes;
@@ -318,7 +318,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const chips=$('#selection-chips');chips.innerHTML=sel.length>1&&!selDiagram?types.map(type=>{const n=sel.filter(o=>this.kind(o)===type).length;return `<button data-selection-kind="${type}">${esc(tr('ins.chip.'+type,{n}))}<span data-exclude-kind title="${esc(tr('ins.excludeKind'))}">×</span></button>`;}).join(''):'';
       if(key!==inspectorKey){
         for(const [id,pane] of paneMap){if(!base.includes(id)&&pane.parentElement!==pool)pool.append(pane);pane.classList.remove('hidden','dummy-section');pane.querySelectorAll('[data-inherited-badge]').forEach(b=>b.remove());}
-        base.forEach((id,index)=>{const pane=paneMap.get(id);if(pane&&scroll.children[index]!==pane)scroll.insertBefore(pane,scroll.children[index]||null);});
+        base.forEach((id,index)=>{const pane=paneMap.get(id),position=scroll.children[index+1];if(pane&&position!==pane)scroll.insertBefore(pane,position||null);});
         const nextKind=[this.entity||'',creating?'creating':types.join(),sel.length>1?'multi':'single'].join();
         if(this.paneCategory){for(const id of base)paneMap.get(id)?.classList.toggle('collapsed',!paneOpen(this.paneCategory,id,paneDefaults[id]));initialKind=nextKind;}
         else if(initialKind!==nextKind){for(const id of base)paneMap.get(id)?.classList.toggle('collapsed',!(id==='fill'&&types[0]==='shape'||id==='font'&&types[0]==='text'||id==='stroke'&&types[0]==='line'||id==='align'||creating&&['shape','fill'].includes(id)||this.entity&&id==='csize'));initialKind=nextKind;}
@@ -346,19 +346,50 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if(sel.length>1)for(const id of ['fill','stroke','font','shadow','geometry']){const values=sel.map(o=>JSON.stringify(o[id]));if(values.some(v=>v!==values[0])){const summary=$('.pane-summary',paneMap.get(id));if(summary)summary.textContent=tr('common.mixed');}}
       if(this.entity==='document'&&!$('#document-defaults-note',heading)){heading.insertAdjacentHTML('beforeend',`<span id="document-defaults-note" class="dummy-label"${tx('ins.documentNote')}</span>`);}
       Inspector.update(ctx,id=>paneMap.get(id),true); // the area's inheritance, the layer, the ends of the lines
-      {const branches=A.targets().length>0&&A.targets().every(o=>o.type==='line'&&Kinds.is(o,'branch'));const p=$('[data-arrow-preview="tail"]',ins);if(p){p.disabled=branches;p.title=branches?tr('multipart.noTail'):'';}$$('[data-k="tailScale"]',ins).forEach(el=>{el.disabled=branches;});} // a branch of a multipart connection: only the end at the shape has a head
-      for(const end of ['tail','head']){const values=A.targets().map(o=>o[end]||'none'),mixed=values.some(v=>v!==values[0]),select=$(`select[data-k="${end}"]`,ins),name=mixed?tr('common.mixed'):tr('arrow.heads.'+(headKindsAll.includes(values[0])?values[0]:'none'));$(`[data-arrow-preview="${end}"]`,ins).innerHTML=(mixed?'':this.arrowPreview(values[0],end))+`<span>${esc(name)}</span>`+icon('expand_more');$$(`[data-arrow-choices="${end}"] button`,ins).forEach(b=>{b.setAttribute('aria-selected',String(!mixed&&b.dataset.arrowKind===values[0]));b.setAttribute('aria-pressed',String(!mixed&&b.dataset.arrowKind===values[0]));});}
-      const linked=A.targets().every(o=>o.linkEndSizes),link=$('[data-modern-action="link-end-sizes"]',ins);link.setAttribute('aria-pressed',String(linked));link.innerHTML=icon(linked?'link':'lock_open')+`<span>${esc(tr(linked?'arrow.linked':'arrow.independent'))}</span>`;link.title=tr(linked?'arrow.linkedTitle':'arrow.independentTitle');
-      const lineHeightControl=$('[data-k="font.lineHeight"]',ins);if(lineHeightControl&&lineHeightControl!==document.activeElement&&!lineHeightControl.value)lineHeightControl.value=sel.every(o=>o.type==='line')&&sel.length?'1.4':'1.2';
-      for(const element of $$('[data-k]',ins))if(['INPUT','SELECT'].includes(element.tagName)&&sel.length>1&&element.dataset.k!=='magnets'){ // magnets: no «Mixed» entry (the menu stays blank)
-        const vals=sel.map(o=>element.dataset.k.split('.').reduce((v,k)=>v?.[k],o));const mixed=vals.some(v=>JSON.stringify(v)!==JSON.stringify(vals[0]));
+      for(const element of $$('[data-k]',ins))if (['INPUT','SELECT'].includes(element.tagName) && sel.length > 1
+        && !element.matches('.field-binding, [data-pair-input]') && element.dataset.k !== 'magnets'){ // magnets: no «Mixed» entry (the menu stays blank)
+        const path = element.dataset.k;
+        const vals = path === 'hops' ? sel.filter(o => o.type === 'line').map(o => o.hops || 'none')
+          : sel.map(o => path.split('.').reduce((v,k)=>v?.[k],o));
+        const mixed=vals.some(v=>JSON.stringify(v)!==JSON.stringify(vals[0]));
         if(element.tagName==='SELECT'){let option=element.querySelector('[data-mixed-option]');if(mixed){if(!option){option=new Option(tr('common.mixed'),'__mixed__');option.disabled=true;option.dataset.mixedOption='1';element.add(option);}element.value='__mixed__';}else option?.remove();}else if(element.type==='number'||element.type==='text')element.placeholder=mixed?tr('common.mixed'):'';
       }
+      for (const select of $$('select.field-binding', ins)) Fields.updateSelectPreview(select);
       $('#add-properties').innerHTML=title&&optional.some(id=>!this.paneShown(id,base))?`<small>${esc(tr('ins.addProperty'))}</small><div>${optional.filter(id=>!this.paneShown(id,base)).map(id=>`<button data-add-property="${id}">+ ${esc(paneName(id))}</button>`).join('')}</div>`:'';
       this.context();
     },
     // value of a bar slider: distances (stored in points) in the area's unit, angles and weights as they are
-    sliderText(v,unit){if(unit!=='len')return v+unit;const u=M.measure(A.canvas());return (Math.round(v/u.f*100)/100)+' '+u.abbr;},
+    sliderText(v,unit){if(unit==='pt')return v+' pt';if(unit!=='len')return v+unit;const u=M.measure(A.canvas());return (Math.round(v/u.f*100)/100)+' '+u.abbr;},
+    stepLayoutNumber(input, delta) {
+      const layer = A.workingLayoutLayer(), key = input.dataset.layoutK;
+      if (!layer) return;
+      const value = A.layoutParamTarget(layer, key).value ?? Layout.config(layer)[key];
+      const next = clampToControl(Math.round((+value + delta) * 1e6) / 1e6, layoutSlider(input) || input);
+      if (next !== value) A.setLayoutParam(layer, key, next);
+    },
+    editLayoutAngle(key) {
+      const layer = A.workingLayoutLayer(), doc = A.doc;
+      if (!layer) return;
+      const target = A.layoutParamTarget(layer, key), initial = target.obj[target.key];
+      let value;
+      const render = () => { A.runLayerLayouts(); A.render(); this.layoutBar(); };
+      return {
+        preview(degrees) {
+          value = signedLayoutAngle(degrees);
+          target.obj[target.key] = value;
+          render();
+        },
+        finish(commit) {
+          if (value === undefined || doc !== A.doc) return;
+          if (initial === undefined) delete target.obj[target.key];
+          else target.obj[target.key] = initial;
+          if (commit && value !== initial) {
+            A.runLayerLayouts();
+            A.setLayoutParam(layer, key, value);
+          } else render();
+        },
+      };
+    },
     status(){
       const z=$('#zoom-pop');if(z)z.textContent=Math.round(A.zoom*100)+'%';
       const name=M.displayName(A.canvas().name),u=M.measure(A.canvas());
@@ -421,6 +452,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // Bar of the automatic layout: parameters and operations of the layer being worked on.
     layoutBar(){
       const bar=$('#layout-bar');if(!bar)return;const params=$('#layout-params'),layer=A.workingLayoutLayer(),L=layer&&Layout.config(layer);
+      if (params) params.dataset.layoutType = L?.type ?? '';
       bar.hidden=!L||!!A.editingId||!!A.gridCopy||!!A.guideMode;/* one bar at the top at a time */if(params)params.hidden=!L;if(bar.hidden){bar._key='';if(!L&&params)params.innerHTML='';return;}
       const radial=L.type==='radial',n=A.layoutNode(),kids=n?Layout.children(layer,n.id).length:0;
       const SLIDERS={rankSep:['lb.slider.rankSep',0,240,2,'len','lb.slider.rankSep.t'],nodeSep:['lb.slider.nodeSep',0,240,2,'len','lb.slider.nodeSep.t'],
@@ -428,13 +460,63 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         grid:['lb.slider.grid',2,40,1,'len','lb.slider.grid.t'],minDist:['lb.slider.minDist',0,40,1,'len','lb.slider.minDist.t'],
         bendPenalty:['lb.slider.bendPenalty',0,10,.5,'','lb.slider.bendPenalty.t'],
         laneSize:['lb.slider.laneSize',40,400,10,'len','lb.slider.laneSize.t'],
-        unitWidth:['lb.slider.unitWidth',6,80,1,'len','lb.slider.unitWidth.t'],rowHeight:['lb.slider.rowHeight',16,60,1,'len','lb.slider.rowHeight.t'],nameWidth:['lb.slider.nameWidth',0,400,10,'len','lb.slider.nameWidth.t'],resourceWidth:['lb.slider.resourceWidth',40,400,10,'len','lb.slider.resourceWidth.t'],
+        unitWidth:['lb.slider.unitWidth',6,80,1,'pt','lb.slider.unitWidth.t'],rowHeight:['lb.slider.rowHeight',16,60,1,'pt','lb.slider.rowHeight.t'],nameWidth:['lb.slider.nameWidth',0,400,10,'pt','lb.slider.nameWidth.t'],resourceWidth:['lb.slider.resourceWidth',40,400,10,'len','lb.slider.resourceWidth.t'],
         gap:['lb.slider.gap',0,30,1,'°','lb.slider.gap.t'],rotation:['lb.slider.rotation',-180,180,1,'°','lb.slider.rotation.t']};
-      const key=JSON.stringify([I18n.lang,layer.id,Object.fromEntries(Object.entries(L).filter(([k])=>!SLIDERS[k]&&k!=='origin'&&k!=='center'))]);
+      const key=JSON.stringify([I18n.lang,layer.id,Object.fromEntries(Object.entries(L).filter(([k])=>!SLIDERS[k]&&!['origin','center','startDate','totalUnits'].includes(k)))]);
       if(bar._key!==key){
+        const focus = document.activeElement;
+        const focusedCheckbox = params?.contains(focus) && focus.matches('input[type="checkbox"][data-layout-k]')
+          ? focus.dataset.layoutK : null;
+        const focusedSegment = params?.contains(focus) ? focus.dataset.layoutSet : null;
         bar._key=key;bar._script=false;
-        const seg=(k,opts)=>`<span class="seg" role="group">${opts.map(([v,label,title])=>`<button data-layout-set="${k}:${v}" class="${String(L[k])===String(v)?'on':''}" aria-pressed="${String(L[k])===String(v)}" title="${title}">${label}</button>`).join('')}</span>`;
-        const slider=(k)=>{const [lk,min,max,step,unit,tk]=SLIDERS[k],label=esc(tr(lk)),title=esc(tr(tk));return `<label class="lb-item" title="${title}">${label} <input type="range" min="${min}" max="${max}" step="${step}" data-layout-k="${k}" data-unit="${unit}" value="${L[k]}" aria-label="${label}"><output data-layout-out="${k}">${this.sliderText(L[k],unit)}</output></label>`;};
+        const seg = (key, label, options, value = L[key]) => Fields.inspectorRows([{
+          label, className: 'lb-item', type: key === 'align' ? 'segmented' : 'segmented/text', property: key,
+          params: { options, value, binding: 'layout-k', action: 'layout-set' },
+        }]);
+        const layoutField = (label, tooltip, type, property, params) => ({
+          label, tooltip, className: 'lb-item', type, property,
+          params: { binding: 'layout-k', ...params },
+        });
+        const parameter = (...args) => Fields.inspectorRows([layoutField(...args)]);
+        const numberSlider = (key, inPoints = false) => {
+          const [label, min, max, step, unit, tooltip] = SLIDERS[key];
+          const measured = unit === 'len' && !inPoints;
+          return layoutField(label, tooltip, 'number/slider', key, {
+            unit: unit === 'len' ? (measured ? 'length' : 'pt') : unit,
+            min, max, step, popupLabel: 'ins.adjustWithSlider', rangeBinding: 'layout-range',
+            attrs: measured ? { 'data-layout-length': '' } : {},
+          });
+        };
+        const slider = key => {
+          const [label, min, max, step, unit, tooltip] = SLIDERS[key];
+          const controls = [
+            { type: 'number/range', property: key, params: { binding: 'layout-k', ariaLabel: label,
+              min, max, step, attrs: { value: L[key], 'data-unit': unit },
+            } },
+            { type: 'readout', property: key, params: { binding: 'layout-out', tag: 'output', value: this.sliderText(L[key], unit) } },
+          ];
+          return Fields.inspectorRows([{
+            label, tooltip, className: 'lb-item', controlClass: 'layout-range', controls,
+          }]);
+        };
+        const ganttVisibility = () => {
+          const items = ['nameCol', 'barLabels', 'resources', 'dates', 'percent'].map(property => {
+            const text = 'lb.' + property;
+            return { property, text, tooltip: text + '.t', checked: property === 'nameCol' ? L.nameCol !== false : !!L[property] };
+          });
+          return Fields.inspectorControl({ type: 'subgroup', params: {
+            title: 'lb.visibility', className: 'lb-item', fields: [
+              { type: 'checkbox/group', params: { ariaLabel: 'lb.visibilityOptions', binding: 'layout-k', items } },
+            ],
+          } });
+        };
+        const ganttPeriods = () => {
+          const periods = Gantt.MAJORS[L.unit] || Gantt.MAJORS.day;
+          return periods.map(period => {
+            const title = 'lb.major.' + period, short = 'lb.major.short.' + period;
+            return [period, periods.length === 4 && I18n.has(short) ? short : title, title, title];
+          });
+        };
         // parent bar above two children: the parent's position says how it lines up with them
         const alignIcon=(px)=>`<svg class="lb-align-icon" viewBox="0 0 22 16" width="22" height="16" aria-hidden="true"><rect x="${px}" y="1.5" width="8" height="5" rx="1" fill="currentColor"/><rect x="2" y="9.5" width="8" height="5" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="12" y="9.5" width="8" height="5" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>`;
         // the operations are tiles like the commands above: an icon, the name without its leading sign (＋ ⇲ ⤒ ⇹)
@@ -444,51 +526,50 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         const title=(name)=>`<strong class="lb-title" title="${esc(tr(L.type==='orthogonal'?'lb.title.orthogonal.t':L.type==='swimlane'?'lb.title.swimlane.t':'lb.title.tree.t'))}">${icon('schema')}${esc(tr(name))} <small>${esc(this.layerName(layer))}</small></strong>`;
         bar.innerHTML=L.type==='gantt'
           ? `<div class="lb-row">${title('lb.title.gantt')}`+
-            `<label class="lb-item">${esc(tr('lb.label.unit'))} ${seg('unit',[['day',tr('lb.unit.day'),tr('lb.unit.day.t')],['week',tr('lb.unit.week'),tr('lb.unit.week.t')],['month',tr('lb.unit.month'),tr('lb.unit.month.t')]])}</label>`+
+            seg('unit', 'lb.label.unit', [['day',tr('lb.unit.day'),tr('lb.unit.day.t')],['week',tr('lb.unit.week'),tr('lb.unit.week.t')],['month',tr('lb.unit.month'),tr('lb.unit.month.t')]])+
             slider('unitWidth')+slider('rowHeight')+
-            `<label class="lb-item lp-check" title="${esc(tr('lb.nameCol.t'))}"><input type="checkbox" data-layout-k="nameCol"${L.nameCol!==false?' checked':''}> ${esc(tr('lb.nameCol'))}</label>`+
-            (L.nameCol!==false?slider('nameWidth'):'')+
-            `<label class="lb-item lp-check" title="${esc(tr('lb.barLabels.t'))}"><input type="checkbox" data-layout-k="barLabels"${L.barLabels?' checked':''}> ${esc(tr('lb.barLabels'))}</label>`+
-            `<label class="lb-item lp-check" title="${esc(tr('lb.resources.t'))}"><input type="checkbox" data-layout-k="resources"${L.resources?' checked':''}> ${esc(tr('lb.resources'))}</label>`+
-            (L.resources?slider('resourceWidth'):'')+
-            `<label class="lb-item lp-check" title="${esc(tr('lb.dates.t'))}"><input type="checkbox" data-layout-k="dates"${L.dates?' checked':''}> ${esc(tr('lb.dates'))}</label>`+`<label class="lb-item lp-check" title="${esc(tr('lb.percent.t'))}"><input type="checkbox" data-layout-k="percent"${L.percent?' checked':''}> ${esc(tr('lb.percent'))}</label>`+
-            `<label class="lb-item" title="${esc(tr('lb.totalUnits.t'))}">${esc(tr('lb.label.totalUnits'))} <input class="field" type="number" min="0" max="2000" step="1" data-layout-k="totalUnits" value="${+L.totalUnits||0}"></label>`+
-            `<label class="lb-item lp-check" title="${esc(tr('lb.major.t'))}"><input type="checkbox" data-layout-k="majorOn"${L.majorOn?' checked':''}> ${esc(tr('lb.major'))}</label>`+
-            (L.majorOn?`<label class="lb-item">${esc(tr('lb.label.majorEvery'))} ${seg('major',Gantt.MAJORS[L.unit||'day'].map(p=>[p,tr('lb.major.'+p),tr('lb.major.'+p)]))}</label>`:'')+
-            `<label class="lb-item" title="${esc(tr('lb.startDate.t'))}">${esc(tr('lb.label.startDate'))} <input class="field" type="date" data-layout-k="startDate" value="${esc(L.startDate||'')}"></label></div>`+
+            (L.nameCol!==false?slider('nameWidth'):'')+ganttVisibility()+
+            (L.resources?Fields.inspectorRows([numberSlider('resourceWidth', true)]):'')+
+            parameter('lb.show', 'lb.major.t', 'checkbox', 'majorOn', { text: 'lb.major', checked: L.majorOn })+
+            (L.majorOn?seg('major', 'lb.label.majorEvery', ganttPeriods(), Gantt.majorOf(L)):'')+
+            parameter('lb.label.totalUnits', 'lb.totalUnits.t', 'number/single', 'totalUnits', { min: 0, max: 2000, step: 1, unit: tr('lb.totalUnits.' + (L.unit || 'day')), attrs: { value: +L.totalUnits || 0 } })+
+            parameter('lb.label.startDate', 'lb.startDate.t', 'date', 'startDate', { optional: true, attrs: { value: L.startDate || '' } })+'</div>'+
             `<div class="lb-row lb-ops">${op('gantt-task',tr('gantt.add.task'),tr('gantt.add.task.t'))+op('gantt-summary',tr('gantt.add.summary'),tr('gantt.add.summary.t'))+op('gantt-milestone',tr('gantt.add.milestone'),tr('gantt.add.milestone.t'))+sep+op('gantt-collapse',tr('gantt.collapse'),tr('gantt.collapse.t'),' data-gantt-collapse-label')+sep+op('gantt-excel',tr('gantt.excel.short'),tr('gantt.excel.t'))}</div>`
           : L.type==='swimlane'
           ? `<div class="lb-row">${title('lb.title.swimlane')}`+
-            (L.kind==='script'?'':`<label class="lb-item">${esc(tr('lb.label.diagram'))} ${seg('kind',[['activity',tr('lb.kind.activity'),tr('lb.kind.activity.t')],['sequence',tr('lb.kind.sequence'),tr('lb.kind.sequence.t')]])}</label>`)+
-            `<label class="lb-item">${esc(tr('lb.label.lanes'))} ${seg('orient',[['vertical',tr('lb.orient.vertical'),tr('lb.orient.vertical.t')],['horizontal',tr('lb.orient.horizontal'),tr('lb.orient.horizontal.t')]])}</label>`+
-            `<label class="lb-item">${esc(tr('lb.label.width'))} ${seg('sizing',[['fixed',tr('lb.sizing.fixed'),tr('lb.sizing.fixed.t')],['constant',tr('lb.sizing.constant'),tr('lb.sizing.constant.t')],['adaptive',tr('lb.sizing.adaptive'),tr('lb.sizing.adaptive.t')]])}</label>`+
+            (L.kind==='script'?'':seg('kind', 'lb.label.diagram', [['activity',tr('lb.kind.activity'),tr('lb.kind.activity.t')],['sequence',tr('lb.kind.sequence'),tr('lb.kind.sequence.t')]]))+
+            seg('orient', 'lb.label.lanes', [['vertical',tr('lb.orient.vertical'),tr('lb.orient.vertical.t')],['horizontal',tr('lb.orient.horizontal'),tr('lb.orient.horizontal.t')]])+
+            seg('sizing', 'lb.label.width', [['fixed',tr('lb.sizing.fixed'),tr('lb.sizing.fixed.t')],['constant',tr('lb.sizing.constant'),tr('lb.sizing.constant.t')],['adaptive',tr('lb.sizing.adaptive'),tr('lb.sizing.adaptive.t')]])+
             slider('laneSize')+`</div>`+
-            `<div class="lb-row lb-ops"><label class="lb-item">${esc(tr('lb.label.headers'))} ${seg('header',[['start',tr('lb.header.start'),tr('lb.header.start.t')],['repeat',tr('lb.header.repeat'),tr('lb.header.repeat.t')]])}</label>`+
-            (L.kind==='sequence'?'':`<label class="lb-item">${esc(tr('lb.label.lines'))} ${seg('routing',[['orthogonal',tr('lb.routing.orthogonal'),tr('lb.routing.orthogonal.t')],['free',tr('lb.routing.free'),tr('lb.routing.free.t')]])}</label>`)+
+            `<div class="lb-row lb-ops">`+seg('header', 'lb.label.headers', [['start',tr('lb.header.start'),tr('lb.header.start.t')],['repeat',tr('lb.header.repeat'),tr('lb.header.repeat.t')]])+
+            (L.kind==='sequence'?'':seg('routing', 'lb.label.lines', [['orthogonal',tr('lb.routing.orthogonal'),tr('lb.routing.orthogonal.t')],['free',tr('lb.routing.free'),tr('lb.routing.free.t')]]))+
             sep+op('lane-add',tr('lb.op.lane-add'),tr('lb.op.lane-add.t'))+op('pool-add',tr('lb.op.pool-add'),tr('lb.op.pool-add.t'))+op('pool-remove',tr('lb.op.pool-remove'),tr('lb.op.pool-remove.t'))+(L.kind==='sequence'?op('lane-detach',tr('lb.op.lane-detach'),tr('lb.op.lane-detach.t'),' data-detach-label'):'')+
             sep+op('add-node',tr(L.kind==='sequence'?'lb.op.add-activation':'lb.op.add-activity'),tr(L.kind==='sequence'?'lb.op.add-activation.t':'lb.op.add-activity.t'))+`<span class="lb-lane" data-lane-of></span></div>`
           : L.type==='orthogonal'
           ? `<div class="lb-row">${title(L.kind==='class'?'lb.title.class':'lb.title.orthogonal')}`+slider('grid')+slider('minDist')+slider('bendPenalty')+`</div>`+
-            `<div class="lb-row lb-ops"><label class="lb-item">${esc(tr('lb.label.jumps'))} ${seg('jumps',[['none',tr('lb.jumps.none'),tr('lb.jumps.none.t')],['arc',tr('lb.jumps.arc'),tr('lb.jumps.arc.t')],['gap',tr('lb.jumps.gap'),tr('lb.jumps.gap.t')],['dot',tr('lb.jumps.dot'),tr('lb.jumps.dot.t')]])}</label>`+
-            `<label class="lb-item">${esc(tr('lb.label.ports'))} ${seg('ports',[['sides',tr('lb.ports.sides'),tr('lb.ports.sides.t')],['flow',tr('lb.ports.flow'),tr('lb.ports.flow.t')],['perimeter',tr('lb.ports.perimeter'),tr('lb.ports.perimeter.t')]])}</label>`+
+            `<div class="lb-row lb-ops">`+seg('jumps', 'lb.label.jumps', [['none',tr('lb.jumps.none'),tr('lb.jumps.none.t')],['arc',tr('lb.jumps.arc'),tr('lb.jumps.arc.t')],['gap',tr('lb.jumps.gap'),tr('lb.jumps.gap.t')],['dot',tr('lb.jumps.dot'),tr('lb.jumps.dot.t')]])+
+            seg('ports', 'lb.label.ports', [['sides',tr('lb.ports.sides'),tr('lb.ports.sides.t')],['flow',tr('lb.ports.flow'),tr('lb.ports.flow.t')],['perimeter',tr('lb.ports.perimeter'),tr('lb.ports.perimeter.t')]])+
             sep+op('compact',tr('lb.op.compact'),tr('lb.op.compact.t'))+(L.kind==='class'?op('add-node',tr('lb.op.add-node2'),tr('lb.op.add-node2.t')):op('add-node',tr('lb.op.add-node'),tr('lb.op.add-node3.t')))+`</div>`
           : radial
           ? `<div class="lb-row">${title('lb.title.radial')}`+
-            `<label class="lb-item">${esc(tr('lb.label.span'))} ${seg('span',[[360,tr('lb.span.360'),tr('lb.span.360.t')],[180,tr('lb.span.180'),tr('lb.span.180.t')],[90,tr('lb.span.90'),tr('lb.span.90.t')]])}</label>`+
-            `<label class="lb-item">${esc(tr('lb.label.text'))} ${seg('text',[['horizontal',tr('lb.text.horizontal'),tr('lb.text.horizontal.t')],['radial',tr('lb.text.radial'),tr('lb.text.radial.t')]])}</label>`+
+            seg('span', 'lb.label.span', [[360,tr('lb.span.360'),tr('lb.span.360.t')],[180,tr('lb.span.180'),tr('lb.span.180.t')],[90,tr('lb.span.90'),tr('lb.span.90.t')]])+
+            seg('text', 'lb.label.text', [['horizontal',tr('lb.text.horizontal'),tr('lb.text.horizontal.t')],['radial',tr('lb.text.radial'),tr('lb.text.radial.t')]])+
             slider('radius')+slider('gap')+`</div>`+
             `<div class="lb-row lb-ops"><label class="lb-item">${esc(tr('lb.label.root'))} <span class="seg" role="group"><button data-layout-op="root-auto" class="${L.root?'':'on'}" aria-pressed="${!L.root}" title="${esc(tr('lb.root.auto.t'))}">${esc(tr('lb.root.auto'))}</button><button data-layout-op="focus" class="${L.root?'on':''}" aria-pressed="${!!L.root}" title="${esc(tr('lb.root.focus.t'))}">${esc(tr('lb.root.focus'))}</button></span></label>`+
-            slider('rotation')+op('branch-axis',tr('lb.op.branch-axis'),tr('lb.op.branch-axis.t'))+sep+grow+sep+collapse+`</div>`
+            parameter('lb.slider.rotation', 'lb.slider.rotation.t', 'number/angle', 'rotation')+op('branch-axis',tr('lb.op.branch-axis'),tr('lb.op.branch-axis.t'))+sep+grow+sep+collapse+`</div>`
           : `<div class="lb-row">${title('lb.title.hierarchical')}`+
-            `<label class="lb-item">${esc(tr('lb.label.direction'))} ${seg('direction',[['TB',tr('lb.direction.TB'),tr('lb.direction.TB.t')],['BT',tr('lb.direction.BT'),tr('lb.direction.BT.t')],['LR',tr('lb.direction.LR'),tr('lb.direction.LR.t')],['RL',tr('lb.direction.RL'),tr('lb.direction.RL.t')]])}</label>`+
+            seg('direction', 'lb.label.direction', [['TB',tr('lb.direction.TB'),tr('lb.direction.TB.t')],['BT',tr('lb.direction.BT'),tr('lb.direction.BT.t')],['LR',tr('lb.direction.LR'),tr('lb.direction.LR.t')],['RL',tr('lb.direction.RL'),tr('lb.direction.RL.t')]])+
             slider('rankSep')+slider('nodeSep')+`</div>`+
-            `<div class="lb-row lb-ops"><label class="lb-item">${esc(tr('lb.label.align'))} ${seg('align',[['left',alignIcon(2),tr('lb.align.left.t')],['center',alignIcon(7),tr('lb.align.center.t')],['right',alignIcon(12),tr('lb.align.right.t')]])}</label>`+
+            `<div class="lb-row lb-ops">`+seg('align', 'lb.label.align', [['left',alignIcon(2),tr('lb.align.left.t')],['center',alignIcon(7),tr('lb.align.center.t')],['right',alignIcon(12),tr('lb.align.right.t')]])+
             sep+grow+sep+collapse+`</div>`;
         // the parameters (the items with a choice or a slider) go to the inspector, under a title; the operations stay
         if(params){
-          const items=$$('.lb-item',bar).filter(it=>it.querySelector('[data-layout-set],[data-layout-k]'));
+          const items=$$('.lb-item',bar).filter(it=>!it.parentElement.closest('.lb-item') && it.querySelector('[data-layout-set],[data-layout-k]'));
           params.innerHTML=`<header class="ins-section-head"><h3>${esc(tr('lb.params'))}</h3></header><div class="lp-body"></div>`;
           const body=$('.lp-body',params);for(const it of items){it.classList.add('lp-row');body.append(it);}
+          Fields.bindInspectorHelp(params);
+          if (focusedCheckbox) $(`[data-layout-k="${CSS.escape(focusedCheckbox)}"]`, params)?.focus({ preventScroll: true });
+          if (focusedSegment) $(`[data-layout-set="${CSS.escape(focusedSegment)}"]`, params)?.focus({ preventScroll: true });
           for(const s of $$('.lb-sep',bar))if(!s.previousElementSibling||!s.nextElementSibling||s.previousElementSibling.classList.contains('lb-sep'))s.remove();
           for(const r of $$('.lb-row',bar))if(!r.children.length)r.remove();
         }
@@ -501,9 +582,35 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         if(row.children.length){const sp=document.createElement('span');sp.className='lb-sep';row.append(sp);}
         row.insertAdjacentHTML('beforeend',`<button class="cb-tile" data-layout-op="mermaid" title="${esc(tr('mermaid.export.t'))}"><span class="cb-icon" aria-hidden="true">${window.Icons.mermaid}</span><span class="cb-label">${esc(tr('mermaid.export.short'))}</span></button>`);}
       const pr=params||bar;
-      for(const r of $$('input[type="range"]',pr)){const k=r.dataset.layoutK,v=A.layoutParamTarget(layer,k).value;if(!r._live&&+r.value!==+v){r.value=v;$(`[data-layout-out="${k}"]`,pr).textContent=this.sliderText(v,r.dataset.unit);}}
-      // the unit can change while the bar stays: distances are shown in the area's unit
-      for(const o of $$('output[data-layout-out]',pr)){const r=$(`[data-layout-k="${o.dataset.layoutOut}"]`,pr);if(r&&r.dataset.unit==='len'&&!r._live)o.textContent=this.sliderText(+r.value,'len');}
+      if (L.type === 'gantt') Fields.syncDate($('[data-date-input][data-layout-k="startDate"]', pr), L.startDate || '');
+      for (const range of $$('input:is([data-layout-k], [data-layout-range])[type="range"]', pr)) {
+        const key = range.dataset.layoutRange ?? range.dataset.layoutK;
+        const value = A.layoutParamTarget(layer, key).value ?? L[key];
+        if (!range._live) range.value = value;
+        range.parentElement.style.setProperty('--progress', (+range.value - +range.min) / (+range.max - +range.min));
+        const output = $(`[data-layout-out="${key}"]`, pr);
+        if (output) {
+          const text = this.sliderText(value, range.dataset.unit);
+          output.textContent = text;
+          range.setAttribute('aria-valuetext', text);
+        }
+      }
+      for (const input of $$('input[type="number"][data-layout-k]', pr)) {
+        const key = input.dataset.layoutK, value = A.layoutParamTarget(layer, key).value ?? L[key];
+        if (input.hasAttribute('data-angle-input')) {
+          input.closest('[data-angle-key]').style.setProperty('--angle', `${value - 90}deg`);
+        }
+        const factor = layoutNumberFactor(input);
+        const range = input.closest('.field-number') && layoutSlider(input);
+        if (range) {
+          input.min = +range.min / factor;
+          input.max = +range.max / factor;
+          input.step = factor === 1 ? range.step : 'any';
+          const unit = $('[data-len-unit]', input.parentElement);
+          if (unit) unit.textContent = M.measure(A.canvas()).abbr;
+        }
+        if (input !== document.activeElement) input.value = displayLayoutNumber(value || 0, input);
+      }
       const root=radial&&Layout.rootOf(layer);
       const dis=(o,v)=>{const b=$(`[data-layout-op="${o}"]`,bar);if(b)b.disabled=!v||layer.locked;};
       dis('add-node',true);dis('add-child',!!n);dis('add-sibling',!!n&&(L.type!=='hierarchical'&&L.type!=='radial'||Layout.parents(layer,n.id).length>0));dis('collapse',!!n&&kids>0);

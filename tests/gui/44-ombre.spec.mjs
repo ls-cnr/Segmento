@@ -1,7 +1,7 @@
 // 3.18 Ombre delle forme: ombra esterna (dietro o davanti agli oggetti) e ombra interna (dentro la forma, in Moltiplica),
 // anche insieme. Ognuna ha colore, opacità, raggio, distanza, angolo della luce e intensità. L'angolo dice da dove viene
 // la luce, in senso orario dalla destra come gli altri angoli dell'app (270° = dall'alto: l'ombra cade in basso), ed è
-// quello della pagina: ruotando la forma l'ombra non gira con lei.
+// quello della pagina: ruotando la forma l'ombra non gira con lei. Il quadrante mostra 0° in alto.
 import { test, expect, MOD } from './support/omni.mjs';
 
 const box = async (omni, page) => {
@@ -21,7 +21,7 @@ const num = (omni, k) => omni.pane('shadow').locator(`input[type="number"][data-
 async function type(omni, k, v) { const f = num(omni, k); await f.fill(String(v)); await f.press('Enter'); }
 
 test.describe('3.18 Ombre delle forme', () => {
-  test('3.18.1 sezione Ombra: Esterna e Interna, ciascuna con colore, opacità, raggio, distanza, angolo, intensità', async ({ omni, page }) => {
+  test('3.18.1 sezione Ombra: Esterna e Interna, ciascuna con colore, opacità, raggio, distanza, intensità, angolo', async ({ omni, page }) => {
     await box(omni, page);
     await omni.addProperty('shadow'); await omni.openPane('shadow');
     const pane = omni.pane('shadow');
@@ -29,34 +29,52 @@ test.describe('3.18 Ombre delle forme', () => {
     await expect(pane.locator('[data-k="shadow.type"] option')).toHaveText(['Nessuna', 'Dietro gli oggetti', 'Davanti agli oggetti']);
     await expect(pane.locator('[data-k="innerShadow.type"] option')).toHaveText(['Nessuna', 'Dentro la forma (Moltiplica)']);
     const labels = async (cls) => (await pane.locator(`.irow.${cls}:visible .ilabel`).allTextContents());
-    expect(await labels('when-shadow')).toEqual(['Colore', 'Opacità', 'Raggio', 'Distanza', 'Angolo', 'Intensità']);
+    expect(await labels('when-shadow')).toEqual(['Colore', 'Opacità', 'Raggio', 'Distanza', 'Intensità', 'Angolo']);
     expect(await labels('when-inner-shadow')).toEqual([]);    // l'interna è spenta
-    // cursori e campi: raggio e distanza in pt, opacità e intensità in %, l'angolo con la rotella
-    for (const k of ['opacity', 'blur', 'distance', 'spread']) await expect(pane.locator(`input[type="range"][data-k="shadow.${k}"]`)).toBeVisible();
-    for (const k of ['blur', 'distance']) await expect(num(omni, `shadow.${k}`).locator('xpath=..').locator('.unit')).toHaveText('pt');
-    await expect(pane.locator('[data-dial-k="shadow.angle"]')).toBeVisible();
-    await expect(num(omni, 'shadow.angle')).toHaveValue('270');
+    const outer = pane.locator('.irow.when-shadow:visible');
+    await expect(outer.locator('input[type="range"]')).toHaveCount(4);
+    await expect(outer.locator('input[type="number"]')).toHaveCount(1); // solo Angolo
+    await expect(outer.locator('output[data-pt]')).toHaveText(['4 pt', '2 pt']);
+    await expect(pane.locator('[aria-controls="field-angle-shadow.angle"]')).toBeVisible();
+    await expect(num(omni, 'shadow.angle')).toHaveValue('0');
     await expect(pane.locator('.irow.when-shadow output[data-pct]')).toHaveText(['45 %', '0 %']);
     await expect(pane.locator('.pane-summary')).toHaveText('Esterna');
+  });
+
+  test('Raggio e distanza: cursori in punti, compresi i valori già salvati sopra 40', async ({ omni, page }) => {
+    const id = await box(omni, page);
+    await omni.addProperty('shadow');
+    await page.evaluate(id => { App.find(id).shadow.blur = 52.5; App.changed(); }, id);
+    const pane = await omni.openPane('shadow');
+    const radius = pane.locator('[data-k="shadow.blur"]');
+    await expect(radius).toHaveValue('52.5');
+    await expect(pane.locator('.when-shadow output[data-pt]')).toHaveText(['52,5 pt', '2 pt']);
+    await radius.press('ArrowLeft');
+    expect((await omni.obj(id)).shadow.blur).toBe(52);
+    const distance = pane.locator('[data-k="shadow.distance"]');
+    const track = await distance.boundingBox();
+    await distance.click({ position: { x: track.width / 2, y: track.height / 2 } });
+    expect((await omni.obj(id)).shadow.distance).toBe(20);
+    await expect(pane.locator('.when-shadow output[data-pt]')).toHaveText(['52 pt', '20 pt']);
   });
 
   test('3.18.2 ombra esterna: distanza e angolo spostano l\'ombra dal lato opposto alla luce; l\'intensità rende pieno parte del raggio', async ({ omni, page }) => {
     const id = await box(omni, page);
     await omni.addProperty('shadow'); await omni.openPane('shadow');
     expect(await filter(page, id)).toMatchObject({ dx: 0, dy: 2, std: 2, dilate: 0 });   // predefinita: luce dall'alto, 2 pt in basso
-    await type(omni, 'shadow.distance', 10);
-    await type(omni, 'shadow.angle', 180);                     // luce da sinistra: ombra a destra
+    await omni.setField('shadow.distance', 10, 'shadow');
+    await type(omni, 'shadow.angle', 270);                     // luce da sinistra: ombra a destra
     expect(await filter(page, id)).toMatchObject({ dx: 10, dy: 0 });
-    await type(omni, 'shadow.angle', 225);                     // luce in alto a sinistra: ombra in basso a destra
+    await type(omni, 'shadow.angle', 315);                     // luce in alto a sinistra: ombra in basso a destra
     const f = await filter(page, id);
     expect(f.dx).toBeCloseTo(7.071, 2); expect(f.dy).toBeCloseTo(7.071, 2);
-    await type(omni, 'shadow.blur', 20);
+    await omni.setField('shadow.blur', 20, 'shadow');
     await omni.setField('shadow.spread', 0.25, 'shadow');      // un quarto del raggio pieno, il resto sfuma
     expect(await filter(page, id)).toMatchObject({ dilate: 5, std: 7.5 });
     await omni.setField('shadow.opacity', 0.2, 'shadow');
-    await omni.setField('shadow.color', '#003366', 'shadow');
-    expect(await filter(page, id)).toMatchObject({ opacity: 0.2, color: '#003366' });
-    expect((await omni.obj(id)).shadow).toEqual({ type: 'drop', color: '#003366', opacity: 0.2, blur: 20, distance: 10, angle: 225, spread: 0.25 });
+    await omni.choosePaletteColor('shadow.color', '#007aff');
+    expect(await filter(page, id)).toMatchObject({ opacity: 0.2, color: '#007aff' });
+    expect((await omni.obj(id)).shadow).toEqual({ type: 'drop', color: '#007aff', opacity: 0.2, blur: 20, distance: 10, angle: 225, spread: 0.25 });
     await expect(omni.pane('shadow').locator('.irow.when-shadow output[data-pct]')).toHaveText(['20 %', '25 %']);
     // davanti agli oggetti: la stessa ombra disegnata sopra
     await omni.setField('shadow.type', 'front', 'shadow');
@@ -82,8 +100,12 @@ test.describe('3.18 Ombre delle forme', () => {
     expect(await filter(page, id)).not.toBeNull();
     await expect(omni.pane('shadow').locator('.pane-summary')).toHaveText('Esterna e interna');
     const labels = await omni.pane('shadow').locator('.irow.when-inner-shadow:visible .ilabel').allTextContents();
-    expect(labels).toEqual(['Colore', 'Opacità', 'Raggio', 'Distanza', 'Angolo', 'Intensità']);
-    await type(omni, 'innerShadow.blur', 12);
+    expect(labels).toEqual(['Colore', 'Opacità', 'Raggio', 'Distanza', 'Intensità', 'Angolo']);
+    const inner = omni.pane('shadow').locator('.irow.when-inner-shadow:visible');
+    await expect(inner.locator('input[type="range"]')).toHaveCount(4);
+    await expect(inner.locator('input[type="number"]')).toHaveCount(1);
+    await omni.setField('innerShadow.blur', 12, 'shadow');
+    await expect(inner.locator('output[data-pt]')).toHaveText(['12 pt', '3 pt']);
     await omni.setField('innerShadow.spread', 0.5, 'shadow');
     expect(await filter(page, id, 'is')).toMatchObject({ dilate: 6, std: 3 });
     // solo interna
@@ -98,19 +120,44 @@ test.describe('3.18 Ombre delle forme', () => {
   test('3.18.4 la rotella dell\'angolo punta verso la luce; ⇧ a scatti di 15°; un passo di ⌘Z', async ({ omni, page }) => {
     const id = await box(omni, page);
     await omni.addProperty('shadow'); await omni.openPane('shadow');
-    const dial = omni.pane('shadow').locator('[data-dial-k="shadow.angle"]');
-    await dial.scrollIntoViewIfNeeded();
-    const b = await dial.boundingBox(), cx = b.x + b.width / 2, cy = b.y + b.height / 2;
-    await page.mouse.move(cx + 8, cy);
-    await page.mouse.down(); await page.mouse.move(cx - 30, cy + 1, { steps: 3 }); await page.mouse.up();   // a sinistra
-    expect(Math.abs((await omni.obj(id)).shadow.angle - 180)).toBeLessThanOrEqual(2);
-    expect((await filter(page, id)).dx).toBeGreaterThan(1.9);   // ombra a destra
+    const pane = omni.pane('shadow');
+    const dial = pane.locator('[aria-controls="field-angle-shadow.angle"]');
+    await dial.click();
+    const panel = pane.locator('[id="field-angle-shadow.angle"]');
+    await panel.locator('[data-angle-value="270"]').click();  // luce da sinistra
+    expect((await omni.obj(id)).shadow.angle).toBe(180);
+    expect((await filter(page, id)).dx).toBeGreaterThan(1.9);
+
+    await dial.click();
+    const face = await panel.locator('.field-angle-face').boundingBox();
+    const cx = face.x + face.width / 2, cy = face.y + face.height / 2;
+    await page.mouse.move(cx - 44, cy);
+    await page.mouse.down();
     await page.keyboard.down('Shift');
-    await page.mouse.move(cx + 5, cy - 5); await page.mouse.down(); await page.mouse.move(cx + 21, cy - 20, { steps: 2 }); await page.mouse.up();   // in alto a destra
+    await page.mouse.move(cx + 25, cy - 25, { steps: 4 });
     await page.keyboard.up('Shift');
+    await page.mouse.up();
     expect((await omni.obj(id)).shadow.angle).toBe(315);
+    await dial.click();
     await omni.cmd('z');
-    expect(Math.abs((await omni.obj(id)).shadow.angle - 180)).toBeLessThanOrEqual(2);
+    expect((await omni.obj(id)).shadow.angle).toBe(180);
+
+    await omni.setField('innerShadow.type', 'inner', 'shadow');
+    await pane.locator('[aria-controls="field-angle-innerShadow.angle"]').click();
+    await pane.locator('[id="field-angle-innerShadow.angle"] [data-angle-value="90"]').click();
+    expect((await omni.obj(id)).innerShadow.angle).toBe(0);
+    expect((await omni.obj(id)).shadow.angle).toBe(180);
+    expect(await filter(page, id, 'is')).toMatchObject({ dx: -3, dy: 0 });
+  });
+
+  test('Ombra esterna su linea: il quadrante resta disponibile', async ({ omni }) => {
+    const line = await omni.drawLine({ x: 80, y: 180 }, { x: 340, y: 180 });
+    await omni.addProperty('shadow');
+    const pane = await omni.openPane('shadow');
+    await expect(pane.locator('[data-k="innerShadow.type"]')).toBeHidden();
+    await pane.locator('[aria-controls="field-angle-shadow.angle"]').click();
+    await pane.locator('[id="field-angle-shadow.angle"] [data-angle-value="180"]').click();
+    expect((await omni.obj(line.id)).shadow.angle).toBe(90);
   });
 
   test('3.18.5 la luce è quella della pagina: ruotando la forma l\'ombra cade sempre dallo stesso lato', async ({ omni, page }) => {
@@ -196,21 +243,24 @@ test.describe('3.18 Ombre delle forme (seguito)', () => {
     const id = await box(omni, page);
     await omni.addProperty('shadow'); await omni.openPane('shadow');
     await page.evaluate((id) => { const s = App.find(id); s.innerShadow = { ...s.innerShadow, type: 'inner' }; App.changed(); }, id);
+    await page.evaluate(() => StyleKit.update(kit => { kit.colors.shared.push('#183a5b'); }));
     const pane = omni.pane('shadow');
-    for (const k of ['shadow.color', 'innerShadow.color']) {
-      const sw = pane.locator(`.swatches[data-swatch="${k}"]`);
-      await expect(sw).toBeVisible();
-      expect(await sw.locator('i').count()).toBe(await page.locator('#inspector .swatches[data-swatch="fill.color"] i').count());
-      await sw.locator('i[data-c="#ff3b30"]').click();
-      expect((await omni.obj(id))[k.split('.')[0]].color).toBe('#ff3b30');
-      await expect(sw.locator('i.on')).toHaveAttribute('data-c', '#ff3b30');
+    for (const [k, color] of [['shadow.color', '#183a5b'], ['innerShadow.color', '#ff3b30']]) {
+      const samples = await omni.openPalette(k, 'shadow');
+      expect(await samples.evaluateAll(items => items.map(item => item.dataset.paletteColor))).toEqual(await page.evaluate(() => StyleKit.colorsFor('fill')));
+      await pane.locator(`[data-palette-key="${k}"] [data-palette-color="${color}"]`).click();
+      expect((await omni.obj(id))[k.split('.')[0]].color).toBe(color);
+      await omni.openPalette(k, 'shadow');
+      await expect(pane.locator(`[data-palette-key="${k}"] [data-palette-color="${color}"]`)).toHaveAttribute('aria-pressed', 'true');
+      await omni.key('Escape');
     }
+    await expect(pane.locator('input[type=color]')).toHaveCount(0);
     await page.evaluate((id) => { const s = App.find(id); s.text = 'Ciao'; s.textShadow = { type: 'drop', color: '#000000', opacity: .5, blur: 3, dx: 1, dy: 2 }; App.changed(); }, id);
     await omni.openPane('textshadow');
     const ts = omni.pane('textshadow');
-    await ts.locator('.swatches[data-swatch="textShadow.color"] i[data-c="#007aff"]').click();
+    await omni.choosePaletteColor('textShadow.color', '#007aff', 'textshadow');
     expect((await omni.obj(id)).textShadow.color).toBe('#007aff');
     // il colore e l'opacità stanno su due righe, come nell'ombra della forma
-    expect(await ts.locator('.irow.when-text-shadow .ilabel').allInnerTexts()).toEqual(['Colore', 'Opacità', 'Sfocatura', 'Spostamento']);
+    expect(await ts.locator('.irow.when-text-shadow .ilabel').allInnerTexts()).toEqual(['Colore', 'Opacità', 'Sfocatura', 'Scostamento']);
   });
 });

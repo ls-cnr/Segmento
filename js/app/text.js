@@ -170,10 +170,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       o.h = Math.max(heightOnly ? o.h : 0, Math.ceil(r.height + pad.y * 2));
     },
     // Kerning of one pair of letters (thousandths of an em) on a shape or text; 0 removes the pair.
-    setKernPair(o, pair, value) {
+    setKernPair(o, pair, value, previous = pair) {
       if (!o || o.type === 'line' || [...pair].length !== 2) return;
       const v = Math.round(+value || 0);
-      o.kernPairs = { ...(o.kernPairs || {}) };
+      o.kernPairs = previous !== pair
+        ? Object.fromEntries(Object.entries(o.kernPairs || {}).map(([key, amount]) => [key === previous ? pair : key, amount]))
+        : { ...(o.kernPairs || {}) };
       if (v) o.kernPairs[pair] = v; else delete o.kernPairs[pair];
       if (!Object.keys(o.kernPairs).length) delete o.kernPairs;
       if (M.autoText(o)) this.autosize(o);

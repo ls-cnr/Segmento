@@ -17,7 +17,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
  *   - SECTIONS (here): what a section is. Each module describes, once, the sections it brings:
  *       Inspector.section('computed', {
  *         title: 'pane.computed',               // language key of its title
- *         body: () => html,                     // its controls, built with the catalogue of fields (js/fields.js)
+ *         fields: [{ label, type, property, params }], // controls built by the factory in Fields
+ *         body: () => html,                     // custom sections can provide their own body
  *         update: (pane, ctx) => { … },          // shows the selection's values (ctx: sel, o, group, diagram, ui)
  *         on: { change(e, ctx) { … return true } }, // its own events, if any
  *         late: true,                            // updated after the generic values (layers, connections)
@@ -30,7 +31,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
  *       Kinds.layout('computed', { sections: [['computed','open'], ['geometry','closed'], …],
  *                                  heading: ctx => ({ title, subtitle, glyph }) })
  *
- * Who writes here: js/inspector.js the basic sections and layouts; js/ui-inspector.js the classic panes; js/computed-ui.js the
+ * Who writes here: js/inspector.js the basic sections and layouts; js/inspector-schema.js the standard panes; js/computed-ui.js the
  * Computed shape; js/profile-ui.js the parts of a Script; js/inspector-sections.js groups; js/app/uml.js,
  * multipart.js, diagrams.js and script.js the sections of their domains.
  */
@@ -50,6 +51,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     return `<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">${clip}${op === 'union' ? `${a} fill="currentColor"/>${b} fill="currentColor"/>` : op === 'intersection' ? `${a} fill="none" stroke="currentColor"/>${b} fill="none" stroke="currentColor"/><circle cx="12" cy="12" r="5.5" fill="currentColor" clip-path="url(#op-${op}-a)"/>` : `${a} fill="currentColor"/>${b} fill="#fff" stroke="currentColor"/>`}</svg>`;
   };
 
+  const sectionBody = spec => spec.fields ? Fields.inspectorRows(spec.fields) : spec.body?.() || '';
+
   const Inspector = {
     HEADS, opIcon, helpers: { tr, tx, ta, esc, $, $$, icon },
 
@@ -65,7 +68,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       return out;
     },
     // The classic panes of a page, as HTML; render(id, title, icon, body, for) draws one pane.
-    html(page, render) { return Inspector.list({ page }).map(s => render(s.id, s.title, s.icon, s.body ? s.body() : '', s.for || 'any')).join(''); },
+    html(page, render) { return Inspector.list({ page }).map(s => render(s.id, s.title, s.icon, sectionBody(s), s.for || 'any')).join(''); },
 
     // Which layout a selection shows, and the context its sections are updated with.
     //   one object → the layout of its kind; several → 'multi', or the layout of the group they make
@@ -92,7 +95,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     build(id) {
       const s = sections.get(id); if (!s) return null;
       const el = document.createElement('section'); el.className = 'pane collapsed'; el.dataset.pane = id;
-      el.innerHTML = `<header><span class="disc">▸</span><span class="pane-title"${tx(s.title)}</span><span class="pane-summary"></span></header><div class="pane-body">${s.body ? s.body() : ''}</div>`;
+      el.innerHTML = `<header><span class="disc">▸</span><span class="pane-title"${tx(s.title)}</span><span class="pane-summary"></span></header><div class="pane-body">${sectionBody(s)}</div>`;
+      Fields.bindInspectorHelp(el);
       return el;
     },
     // Show the selection in every section that has something to show; late: the sections updated after the
@@ -111,18 +115,55 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   };
 
   // ---------------------------------------------------------------------------------------------------------------
-  // The basic sections of the modern inspector: their controls are those of the classic panes, moved here by
-  // js/modern.js (arrows, label, magnets), or their own (connections of a line, navigation, inheritance, layer).
+  // Built-in sections of the modern inspector.
+  const options = (values, prefix) => values.map(value => [value, prefix + value]);
   Inspector
-    .section('arrows', { body: () => '' })
-    .section('label', { body: () => `<div class="irow"><span class="ilabel"${tx('label.mode')}</span><span class="ictl"><select class="popup" data-k="labelMode"${ta('aria-label', 'label.modeAria')}>${['simple', 'pinned', 'leader', 'path'].map(v => `<option value="${v}"${tx('label.modes.' + v)}</option>`).join('')}</select></span></div><div class="irow when-label-path"><span class="ilabel"${tx('label.pathStyle')}</span><span class="ictl"><select class="popup" data-k="labelPath"${ta('aria-label', 'label.pathStyleAria')}>${['rainbow', 'skew', 'ribbon', 'stair'].map(v => `<option value="${v}"${tx('label.paths.' + v)}</option>`).join('')}</select></span></div><div class="irow when-label-path"><span class="ilabel"${tx('label.side')}</span><span class="ictl"><select class="popup" data-k="labelSide"${ta('aria-label', 'label.sideAria')}>${['above', 'on', 'below'].map(v => `<option value="${v}"${tx('label.sides.' + v)}</option>`).join('')}</select></span></div><p class="hint when-label-anchor"${tx('label.anchorHint')}</p>` })
-    .section('magnets', { body: () => '' })
-    .section('hops', { body: () => `<div class="irow"><span class="ilabel"${tx('hops.crossings')}</span><span class="ictl"><select class="popup" data-k="hops"><option value="none"${tx('hops.none')}</option><option value="arc"${tx('hops.arc')}</option><option value="gap"${tx('hops.gap')}</option></select></span></div><p class="hint"${tx('hops.hint')}</p>` })
-    .section('navigation', { body: () => `<button class="push" data-modern-action="guides"${tx('navigation.guides')}</button> <button class="push" data-modern-action="outline"${tx('navigation.outline')}</button>` })
-    // the area: which sections follow the master area and which are its own
+    .section('arrows', {
+      fields: [
+        ...['tail', 'head'].map(property => ({ label: 'ins.' + property, type: 'select/preview', property, params: {
+          options: options(HEADS, 'arrow.heads.'), ariaLabel: `arrow.${property}Kind`,
+          preview: kind => Fields.arrowPreview(kind, property),
+        } })),
+        { label: 'ins.size', type: 'number/pair+link+slider', property: ['tailScale', 'headScale'], params: {
+          first: ['arrowTail', 'arrow.tailSize'], second: ['arrowHead', 'arrow.headSize'],
+          linkLabel: 'arrow.equalSizes', linkVariant: 'lock', sliders: { min: 50, max: 300, step: 1, scale: 100, unit: '%' },
+        } },
+      ],
+    })
+    .section('label', {
+      fields: [
+        { label: 'label.mode', type: 'select/text', property: 'labelMode', params: {
+          ariaLabel: 'label.modeAria', options: options(['simple', 'pinned', 'leader', 'path'], 'label.modes.'),
+        } },
+        { label: 'label.pathStyle', type: 'select/text', property: 'labelPath', className: 'when-label-path', params: {
+          ariaLabel: 'label.pathStyleAria', options: options(['rainbow', 'skew', 'ribbon', 'stair'], 'label.paths.'),
+        } },
+        { label: 'label.side', type: 'select/text', property: 'labelSide', className: 'when-label-path', params: {
+          ariaLabel: 'label.sideAria', options: options(['above', 'on', 'below'], 'label.sides.'),
+        } },
+        { render: () => `<p class="hint when-label-anchor"${tx('label.anchorHint')}</p>` },
+      ],
+    })
+    .section('magnets', {
+      fields: [{ label: 'ins.magnets', type: 'select/text', property: 'magnets', params: {
+        options: [['0', 'ins.noMagnets'], ['4', 'ins.fourSides'], ['corners', 'ins.fourCorners'], ['8', 'ins.eightAround'], ['12', 'ins.twelveAround'], ['16', 'ins.sixteenAround'], ['vertices', 'ins.shapeVertices'], ['vertices-sides', 'ins.verticesAndSides'], ['lr', 'ins.leftAndRightDense'], ['tb', 'ins.topAndBottomDense'], ['dense', 'ins.denseMagnets']],
+      } }],
+    })
+    .section('navigation', {
+      fields: [{ type: 'buttons/two', property: ['guides', 'outline'], bare: true, params: { buttons: [
+        { binding: 'modern-action', text: 'navigation.guides' },
+        { binding: 'modern-action', text: 'navigation.outline' },
+      ] } }],
+    })
     .section('inheritance', {
       late: true,
-      body: () => `<p class="hint" data-inheritance-summary></p><button class="push" data-modern-action="reset-all-inheritance"${tx('inheritance.resetAll')}</button> <button class="push" data-modern-action="push-all-inheritance"${ta('title', 'inheritance.pushAllTitle')}${tx('inheritance.pushAll')}</button>`,
+      fields: [
+        { type: 'slot', bare: true, params: { tag: 'p', className: 'hint', attrs: { 'data-inheritance-summary': '' } } },
+        { type: 'buttons/two', property: ['reset-all-inheritance', 'push-all-inheritance'], bare: true, params: { buttons: [
+          { binding: 'modern-action', text: 'inheritance.resetAll' },
+          { binding: 'modern-action', text: 'inheritance.pushAll', title: 'inheritance.pushAllTitle' },
+        ] } },
+      ],
       update(inh, ctx) {
         if (ctx.ui?.entity !== 'area') return;
         const A = window.App, M = window.Model; M.ensureInheritance(A.doc);
@@ -134,11 +175,21 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // a layer chosen in the Layers panel
     .section('layer-props', {
       title: 'pane.layer', late: true,
-      body: () => `<div class="irow"><span class="ilabel"${tx('common.name')}</span><span class="ictl"><input class="field" type="text" data-layer-k="name"${ta('aria-label', 'layer.nameAria')}></span></div>` +
-        ['visible', 'printable', 'locked'].map(k => `<div class="irow"><span class="ilabel"></span><span class="ictl"><label class="check"><input type="checkbox" data-layer-k="${k}"><span${tx('layer.' + k)}</span></label></span></div>`).join('') +
-        `<div class="irow"><span class="ilabel"${tx('layer.drawing')}</span><span class="ictl layer-facts"><span class="draw-state" data-layer-draw-state></span><button class="push" data-modern-action="draw-on-layer">${icon('edit')} <span${tx('layer.drawOnThis')}</span></button></span></div>` +
-        `<div class="irow"><span class="ilabel"${tx('layer.objects')}</span><span class="ictl"><span data-layer-count></span></span></div>` +
-        `<div class="irow"><span class="ilabel"></span><span class="ictl"><button class="push" data-modern-action="duplicate-layer"${tx('menu.canvas.duplicateLayer')}</button><button class="push" data-modern-action="delete-layer"${tx('menu.canvas.deleteLayer')}</button></span></div>`,
+      fields: [
+        { label: 'common.name', type: 'text', property: 'name', params: { binding: 'layer-k', ariaLabel: 'layer.nameAria' } },
+        ...['visible', 'printable', 'locked'].map(property => ({
+          type: 'checkbox', property, params: { binding: 'layer-k', text: 'layer.' + property },
+        })),
+        { label: 'layer.drawing', controlClass: 'layer-facts', controls: [
+          { type: 'slot', params: { tag: 'span', className: 'draw-state', attrs: { 'data-layer-draw-state': '' } } },
+          { type: 'button', property: 'draw-on-layer', params: { binding: 'modern-action', icon: 'edit', text: 'layer.drawOnThis' } },
+        ] },
+        { label: 'layer.objects', type: 'readout', property: '', params: { binding: 'layer-count' } },
+        { controls: [
+          { type: 'button', property: 'duplicate-layer', params: { binding: 'modern-action', text: 'menu.canvas.duplicateLayer' } },
+          { type: 'button', property: 'delete-layer', params: { binding: 'modern-action', text: 'menu.canvas.deleteLayer' } },
+        ] },
+      ],
       update(pane, ctx) {
         const ui = ctx.ui, layer = ui?.selectedLayer(); if (!layer) return;
         const A = window.App, target = A.writableLayer(), drawing = target?.id === layer.id;
@@ -150,15 +201,28 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         pane.classList.remove('collapsed');
       },
     })
-    // the ends of the selected lines: what they are attached to, and how to free them
     .section('line-connections', {
       title: 'pane.connections', late: true,
-      body: () => `<div class="connection-summary"></div>`,
+      fields: [
+        { label: 'connections.tail', type: 'readout', property: 'from', params: { binding: 'connection-end', className: 'connection-end' } },
+        { label: 'connections.head', type: 'readout', property: 'to', params: { binding: 'connection-end', className: 'connection-end' } },
+      ],
       update(pane, ctx) {
-        const A = window.App, objName = (o) => window.UI.parts.objName(o), lines = ctx.sel.filter(o => o.type === 'line');
+        const lines = ctx.sel.filter(o => o.type === 'line');
         if (!lines.length) return;
-        const endName = field => { const names = lines.map(o => o[field] ? (A.find(o[field])?.text || objName(A.find(o[field]) || { type: 'shape', shape: 'Rectangle' })) : tr('connections.freeEnd')); return names.every(n => n === names[0]) ? names[0] : tr('common.mixed'); };
-        $('.connection-summary', pane).innerHTML = `<div><span>${esc(tr('connections.tail'))}</span><b>${esc(endName('from'))}</b></div><div><span>${esc(tr('connections.head'))}</span><b>${esc(endName('to'))}</b></div>`;
+        const { objName } = window.UI.parts;
+        const name = id => {
+          if (!id) return tr('connections.freeEnd');
+          const target = window.App.find(id);
+          return target?.text || objName(target || { type: 'shape', shape: 'Rectangle' });
+        };
+        for (const readout of $$('[data-connection-end]', pane)) {
+          const field = readout.dataset.connectionEnd;
+          const names = lines.map(line => name(line[field]));
+          const value = names.every(n => n === names[0]) ? names[0] : tr('common.mixed');
+          readout.textContent = value;
+          readout.title = value;
+        }
       },
     });
 
@@ -176,11 +240,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   };
   Kinds
     .layout('shape', { heading: single, sections: [['geometry', 'closed'], ['shape', 'open'], ['fill', 'opt'], ['stroke', 'open'], ['text-group', 'opt'], ['typo', 'opt', 'text'], ['textshadow', 'opt', 'text'], ['shadow', 'opt'], ['image', 'opt'], ['magnets', 'opt'], ['connections', 'closed'], ['action', 'opt'], ['data', 'opt'], ['note', 'opt']] })
-    .layout('line', { heading: single, sections: [['stroke', 'open'], ['line', 'open'], ['arrows', 'opt'], ['label', 'opt'], ['shadow', 'opt'], ['hops', 'opt'], ['line-connections', 'closed'], ['data', 'opt'], ['note', 'opt']] })
+    .layout('line', { heading: single, sections: [['stroke', 'open'], ['line', 'open'], ['arrows', 'opt'], ['label', 'opt'], ['shadow', 'opt'], ['line-connections', 'closed'], ['data', 'opt'], ['note', 'opt']] })
     .layout('text', { heading: single, sections: [['geometry', 'closed'], ['font', 'open'], ['typo', 'opt'], ['textpos', 'open'], ['outline-group', 'opt'], ['shadow', 'opt', 'outline'], ['textshadow', 'opt'], ['action', 'opt'], ['data', 'opt'], ['note', 'opt']] })
     .layout('multi', {
       heading: ctx => ({ title: tr('ins.nObjects', { n: ctx.sel.length }), subtitle: tr('ins.commonProperties'), glyph: 'select_all' }),
-      sections: [['geometry', 'closed', 'nonLine'], ['align', 'open', 'nonLine'], ['group', 'open'], ['fill', 'closed', 'nonLine'], ['shadow', 'closed'], ['stroke', 'closed'], ['font', 'closed', 'nonLine'], ['textpos', 'closed', 'nonLine'], ['typo', 'closed', 'nonLine'], ['textshadow', 'closed', 'anyText'], ['arrows', 'closed', 'allLines'], ['line', 'closed', 'allLines'], ['hops', 'closed', 'anyLine'], ['label', 'closed', 'anyLine'], ['line-connections', 'closed', 'allLines']],
+      sections: [['geometry', 'closed', 'nonLine'], ['align', 'open', 'nonLine'], ['group', 'open'], ['fill', 'closed', 'nonLine'], ['shadow', 'closed'], ['stroke', 'closed'], ['font', 'closed', 'nonLine'], ['textpos', 'closed', 'nonLine'], ['typo', 'closed', 'nonLine'], ['textshadow', 'closed', 'anyText'], ['arrows', 'closed', 'allLines'], ['line', 'closed', 'anyLine'], ['label', 'closed', 'anyLine'], ['line-connections', 'closed', 'allLines']],
     });
 
   window.Inspector = Inspector;

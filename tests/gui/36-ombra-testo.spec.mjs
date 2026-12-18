@@ -49,17 +49,85 @@ test.describe('3.10 Ombra del testo', () => {
     await omni.setField('textShadow.blur', 6, 'textshadow');
     await omni.setField('textShadow.dx', 4, 'textshadow');
     await omni.setField('textShadow.dy', -3, 'textshadow');
-    await page.evaluate(() => UI.parts.applyAll('textShadow.color', '#ff0000'));
-    await page.evaluate(() => UI.parts.applyAll('textShadow.opacity', 0.8));
-    expect((await omni.obj(id)).textShadow).toMatchObject({ type: 'drop', color: '#ff0000', opacity: 0.8, blur: 6, dx: 4, dy: -3 });
+    await omni.choosePaletteColor('textShadow.color', '#ff3b30', 'textshadow');
+    await omni.setField('textShadow.opacity', 0.8, 'textshadow');
+    expect((await omni.obj(id)).textShadow).toMatchObject({ type: 'drop', color: '#ff3b30', opacity: 0.8, blur: 6, dx: 4, dy: -3 });
     const css = await textShadowCSS(omni, id);
-    expect(css).toContain('rgba(255, 0, 0, 0.8)'); expect(css).toContain('4px -3px 6px');
+    expect(css).toContain('rgba(255, 59, 48, 0.8)'); expect(css).toContain('4px -3px 6px');
     // Nessuna: le righe dei valori spariscono e l'ombra pure
     await omni.setField('textShadow.type', 'none', 'textshadow');
     await expect(omni.pane('textshadow').getByText('Sfocatura')).toBeHidden();
     expect(await textShadowCSS(omni, id)).toBe('none');
     await omni.cmd('z');
     expect((await omni.obj(id)).textShadow.type).toBe('drop');
+  });
+
+  test('Scostamenti X/Y collegabili, valori con unità e collegamento salvato', async ({ omni, page }) => {
+    const id = await shapeWithText(page);
+    await omni.addProperty('textshadow');
+    const pane = await omni.openPane('textshadow');
+    const link = pane.locator('[data-pair-link]');
+    await expect(link).toHaveAttribute('aria-pressed', 'false');
+    await expect(pane.locator('output[data-pt]')).toHaveText('3 pt');
+    await expect(pane.locator('output[data-pct]')).toHaveText('50 %');
+    await expect(pane.locator('input[type=color]')).toHaveCount(0);
+    await link.click();
+    expect((await omni.obj(id)).textShadow).toMatchObject({ dx: 1, dy: 2, linkOffsets: true });
+    await omni.setField('textShadow.dx', '(1,5 + 0,5) * -2 pt', 'textshadow');
+    expect((await omni.obj(id)).textShadow).toMatchObject({ dx: -4, dy: -4 });
+    await page.evaluate(() => App.undo());
+    expect((await omni.obj(id)).textShadow).toMatchObject({ dx: 1, dy: 2, linkOffsets: true });
+    await page.evaluate(() => App.undo());
+    await expect(link).toHaveAttribute('aria-pressed', 'false');
+    await link.click();
+    expect(await omni.reopen('scostamento.oc')).toBe(true);
+    expect((await omni.obj(id)).textShadow.linkOffsets).toBe(true);
+    await page.evaluate(id => { App.select([id]); App.canvas().units = 'mm'; App.changed(); }, id);
+    await omni.setField('textShadow.dy', '12 mm / 2', 'textshadow');
+    // L'unità si scrive alla fine dell'espressione.
+    expect((await omni.obj(id)).textShadow.dy).toBe(2);
+    const y = omni.field('textShadow.dy', 'textshadow');
+    await expect(y).toHaveAttribute('aria-invalid', 'true');
+    await expect(y).toBeFocused();
+    await expect(pane.locator('[data-pair-error]')).toBeVisible();
+    await y.press('Escape');
+    await expect(y).not.toHaveAttribute('aria-invalid', 'true');
+    await expect(pane.locator('[data-pair-error]')).toBeHidden();
+    await omni.setField('textShadow.dy', '12 / 2 mm', 'textshadow');
+    expect((await omni.obj(id)).textShadow.dy).toBeCloseTo(17.0079);
+    await expect(omni.field('textShadow.dx', 'textshadow')).toHaveValue('6');
+  });
+
+  test('Scostamento relativo dalla tastiera e trascinamento con ripristino', async ({ omni, page }) => {
+    const first = await shapeWithText(page);
+    await omni.addProperty('textshadow');
+    const second = await shapeWithText(page, 'Seconda', {
+      textShadow: { type: 'drop', color: '#000000', blur: 3, dx: 4, dy: -2, linkOffsets: true },
+    }, [340, 100, 150, 100]);
+    await page.evaluate(ids => App.select(ids, false, { raw: true }), [first, second]);
+    const pane = await omni.openPane('textshadow');
+    const x = omni.field('textShadow.dx', 'textshadow');
+    const link = pane.locator('[data-pair-link]');
+    await expect(x).toHaveAttribute('placeholder', 'Misto');
+    await expect(link).toHaveAttribute('aria-pressed', 'mixed');
+    const history = (await omni.history()).undo;
+    await x.press('ArrowUp');
+    await x.press('ArrowUp');
+    await x.press('Tab');
+    expect((await omni.history()).undo).toBe(history + 1);
+    expect((await omni.obj(first)).textShadow).toMatchObject({ dx: 3, dy: 2 });
+    expect((await omni.obj(second)).textShadow).toMatchObject({ dx: 6, dy: 6 });
+    const prefix = pane.locator('[data-pair-prefix="textShadow.dx"]');
+    await prefix.scrollIntoViewIfNeeded();
+    const rect = await prefix.boundingBox(), left = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
+    await page.mouse.move(left, y);
+    await page.mouse.down();
+    await page.mouse.move(left + 8, y, { steps: 4 });
+    expect((await omni.obj(first)).textShadow.dx).toBe(7);
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    expect((await omni.obj(first)).textShadow.dx).toBe(3);
+    expect((await omni.history()).undo).toBe(history + 1);
   });
 
   test('3.10.4 esportazione SVG, involucro, PDF e salvataggio', async ({ omni, page }) => {

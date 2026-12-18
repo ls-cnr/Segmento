@@ -147,10 +147,16 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     Inspector
       // ---- the centre node of a multipart connection: its label, the heads of its branches, new branches ----------
       .section('multipart', {
-        body: () => `<div class="irow"><span class="ilabel"${tx('multipart.style')}</span><span class="ictl"><select class="popup" data-hub="style"${ta('aria-label', 'multipart.style')}>${HUB_STYLES.map(k => `<option value="${k}">${esc(tr('multipart.style.' + k))}</option>`).join('')}</select></span></div>` +
-          `<div class="irow" data-hub-label-row><span class="ilabel"${tx('multipart.label')}</span><span class="ictl"><input class="field" type="text" data-hub="label"${ta('placeholder', 'multipart.labelNone')}${ta('aria-label', 'multipart.label')}></span></div>` +
-          `<div class="irow" data-hub-label-row><span class="ilabel"></span><span class="ictl"><label class="check"><input type="checkbox" data-hub="outline"><span${tx('multipart.outline')}</span></label></span></div>` +
-          `<div class="irow"><span class="ilabel"></span><span class="ictl"><span class="hint" data-hub-count></span></span></div>`,
+        fields: [
+          { label: 'multipart.style', type: 'select/text', property: 'style', params: {
+            binding: 'hub', options: HUB_STYLES.map(key => [key, 'multipart.style.' + key]),
+          } },
+          { label: 'multipart.label', type: 'text', property: 'label', attrs: { 'data-hub-label-row': '' },
+            params: { binding: 'hub', placeholderKey: 'multipart.labelNone' } },
+          { type: 'checkbox', property: 'outline', attrs: { 'data-hub-label-row': '' },
+            params: { binding: 'hub', text: 'multipart.outline' } },
+          { type: 'slot', params: { tag: 'span', className: 'hint', attrs: { 'data-hub-count': '' } } },
+        ],
         update(hp, ctx) {
           const App = A(), o = ctx.o && App.isHub(ctx.o) ? ctx.o : null; if (!o) return;
           const lab = hp.querySelector('[data-hub="label"]'); if (document.activeElement !== lab) lab.value = o.text || ''; lab.readOnly = !!(o.ptype && App.scriptOf(o));

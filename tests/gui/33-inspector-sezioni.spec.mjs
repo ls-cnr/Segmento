@@ -12,7 +12,13 @@ async function shapeLineText(omni) {
   await omni.key('Escape'); await omni.clickEmpty();
   return { a, b, l, t };
 }
-async function pick(omni, page, ids) { await page.evaluate((ids) => App.select(ids, false, { raw: true }), [].concat(ids)); await expect.poll(() => page.evaluate(() => document.querySelectorAll('#inspector .ins-scroll > .pane').length)).toBeGreaterThan(0); }
+async function pick(omni, page, ids) {
+  const targetKey = await page.evaluate(ids => {
+    App.select(ids, false, { raw: true });
+    return App.targets().map(o => o.id).join('|');
+  }, [].concat(ids));
+  await expect.poll(() => page.evaluate(() => document.querySelector('#inspector')._valueTargets)).toBe(targetKey);
+}
 
 test.describe('3.7 Sezioni dell\'inspector', () => {
   test('3.7.1 sezioni predefinite: aperte, chiuse e facoltative per forma, linea e testo', async ({ omni, page }) => {
@@ -50,7 +56,7 @@ test.describe('3.7 Sezioni dell\'inspector', () => {
   test('3.7.1c selezione multipla, gruppo e forma combinata', async ({ omni, page }) => {
     const { a, b, l, t } = await shapeLineText(omni);
     await pick(omni, page, [a.id, b.id, l.id, t.id]);
-    expect(await state(page)).toEqual({ geometry: false, align: true, group: true, fill: false, shadow: false, stroke: false, font: false, textpos: false, typo: false, textshadow: false, hops: false, label: false });
+    expect(await state(page)).toEqual({ geometry: false, align: true, group: true, fill: false, shadow: false, stroke: false, font: false, textpos: false, typo: false, textshadow: false, line: false, label: false });
     await pick(omni, page, [a.id, b.id]);
     expect(await state(page)).not.toHaveProperty('textshadow');   // nessun testo
     await omni.kb.press(`${MOD}+Shift+g`);

@@ -48,17 +48,27 @@ test.describe('40 Gantt: nomi, risorse, linea scura, nomi nelle barre', () => {
     const ids = await gantt(page);
     await param(page, ids.gid, 'resources', true);
     await select(page, ids.a);
+    const pane = omni.pane('ganttel');
+    await expect(pane.locator('[data-inspector-placeholder]')).toHaveCount(0);
     const add = page.locator('#inspector [data-gantt-res-add]');
     await add.fill('Anna, Luca'); await add.press('Enter');
     expect(await page.evaluate((id) => App.find(id).gantt.resources, ids.a)).toEqual(['Anna', 'Luca']);
-    await expect(page.locator('#inspector .gantt-chip')).toHaveCount(2);
+    await expect(pane.getByRole('listitem')).toHaveCount(2);
     await expect(page.locator(`#content .gantt-res[data-gantt-res="${ids.a}"]`)).toHaveText('Anna, Luca');
-    await page.locator('#inspector [data-gantt-res-del="Anna"]').click();
+    const remove = pane.getByRole('button', { name: 'Togli la risorsa Anna' });
+    await remove.press('Enter');
     expect(await page.evaluate((id) => App.find(id).gantt.resources, ids.a)).toEqual(['Luca']);
+    await expect(pane.getByRole('button', { name: 'Togli la risorsa Luca' })).toBeFocused();
     // the other elements are offered the resources already used
     await select(page, ids.d);
-    await expect(page.locator('#inspector [data-gantt-res-list] option')).toHaveCount(1); // the inspector updates after the selection
-    expect(await page.locator('#inspector [data-gantt-res-list] option').evaluateAll(os => os.map(o => o.value))).toEqual(['Luca']);
+    const suggestions = pane.locator('datalist#gantt-res-list option');
+    await expect(suggestions).toHaveCount(1); // the inspector updates after the selection
+    await expect(suggestions.first()).toHaveAttribute('value', 'Luca');
+    await add.fill('Luca');
+    await pane.getByRole('button', { name: 'Aggiungi risorsa' }).click();
+    expect(await page.evaluate((id) => App.find(id).gantt.resources, ids.d)).toEqual(['Luca']);
+    await page.locator('#modern-undo').click();
+    await expect(pane.getByRole('listitem')).toHaveCount(0);
   });
 
   test('40.4 la colonna delle risorse sta fra i nomi e le barre e sposta le barre; spenta sparisce', async ({ omni, page }) => {
@@ -75,11 +85,28 @@ test.describe('40 Gantt: nomi, risorse, linea scura, nomi nelle barre', () => {
   test('40.5 linea scura: senza data ogni 7 giorni; con la data all\'inizio di ogni mese; le scelte dipendono dall\'unità', async ({ omni, page }) => {
     const ids = await gantt(page);
     await page.evaluate((gid) => { App.selection = App.host(gid).objects.map(o => o.id); App.changed(); }, ids.gid);
-    await page.locator('#layout-params [data-layout-k="majorOn"]').check();
+    const params = page.locator('#layout-params');
+    const every = params.getByRole('group', { name: 'Ogni', exact: true });
+    await expect(every).toHaveCount(0);
+    const show = params.locator('.irow:has([data-layout-k="majorOn"])');
+    await expect(show.locator('.ilabel')).toHaveText('Mostra');
+    await expect(params.locator('.field-subgroup [data-layout-k="majorOn"]')).toHaveCount(0);
+    await show.getByRole('checkbox', { name: 'Linea scura' }).check();
     expect(await page.evaluate((gid) => Gantt.grid(App.host(gid)).majors, ids.gid)).toEqual([7]);
     await expect(page.locator('#content .gantt-major')).toHaveCount(1);
-    await expect(page.locator('#layout-params [data-layout-set^="major:"]')).toHaveCount(4); // day: week, month, quarter, year
-    await param(page, ids.gid, 'major', 'month');
+    const segments = every.getByRole('button');
+    await expect(every).toHaveClass(/field-text-segments/);
+    await expect(segments).toHaveCount(4); // day: week, month, quarter, year
+    await expect(every.getByRole('button', { name: 'Settimana' })).toHaveAttribute('aria-pressed', 'true');
+    const widths = await segments.evaluateAll(buttons => buttons.map(button => button.getBoundingClientRect().width));
+    expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(1);
+    const labels = await params.locator('.irow:has([data-seg-layout-k="major"], [data-layout-k="totalUnits"], [data-layout-k="startDate"]) > .ilabel')
+      .evaluateAll(rows => rows.map(label => ({ left: label.getBoundingClientRect().left, align: getComputedStyle(label).textAlign })));
+    expect(labels).toHaveLength(3);
+    expect(labels.every(label => label.left === labels[0].left && label.align === 'left')).toBe(true);
+    await every.getByRole('button', { name: 'Settimana' }).press('ArrowRight');
+    await expect(every.getByRole('button', { name: 'Mese' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(every.getByRole('button', { name: 'Mese' })).toBeFocused();
     await param(page, ids.gid, 'startDate', '2027-01-27');
     expect(await page.evaluate((gid) => Gantt.grid(App.host(gid)).majors, ids.gid)).toEqual([5]); // 1 February
     await param(page, ids.gid, 'unit', 'month');

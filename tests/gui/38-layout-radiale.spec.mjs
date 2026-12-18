@@ -42,7 +42,9 @@ test.describe('3.12 Layout radiale', () => {
     await expect(bar(page)).toBeVisible();
     await expect(bar(page)).toContainText('Radiale');
     await expect(ui(page).locator('.lb-row')).toHaveCount(2);
-    for (const k of ['radius', 'gap', 'rotation']) await expect(ui(page).locator(`input[type="range"][data-layout-k="${k}"]`)).toBeVisible();
+    await expect(ui(page).locator('input[type="range"][data-layout-k="radius"]')).toBeVisible();
+    await expect(ui(page).locator('input[type="range"][data-layout-k="gap"]')).toBeVisible();
+    await expect(ui(page).locator('[aria-controls="field-angle-layout-k-rotation"]')).toBeVisible();
     await expect(ui(page).locator('[data-layout-op="promote"]')).toHaveCount(0);   // i livelli sono gli anelli
     // passando a Gerarchico ognuno riparte dai suoi valori; il posto del diagramma resta
     const origin = await page.evaluate(() => T()?.layout.origin);
@@ -73,8 +75,9 @@ test.describe('3.12 Layout radiale', () => {
   test('3.12.3 raggio e separazione con i cursori, un solo ⌘Z', async ({ page }) => {
     const ids = await radial(page);
     const p0 = await polar(page, ids, 'R');
-    await ui(page).locator('[data-layout-k="radius"]').fill('220');
-    await expect(ui(page).locator('[data-layout-out="radius"]')).toHaveText('220 pt');
+    const radius = ui(page).locator('[data-layout-k="radius"]');
+    await radius.fill('220');
+    await expect(radius).toHaveValue('220');
     const p1 = await polar(page, ids, 'R');
     expect(p1.A.r).toBeCloseTo(220, 0);
     expect(p1.A1.r).toBeGreaterThan(p0.A1.r + 100);
@@ -151,11 +154,17 @@ test.describe('3.12 Layout radiale', () => {
   test('3.12.7 rotazione del diagramma e ramo sull\'asse', async ({ page }) => {
     const ids = await radial(page);
     const p0 = await polar(page, ids, 'R');
-    await ui(page).locator('[data-layout-k="rotation"]').fill('40');
-    await expect(ui(page).locator('[data-layout-out="rotation"]')).toHaveText('40°');
+    const rotation = ui(page).locator('[data-layout-k="rotation"]');
+    await rotation.fill('40'); await rotation.press('Enter');
+    await expect(rotation).toHaveValue('40');
     const p1 = await polar(page, ids, 'R');
     for (const k of ['A', 'B', 'A1', 'C1']) expect(angDiff(p1[k].a, p0[k].a + 40)).toBeLessThan(.5);
     expect(p1.A.r).toBeCloseTo(p0.A.r, 0);
+    await ui(page).locator('[aria-controls="field-angle-layout-k-rotation"]').click();
+    await ui(page).locator('[data-angle-value="270"]').click();
+    await expect(rotation).toHaveValue('-90');
+    const preset = await polar(page, ids, 'R');
+    expect(angDiff(preset.A.a, p0.A.a - 90)).toBeLessThan(.5);
     // ramo sull'asse: C va in alto (ore 12), tutto il resto ruota con lui
     await page.evaluate((id) => App.select([id]), ids.C);
     await ui(page).locator('[data-layout-op="branch-axis"]').click();

@@ -16,7 +16,7 @@ async function openShapes(omni) {
 async function saveAsShape(omni, name, shape = 'Star', at = [100, 100]) {
   const s = await omni.drawShape(at[0], at[1], 80, 50);
   await omni.clickObj(s.id); await omni.openPane('shape');
-  await omni.pane('shape').locator(`[data-shape="${shape}"]`).click();
+  await omni.chooseShape(shape);
   await openShapes(omni);
   await panel(omni.page).locator('[data-sk-action="save-shape"]').click();
   const f = panel(omni.page).locator('[data-sk-shape-name]'); await f.fill(name); await f.press('Enter');
@@ -38,13 +38,13 @@ test.describe('5 Stili — sagome personali', () => {
     // un'altra forma prende la sagoma dal selettore Forma
     const r = await omni.drawShape(300, 100, 80, 50);
     await omni.clickObj(r.id); await omni.openPane('shape');
-    const b = omni.pane('shape').locator('[data-sagoma="stellina"]');
+    const b = (await omni.openShapePicker()).locator('[data-sagoma="stellina"]');
     await expect(b).toBeVisible(); await b.click();
     expect(await omni.obj(r.id)).toMatchObject({ shape: 'Star', sagoma: 'stellina' });
-    await expect(b).toHaveClass(/\bon\b/);
+    await expect(omni.pane('shape').locator('button.field-shape')).toHaveAttribute('title', 'Stellina');
     await expect(page.locator('#inspector')).toContainText('Stellina');
     // una sagoma inclusa toglie il collegamento
-    await omni.pane('shape').locator('[data-shape="Circle"]').click();
+    await omni.chooseShape('Circle');
     expect((await omni.obj(r.id)).sagoma).toBeUndefined();
     // Annulla: ogni passo uno alla volta, fino a prima del salvataggio
     for (let i = 0; i < 2; i++) await page.locator('#modern-undo').click();
@@ -58,9 +58,9 @@ test.describe('5 Stili — sagome personali', () => {
     await saveAsShape(omni, 'Segnale');
     const r = await omni.drawShape(300, 260, 120, 60);
     await omni.clickObj(r.id); await omni.openPane('shape');
-    await omni.pane('shape').locator('[data-sagoma="segnale"]').click();
+    await omni.chooseShape('sagoma:segnale');
     const h = await omni.drawShape(100, 400, 80, 50);
-    await omni.clickObj(h.id); await omni.pane('shape').locator('[data-shape="Hexagon"]').click();
+    await omni.clickObj(h.id); await omni.chooseShape('Hexagon');
     await panel(page).locator('[data-sk-action="save-shape"]').click();
     const f = panel(page).locator('[data-sk-shape-name]'); await f.fill('segnale');
     await expect(panel(page).locator('[data-sk-shape-note]')).toContainText('esiste già');
@@ -85,7 +85,7 @@ test.describe('5 Stili — sagome personali', () => {
     // una forma che la prende tiene le proporzioni della sagoma
     const r = await omni.drawShape(300, 100, 90, 90);
     await omni.clickObj(r.id); await omni.openPane('shape');
-    await omni.pane('shape').locator('[data-sagoma="cornice"]').click();
+    await omni.chooseShape('sagoma:cornice');
     const o = await omni.obj(r.id);
     expect(o).toMatchObject({ shape: 'Compound', sagoma: 'cornice', keepAspect: true });
     expect(o.w / o.h).toBeCloseTo(d.aspect, 1);
@@ -119,7 +119,7 @@ test.describe('5 Stili — sagome personali', () => {
     expect((await defs(page)).map(d => d.id)).toEqual(['valvola', 'doppia']);
     const r = await omni.drawShape(200, 200, 100, 60);
     await omni.clickObj(r.id); await omni.openPane('shape');
-    await omni.pane('shape').locator('[data-sagoma="valvola"]').click();
+    await omni.chooseShape('sagoma:valvola');
     const mags = await page.evaluate((id) => Model.magnetPoints(App.find(id), App.find).map(p => [Math.round(p.x), Math.round(p.y)]), r.id);
     const o = await omni.obj(r.id);
     expect(mags).toEqual([[Math.round(o.x + o.w / 2), Math.round(o.y)], [Math.round(o.x + o.w / 2), Math.round(o.y + o.h)]]);
@@ -245,7 +245,7 @@ test.describe('5 Stili — sagome personali', () => {
     await omni.clickEmpty(); await omni.clickObj(id);
     expect(await page.evaluate(() => { App.togglePointEdit(true); return App.pointEdit; }), 'l\'Editor punti non si apre su un riferimento').toBe(false);
     await omni.openPane('shape');
-    const box = page.locator('#inspector .shape-picker + .sagoma-ref');
+    const box = page.locator('#inspector [data-inspector-shape-reference]');
     await expect(box).toBeVisible();
     await expect(box).toContainText('Riferimento a «Stellina»');
     await omni.barRun('sagoma.unlink');   // «Rendi copia» è nella barra dei Comandi (U3)
@@ -267,7 +267,7 @@ test.describe('5 Stili — sagome personali', () => {
     const copy = (await sel(page)).id;
     await omni.clickEmpty();
     const h = await omni.drawShape(100, 400, 80, 50);
-    await omni.clickObj(h.id); await omni.openPane('shape'); await omni.pane('shape').locator('[data-shape="Cloud"]').click();
+    await omni.clickObj(h.id); await omni.openPane('shape'); await omni.chooseShape('Cloud');
     await panel(page).locator('[data-sk-action="save-shape"]').click();
     const f = panel(page).locator('[data-sk-shape-name]'); await f.fill('Segno'); await f.press('Enter');
     expect((await omni.obj(ref)).shape, 'il riferimento segue la sagoma').toBe('Cloud');
@@ -279,7 +279,7 @@ test.describe('5 Stili — sagome personali', () => {
     await page.evaluate(() => localStorage.setItem('segmento.sagoma.mode', 'copy'));
     const r = await omni.drawShape(300, 260, 120, 60);
     await omni.clickObj(r.id); await omni.openPane('shape');
-    await omni.pane('shape').locator('[data-sagoma="stellina"]').click();
+    await omni.chooseShape('sagoma:stellina');
     expect((await omni.obj(r.id)).shape).toBe('Star');
     expect((await omni.obj(r.id)).sagoma).toBeUndefined();
     await expect(choice(page).locator('[data-sg-mode="copy"]')).toHaveAttribute('aria-pressed', 'true');
@@ -320,7 +320,7 @@ test.describe('5 Stili — sagome personali', () => {
     await expect(panel(page).locator('[data-sk-shape="sagoma:semaforo"] svg path'), 'l\'icona disegna tutte le parti').toHaveCount(4);
     // non entra nel selettore Forma (non si applica a una forma sola)
     const r = await omni.drawShape(300, 300, 60, 60); await omni.clickObj(r.id); await omni.openPane('shape');
-    await expect(omni.pane('shape').locator('[data-sagoma="semaforo"]')).toHaveCount(0);
+    await expect((await omni.openShapePicker()).locator('[data-sagoma="semaforo"]')).toHaveCount(0);
     // un oggetto complesso non si salva come sagoma
     await page.evaluate(() => App.createDiagram('hierarchical', { x: 300, y: 450 }));
     await expect(panel(page).locator('[data-sk-action="save-shape"]')).toBeDisabled();
@@ -375,7 +375,7 @@ test.describe('5 Stili — sagome personali', () => {
     const g = await groupOf(page, gid);
     await omni.clickObj(g.parts[2].id); await omni.clickObj(g.parts[2].id);
     expect(await page.evaluate(() => App.focusGroup), 'nella copia si entra nelle parti').toBe(gid);
-    await omni.openPane('fill'); await omni.pane('fill').locator('.swatches i[data-c="#007aff"]').first().click();
+    await omni.choosePaletteColor('fill.color', '#007aff');
     expect((await groupOf(page, gid)).parts[2].fill, 'e la si ricolora').toBe('#007aff');
     // un riferimento diventa copia con «Rendi copia»
     await page.keyboard.press('Escape'); await omni.clickEmpty();

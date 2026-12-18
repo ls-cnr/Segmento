@@ -92,18 +92,30 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     'Liberation Mono', 'Liberation Sans', 'Liberation Serif', 'Lucida Console', 'Lucida Grande', 'Lucida Sans Unicode', 'Marker Felt', 'Menlo', 'Monaco', 'Noteworthy', 'Noto Sans', 'Noto Serif',
     'Optima', 'Palatino', 'Palatino Linotype', 'Papyrus', 'Phosphate', 'Rockwell', 'Segoe Print', 'Segoe UI', 'SF Mono', 'SF Pro', 'Skia', 'Snell Roundhand', 'Tahoma', 'Times', 'Times New Roman',
     'Trattatello', 'Trebuchet MS', 'Ubuntu', 'Verdana', 'Zapfino'];
-  let installed = null;
-  function installedFonts() {
-    if (installed) return installed;
-    const c = document.createElement('canvas').getContext('2d'), probe = 'mmmmmmmmmmlliWW@#0', base = ['monospace', 'serif', 'sans-serif'];
-    const w = (font) => { c.font = `72px ${font}`; return c.measureText(probe).width; };
-    const ref = base.map(w);
-    installed = FONT_CANDIDATES.filter(f => base.some((b, i) => w(`'${f}', ${b}`) !== ref[i]));
-    return installed;
+  const availability = new Map();
+  let probeFont;
+  function hasFont(family) {
+    if (!availability.has(family)) {
+      if (!probeFont) {
+        const context = document.createElement('canvas').getContext('2d');
+        const base = ['monospace', 'serif', 'sans-serif'];
+        const width = font => {
+          context.font = `72px ${font}`;
+          return context.measureText('mmmmmmmmmmlliWW@#0').width;
+        };
+        const widths = base.map(width);
+        probeFont = name => base.includes(name.toLowerCase()) ||
+          base.some((fallback, i) => width(`${Fields.cssFontName(name)}, ${fallback}`) !== widths[i]);
+      }
+      availability.set(family, probeFont(family));
+    }
+    return availability.get(family);
   }
+  const installedFonts = () => FONT_CANDIDATES.filter(hasFont);
 
   const Kit = window.StyleKit = {
     _key: undefined, _kit: null,
+    hasFont,
     // The active document's style (sanitised once per change).
     get kit() {
       const raw = A()?.doc?.styleKit, key = raw ? JSON.stringify(raw) : '';
@@ -111,9 +123,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       return this._kit;
     },
     init() {
-      this.applyInspector(); this._shown = this.viewKey();
+      this.syncSelection(); this._shown = this.viewKey();
       // undo/redo, opening a file and switching tabs all go through App.changed()
-      A().on(() => { const v = this.viewKey(); if (v !== this._shown) { this._shown = v; this.applyInspector(); this.render(); } });
+      A().on(() => { const v = this.viewKey(); if (v !== this._shown) { this._shown = v; this.syncSelection(); this.render(); } });
     },
     viewKey() { const k = this.kit; void k; return this._key + '|' + JSON.stringify(A()?.doc?.shapes || []); },
     /* custom shapes in the style */
@@ -153,47 +165,13 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     serialize() { return JSON.stringify(this.bundle(this.kit), null, 2); },
 
     /* ---------- inspector ---------- */
-    // Rebuilds the colour swatches, the font menu and the shape picker from the kit.
-    applyInspector() {
-      if (!this.kit) return;
-      const ins = $('#inspector'); if (!ins) return;
-      const scope = [ins, $('#property-store')].filter(Boolean);
-      const each = (sel, fn) => scope.forEach(r => $$(sel, r).forEach(fn));
-      // the font pane gets its own row of swatches, after the colour well
-      each('[data-k="font.color"]', well => {
-        const row = well.closest('.irow'); if (!row || row.nextElementSibling?.querySelector('[data-swatch="font.color"]')) return;
-        row.insertAdjacentHTML('afterend', '<div class="irow font-swatches"><span class="ilabel"></span><span class="ictl"><span class="swatches" data-swatch="font.color"></span></span></div>');
-      });
-      for (const [role, path] of [...Object.entries(SWATCH_PATH), ['fill', 'fill.color2']]) // the gradient's second colour uses the fill colours too
-        each(`.swatches[data-swatch="${path}"]`, s => { s.innerHTML = Fields.swatchItems(this.colorsFor(role), c => this.colorLabel(c)); });
-      each('.shape-picker', p => {
-        if (!p.nextElementSibling?.matches('.sagoma-ref')) p.insertAdjacentHTML('afterend', '<div class="sagoma-ref" hidden><span class="sagoma-ref-t"></span></div>');
-        $$('[data-sagoma]', p).forEach(b => b.remove());
-        for (const d of (window.ShapeLib?.defs() || []).filter(window.ShapeLib.simple))
-          p.insertAdjacentHTML('beforeend', `<button data-shape="sagoma:${esc(d.id)}" data-sagoma="${esc(d.id)}" title="${esc(d.name)}" aria-label="${esc(d.name)}">${window.ShapeLib.icon(d, 26)}</button>`);
-      });
-      each('select[data-k="font.family"]', sel => { sel.innerHTML = this.kit.fonts.map(f => `<option value="${esc(f)}" style="font-family:'${esc(f)}'">${esc(f)}</option>`).join(''); });
-      this.syncSelection();
-    },
-    // Values the selection already uses stay available even if the style leaves them out.
     syncSelection() {
       if (!this.kit) return;
       const A = window.App, ts = A?.targets ? A.targets() : [];
-      const used = (get) => [...new Set(ts.map(get).filter(Boolean))];
-      const fonts = used(o => o.font?.family), shapes = used(o => o.type !== 'line' && (o.sagoma ? 'sagoma:' + o.sagoma : o.shape));
-      $$('select[data-k="font.family"]').forEach(sel => {
-        $$('option[data-extra]', sel).forEach(o => o.remove());
-        for (const f of fonts) if (!this.kit.fonts.includes(f)) sel.insertAdjacentHTML('beforeend', `<option value="${esc(f)}" data-extra title="${esc(tr('sk.notInStyle'))}">${esc(tr('sk.outOfStyle', { font: f }))}</option>`);
-      });
-      $$('.shape-picker').forEach(p => { // the style's shapes first, in its order
-        const by = new Map($$('[data-shape]', p).map(b => [b.dataset.shape, b]));
-        for (const n of [...this.kit.shapes, ...this.library().filter(n => !this.kit.shapes.includes(n))]) { const b = by.get(n); if (b) p.append(b); }
-      });
-      $$('.shape-picker [data-shape]').forEach(b => { b.hidden = !this.kit.shapes.includes(b.dataset.shape) && !shapes.includes(b.dataset.shape); });
       // a referenced custom shape: its outline comes from the shape; Unlink makes it a copy
       const SLr = window.ShapeLib, rg = SLr ? [...new Set(ts.map(o => SLr.refGroup(o)).filter(Boolean))] : [];
       const refs = [...ts.filter(o => o.type !== 'line' && o.sagoma), ...rg], one = refs.length && refs.every(o => o.sagoma === refs[0].sagoma) ? SLr?.find(refs[0].sagoma) : null;
-      $$('.shape-picker + .sagoma-ref').forEach(box => {
+      $$('[data-inspector-shape-reference]').forEach(box => {
         box.hidden = !refs.length;
         if (!refs.length) return;
         $('.sagoma-ref-t', box).textContent = one ? tr('shp.refNote', { name: one.name }) : tr('shp.refNoteMany', { n: refs.length });

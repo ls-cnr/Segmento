@@ -60,12 +60,15 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (gesture === o.id && pane.dataset.computedId === o.id) return; // a slider is moving: rebuilt when it is let go
     if (pane.contains(document.activeElement) && document.activeElement.matches('input, select, textarea') && pane.dataset.computedId === o.id) return;
     pane.dataset.computedKey = key; pane.dataset.computedId = o.id;
-    props.replaceChildren(propsForm(o, sc, (d) => Computed.propValue(o, d), (d, v, live) => store(o, (cc) => { cc.props = { ...(cc.props || {}), [d.name]: v }; }, live)));
+    props.replaceChildren(propsForm(o, sc, (d) => Computed.propValue(o, d), (d, v, live) => store(o, (cc) => { cc.props = { ...(cc.props || {}), [d.name]: v }; }, live), 'computed'));
     data.replaceChildren();
     if (!sc) return;
     const { cols, fixed, extra } = columnsOf(sc, c.data);
     if (!fixed && c.preset) return; // a preset without data
     data.append(h(`<div class="computed-sub">${esc(tr('computed.data'))}</div>`));
+    data.append(h(Fields.inspectorControl({ type: 'placeholder', property: 'computed-data-table', params: {
+      caption: 'ins.objectData', render: () => '',
+    } })));
     data.append(dataTable(o, cols.map(x => ({ ...x })), aligned(c.data, cols), fixed,
       (nc, nr) => store(o, (cc) => { cc.data = { columns: nc.map(x => ({ name: x.name, type: x.type })), rows: clone(nr) }; }, false), extra));
   }
@@ -262,9 +265,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   {
     const { tx, ta, $ } = Inspector.helpers;
     Inspector.section('computed', {
-      body: () => `<div class="irow"><span class="ilabel"${tx('computed.preset')}</span><span class="ictl"><span class="computed-value" data-computed="preset"></span></span></div>` +
-        `<div class="irow"><span class="ilabel"${tx('computed.state')}</span><span class="ictl"><span class="computed-value" data-computed="state"></span></span></div>` +
-        `<p class="uml-warning" data-computed="error" hidden></p><div data-computed="props"></div><div data-computed="data"></div>`,
+      fields: [
+        ...['preset', 'state'].map(key => ({ label: 'computed.' + key, type: 'readout', property: key,
+          params: { binding: 'computed', className: 'computed-value' },
+        })),
+        { type: 'slot', bare: true, params: { tag: 'p', className: 'uml-warning', attrs: { 'data-computed': 'error', hidden: '' } } },
+        { type: 'slot', bare: true, params: { attrs: { 'data-computed': 'props' } } },
+        { type: 'slot', bare: true, params: { attrs: { 'data-computed': 'data' } } },
+      ],
       update(cp, ctx) {
         const A = window.App, o = ctx.o && ctx.o.shape === 'Computed' && ctx.o.computed && window.Computed ? ctx.o : null; if (!o) return;
         const st = Computed.status(o);

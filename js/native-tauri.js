@@ -45,6 +45,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     isApp: true,
     platform: 'darwin',
     open: () => invoke('open_dialog'),
+    pickImage: (extensions) => invoke('pick_image', { extensions }),
     // .oc files are ZIP archives: the bytes go as the raw body, names and paths in headers
     saveDocument: ({ suggestedName, data, currentPath }) => invoke('save_document', bytes(data), { headers: { 'x-name': h(suggestedName || ''), 'x-path': h(currentPath || '') } }),
     writeDocument: (filePath, data) => invoke('write_document', bytes(data), { headers: { 'x-path': h(filePath) } }),

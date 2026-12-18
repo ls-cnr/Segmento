@@ -24,13 +24,22 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   Inspector
     // ---- several objects: group them, the operations with shapes; a closed reference to a custom shape ----------
     .section('group', {
-      body: () => { return `<p class="hint" data-group-hint></p><div class="shape-ops" data-shape-ops><span class="sub-title"${tx('group.shapeOps')}</span><p class="hint" data-shape-ops-hint></p></div>`; },
+      fields: [
+        { type: 'slot', bare: true, params: { tag: 'p', className: 'hint', attrs: { 'data-group-hint': '' } } },
+        { type: 'slot', bare: true, params: { className: 'sagoma-ref', attrs: { hidden: '' }, fields: [
+          { type: 'slot', bare: true, params: { tag: 'span', className: 'sagoma-ref-t' } },
+        ] } },
+        { type: 'slot', bare: true, params: { className: 'shape-ops', attrs: { 'data-shape-ops': '' }, fields: [
+          { render: () => `<span class="sub-title"${tx('group.shapeOps')}</span>` },
+          { type: 'slot', bare: true, params: { tag: 'p', className: 'hint', attrs: { 'data-shape-ops-hint': '' } } },
+        ] } },
+      ],
       update(gp, ctx) {
         const App = A(), Model = M(), sel = ctx.sel, selGroup = ctx.group, units = App.selectedUnits(), c = App.canvas();
         $('[data-group-hint]', gp).innerHTML = App.focusGroup ? esc(tr('group.editingHint')) : selGroup && Model.groupById(c, selGroup)?.sagoma ? '' : selGroup ? esc(tr('group.clickAgainHint')) : '';
         // a closed reference: say where its parts come from (Make a copy is in the command bar)
         {
-          let box = $('.sagoma-ref', gp); if (!box) { $('[data-group-hint]', gp).insertAdjacentHTML('afterend', '<div class="sagoma-ref" hidden><span class="sagoma-ref-t"></span></div>'); box = $('.sagoma-ref', gp); }
+          const box = $('.sagoma-ref', gp);
           const g = selGroup && Model.groupById(c, selGroup), d = g && g.sagoma && window.ShapeLib?.find(g.sagoma); box.hidden = !d;
           if (d) { $('.sagoma-ref-t', box).textContent = tr('shp.refNoteGroup', { name: d.name }); }
         }
@@ -42,7 +51,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     })
     // ---- a shape combined from others: which operation, and the way back --------------------------------------
     .section('compound', {
-      body: () => `<p class="compound-info" data-compound-info></p>`,
+      fields: [
+        { type: 'slot', bare: true, params: { tag: 'p', className: 'compound-info', attrs: { 'data-compound-info': '' } } },
+      ],
       update(cp, ctx) { const o = ctx.o; if (o?.combined) { const c = o.combined; $('[data-compound-info]', cp).textContent = tr('compound.info', { op: opName(c), n: c.originals.length }); } },
     });
 

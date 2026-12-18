@@ -1,4 +1,4 @@
-// 3.3 Inspector della linea: Tratto, Punte, Percorso, Connessioni, Etichetta, Salti, Ombra, Dati, Note.
+// 3.3 Inspector della linea: Tratto, Punte, Percorso, Connessioni, Etichetta, Ombra, Dati, Note.
 import { test, expect, nonImpl, nota, MOD } from './support/omni.mjs';
 
 /** Due forme collegate da una linea selezionata. */
@@ -14,12 +14,12 @@ test.describe('3.3 Inspector linea', () => {
   test.describe('Tratto', () => {
     test('3.3.stroke-1 colore e spessore della linea', async ({ omni }) => {
       const id = await free(omni);
-      await omni.setField('stroke.color', '#ff00aa', 'stroke');
+      await omni.choosePaletteColor('stroke.color', '#ff2d55');
       await omni.pane('stroke').locator('input[type=number][data-k="stroke.width"]').fill('5');
       await omni.pane('stroke').locator('input[type=number][data-k="stroke.width"]').press('Enter');
       const o = await omni.obj(id);
-      expect(o.stroke.color).toBe('#ff00aa'); expect(o.stroke.width).toBe(5);
-      expect((await omni.svgHTML(id)).toLowerCase()).toContain('#ff00aa');
+      expect(o.stroke.color).toBe('#ff2d55'); expect(o.stroke.width).toBe(5);
+      expect((await omni.svgHTML(id)).toLowerCase()).toContain('#ff2d55');
     });
     test('3.3.stroke-2 tratteggio', async ({ omni }) => {
       const id = await free(omni);
@@ -43,33 +43,33 @@ test.describe('3.3 Inspector linea', () => {
     test('3.3.arrows-1 la combo mostra anteprime grafiche per tutti i tipi', async ({ omni, page }) => {
       await free(omni);
       await omni.openPane('arrows');
-      await page.locator('[data-arrow-preview="head"]').click();
-      const options = page.locator('[data-arrow-choices="head"] [data-arrow-kind]');
+      await page.locator('button[aria-controls="field-choice-head"]').click();
+      const options = page.locator('[id="field-choice-head"] [data-field-choice]');
       await expect(options).toHaveCount(15);
       expect(await options.locator('svg').count()).toBe(15);
       await omni.key('Escape');
-      await expect(page.locator('[data-arrow-choices="head"]')).toBeHidden();
+      await expect(page.locator('[id="field-choice-head"]')).toBeHidden();
     });
     for (const end of ['head', 'tail']) {
       for (const kind of ['openArrow', 'filledDiamond', 'openCircle', 'crowFoot', 'none']) {
         test(`3.3.arrows-${end}-${kind}`, async ({ omni, page }) => {
           const id = await free(omni);
           await omni.openPane('arrows');
-          await page.locator(`[data-arrow-preview="${end}"]`).click();
-          await page.locator(`[data-arrow-choices="${end}"] [data-arrow-kind="${kind}"]`).click();
+          await page.locator(`button[aria-controls="field-choice-${end}"]`).click();
+          await page.locator(`[id="field-choice-${end}"] [data-field-choice="${kind}"]`).click();
           expect((await omni.obj(id))[end]).toBe(kind);
-          await expect(page.locator(`[data-arrow-preview="${end}"]`)).toContainText(kind === 'none' ? 'Nessuna' : /\w/);
+          await expect(page.locator(`button[aria-controls="field-choice-${end}"]`)).toContainText(kind === 'none' ? 'Nessuna' : /\w/);
         });
       }
     }
     test('3.3.arrows-kbd la combo si usa da tastiera (↓, ↓, Invio)', async ({ omni, page }) => {
       const id = await free(omni);
       await omni.openPane('arrows');
-      await page.locator('[data-arrow-preview="tail"]').focus();
+      await page.locator('button[aria-controls="field-choice-tail"]').focus();
       await omni.key('ArrowDown');
-      await expect(page.locator('[data-arrow-choices="tail"]')).toBeVisible();
+      await expect(page.locator('[id="field-choice-tail"]')).toBeVisible();
       await omni.key('ArrowDown');
-      await expect(page.locator('[data-arrow-choices="tail"] [data-arrow-kind="filledArrow"]')).toBeFocused();
+      await expect(page.locator('[id="field-choice-tail"] [data-field-choice="filledArrow"]')).toBeFocused();
       await omni.key('Enter');
       await expect(page.locator('#text-editor'), 'Invio su un\'opzione della combo non deve aprire l\'editor dell\'etichetta della linea (scorciatoia globale Invio)').toBeHidden();
       expect((await omni.obj(id)).tail, 'la coda cambia scegliendo da tastiera').toBe('filledArrow');
@@ -77,38 +77,44 @@ test.describe('3.3 Inspector linea', () => {
     test('3.3.arrows-size dimensione della punta (campo e cursore)', async ({ omni }) => {
       const id = await free(omni);
       await omni.openPane('arrows');
-      const f = omni.pane('arrows').locator('input[type=number][data-k="headScale"]');
-      await f.fill('2'); await f.press('Enter');
+      const f = omni.pane('arrows').locator('[data-pair-input][data-k="headScale"]');
+      await f.fill('200%'); await f.press('Enter');
       expect((await omni.obj(id)).headScale).toBe(2);
-      await omni.pane('arrows').locator('input[type=range][data-k="tailScale"]').fill('1.5');
+      await omni.pane('arrows').locator('input[type=range][data-k="tailScale"]').fill('150');
       expect((await omni.obj(id)).tailScale).toBe(1.5);
     });
     test('3.3.arrows-link collega le dimensioni: cambiando la punta cambia anche la coda', async ({ omni, page }) => {
       const id = await free(omni);
       await omni.openPane('arrows');
-      const link = page.locator('[data-modern-action="link-end-sizes"]');
+      const link = page.locator('[data-pane="arrows"] [data-pair-link="lock"]');
+      await expect(link).toHaveAttribute('aria-pressed', 'false');
       await link.click();
       await expect(link).toHaveAttribute('aria-pressed', 'true');
-      await expect(link).toContainText('Collegate');
-      const f = omni.pane('arrows').locator('input[type=number][data-k="headScale"]');
-      await f.fill('2.5'); await f.press('Enter');
+      await expect(link).toHaveAccessibleName('Stessa dimensione per coda e punta');
+      const f = omni.pane('arrows').locator('[data-pair-input][data-k="headScale"]');
+      await f.fill('250'); await f.press('Enter');
       const o = await omni.obj(id);
       expect(o.headScale).toBe(2.5); expect(o.tailScale, 'coda allineata alla punta').toBe(2.5);
     });
     test('3.3.arrows-link-2 dimensioni collegate: valore digitato aggiorna campo e cursore della coda', async ({ omni, page }) => {
       const id = await free(omni);
       await omni.openPane('arrows');
-      await page.locator('[data-modern-action="link-end-sizes"]').click();
+      await page.locator('[data-pane="arrows"] [data-pair-link]').click();
       const ctl = (k, t) => omni.pane('arrows').locator(`input[type=${t}][data-k="${k}"]`);
-      for (const [v, key] of [['2.5', 'Enter'], ['1.5', 'Tab'], ['3', 'Tab']]) {
-        await ctl('headScale', 'number').fill(v); await ctl('headScale', 'number').press(key);
-        expect((await omni.obj(id)).tailScale).toBe(+v);
-        await expect(ctl('tailScale', 'number')).toHaveValue(v);
+      for (const [v, key] of [['250', 'Enter'], ['150', 'Tab'], ['300', 'Tab']]) {
+        await ctl('headScale', 'text').fill(v); await ctl('headScale', 'text').press(key);
+        expect((await omni.obj(id)).tailScale).toBe(+v / 100);
+        await expect(ctl('tailScale', 'text')).toHaveValue(v);
         await expect(ctl('tailScale', 'range'), `cursore della coda a ${v} dopo ${key}`).toHaveValue(v);
       }
-      await ctl('tailScale', 'number').fill('2'); await ctl('tailScale', 'number').press('Tab');
+      await ctl('tailScale', 'text').fill('200'); await ctl('tailScale', 'text').press('Tab');
       expect((await omni.obj(id)).headScale).toBe(2);
-      await expect(ctl('headScale', 'range')).toHaveValue('2');
+      await expect(ctl('headScale', 'range')).toHaveValue('200');
+      const undoBefore = (await omni.history()).undo;
+      await ctl('headScale', 'range').fill('180');
+      expect(await omni.obj(id)).toMatchObject({ headScale: 1.8, tailScale: 1.8 });
+      await expect(ctl('tailScale', 'text')).toHaveValue('180');
+      expect((await omni.history()).undo).toBe(undoBefore + 1);
     });
     test('3.3.arrows-swap Inverti coda e punta', async ({ omni, page }) => {
       const id = await free(omni);
@@ -121,10 +127,28 @@ test.describe('3.3 Inspector linea', () => {
       expect([o.head, o.tail]).toEqual([o0.tail, o0.head]);
       expect(o.points).toEqual(o0.points);
     });
+    test('3.3.arrows-mixed la modifica rispetta il vincolo di ogni linea', async ({ omni, page }) => {
+      const first = await free(omni);
+      const second = await omni.drawLine({ x: 120, y: 370 }, { x: 360, y: 390 });
+      await page.evaluate(([a, b]) => {
+        Object.assign(App.find(a), { head: 'filledArrow', headScale: 1.5, tailScale: 1.5, linkEndSizes: true });
+        Object.assign(App.find(b), { head: 'openArrow', headScale: 2, tailScale: 1, linkEndSizes: false });
+        App.select([a, b]);
+        App.changed();
+      }, [first, second.id]);
+      const pane = await omni.openPane('arrows');
+      await expect(pane.locator('[aria-controls="field-choice-head"]')).toContainText('Misto');
+      await expect(pane.locator('[data-pair-link]')).toHaveAttribute('aria-pressed', 'mixed');
+      await pane.locator('[data-pair-range][data-k="headScale"]').fill('180');
+      expect(await omni.obj(first)).toMatchObject({ headScale: 1.8, tailScale: 1.8 });
+      expect(await omni.obj(second.id)).toMatchObject({ headScale: 1.8, tailScale: 1 });
+      await expect(pane.locator('[data-pair-input][data-k="headScale"]')).toHaveValue('180');
+      await expect(pane.locator('[data-pair-input][data-k="tailScale"]')).toHaveAttribute('placeholder', 'Misto');
+    });
     test('3.3.arrows-kbd-2 Spazio su un\'opzione della combo la sceglie', async ({ omni, page }) => {
       const id = await free(omni);
       await omni.openPane('arrows');
-      await page.locator('[data-arrow-preview="tail"]').focus();
+      await page.locator('button[aria-controls="field-choice-tail"]').focus();
       await omni.key('ArrowDown'); await omni.key('ArrowDown');
       await omni.key('Space');
       expect((await omni.obj(id)).tail, 'Spazio su un pulsante opzione deve sceglierlo (ora attiva la mano/panoramica)').toBe('filledArrow');
@@ -143,11 +167,12 @@ test.describe('3.3 Inspector linea', () => {
         if (t === 'curved' || t === 'bezier') expect(d).toMatch(/[CQS]/);
       });
     }
-    test('3.3.path-radius raggio degli angoli per l\'ortogonale', async ({ omni }) => {
+    test('3.3.path-radius il Percorso ortogonale conserva il raggio senza un campo dedicato', async ({ omni }) => {
       const { l } = await connected(omni);
+      const radius = (await omni.obj(l)).radius;
       await omni.setField('lineType', 'orthogonal', 'line');
-      await omni.setField('radius', 20, 'line');
-      expect((await omni.obj(l)).radius).toBe(20);
+      await expect(omni.pane('line').locator('[data-k="radius"]')).toHaveCount(0);
+      expect((await omni.obj(l)).radius).toBe(radius);
     });
     test('3.3.path-points i pulsanti dei punti sono disabilitati senza punto selezionato', async ({ omni }) => {
       await free(omni);
@@ -185,14 +210,43 @@ test.describe('3.3 Inspector linea', () => {
       const pt = (await omni.obj(id)).points[1];
       expect(pt.sharp ?? pt.corner ?? pt.type, 'il punto diventa ad angolo').toBeTruthy();
     });
+    test('3.3.path-crossings Arco e Interruzione in coda a Percorso', async ({ omni, page }) => {
+      const back = (await omni.drawLine({ x: 200, y: 100 }, { x: 200, y: 400 })).id;
+      const front = await free(omni);
+      const d0 = await pathD(omni, front);
+      const pane = await omni.openPane('line');
+      await expect(pane.locator('.pane-title')).toHaveText('Percorso');
+      await expect(pane.locator('.pane-body > .irow').last().locator('[aria-controls="field-choice-hops"]')).toHaveAccessibleName('Incroci: Nessuno');
+      await expect(page.locator('[data-add-property="hops"], [data-pane="hops"]')).toHaveCount(0);
+      await omni.setField('hops', 'arc', 'line');
+      expect((await omni.obj(front)).hops).toBe('arc');
+      const d1 = await pathD(omni, front);
+      expect(d1, 'il percorso cambia con il salto ad arco').not.toBe(d0);
+      await omni.setField('hops', 'gap', 'line');
+      expect((await omni.obj(front)).hops).toBe('gap');
+      expect((await omni.obj(front)).from ?? null, 'i salti non creano connessioni').toBeNull();
+      void back;
+    });
   });
 
   test.describe('Connessioni', () => {
-    test('3.3.conn-1 riepilogo coda/punta con i nomi delle forme', async ({ omni }) => {
-      await connected(omni);
+    test('3.3.conn-1 riepilogo coda/punta con i nomi delle forme', async ({ omni, page }) => {
+      const { a, b, l } = await connected(omni);
+      await page.evaluate(([a, b]) => {
+        App.find(a).name = 'Origine';
+        App.find(b).text = 'Destinazione';
+        App.changed();
+      }, [a.id, b.id]);
+      const pane = await omni.openPane('line-connections');
+      await expect(pane.locator('.ilabel')).toHaveText(['Coda', 'Punta']);
+      await expect(pane.locator('[data-connection-end="from"]')).toHaveText('Origine');
+      await expect(pane.locator('[data-connection-end="to"]')).toHaveText('Destinazione');
+      await expect(pane.locator('button')).toHaveCount(0);
+
+      const other = await free(omni);
+      await page.evaluate(ids => App.select(ids), [l, other]);
       await omni.openPane('line-connections');
-      await expect(omni.pane('line-connections').locator('.connection-summary')).toContainText('Coda');
-      await expect(omni.pane('line-connections').locator('.connection-summary')).not.toContainText('Estremità libera');
+      await expect(pane.locator('[data-connection-end]')).toHaveText(['Misto', 'Misto']);
     });
     test('3.3.conn-2 Scollega coda', async ({ omni }) => {
       const { l } = await connected(omni);
@@ -201,6 +255,7 @@ test.describe('3.3 Inspector linea', () => {
       const o = await omni.obj(l);
       expect(o.from ?? null).toBeNull(); expect(o.to).toBeTruthy();
       await expect(omni.heading()).toContainText('libera → collegata');
+      await expect(omni.pane('line-connections').locator('[data-connection-end="from"]')).toHaveText('Estremità libera');
       await expect.poll(async () => (await omni.barState('line.detachFrom')).enabled).toBe(false);
     });
     test('3.3.conn-3 Scollega punta: la linea resta dov\'era', async ({ omni, page }) => {
@@ -243,20 +298,6 @@ test.describe('3.3 Inspector linea', () => {
       await omni.barCmd('line.editLabel').click();
       await expect(page.locator('#text-editor')).toBeVisible();
       await omni.key('Escape');
-    });
-    test('3.3.hops salti Arco e Interruzione sugli incroci', async ({ omni }) => {
-      const back = (await omni.drawLine({ x: 200, y: 100 }, { x: 200, y: 400 })).id;
-      const front = await free(omni);
-      const d0 = await pathD(omni, front);
-      await omni.addProperty('hops');
-      await omni.setField('hops', 'arc', 'hops');
-      expect((await omni.obj(front)).hops).toBe('arc');
-      const d1 = await pathD(omni, front);
-      expect(d1, 'il percorso cambia con il salto ad arco').not.toBe(d0);
-      await omni.setField('hops', 'gap', 'hops');
-      expect((await omni.obj(front)).hops).toBe('gap');
-      expect((await omni.obj(front)).from ?? null, 'i salti non creano connessioni').toBeNull();
-      void back;
     });
     test('3.3.shadow ombra sulla linea', async ({ omni }) => {
       const id = await free(omni);

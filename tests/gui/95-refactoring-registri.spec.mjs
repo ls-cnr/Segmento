@@ -136,16 +136,17 @@ test.describe('12 Refactoring – registri', () => {
 
   test('12.6 catalogo dei campi: un solo costruttore del selettore di colore e della tavolozza; i campi dell\'inspector e delle forme descritte vengono da Fields', async ({ omni, page }) => {
     const r = await page.evaluate(async () => {
-      const src = await Promise.all(['js/ui.js', 'js/ui-inspector.js', 'js/ui-stencils.js', 'js/modern.js', 'js/stylekit.js', 'js/computed-ui.js', 'js/profile-ui.js', 'js/fields.js'].map(f => fetch(f).then(x => x.text()).then(t => [f, t])));
+      const src = await Promise.all(['js/ui.js', 'js/ui-inspector.js', 'js/inspector-schema.js', 'js/ui-stencils.js', 'js/modern.js', 'js/stylekit.js', 'js/computed-ui.js', 'js/profile-ui.js', 'js/fields.js'].map(f => fetch(f).then(x => x.text()).then(t => [f, t])));
       const count = (re) => Object.fromEntries(src.map(([f, t]) => [f, (t.match(re) || []).length]).filter(([, n]) => n));
       return {
         colorInputs: count(/<input type="color"/g),
         paletteCopies: count(/\.map\(c => `<i style="background/g),
-        sliders: count(/<span class="slider-wrap"><input type="range"/g),
-        api: ['colorInput', 'well', 'miniWell', 'swatches', 'num', 'len', 'range', 'popup', 'check', 'dial', 'form', 'table'].filter(k => typeof Fields[k] !== 'function'),
+        sliders: count(/<span class="slider-wrap[^"\n]*"><input type="range"/g),
+        api: ['colorInput', 'well', 'miniWell', 'swatches', 'num', 'len', 'range', 'slider', 'numberField', 'numberPair', 'angle', 'popup', 'check', 'dial', 'form', 'table'].filter(k => typeof Fields[k] !== 'function'),
         sameForm: ComputedUI.propsForm === Fields.form && ComputedUI.dataTable === Fields.table,
         palette: JSON.stringify(UI.parts.SWATCHES) === JSON.stringify(Fields.PALETTE),
-        wells: document.querySelectorAll('#inspector label.well input[type=color], #property-store label.well input[type=color]').length,
+        wells: document.querySelectorAll('#inspector label.well input[type=color]').length,
+        popupPalettes: [...document.querySelectorAll('#inspector [data-palette-key]')].map(el => el.dataset.paletteKey).sort(),
       };
     });
     expect(r.colorInputs, 'solo fields.js scrive <input type="color">').toEqual({ 'js/fields.js': 1 });
@@ -153,13 +154,53 @@ test.describe('12 Refactoring – registri', () => {
     expect(r.sliders).toEqual({ 'js/fields.js': 1 });
     expect(r.api).toEqual([]);
     expect(r.sameForm).toBe(true); expect(r.palette).toBe(true);
-    expect(r.wells).toBeGreaterThan(5);
+    expect(r.wells).toBeGreaterThan(0);
+    expect(r.popupPalettes).toEqual(['fill.color', 'fill.color2', 'font.color', 'innerShadow.color', 'shadow.color', 'stroke.color', 'textShadow.color']);
     // il campo colore di una proprietà dichiarata è quello del catalogo e funziona
     await page.evaluate(() => { const o = Object.assign(App.makeShape(100, 100, 260, 200), Computed.create('pie')); App.addObject(o); App.select(o.id); }); // the Computed presets are no longer in the Stencils
     const pie = await omni.last();
     await expect(omni.svg(pie.id)).toHaveAttribute('data-computed-state', 'ok', { timeout: 10000 });
     const wellOk = await page.evaluate(() => { const w = Fields.well('fill.color'); return /^<label class="well"><input type="color" data-k="fill.color"><span><\/span><\/label>$/.test(w); });
     expect(wellOk).toBe(true);
+  });
+
+  test('12.6b lo schema costruisce i controlli dai tipi, dalle proprietà e dai parametri', async ({ page }) => {
+    const result = await page.evaluate(() => {
+      const standard = ['stroke', 'fill', 'shadow', 'textshadow', 'shape', 'image', 'font', 'textpos', 'typo', 'geometry',
+        'csize', 'margins', 'arrows', 'magnets', 'label', 'line', 'line-connections', 'layer-props'];
+      const withoutFields = standard.filter(id => !Inspector.get(id)?.fields?.some(row => row.type || row.controls));
+      const outsideSchema = Inspector.list().filter(section => !Array.isArray(section.fields)).map(section => section.id);
+      const size = Inspector.get('geometry').fields.find(row => row.label === 'ins.size');
+      Inspector.section('test-fields', {
+        fields: [
+          { type: 'number/slider', property: 'test.size', label: 'ins.fontSize', help: 'ins.positionHelp',
+            params: { min: 1, step: 1, indexed: [7, 9, 15], unit: 'pt', popupLabel: 'ins.fontSizeSlider' } },
+          { type: 'checkbox', property: 'test.flag', params: { binding: 'ck', text: 'ins.showGridLines' } },
+          { type: 'color/palette', property: 'test.ink', label: 'ins.color', params: { palette: 'text' } },
+        ],
+      });
+      const pane = Inspector.build('test-fields');
+      const number = pane.querySelector('input[type="number"]');
+      const slider = pane.querySelector('input[type="range"]');
+      return {
+        withoutFields, outsideSchema,
+        size: [size.type, size.property, size.params.binding],
+        number: [number.dataset.k, number.min, number.step],
+        slider: [slider.dataset.k, slider.dataset.rangeValues, slider.max],
+        helpLinked: number.getAttribute('aria-describedby') === pane.querySelector('.control-help').id,
+        checkbox: pane.querySelector('input[type="checkbox"]').dataset.ck,
+        palette: pane.querySelector('[data-palette-key="test.ink"]').dataset.paletteRole,
+      };
+    });
+    expect(result).toEqual({
+      withoutFields: [], outsideSchema: [],
+      size: ['number/pair', ['w', 'h'], 'geo'],
+      number: ['test.size', '1', '1'],
+      slider: ['test.size', '7,9,15', '2'],
+      helpLinked: true,
+      checkbox: 'test.flag',
+      palette: 'text',
+    });
   });
 
   test('12.7 inspector descritto: ogni sezione è una descrizione, ogni tipo ha la sua disposizione, le sezioni speciali stanno nei loro moduli', async ({ omni, page }) => {

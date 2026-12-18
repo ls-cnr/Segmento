@@ -28,15 +28,32 @@ async function centerOf(loc) { const b = await loc.boundingBox(); return { x: b.
 test.describe('3.8 Etichette delle linee', () => {
   test('3.8.1 il riquadro Etichetta offre le disposizioni; Stile e Lato solo lungo il percorso', async ({ omni, page }) => {
     await labelled(omni, page, [{ x: 100, y: 100 }, { x: 400, y: 100 }]);
-    const opts = await mode(omni).locator('option').allTextContents();
-    expect(opts).toEqual(['Semplice', 'Ancorata', 'Direttrice', 'Lungo il percorso']);
-    await expect(mode(omni)).toHaveValue('simple');
-    const style = omni.pane('label').locator('[data-k="labelPath"]'), side = omni.pane('label').locator('[data-k="labelSide"]');
-    await expect(style).toBeHidden(); await expect(side).toBeHidden();
-    await mode(omni).selectOption('path');
-    await expect(style).toBeVisible(); await expect(side).toBeVisible();
-    expect(await style.locator('option').allTextContents()).toEqual(['Arcobaleno', 'Inclinazione', 'Nastro 3D', 'Gradini']);
-    expect(await side.locator('option').allTextContents()).toEqual(['Sopra la linea', 'Sulla linea', 'Sotto la linea']);
+    const pane = omni.pane('label');
+    const trigger = key => pane.locator(`[aria-controls="field-choice-${key}"]`);
+    const choices = key => pane.locator(`[id="field-choice-${key}"] [data-field-choice]`);
+    const style = trigger('labelPath'), side = trigger('labelSide');
+    const placement = trigger('labelMode');
+    await expect(placement).toHaveText('Al centro della linea');
+    await expect(style).toBeHidden();
+    await expect(side).toBeHidden();
+    await placement.press('ArrowDown');
+    await expect(choices('labelMode')).toHaveText(['Al centro della linea', 'Ancorata', 'Direttrice', 'Lungo il percorso']);
+    await expect(choices('labelMode').first()).toBeFocused();
+    expect(await choices('labelMode').locator('svg').count()).toBe(0);
+    await page.keyboard.press('l');
+    await expect(choices('labelMode').last()).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(mode(omni)).toHaveValue('path');
+    await expect(placement).toHaveAttribute('aria-expanded', 'false');
+    await expect(style).toBeVisible();
+    await expect(side).toBeVisible();
+    await style.click();
+    await expect(choices('labelPath')).toHaveText(['Arcobaleno', 'Inclinazione', 'Nastro 3D', 'Gradini']);
+    await page.keyboard.press('Escape');
+    await side.click();
+    await expect(choices('labelSide')).toHaveText(['Sopra la linea', 'Sulla linea', 'Sotto la linea']);
+    await choices('labelSide').last().click();
+    await expect(pane.locator('[data-k="labelSide"]')).toHaveValue('below');
   });
 
   test('3.8.2 Semplice: come prima, orizzontale al centro della linea', async ({ omni, page }) => {
@@ -158,7 +175,9 @@ test.describe('3.8 Etichette delle linee', () => {
   test('3.8.10 lo stile Gravità non esiste più: un documento che lo usa mostra Arcobaleno', async ({ omni, page }) => {
     const id = await labelled(omni, page, [{ x: 100, y: 200 }, { x: 400, y: 100 }], 'Vecchio', { labelMode: 'path', labelPath: 'gravity' });
     await expect(page.locator(`#content [data-id="${id}"] .path-label`)).toHaveAttribute('data-label-style', 'rainbow');
-    expect(await omni.pane('label').locator('[data-k="labelPath"] option[value="gravity"]').count()).toBe(0);
+    const pane = omni.pane('label');
+    await expect(pane.locator('[aria-controls="field-choice-labelPath"]')).toHaveText('Arcobaleno');
+    expect(await pane.locator('[data-k="labelPath"] option[value="gravity"]').count()).toBe(0);
   });
 
   test('3.8.11 Lato: sopra, sulla linea, sotto', async ({ omni, page }) => {

@@ -5,7 +5,12 @@ import { test, expect } from './support/omni.mjs';
 
 const panel = (page) => page.locator('#style-panel');
 const kit = (page) => page.evaluate(() => JSON.parse(JSON.stringify(StyleKit.kit)));
-const swatchColors = (omni, path) => omni.page.locator(`#inspector .ins-scroll .swatches[data-swatch="${path}"] i`).evaluateAll(is => is.map(i => i.dataset.c));
+async function swatchColors(omni, path) {
+  const swatches = await omni.openPalette(path);
+  const colors = await swatches.evaluateAll(items => items.map(item => item.dataset.paletteColor));
+  await omni.key('Escape');
+  return colors;
+}
 async function openStyles(omni) { await omni.openPanel('styles'); await expect(panel(omni.page)).toBeVisible(); }
 // apre una sezione del pannello se è chiusa
 async function openSection(page, s) { const h = panel(page).locator(`[data-sk-toggle="${s}"]`); if ((await h.getAttribute('aria-expanded')) !== 'true') await h.click(); }
@@ -46,11 +51,15 @@ test.describe('5 Stili', () => {
     await addColor(page, 'shared', '#123456');
     await omni.clickObj(s.id);
     await omni.openPane('fill'); await omni.openPane('stroke');
-    for (const path of ['fill.color', 'stroke.color']) {
-      const cs = await swatchColors(omni, path);
-      expect(cs, path).not.toContain('#ff3b30'); expect(cs, path).toContain('#123456');
-    }
-    await omni.pane('fill').locator('.swatches[data-swatch="fill.color"] i[data-c="#123456"]').click();
+    const fillColors = await swatchColors(omni, 'fill.color');
+    expect(fillColors).not.toContain('#ff3b30');
+    expect(fillColors).toContain('#123456');
+    const stroke = omni.pane('stroke');
+    await stroke.locator('button.field-color').click();
+    await expect(stroke.locator('[data-palette-color="#ff3b30"]')).toHaveCount(0);
+    await expect(stroke.locator('[data-palette-color="#123456"]')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await omni.choosePaletteColor('fill.color', '#123456');
     expect((await omni.obj(s.id)).fill.color).toBe('#123456');
   });
 
@@ -63,16 +72,16 @@ test.describe('5 Stili', () => {
     const t = await textBox(omni);
     await omni.openPane('font');
     expect(await swatchColors(omni, 'font.color')).toContain('#a01060');
-    await omni.pane('font').locator('.swatches[data-swatch="font.color"] i[data-c="#a01060"]').click();
+    await omni.choosePaletteColor('font.color', '#a01060');
     expect((await omni.obj(t.id)).font.color).toBe('#a01060');
     const s = await omni.drawShape(100, 100, 80, 50);
     await omni.clickObj(s.id); await omni.openPane('fill');
     expect(await swatchColors(omni, 'fill.color')).not.toContain('#a01060');
   });
 
-  test('5.4 font: il selettore mostra solo i font dello stile, più quello già usato', async ({ omni, page }) => {
+  test('5.4 font: il popup mostra i font dello stile e l’anteprima conserva quello in uso', async ({ omni, page }) => {
     const t = await textBox(omni);
-    await omni.setField('font.family', 'Arial', 'font');
+    await omni.chooseFont('Arial');
     await openStyles(omni);
     await expect(panel(page).locator('[data-sk-font="Arial"] small'), 'il font usato da un oggetto è segnato «in uso»').toHaveText('in uso');
     await removeFont(page, 'Arial');
@@ -81,30 +90,35 @@ test.describe('5 Stili', () => {
     await panel(page).locator('[data-sk-font-search]').fill('Didot'); await panel(page).locator('[data-sk-font-search]').press('Enter');
     expect((await kit(page)).fonts).toContain('Didot');
     await omni.clickEmpty(); await omni.clickObj(t.id); await omni.openPane('font');
-    const opts = await omni.pane('font').locator('select[data-k="font.family"] option').evaluateAll(os => os.map(o => o.value));
+    const opts = await (await omni.openFontPicker()).locator('[data-font-choice]').evaluateAll(options => options.map(o => o.dataset.fontChoice));
     expect(opts).not.toContain('Georgia'); expect(opts).toContain('Didot');
-    expect(opts, 'il font in uso resta selezionabile').toContain('Arial');
-    await expect(omni.pane('font').locator('select[data-k="font.family"]')).toHaveValue('Arial');
+    expect(opts).not.toContain('Arial');
+    await expect(omni.pane('font').locator('button.field-font')).toHaveAttribute('data-current-font', 'Arial');
+    await expect(omni.pane('font').locator('[data-font-choice][aria-pressed="true"]')).toHaveCount(0);
+    await omni.key('Escape');
     const s = await omni.drawShape(100, 100, 80, 50); void s;
     await page.locator('[data-rail-tool="text"]').click();
-    const tool = await omni.pane('font').locator('select[data-k="font.family"] option').evaluateAll(os => os.map(o => o.value));
+    const tool = await (await omni.openFontPicker()).locator('[data-font-choice]').evaluateAll(options => options.map(o => o.dataset.fontChoice));
     expect(tool).not.toContain('Arial');
   });
 
-  test('5.5 sagome preferite: l\'inspector mostra solo quelle, più la sagoma in uso', async ({ omni, page }) => {
+  test('5.5 sagome preferite nel popup, sagoma in uso nell’anteprima', async ({ omni, page }) => {
     const s = await omni.drawShape(100, 100, 80, 50);
     await omni.clickObj(s.id); await omni.openPane('shape');
-    await omni.pane('shape').locator('[data-shape="Star"]').click();
+    await omni.chooseShape('Star');
     expect((await omni.obj(s.id)).shape).toBe('Star');
     await openStyles(omni);
     for (const n of ['Star', 'Cloud']) await removeShape(page, n);
     await expect(panel(page).locator('[data-sk-shape="Cloud"]')).toHaveCount(0);
     await omni.clickEmpty(); await omni.clickObj(s.id); await omni.openPane('shape');
-    await expect(omni.pane('shape').locator('[data-shape="Cloud"]')).toBeHidden();
-    await expect(omni.pane('shape').locator('[data-shape="Star"]'), 'la sagoma in uso resta visibile').toBeVisible();
+    await expect(omni.pane('shape').locator('button.field-shape')).toHaveAttribute('data-current-shape', 'Star');
+    const grid = await omni.openShapePicker();
+    await expect(grid.locator('[data-shape="Cloud"], [data-shape="Star"]')).toHaveCount(0);
+    await expect(grid.locator('[aria-pressed="true"]')).toHaveCount(0);
+    await omni.key('Escape');
     const r = await omni.drawShape(300, 100, 80, 50);
     await omni.clickObj(r.id); await omni.openPane('shape');
-    await expect(omni.pane('shape').locator('[data-shape="Star"]')).toBeHidden();
+    await expect((await omni.openShapePicker()).locator('[data-shape="Star"]')).toHaveCount(0);
     await expect(panel(page).locator('[data-sk-action="import-shapes"]'), 'Importa… è attivo (fase 3, sagome personali)').toBeEnabled();
   });
 
@@ -136,7 +150,7 @@ test.describe('5 Stili', () => {
     await omni.clickObj(s.id); await omni.openPane('fill');
     expect(await swatchColors(omni, 'fill.color')).toEqual(['#0a3d62', '#3c6382']);
     await omni.openPane('shape');
-    expect(await omni.pane('shape').locator('[data-shape]:visible').evaluateAll(bs => bs.map(b => b.dataset.shape))).toEqual(['Rectangle', 'Circle']);
+    expect(await (await omni.openShapePicker()).locator('[data-shape]:visible').evaluateAll(bs => bs.map(b => b.dataset.shape))).toEqual(['Rectangle', 'Circle']);
   });
 
   test('5.8 un file non valido viene rifiutato e lo stile non cambia', async ({ omni, page }) => {
@@ -283,7 +297,8 @@ test.describe('5 Stili', () => {
     expect(k.colors.shared).toContain('#0066cc'); expect(k.colors.shared).not.toContain('#007aff');
     expect(k.names['#0066cc'], 'il nome segue il colore cambiato').toBe('Blu aziendale');
     await omni.clickObj(c.id); await omni.openPane('stroke');
-    await expect(omni.pane('stroke').locator('.swatches[data-swatch="stroke.color"] i[data-c="#0066cc"]'), 'l\'inspector mostra il nome del colore').toHaveAttribute('title', 'Blu aziendale · #0066CC');
+    await omni.pane('stroke').locator('button.field-color').click();
+    await expect(omni.pane('stroke').locator('[data-palette-color="#0066cc"]'), 'l\'inspector mostra il nome del colore').toHaveAttribute('title', 'Blu aziendale · #0066CC');
   });
 
   test('5.16 Nuovo colore: colori standard, selettore, codice; un clic altrove lo chiude', async ({ omni, page }) => {
@@ -328,9 +343,9 @@ test.describe('5 Stili', () => {
     await omni.clickObj(s.id); await omni.openPane('fill');
     expect(await swatchColors(omni, 'fill.color')).toEqual(['#333333', '#111111', '#222222']);
     await omni.openPane('shape');
-    expect(await omni.pane('shape').locator('[data-shape]:visible').evaluateAll(bs => bs.map(b => b.dataset.shape))).toEqual(['Star', 'Rectangle', 'Circle']);
+    expect(await (await omni.openShapePicker()).locator('[data-shape]:visible').evaluateAll(bs => bs.map(b => b.dataset.shape))).toEqual(['Star', 'Rectangle', 'Circle']);
     const t = await textBox(omni); void t; await omni.openPane('font');
-    expect((await omni.pane('font').locator('select[data-k="font.family"] option').evaluateAll(os => os.map(o => o.value))).slice(0, 3)).toEqual(['Georgia', 'Arial', 'Menlo']);
+    expect((await (await omni.openFontPicker()).locator('[data-font-choice]').evaluateAll(options => options.map(o => o.dataset.fontChoice))).slice(0, 3)).toEqual(['Georgia', 'Arial', 'Menlo']);
   });
 
   test('5.18 le sezioni si chiudono su un riepilogo e il pannello lo ricorda', async ({ omni, page }) => {

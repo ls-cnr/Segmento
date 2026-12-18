@@ -155,14 +155,16 @@ test.describe('3.14 Layout ortogonale (grafo libero)', () => {
   test('3.14.6 passo della griglia e distanza minima con i cursori, un ⌘Z per cursore', async ({ page }) => {
     await ortho(page);
     const g0 = await geo(page);
-    await ui(page).locator('[data-layout-k="grid"]').fill('20');
-    await expect(ui(page).locator('[data-layout-out="grid"]')).toHaveText('20 pt');
+    const grid = ui(page).locator('[data-layout-k="grid"]');
+    await grid.fill('20');
+    await expect(grid).toHaveAttribute('aria-valuetext', '20 pt');
     const g1 = await geo(page);
     for (const n of Object.values(g1.nodes)) for (const v of [n.x, n.y, n.w, n.h]) expect(near(v, 20)).toBe(true);
     for (const l of Object.values(g1.lines)) for (const p of l.pts.slice(1, -1)) expect(near(p.x, 20) || near(p.y, 20)).toBe(true);
     await page.keyboard.press(`${MOD}+z`);
     expect(await geo(page)).toEqual(g0);
-    await ui(page).locator('[data-layout-k="minDist"]').fill('20');
+    const distance = ui(page).locator('[data-layout-k="minDist"]');
+    await distance.fill('20');
     checkRoutes(await geo(page), 20);
     await page.keyboard.press(`${MOD}+z`);
     expect(await page.evaluate(() => T()?.layout)).toMatchObject({ grid: 10, minDist: 10 });
@@ -171,8 +173,9 @@ test.describe('3.14 Layout ortogonale (grafo libero)', () => {
   test('3.14.7 penalità di piega: più alta, meno pieghe', async ({ page }) => {
     await ortho(page, { bendPenalty: 0 });
     const loose = (await stats(page)).bends;
-    await ui(page).locator('[data-layout-k="bendPenalty"]').fill('10');
-    await expect(ui(page).locator('[data-layout-out="bendPenalty"]')).toHaveText('10');
+    const bends = ui(page).locator('[data-layout-k="bendPenalty"]');
+    await bends.fill('10');
+    await expect(bends).toHaveValue('10');
     const strict = (await stats(page)).bends;
     expect(strict).toBeLessThanOrEqual(loose);
     const g = await geo(page);

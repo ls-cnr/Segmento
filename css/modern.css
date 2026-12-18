@@ -29,7 +29,7 @@ body.modern [hidden]{display:none!important}
 .empty-inspector{display:flex!important;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#8a8a8f;width:100%;height:calc(100vh - 120px);gap:9px}.empty-inspector .ms{font-size:28px;color:#9999a4}.empty-inspector strong{font-size:12px!important;font-weight:500!important}.empty-inspector p{font-size:11px;line-height:1.6;margin:0;color:#94949e}
 #add-properties{flex:none;padding:14px;border-top:1px solid #e6e6ea;max-height:150px;overflow:auto}#add-properties:empty{display:none}#add-properties>small{font-size:10px;color:#8a8a8f}#add-properties>div{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}#add-properties button{border:1px dashed #d6d6db;border-radius:6px;background:transparent;color:#6e6e73;padding:4px 7px;font-size:10px}#add-properties button:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
 #selection-chips{display:flex;flex-wrap:wrap;gap:5px;padding:0 13px 10px}#selection-chips:empty{display:none}#selection-chips button{border:1px solid #e1e1e5;border-radius:12px;background:#fff;padding:3px 6px;font-size:10px;color:#6e6e73;display:flex;gap:8px;align-items:center}#selection-chips span{padding:0 2px;border-radius:50%;color:#9898a0}
-.dummy-group{display:flex;gap:4px}.dummy-group button{border:1px solid #e1e1e5;border-radius:5px;background:#f7f7f9;font-size:10px;padding:5px 6px;color:#a0a0a5}.dummy-section .pane-body{opacity:.6}.dummy-label{font-size:9px;color:#8a8a8f;width:100%;padding-left:42px}.dummy-setting{padding:12px 0;color:#90909a}.dummy-setting small{margin-left:8px}.connection-summary>div{display:flex;justify-content:space-between;gap:8px;padding:6px 0;font-size:11px}.connection-summary span{color:#8a8a8f}.connection-summary b{font-weight:400;overflow:hidden;text-overflow:ellipsis;max-width:180px}
+.dummy-group{display:flex;gap:4px}.dummy-group button{border:1px solid #e1e1e5;border-radius:5px;background:#f7f7f9;font-size:10px;padding:5px 6px;color:#a0a0a5}.dummy-section .pane-body{opacity:.6}.dummy-label{font-size:9px;color:#8a8a8f;width:100%;padding-left:42px}.dummy-setting{padding:12px 0;color:#90909a}.dummy-setting small{margin-left:8px}
 [data-inherited-badge]{margin-left:auto;display:inline-flex;align-items:center;gap:3px;background:var(--accent-soft);color:#5179a9;border-radius:4px;font-size:8px;padding:0 3px;line-height:16px;white-space:nowrap}[data-inherited-badge] button{border:0;background:transparent;display:flex;padding:0;color:#91a6bf}[data-inherited-badge] .ms{font-size:12px}.pane:has([data-inherited-badge]) .pane-summary{display:none}
 
 .modern #stencil-browser{overflow:auto;flex:1;min-height:0;padding-bottom:10px}.modern #stencil-browser .stencil-top{position:sticky;top:0;background:#f7f7f9;padding:0 12px 12px;z-index:1}.modern .stencil-sec>header{height:32px;background:transparent;border:0;font-size:11px;font-weight:500;padding:0 12px;color:#6e6e73;gap:5px}.modern .stencil-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:4px 12px 12px}.modern .stencil-tile{height:70px;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fff;border-radius:8px;border:1px solid #e6e6ea;box-shadow:none;padding:5px;overflow:hidden}.modern .stencil-tile svg{width:54px;height:38px}.modern .stencil-tile span{max-width:100%;font-size:9px;color:#777780;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}.modern .stencil-tile.selected,.modern .stencil-tile:hover{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}#stencil-panel-note{padding:5px 14px;font-size:10px;line-height:1.5;color:#90909a}
@@ -41,24 +41,10 @@ body.modern [hidden]{display:none!important}
 @media print{.modern #tool-rail,.modern #sidebar,.modern #inspector,.modern .toolbar,.modern #statusbar,.modern #area-caption,.modern #command-bar{display:none!important}.modern .editor,.modern .scroller,.modern .stage{background:white;display:block;padding:0;overflow:visible}.modern #paper{box-shadow:none}}
 .modern .indent{width:18px}.object-kind{font-size:9px;color:#8a8a8f;margin-left:auto;white-space:nowrap}.selected .object-kind{color:#ffffffd9}
 /* Line inspector: consistent colour rows, paired numeric controls and graphical ends. */
-.modern .pane[data-pane="shadow"] .slider-wrap,.modern .pane[data-pane="stroke"] .slider-wrap,.modern .pane[data-pane="arrows"] .slider-wrap{flex:1;min-width:60px;width:auto;display:flex;align-items:center}
-.modern .pane[data-pane="shadow"] .slider-wrap input,.modern .pane[data-pane="stroke"] .slider-wrap input,.modern .pane[data-pane="arrows"] .slider-wrap input{width:100%;min-width:0;accent-color:var(--accent)}
-.modern .pane[data-pane="shadow"] .slider-wrap+.num,.modern .pane[data-pane="shadow"] .dial+.num,.modern .pane[data-pane="stroke"] .slider-wrap+.num,.modern .pane[data-pane="arrows"] .slider-wrap+.num{flex:0 0 59px}
-.modern .arrow-preview{width:49px;height:28px;flex:none;border:1px solid #e1e1e5;background:#f7f7f9;border-radius:6px;color:#45454d;padding:0;cursor:pointer}
-.modern .arrow-preview svg{width:100%;height:100%;display:block}.modern .arrow-preview+select{flex:1;width:90px}
-.modern .arrow-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:6px 0 12px}.modern .arrow-choices[hidden]{display:none}
-.modern .arrow-choices button{min-width:0;display:flex;align-items:center;flex-direction:column;border:1px solid #e1e1e5;border-radius:6px;background:#fff;padding:3px;color:#56565e;cursor:pointer}
-.modern .arrow-choices button svg{width:56px;height:28px;max-width:100%}.modern .arrow-choices button span{font-size:9px;line-height:12px;min-height:24px;text-align:center}
-.modern .arrow-choices button[aria-pressed="true"],.modern .arrow-choices button:hover{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
-.modern .arrow-mixed{font-size:9px}.modern .detach-actions{display:flex;flex-wrap:wrap;gap:6px}
-/* Graphical comboboxes: the preview and name belong to the same trigger/menu. */
-.modern .arrow-combobox{display:flex;align-items:center;gap:6px;min-width:0;width:100%;height:30px;border:1px solid #e1e1e5;border-radius:6px;background:#ececf0;color:#45454d;padding:2px 6px;cursor:pointer;text-align:left}
-.modern .arrow-combobox>svg{width:48px;height:24px;flex:none}.modern .arrow-combobox>span:not(.ms){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}.modern .arrow-combobox>.ms{font-size:16px;flex:none}
-.modern .arrow-combobox:focus-visible,.modern .arrow-choices button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.modern .arrow-choices{position:fixed;z-index:1400;max-height:330px;overflow:auto;background:#fff;border:1px solid #d6d6db;border-radius:9px;padding:7px;box-shadow:0 6px 24px #0002;margin:0}
-.modern .arrow-choices button[aria-selected="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
-.modern .end-size-link{display:inline-flex;align-items:center;gap:6px}.modern .end-size-link .ms{font-size:17px}.modern .end-size-link[aria-pressed="true"]{color:var(--accent);background:var(--accent-soft)}
-.modern [data-pane="arrows"] select[hidden]{display:none}
+.modern .pane[data-pane="shadow"] .slider-wrap,.modern .pane[data-pane="stroke"] .slider-wrap{flex:1;min-width:60px;width:auto;display:flex;align-items:center}
+.modern .pane[data-pane="shadow"] .slider-wrap input,.modern .pane[data-pane="stroke"] .slider-wrap input{width:100%;min-width:0;accent-color:var(--accent)}
+.modern .pane[data-pane="shadow"] .slider-wrap+.num,.modern .pane[data-pane="shadow"] .dial+.num,.modern .pane[data-pane="stroke"] .slider-wrap+.num{flex:0 0 59px}
+.modern .detach-actions{display:flex;flex-wrap:wrap;gap:6px}
 /* Layers panel: explicit collapse button, clickable drawing-layer pencil, selected layer row */
 .modern .disc.area-disc,.modern .disc.layer-disc{transition:transform .12s}
 .modern .disc.area-disc.open,.modern .disc.layer-disc.open{transform:rotate(90deg)}
@@ -208,7 +194,7 @@ button.sk-shape{cursor:pointer}.sk-shape:hover{border-color:var(--accent);color:
 /* tool bars (guides, multiple copy) sit at the top of the drawing, like the bar of complex objects */
 .grid-copy{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;width:max-content;max-width:calc(100% - 40px);background:#fff;border:1px solid #e1e1e5;border-radius:12px;box-shadow:0 6px 18px #0002;padding:6px 10px;font-size:11.5px;color:#3a3a3f}
 .grid-copy b{color:var(--accent,#2f7cf6);font-size:12px}
-.grid-copy[hidden]{display:none}.pad-pair{display:inline-flex;align-items:center;gap:4px}.pad-l{color:#8a8a93;font-size:12px}.pad-pair .num input{width:44px}.kern-pairs{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:11px}.kern-pair{display:inline-flex;align-items:center;gap:3px}.kern-pair b{font-weight:600;min-width:20px}.kern-pair input{width:48px}.kern-new{width:40px;height:24px;border:1px solid #dcdce2;border-radius:6px;padding:0 6px;font:inherit}.guide-bar .guide-hint{color:#6e6e76}.guide-bar [hidden]{display:none}.guide-bar input{width:56px}
+.grid-copy[hidden]{display:none}.pad-pair{display:inline-flex;align-items:center;gap:4px}.pad-l{color:#8a8a93;font-size:12px}.pad-pair .num input{width:44px}.guide-bar .guide-hint{color:#6e6e76}.guide-bar [hidden]{display:none}.guide-bar input{width:56px}
 .grid-copy b{font-weight:600}
 .grid-copy label{display:inline-flex;align-items:center;gap:5px;color:#6e6e73}
 .grid-copy input{width:52px;height:24px;border:1px solid #dcdce2;border-radius:6px;padding:0 6px;font:inherit;color:#1d1d1f}
@@ -240,16 +226,6 @@ button.sk-shape{cursor:pointer}.sk-shape:hover{border-color:var(--accent);color:
 .num .axis{font-weight:500;font-size:10px;color:#8a8a8f;padding-left:6px;min-width:8px}
 .modern .num .axis + input{padding-left:4px}
 .range-out{font-size:10.5px;color:#6e6e73;min-width:34px;text-align:right;font-variant-numeric:tabular-nums}
-.uml-rels{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:4px 0}
-.uml-rel{display:flex;align-items:center;gap:4px;height:30px;padding:0 5px;border:1px solid #e1e1e5;border-radius:7px;background:#fafafb;font:inherit;font-size:10.5px;color:#3a3a3f;cursor:pointer;text-align:left}
-.uml-rel.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
-/* Gantt: the resources of an element, as chips */
-.gantt-res-edit{display:flex;flex-direction:column;gap:4px}
-.gantt-chips{display:flex;flex-wrap:wrap;gap:4px}
-.gantt-chips:empty{display:none}
-.gantt-chip{display:inline-flex;align-items:center;gap:2px;padding:1px 2px 1px 7px;border:1px solid #dfe3ea;border-radius:10px;background:#f3f5f9;font-size:11px;color:#3a3a3f}
-.gantt-chip button{border:0;background:none;color:#8a8f99;cursor:pointer;font-size:13px;line-height:1;padding:0 3px}
-.gantt-chip button:hover{color:#1d1d1f}
 .uml-rel:disabled{opacity:.38;cursor:not-allowed}
 .uml-members{font-family:Menlo,Consolas,monospace;font-size:10.5px;white-space:pre;min-height:54px}
 .uml-warning{background:#fdecec;color:#b42318;border-radius:6px;padding:6px 8px;font-size:10.5px;line-height:1.45;margin:6px 0}
@@ -264,7 +240,6 @@ button.sk-shape{cursor:pointer}.sk-shape:hover{border-color:var(--accent);color:
 /* the Layers panel has no search */
 .modern .sb-footer .sb-search{display:none}
 /* gradient: the swap button sits under the second colour, so both palettes keep the same width */
-.well-stack{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none}.well-stack .mini-btn{width:22px;min-width:0;height:18px;padding:0;margin:0}.well-stack .mini-btn svg{width:12px;height:12px}
 /* Selezione estesa (js/selectmore.js): barra in alto, come la Copia multipla */
 .select-bar{max-width:min(760px,calc(100% - 40px))}
 .select-bar .sel-crit{display:flex;flex-wrap:wrap;gap:3px 10px;max-width:520px}
@@ -495,3 +470,367 @@ button.sk-shape{cursor:pointer}.sk-shape:hover{border-color:var(--accent);color:
 .update-sheet .modal-btns .spacer{flex:1}
 .update-sheet .update-status.busy{color:#6b6b70}
 [data-theme="dark"] .update-sheet .update-notes{background:#2a2a2e;border-color:#3a3a3f}
+
+/* Shared inspector controls. */
+.modern #inspector :is([data-pane="stroke"], [data-pane="fill"], [data-pane="shadow"], [data-pane="textshadow"], [data-pane="geometry"], [data-pane="shape"], [data-pane="font"], [data-pane="textpos"], [data-pane="typo"], [data-pane="arrows"], [data-pane="line"], [data-pane="label"], [data-pane="line-connections"], [data-pane="image"]) .pane-body { padding-inline: 14px; }
+.modern #inspector :is([data-pane="stroke"], [data-pane="fill"], [data-pane="shadow"], [data-pane="textshadow"], [data-pane="geometry"], [data-pane="shape"], [data-pane="font"], [data-pane="textpos"], [data-pane="typo"], [data-pane="arrows"], [data-pane="line"], [data-pane="label"], [data-pane="line-connections"], [data-pane="image"]) .irow { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 8px; margin: 8px 0; }
+.modern #inspector :is([data-pane="stroke"], [data-pane="fill"], [data-pane="shadow"], [data-pane="textshadow"], [data-pane="geometry"], [data-pane="shape"], [data-pane="font"], [data-pane="textpos"], [data-pane="typo"], [data-pane="arrows"], [data-pane="line"], [data-pane="label"], [data-pane="line-connections"], [data-pane="image"]) .ilabel { width: auto; font-size: 11px; }
+.modern #inspector :is([data-pane="stroke"], [data-pane="fill"], [data-pane="shadow"], [data-pane="textshadow"], [data-pane="geometry"], [data-pane="shape"], [data-pane="font"], [data-pane="textpos"], [data-pane="typo"], [data-pane="arrows"], [data-pane="line"], [data-pane="label"], [data-pane="line-connections"], [data-pane="image"]) .ictl { position: relative; }
+.modern #inspector :is([data-pane="stroke"], [data-pane="fill"], [data-pane="shadow"], [data-pane="textshadow"], [data-pane="geometry"], [data-pane="shape"], [data-pane="font"], [data-pane="textpos"], [data-pane="typo"], [data-pane="arrows"], [data-pane="line"], [data-pane="label"], [data-pane="line-connections"], [data-pane="image"]) select.popup:not(.field-binding) { width: 100%; height: 28px; font-size: 12px; }
+.modern #inspector .connection-end { max-width: 100%; color: #1d1d1f; font-size: 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.modern #inspector .field-file { display: grid; width: 100%; gap: 6px; min-width: 0; }
+.modern #inspector .irow:has(.field-file) .ilabel { align-self: start; padding-top: 6px; }
+.field-file-info { display: flex; align-items: center; gap: 8px; height: 28px; min-width: 0; border-radius: 6px; }
+.field-file-info img { flex: 0 0 40px; width: 40px; height: 28px; box-sizing: border-box; object-fit: contain; border-radius: 5px; border: 1px solid #e1e1e5; }
+.field-file-info [data-file-name] { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; }
+.field-file-info:has(img[hidden]) { color: #6e6e73; }
+.file-dragover .field-file-info { outline: 2px solid var(--accent); background: var(--accent-soft); }
+.field-file [data-file-error] { color: #b02318; font-size: 11px; }
+.modern #inspector .field-actions { display: flex; gap: 4px; width: 100%; }
+.modern #inspector .field-actions button { min-width: 0; flex: 1; display: inline-flex; height: 28px; gap: 4px; align-items: center; justify-content: center; }
+.field-actions svg { width: 14px; height: 14px; flex: none; }
+.modern #inspector .field-actions button.on { background: var(--accent-soft); color: var(--accent); }
+.modern #inspector :is(.field-icon-segments, .field-text-segments) { display: flex; width: 100%; min-height: 28px; gap: 2px; }
+.modern #inspector :is(.field-icon-segments, .field-text-segments) button { flex: 1; height: 24px; min-width: 0; }
+.field-icon-segments svg { width: 18px; height: 18px; }
+.modern #inspector [data-keyboard-segments] button:focus-visible { outline: 2px solid var(--accent); z-index: 1; }
+.modern #inspector .field-binding { position: absolute; width: 1px; min-width: 0; height: 1px; padding: 0; border: 0; clip-path: inset(50%); pointer-events: none; }
+.modern #inspector button.field-trigger,
+.modern #inspector button.field-step {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 28px; padding: 0; border: 0; border-radius: 6px; background: #ececf0;
+  color: #1d1d1f; box-shadow: none; font-size: 12px;
+}
+.modern #inspector .field-trigger .ms { font-size: 16px; }
+.modern #inspector .field-step, .modern #inspector button.field-slider { flex: 0 0 28px; }
+.modern #inspector .field-step { font-size: 15px; }
+.modern #inspector .field-step:disabled { opacity: .45; cursor: default; }
+.modern #inspector .field-list, .modern #inspector .field-list-items { display: grid; width: 100%; min-width: 0; gap: 4px; }
+.modern #inspector .field-list-items:empty { display: none; }
+.modern #inspector .field-list-labels { display: flex; gap: 4px; color: #6e6e73; font-size: 11px; }
+.modern #inspector .field-list:has(.field-list-items:empty) .field-list-labels { display: none; }
+.modern #inspector .field-list-labels > span { flex: 1 1 0; min-width: 0; padding-inline: 8px; }
+.modern #inspector .field-list-labels::after { content: ""; flex: 0 0 28px; }
+.modern #inspector :is(.field-list-add, .field-list-item) { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.modern #inspector .field-list-value {
+  flex: 1; min-width: 0; min-height: 28px; padding: 6px 8px; border-radius: 6px;
+  background: #ececf0; color: #1d1d1f; font-size: 12px; overflow-wrap: anywhere;
+}
+.modern #inspector :is(.field-list-add, .field-list-item) input { flex: 1; width: 0; min-width: 0; height: 28px; padding-inline: 8px; }
+.modern #inspector :is(.field-list-add, .field-list-item) .field-single { flex: 1 1 0; min-width: 0; }
+.modern #inspector .irow.label-above:has(> .ictl .field-list) { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.modern #inspector .field-list-add:not(:has(input)) > button {
+  display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 28px;
+}
+.modern #inspector .field-list-add svg { width: 16px; height: 16px; }
+.modern #inspector .irow:has(.field-list) > .ilabel { align-self: start; line-height: 28px; }
+.modern #inspector .field-number { width: 100%; display: flex; align-items: center; gap: 4px; }
+.modern #inspector .field-number .num,
+.modern #inspector .field-number input { height: 28px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.modern #inspector .field-number .unit { margin-right: 5px; }
+.modern #inspector .field-number input { width: 0; appearance: textfield; }
+.modern #inspector .field-number-single input { text-align: center; }
+.modern #inspector .field-number input::-webkit-inner-spin-button { appearance: none; }
+.modern #inspector button.field-color { width: 88px; height: 36px; border: 1px solid #d6d6db; border-radius: 8px; background: white; gap: 3px; padding: 3px; }
+.field-color-sample { height: 100%; flex: 1; background: var(--sample); border-radius: 4px; box-shadow: inset 0 0 0 1px #0002; }
+.field-color.mixed .field-color-sample { background: repeating-linear-gradient(45deg, #d6d6db 0 4px, #fff 4px 8px); }
+.modern #inspector button.field-preview { width: 100%; justify-content: space-between; padding-inline: 8px; }
+.field-current, .field-option { display: flex; align-items: center; gap: 8px; }
+.field-current { min-width: 0; }
+.field-current > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.field-preview svg { flex: none; }
+.modern #inspector button.field-preview[aria-expanded="true"] { background: white; }
+.modern #inspector button.field-preview:disabled { opacity: .5; cursor: default; }
+.modern #inspector .field-trigger[aria-expanded="true"],
+.modern #inspector .field-trigger:focus-visible,
+.modern #inspector .field-step:focus-visible,
+.modern #inspector .field-popover button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.modern #inspector .field-number .num:focus-within { outline: 2px solid var(--accent); background: white; }
+.modern #inspector .field-popover {
+  position: fixed; inset: auto; margin: 0; width: 264px; max-height: min(320px, 70vh); overflow: auto;
+  padding: 8px; border: 0; border-radius: 8px; background: white; color: #1d1d1f;
+  box-shadow: 0 0 0 1px #00000014, 0 10px 28px #00000029; font-size: 12px;
+}
+/* Keep the visible track independent of the platform range rendering. */
+.modern #inspector .field-range {
+  position: relative; isolation: isolate; display: block;
+  width: calc(100% - 12px); height: 28px; margin-inline: auto;
+}
+.modern #inspector :is([data-pane="fill"], [data-pane="shadow"], [data-pane="textshadow"], [data-pane="typo"], [data-pane="image"]) .field-range { flex: 1; width: auto; min-width: 80px; margin: 0; }
+.modern #inspector :is([data-pane="fill"], [data-pane="shadow"], [data-pane="textshadow"], [data-pane="typo"]) .range-out { min-width: 38px; text-align: right; }
+.modern #inspector [data-pane="shadow"] .range-out { flex: 0 0 48px; }
+.modern #inspector [data-cmd="swapFill"].field-step svg { width: 16px; height: 16px; }
+.field-range::before,
+.field-range::after {
+  content: ""; position: absolute; top: 12px; left: 8px; height: 4px; border-radius: 2px; pointer-events: none;
+}
+.field-range::before { right: 8px; background: #d3d3d8; }
+.field-range::after { width: calc((100% - 16px) * var(--progress, 0)); background: var(--accent, #1674cc); }
+.modern #inspector .field-range input[type="range"] {
+  appearance: none; position: absolute; z-index: 1; inset: 0; width: 100%; height: 28px; background: transparent; cursor: pointer;
+}
+.field-range input[type="range"]::-webkit-slider-runnable-track { height: 16px; background: transparent; }
+.field-range input[type="range"]::-moz-range-track { height: 16px; background: transparent; }
+.field-range input[type="range"]::-webkit-slider-thumb {
+  appearance: none; width: 16px; height: 16px; border: 1px solid #c7c7cc; border-radius: 50%; background: white; box-shadow: 0 1px 2px #00000026;
+}
+.field-range input[type="range"]::-moz-range-thumb {
+  width: 14px; height: 14px; border: 1px solid #c7c7cc; border-radius: 50%; background: white; box-shadow: 0 1px 2px #00000026;
+}
+/* Keep keyboard focus on the handle instead of outlining the full hit area. */
+.modern #inspector .field-range input[type="range"]:focus { outline: none; }
+.field-range input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px var(--accent); }
+.field-range input[type="range"]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 2px var(--accent); }
+.field-range:has(input.mixed:focus-visible) { outline: 2px solid var(--accent); border-radius: 6px; }
+.field-range input.mixed::-webkit-slider-thumb { opacity: 0; }
+.field-range input.mixed::-moz-range-thumb { opacity: 0; }
+.field-palette-heading { display: flex; justify-content: space-between; color: #55555a; padding: 2px 0 8px; }
+.field-palette { display: grid; grid-template-columns: repeat(8, minmax(24px, 1fr)); justify-items: center; gap: 5px; margin-bottom: 8px; }
+.modern #inspector .field-palette button { width: 24px; height: 24px; padding: 0; border-radius: 50%; background: var(--sample); border: 1px solid #0002; box-shadow: none; }
+.field-palette button[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 1px; }
+.modern #inspector .field-option { width: 100%; min-height: 28px; padding: 0 8px; border: 0; border-radius: 6px; background: white; color: inherit; box-shadow: none; }
+.modern #inspector .field-option svg { margin-left: 18px; }
+.modern #inspector .field-option[aria-pressed="true"] { position: relative; background: var(--accent-soft); }
+.field-option-with-preview[aria-pressed="true"]::before,
+.field-text-menu:not(.field-text-menu-no-check) .field-option[aria-pressed="true"]::before { content: "✓"; position: absolute; left: 8px; color: var(--accent); }
+.modern #inspector .field-popover.field-text-menu { padding: 4px; border-radius: 10px; }
+.modern #inspector .field-text-menu .field-option { padding-inline-start: 28px; text-align: left; }
+.modern #inspector .field-text-menu-no-check .field-option { padding-inline-start: 8px; }
+.modern #inspector .field-option:hover, .modern #inspector .field-step:hover { background: #e4e4e9; }
+
+.modern #inspector .num.field-angle-control {
+  flex: 0 0 88px; width: 88px; height: 28px; padding-inline: 5px;
+}
+.modern #inspector .field-angle-control input { min-width: 0; width: 0; padding: 0 2px; font-size: 12px; }
+.modern #inspector .field-angle-control input::-webkit-inner-spin-button { appearance: none; }
+.modern #inspector .field-angle-control .unit { text-align: right; min-width: 8px; }
+.modern #inspector .field-angle-control:has(button[aria-expanded="true"]),
+.modern #inspector .field-angle-control:focus-within { outline: 2px solid var(--accent); background: white; }
+.modern #inspector .field-angle-control button.field-angle {
+  order: -1; flex: 0 0 24px; height: 28px;
+  background: transparent; outline: none; touch-action: none;
+}
+.field-angle-icon {
+  position: relative; display: block; width: 16px; height: 16px;
+  border: 1.5px solid currentColor; border-radius: 50%; color: #6e6e73;
+}
+.field-angle-control button[aria-expanded="true"] .field-angle-icon { color: var(--accent); background: var(--accent-soft); }
+.field-angle-icon i, .field-angle-face i {
+  position: absolute; top: 50%; left: 50%; display: block;
+  background: currentColor; border-radius: 2px; transform-origin: left center;
+  transform: translateY(-50%) rotate(var(--angle, 0deg));
+}
+.field-angle-icon i { width: 5px; height: 1.5px; }
+.modern #inspector .field-popover.field-angle { width: 184px; padding: 12px; border-radius: 10px; }
+.field-angle-face {
+  position: relative; display: block; margin: 0 auto 12px; width: 120px; height: 120px;
+  border: 1.5px solid #d6d6db; border-radius: 50%; color: var(--accent);
+  background: linear-gradient(#8e8e93, #8e8e93) center 2px / 1px 8px no-repeat,
+              linear-gradient(#8e8e93, #8e8e93) center calc(100% - 2px) / 1px 8px no-repeat,
+              linear-gradient(#8e8e93, #8e8e93) 2px center / 8px 1px no-repeat,
+              linear-gradient(#8e8e93, #8e8e93) calc(100% - 2px) center / 8px 1px no-repeat #f7f7f9;
+  cursor: grab; touch-action: none;
+}
+.field-angle-face:active { cursor: grabbing; }
+.field-angle-face i { width: 44px; height: 2px; }
+.field-angle-face i::before, .field-angle-face i::after {
+  content: ""; position: absolute; top: 50%; transform: translateY(-50%); border-radius: 50%;
+}
+.field-angle-face i::before { left: -3px; width: 6px; height: 6px; background: currentColor; }
+.field-angle-face i::after { right: -7px; width: 14px; height: 14px; background: white; border: 2px solid currentColor; }
+.field-angle-control.mixed i, .field-angle-control.mixed .unit { visibility: hidden; }
+.field-angle-presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.modern #inspector .field-angle-presets button { height: 24px; font-size: 11px; }
+
+.modern #inspector .field-pair {
+  display: grid; grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr);
+  gap: 2px; width: 100%; align-items: center;
+}
+.modern #inspector .field-pair-value { width: 100%; min-width: 0; height: 28px; padding: 0 4px; }
+.modern #inspector .field-pair-value:focus-within { outline: 2px solid var(--accent); background: white; }
+.modern #inspector .field-pair-value input {
+  width: 0; min-width: 0; padding: 0 2px; font-size: 12px; font-variant-numeric: tabular-nums;
+}
+.modern #inspector .field-pair-prefix,
+.modern #inspector .field-pair-link {
+  display: inline-flex; height: 28px; align-items: center; justify-content: center;
+  padding: 0; border: 0; border-radius: 6px; background: transparent; color: #6e6e73; box-shadow: none;
+}
+.modern #inspector .field-pair-prefix { flex: 0 0 15px; font-size: 11px; cursor: ew-resize; touch-action: none; }
+.modern #inspector .field-pair-link { width: 20px; }
+.field-pair-link svg, .field-pair-prefix svg, .field-pair-track svg { display: block; width: 14px; height: 14px; }
+.modern #inspector .field-pair-track {
+  display: grid; grid-template-columns: 20px minmax(0, 1fr); align-items: center; gap: 6px;
+  height: 28px; margin-top: 2px; color: #6e6e73;
+}
+.modern #inspector .field-pair + .field-pair-track { margin-top: 4px; }
+.modern #inspector .irow:has(.field-pair-track) .ilabel { align-self: start; padding-top: 7px; }
+.modern #inspector .field-pair-track .field-range { min-width: 0; width: 100%; margin: 0; }
+.modern #inspector .field-pair-track:has(input:disabled) { opacity: .45; }
+.modern #inspector .field-pair-track input:disabled { cursor: default; }
+.modern #inspector .field-pair-link:is([aria-pressed="true"], [aria-pressed="mixed"]) { color: var(--accent); background: var(--accent-soft); }
+.modern #inspector .field-pair-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.field-pair-block { width: 100%; }
+.field-pair-error { display: block; margin-top: 5px; font-size: 11px; color: #b42318; }
+.modern #inspector .field-pair-value:has([aria-invalid="true"]) { outline: 2px solid #b42318; background: white; }
+.field-pair-value input:placeholder-shown + .unit { visibility: hidden; }
+
+.modern #inspector .field-pair:is(.unlinked-pair, :has(.field-pair-link[hidden])) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.modern #inspector .control-help { flex-basis: 100%; color: #55555a; font-size: 11px; line-height: 1.4; }
+.modern #inspector .irow:has(.control-help) .ilabel { align-self: start; padding-top: 6px; }
+
+.modern #inspector button.field-shape {
+  width: 88px; height: 36px; justify-content: flex-start; padding-inline: 8px;
+  color: #3a3a3e; background: white; border-radius: 8px; box-shadow: inset 0 0 0 1px #d6d6db;
+}
+.modern #inspector button.field-shape[aria-expanded="true"] { color: var(--accent); background: var(--accent-soft); }
+.modern #inspector button.field-shape.mixed { justify-content: center; color: #55555a; font-size: 11px; }
+.field-shape-preview { display: flex; align-items: center; }
+.field-shape-preview svg { width: 38px; height: 30px; }
+.modern #inspector .field-popover.field-shape .shape-picker { gap: 4px; }
+.modern #inspector .field-popover.field-shape button {
+  display: grid; place-items: center; min-width: 0; height: 36px; padding: 0;
+  color: #3a3a3e; background: white; border: 0; border-radius: 8px; box-shadow: inset 0 0 0 1px #e1e1e5;
+}
+.modern #inspector .field-popover.field-shape button[aria-pressed="true"] {
+  background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent);
+}
+.modern #inspector .field-popover.field-shape button:focus-visible { z-index: 1; outline-offset: 2px; }
+.field-popover.field-shape .shape-picker svg { width: 22px; height: 18px; }
+.field-shape-preview path,
+.field-popover.field-shape path { fill: white; fill-rule: evenodd; stroke: currentColor; vector-effect: non-scaling-stroke; }
+.field-shape-preview path { stroke-width: 1.1px; }
+.field-popover.field-shape path { stroke-width: 1.3px; }
+.field-popover.field-shape .hint { grid-column: 1 / -1; }
+.modern #inspector button.field-shape:disabled { opacity: .45; }
+
+
+.modern #inspector button.field-font { width: 100%; height: 36px; justify-content: space-between; padding-inline: 10px 6px; gap: 6px; font-size: 13px; }
+.modern #inspector button.field-font[aria-expanded="true"] { background: white; }
+.field-font-current, .field-font-name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.field-font-name small, .field-font-heading { color: #6e6e73; font: 11px var(--ui-font, system-ui); }
+.field-menu-arrows { display: grid; place-content: center; gap: 1px; flex: 0 0 16px; height: 16px; color: #6e6e73; }
+.field-menu-arrows::before, .field-menu-arrows::after {
+  content: ""; width: 5px; height: 5px; border: solid currentColor; border-width: 1.5px 0 0 1.5px; transform: rotate(45deg);
+}
+.field-menu-arrows::after { transform: rotate(225deg); }
+.modern #inspector .field-popover.field-font { padding: 4px; border-radius: 10px; }
+.field-font-heading { padding: 6px 6px 4px; }
+.field-font-list { position: relative; max-height: 256px; overflow: auto; padding: 2px; }
+.modern #inspector .field-font-list .field-option { min-height: 32px; text-align: left; font-size: 14px; }
+.field-font-list .field-option .ms { font-size: 15px; color: var(--accent); visibility: hidden; }
+.field-font-list .field-option[aria-pressed="true"] .ms { visibility: visible; }
+.field-font-sample { margin-inline-start: auto; flex-shrink: 0; color: #55555a; font-size: 13px; }
+.modern #inspector .field-single { flex: 0 1 88px; height: 28px; }
+.modern #inspector .field-single input { width: 0; height: 28px; font-size: 12px; appearance: textfield; }
+.modern #inspector .field-single input::-webkit-inner-spin-button { appearance: none; }
+.modern #inspector .field-single:focus-within { outline: 2px solid var(--accent); background: white; }
+.modern #inspector .field-date { display: grid; width: 100%; min-width: 0; gap: 4px; }
+.modern #inspector .field-date-surface {
+  position: relative; display: flex; align-items: center; height: 28px; padding: 0 2px 0 8px;
+  background: #ececf0; border-radius: 6px; color: #1d1d1f;
+}
+.modern #inspector .field-date-surface input {
+  flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; box-shadow: none;
+  background: transparent; color: inherit; font: inherit; font-size: 12px; font-variant-numeric: tabular-nums;
+}
+.modern #inspector .field-date-surface input::-webkit-date-and-time-value { text-align: left; }
+.modern #inspector .field-date-surface input::-webkit-calendar-picker-indicator { cursor: pointer; }
+.modern #inspector .field-date-surface.has-calendar-button input::-webkit-calendar-picker-indicator {
+  width: 0; margin: 0; padding: 0; opacity: 0; pointer-events: none;
+}
+.modern #inspector .field-date-surface input[value=""]:not(:focus) { color: #6e6e73; }
+.modern #inspector .field-date-surface:focus-within { outline: 2px solid var(--accent); background: white; }
+.modern #inspector .field-date-surface:has(input[aria-invalid="true"]) { outline: 2px solid #b42318; background: white; }
+.modern #inspector .field-date-error { color: #b42318; font-size: 11px; }
+.modern #inspector .field-date-surface:has(input:disabled) { opacity: .45; }
+.modern #inspector .field-date-calendar {
+  display: grid; place-items: center; width: 24px; height: 24px; flex: none; padding: 0; border: 0;
+  background: transparent; border-radius: 5px; color: #55555a; cursor: pointer;
+}
+.modern #inspector .field-date-calendar[hidden] { display: none; }
+.modern #inspector .field-date-calendar svg { display: block; width: 16px; height: 16px; }
+.modern #inspector .field-date-calendar:is(:hover, :active, :focus-visible) { background: var(--accent-soft); color: var(--accent); }
+.modern #inspector .field-date-calendar:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.modern #inspector .field-date-surface:has(input:open) .field-date-calendar { background: var(--accent-soft); color: var(--accent); }
+.modern #inspector .field-date-mixed { display: none; position: absolute; inset-inline-start: 8px; pointer-events: none; color: #55555a; font-size: 12px; }
+.modern #inspector .field-date[data-date-mixed]:not(:focus-within) .field-date-surface input { color: transparent; }
+.modern #inspector .field-date[data-date-mixed]:not(:focus-within) .field-date-mixed { display: inline; }
+.modern #inspector [data-seg-diagram-kind] button { gap: 4px; }
+.modern #inspector [data-seg-diagram-kind] button:disabled { opacity: .4; }
+.modern #inspector [data-seg-diagram-kind] svg { width: 23px; height: 18px; }
+.modern #inspector .field-range-value { flex: 0 0 51px; }
+.modern #inspector [data-range-value],
+.modern #inspector [data-range-edit] {
+  width: 100%; height: 28px; padding: 0 3px; border: 0; border-radius: 6px; background: transparent;
+  color: #55555a; text-align: right; font-size: 11px; font-variant-numeric: tabular-nums; box-shadow: none;
+}
+.modern #inspector [data-range-value]:hover { background: #ececf0; }
+.modern #inspector [data-range-edit] { background: white; outline: 2px solid var(--accent); appearance: textfield; }
+.modern #inspector [data-range-edit]::-webkit-inner-spin-button { appearance: none; }
+.modern #inspector [data-pane="shape"] .when-corners { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.modern #inspector [data-pane="shape"] .when-corners .ilabel { text-align: left; }
+.modern #inspector [data-pane="shape"] .when-corners .ictl { width: min(100%, 184px); justify-self: end; }
+
+
+/* Schema migration markers retain the existing editors and explain their visual status. */
+.modern #inspector .field-placeholder-caption { margin: 4px 0; color: #626269; }
+.modern #inspector:has(#layout-params:not([hidden])) > .ins-heading:has(.empty-inspector) { display: none; }
+.modern #inspector .irow:has(> .ictl .field-text-menu) {
+  display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 8px; margin: 8px 0;
+}
+.modern #inspector .irow:has(> .ictl .field-text-menu) .ilabel { width: auto; }
+.modern #layout-params .layout-range { display: flex; flex: 1; align-items: center; gap: 6px; min-width: 0; }
+.modern #layout-params .layout-range .field-range { flex: 1; min-width: 65px; width: auto; margin: 0; }
+.modern #layout-params .layout-range output { min-width: 36px; text-align: right; }
+.modern #inspector :is(#layout-params, [data-pane="umlclass"], [data-pane="umlrel"], [data-pane="ganttel"]) .irow {
+  display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 8px; margin: 4px 0;
+}
+.modern #inspector :is(#layout-params, [data-pane="umlclass"], [data-pane="umlrel"], [data-pane="ganttel"]) .ilabel { width: auto; }
+.modern #inspector #layout-params[data-layout-type="gantt"] .irow { align-items: center; }
+.modern #inspector :is(#layout-params[data-layout-type="gantt"], [data-pane="ganttel"]) .irow > .ilabel { text-align: left; }
+.modern #inspector #layout-params [data-seg-layout-k="major"] > button { flex: 1 1 0; padding-inline: 1px; }
+.modern #inspector #layout-params [data-seg-layout-k="major"] > button > span {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis;
+}
+.modern #inspector :is([data-pane="umlclass"], [data-pane="ganttel"]) .field {
+  box-sizing: border-box; width: 100%; padding-inline: 8px; border: 0; font-size: 12px;
+}
+.modern #inspector [data-pane="umlclass"] textarea.field { padding-block: 6px; }
+.modern #inspector .field-subgroup { min-inline-size: 0; margin: 4px 0; padding: 0; border: 0; }
+.modern #inspector .field-subgroup legend { display: flex; align-items: center; gap: 8px; width: 100%; padding: 0; color: #55555a; font-size: 11px; font-weight: 600; }
+.modern #inspector .field-subgroup legend::after { content: ""; flex: 1; border-top: 1px solid #dedee4; }
+.modern #inspector .field-subgroup .check { display: inline-flex; gap: 7px; color: #1d1d1f; font-size: 12px; }
+.modern #inspector .field-subgroup:has(.field-check-group) { margin-top: 6px; }
+.modern #inspector .irow:has(.field-check-group) > .ilabel { align-self: start; line-height: 24px; }
+.modern #inspector .field-check-group { display: grid; width: 100%; min-width: 0; }
+.modern #inspector .field-check-group .check {
+  position: relative; display: grid; grid-template-columns: 16px minmax(0, 1fr); align-items: start;
+  gap: 8px; min-height: 24px; padding: 4px 0; color: #1d1d1f; font-size: 12px; line-height: 16px;
+}
+.modern #inspector .field-check-group .check > input { position: absolute; inset-block-start: 4px; inset-inline-start: 0; opacity: 0; }
+.modern #inspector .field-check-group .check-box {
+  display: grid; place-items: center; box-sizing: border-box; width: 16px; height: 16px;
+  border: 1.5px solid #8e8e93; border-radius: 4px; background: white; pointer-events: none;
+}
+.modern #inspector .field-check-group input:is(:checked, :indeterminate) + .check-box { background: var(--accent); border-color: var(--accent); }
+.modern #inspector .field-check-group input:checked + .check-box::after {
+  content: ""; width: 7px; height: 4px; border: solid white; border-width: 0 0 2px 2px; transform: translateY(-1px) rotate(-45deg);
+}
+.modern #inspector .field-check-group input:indeterminate + .check-box::after {
+  content: ""; width: 8px; height: 1.5px; border: 0; background: white; transform: none;
+}
+.modern #inspector .field-check-group input:focus-visible + .check-box {
+  outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: 0 0 0 2px white;
+}
+.modern #inspector .field-check-group .check:has(input:disabled) { opacity: .45; }
+.modern #inspector :is(#layout-params, [data-pane="umlclass"]) .check input {
+  appearance: none; display: grid; place-content: center; flex: none; width: 16px; height: 16px; margin: 0;
+  background: white; border: 1px solid #8e8e93; border-radius: 4px;
+}
+.modern #inspector :is(#layout-params, [data-pane="umlclass"]) .check input:checked { background: var(--accent); border-color: var(--accent); }
+.modern #inspector :is(#layout-params, [data-pane="umlclass"]) .check input:checked::after {
+  content: ""; width: 7px; height: 4px; border: solid white; border-width: 0 0 2px 2px; transform: translateY(-1px) rotate(-45deg);
+}
+.modern #inspector :is(#layout-params, [data-pane="umlclass"]) .check input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.modern #inspector :is(#layout-params, [data-pane="umlclass"]) .check:not(.field-check-group .check) input:disabled { opacity: .5; }

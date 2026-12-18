@@ -167,8 +167,8 @@ test.describe('4 Lavoro da utente', () => {
       expect(sel).not.toBe(s.id);
       const copy = await omni.obj(sel);
       expect(copy.x).not.toBe(100);
-      await omni.setField('fill.color', '#ff0000', 'fill');
-      expect((await omni.obj(s.id)).fill.color, 'l\'originale non cambia').not.toBe('#ff0000');
+      await omni.choosePaletteColor('fill.color', '#ff3b30');
+      expect((await omni.obj(s.id)).fill.color, 'l\'originale non cambia').not.toBe('#ff3b30');
     });
     test('4.4.2 incollare più volte crea copie distinte e sfalsate', async ({ omni }) => {
       await omni.drawShape(100, 100, 80, 50);
@@ -216,39 +216,39 @@ test.describe('4 Lavoro da utente', () => {
     test('4.4.8 Copia stile / Incolla stile', async ({ omni }) => {
       const a = await omni.drawShape(100, 100, 80, 50), b = await omni.drawShape(300, 100, 80, 50);
       await omni.clickObj(a.id);
-      await omni.setField('fill.color', '#123abc', 'fill');
+      await omni.choosePaletteColor('fill.color', '#5856d6');
       await omni.setField('stroke.type', 'double', 'stroke');
       await omni.page.locator('#paper').hover();
       await omni.kb.press(`${MOD}+Alt+c`);
       await omni.clickObj(b.id);
       await omni.kb.press(`${MOD}+Alt+v`);
       const o = await omni.obj(b.id);
-      expect(o.fill.color).toBe('#123abc'); expect(o.stroke.type).toBe('double');
+      expect(o.fill.color).toBe('#5856d6'); expect(o.stroke.type).toBe('double');
       expect([o.x, o.w]).toEqual([300, 80]);
     });
     test('4.4.9 Copia stile / Incolla stile dal pannello Comandi, con conferma', async ({ omni, page }) => {
       const a = await omni.drawShape(100, 100, 80, 50), b = await omni.drawShape(300, 100, 80, 50);
       await omni.clickObj(a.id);
-      await omni.setField('fill.color', '#aa3300', 'fill');
+      await omni.choosePaletteColor('fill.color', '#ff9500');
       await omni.openPanel('commands');
       await page.locator('[data-quick="copy-style"]').click();
       await expect(page.locator('#flash')).toContainText('Stile copiato');
       await omni.clickObj(b.id);
       await page.locator('[data-quick="paste-style"]').click();
-      expect((await omni.obj(b.id)).fill.color).toBe('#aa3300');
+      expect((await omni.obj(b.id)).fill.color).toBe('#ff9500');
       await page.locator('#modern-undo').click();
-      expect((await omni.obj(b.id)).fill.color, 'annullabile').not.toBe('#aa3300');
+      expect((await omni.obj(b.id)).fill.color, 'annullabile').not.toBe('#ff9500');
     });
     test('4.4.8b nel browser Copia/Incolla stile anche con ⌥⇧⌘C / ⌥⇧⌘V (⌥⌘C è riservata dal browser)', async ({ omni, page }) => {
       const a = await omni.drawShape(100, 100, 80, 50), b = await omni.drawShape(300, 100, 80, 50);
       await omni.clickObj(a.id);
-      await omni.setField('fill.color', '#2266aa', 'fill');
+      await omni.choosePaletteColor('fill.color', '#007aff');
       await page.locator('#paper').hover();
       await omni.kb.press(`${MOD}+Alt+Shift+KeyC`);
       await expect(page.locator('#flash')).toContainText('⌥⇧⌘V');
       await omni.clickObj(b.id);
       await omni.kb.press(`${MOD}+Alt+Shift+KeyV`);
-      expect((await omni.obj(b.id)).fill.color).toBe('#2266aa');
+      expect((await omni.obj(b.id)).fill.color).toBe('#007aff');
       await omni.openPanel('commands');
       await expect(page.locator('#command-list')).toContainText('⌥⇧⌘V');
     });
@@ -282,11 +282,11 @@ test.describe('4 Lavoro da utente', () => {
   test.describe('4.5 Eliminare, annullare, ripetere', () => {
     test('4.5.1 ⌫ elimina la selezione, ⌘Z la ripristina con le proprietà', async ({ omni }) => {
       const s = await omni.drawShape(100, 100, 80, 50);
-      await omni.setField('fill.color', '#abcdef', 'fill');
+      await omni.choosePaletteColor('fill.color', '#00c7be');
       await omni.clickObj(s.id); await omni.key('Backspace');
       expect(await omni.count()).toBe(0);
       await omni.cmd('z');
-      expect((await omni.obj(s.id))?.fill.color).toBe('#abcdef');
+      expect((await omni.obj(s.id))?.fill.color).toBe('#00c7be');
     });
     test('4.5.2 eliminare una forma collegata: la linea resta con l\'estremo libero o viene rimossa, senza errori', async ({ omni }) => {
       const { a, link } = await omni.scene();
@@ -304,7 +304,7 @@ test.describe('4 Lavoro da utente', () => {
       await omni.drawLine(a.id, b.id); await snap();
       await omni.drawShape(150, 250, 60, 40); await snap();
       await omni.dragObj(b.id, 0, 100); await snap();
-      await omni.clickObj(a.id); await omni.addProperty('fill'); await snap(); await omni.setField('fill.color', '#ff0000', 'fill'); await snap();
+      await omni.clickObj(a.id); await omni.addProperty('fill'); await snap(); await omni.choosePaletteColor('fill.color', '#ff3b30'); await snap();
       await omni.key('Escape'); await omni.clickObj(b.id); await omni.cmd('d'); await snap();
       await omni.key('Backspace'); await snap();
       await omni.page.locator('#paper').hover();
@@ -479,7 +479,7 @@ test.describe('4 Lavoro da utente', () => {
       await omni.drawShape(100, 100, 120, 70);
       await omni.openPane('fill');
       await omni.openPanel('layers');
-      for (const selector of ['.pane > header', '.layer-row', '[data-k="fill.color"]']) {
+      for (const selector of ['.pane > header', '.layer-row', '[aria-controls="field-color-fill.color"]']) {
         expect(await page.locator(selector).first().evaluate(el => {
           const e = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2 });
           el.dispatchEvent(e); return e.defaultPrevented;
@@ -494,9 +494,9 @@ test.describe('4 Lavoro da utente', () => {
       // Inizio → Decisione → (sì) Azione / (no) Fine, con stencil, etichette e allineamento
       const start = await omni.drawShape(200, 40, 120, 50);
       await omni.key('Enter'); await omni.kb.type('Inizio'); await omni.key('Escape');
-      await omni.clickObj(start.id); await omni.openPane('shape'); await omni.pane('shape').locator('[data-shape="Circle"]').click();
+      await omni.clickObj(start.id); await omni.openPane('shape'); await omni.chooseShape('Circle');
       const dec = await omni.drawShape(200, 160, 120, 80);
-      await omni.openPane('shape'); await omni.pane('shape').locator('[data-shape="Diamond"]').click();
+      await omni.openPane('shape'); await omni.chooseShape('Diamond');
       await omni.key('Enter'); await omni.kb.type('OK?'); await omni.key('Escape');
       const act = await omni.drawShape(60, 320, 120, 60);
       await omni.key('Enter'); await omni.kb.type('Azione'); await omni.key('Escape');

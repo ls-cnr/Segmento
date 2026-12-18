@@ -771,7 +771,30 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     Inspector
       // ---- a complex object: a Script shows its profile (js/profile-ui.js); Edit parts and Convert are in the command bar
       .section('diagram', {
-        body: () => `<div class="script-profile" data-script-profile hidden><div class="sp-head"><span class="sp-label"${tx('script.profile')}</span> <strong data-sp="name"></strong> <span class="sp-id" data-sp="id"></span></div><div class="sp-state" data-sp="state"></div><ul class="sp-errors" data-sp="errors"></ul><label class="sp-theme" data-sp="theme-row" hidden><span${tx('script.theme')}</span> <select data-sp="theme"></select></label><div class="sp-problems-head" data-sp="problems-head"></div><ul class="sp-problems" data-sp="problems"></ul><div class="sp-update" data-sp="update" hidden><span data-sp="update-text"></span></div><div class="computed-actions"><button class="push" data-modern-action="script-restyle" hidden${ta('title', 'script.restyleTitle')}${tx('script.restyle')}</button></div></div><p class="hint"${tx('diagram.hint')}</p>`,
+        fields: [
+          { type: 'slot', bare: true, params: { className: 'script-profile', attrs: { 'data-script-profile': '', hidden: '' }, fields: [
+            { type: 'slot', bare: true, params: { className: 'sp-head', fields: [
+              { type: 'slot', bare: true, params: { tag: 'span', className: 'sp-label', text: 'script.profile' } },
+              { type: 'slot', bare: true, params: { tag: 'strong', attrs: { 'data-sp': 'name' } } },
+              { type: 'readout', bare: true, property: 'id', params: { binding: 'sp', className: 'sp-id' } },
+            ] } },
+            { type: 'slot', bare: true, params: { className: 'sp-state', attrs: { 'data-sp': 'state' } } },
+            { type: 'slot', bare: true, params: { tag: 'ul', className: 'sp-errors', attrs: { 'data-sp': 'errors' } } },
+            { label: 'script.theme', type: 'select/text', property: 'theme', className: 'sp-theme',
+              attrs: { 'data-sp': 'theme-row', hidden: '' }, params: { binding: 'sp' } },
+            { type: 'placeholder', bare: true, property: 'script-diagnostics', params: { caption: 'script.problems', render: () =>
+              '<div class="sp-problems-head" data-sp="problems-head"></div><ul class="sp-problems" data-sp="problems"></ul>' } },
+            { type: 'slot', bare: true, params: { className: 'sp-update', attrs: { 'data-sp': 'update', hidden: '' }, fields: [
+              { type: 'readout', bare: true, property: 'update-text', params: { binding: 'sp' } },
+            ] } },
+            { type: 'slot', bare: true, params: { className: 'computed-actions', fields: [
+              { type: 'button', bare: true, property: 'script-restyle', params: {
+                binding: 'modern-action', title: 'script.restyleTitle', text: 'script.restyle', attrs: { hidden: '' },
+              } },
+            ] } },
+          ] } },
+          { type: 'slot', bare: true, params: { tag: 'p', className: 'hint', text: 'diagram.hint' } },
+        ],
         update(dp) { const h = A().selectedDiagram(); if (!h) return; window.ProfileUI?.profilePane(dp, h); },
       });
     Kinds

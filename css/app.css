@@ -407,10 +407,6 @@ input[type="range"] { width: 100%; accent-color: var(--accent); margin: 0; }
 .align-grid button { height: 28px; border: 0; border-radius: 5px; background: var(--control-bg); box-shadow: 0 0 0 .5px var(--control-border); color: var(--text-2); display: flex; align-items: center; justify-content: center; cursor: default; }
 .align-grid button:active { background: var(--accent-soft); }
 .align-grid button svg { width: 18px; height: 18px; }
-.kv { margin-top: 6px; display: flex; flex-direction: column; gap: 3px; }
-.kv-head { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-size: 10.5px; color: var(--text-3); font-weight: 600; }
-.kv-row { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
-.kv-btns { margin-top: 4px; }
 
 /* style tray */
 .style-tray { height: 44px; flex: none; border-top: 1px solid var(--sep); display: flex; align-items: center; gap: 4px; padding: 0 10px; background: var(--inspector-bg); }

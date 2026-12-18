@@ -60,8 +60,8 @@ test.describe('3.19 Connessione multipart', () => {
     const bs = await branches(page, ids.hub);
     await omni.clickObj(bs.find(b => b.branch !== 'source').id);
     await omni.openPane('arrows');
-    await expect(page.locator('#inspector [data-arrow-preview="tail"]')).toBeDisabled();
-    await expect(page.locator('#inspector [data-arrow-preview="head"]')).toBeEnabled();
+    await expect(page.locator('#inspector button[aria-controls="field-choice-tail"]')).toBeDisabled();
+    await expect(page.locator('#inspector button[aria-controls="field-choice-head"]')).toBeEnabled();
     // senza etichetta torna un pallino, nello stesso punto
     await omni.clickObj(ids.hub);
     const c0 = await page.evaluate((id) => Model.center(App.find(id)), ids.hub);

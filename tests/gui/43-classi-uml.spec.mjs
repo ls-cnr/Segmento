@@ -58,6 +58,9 @@ test.describe('3.17 Classi UML', () => {
     const r = await rels(page);
     expect(r).toEqual([expect.objectContaining({ from: 'Classe A', to: 'Classe B', rel: 'association', head: 'none', pattern: 'solid', invalid: false })]);
     await expect(bar(page)).toContainText('Classi UML');
+    for (const key of ['grid', 'minDist', 'bendPenalty']) {
+      await expect(ui(page).locator(`input[type="range"][data-layout-k="${key}"]`)).toBeVisible();
+    }
     await expect(ui(page).locator('[data-layout-op="add-node"]')).toHaveText('Classe');
   });
 
@@ -184,7 +187,10 @@ test.describe('3.17 Classi UML', () => {
     await sel(page, r0.id);
     await expect(page.locator('#inspector .ins-heading')).toContainText('Relazione UML');
     const pane = page.locator('#inspector [data-pane="umlrel"]');
-    await expect(pane.locator('[data-uml-rel]')).toHaveText(['Associazione', 'Aggregazione', 'Composizione', 'Generalizzazione', 'Realizzazione', 'Dipendenza']);
+    await expect(pane.locator('[data-seg-diagram-kind]')).toHaveClass(/field-icon-segments/);
+    for (const [index, name] of ['Associazione', 'Aggregazione', 'Composizione', 'Generalizzazione', 'Realizzazione', 'Dipendenza'].entries()) {
+      await expect(pane.locator('[data-uml-rel]').nth(index)).toHaveAccessibleName(name);
+    }
     await expect(pane.locator('[data-uml-rel="association"]')).toHaveClass(/on/);
     await expect(page.locator('#inspector [data-pane="arrows"]')).toBeHidden();   // le punte le decide il tipo
     // classe → classe: realizzazione non ammessa (si realizza solo un'interfaccia)

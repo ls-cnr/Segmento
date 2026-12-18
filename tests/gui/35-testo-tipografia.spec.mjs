@@ -82,6 +82,20 @@ test.describe('3.9 Proprietà del testo', () => {
     expect(await page.evaluate((id) => Render.textPad(App.find(id)), id)).toEqual({ x: 18, y: 2 });
   });
 
+  test('3.9.2c il lucchetto applica lo stesso margine alle due direzioni', async ({ omni, page }) => {
+    const id = await shapeWithText(omni, page, 'Margini', { textPadding: 8 });
+    const pane = await omni.openPane('textpos');
+    const lock = pane.locator('[data-pair-link]');
+    await expect(lock).toHaveAttribute('aria-pressed', 'false');
+    await lock.click();
+    await expect(lock).toHaveAttribute('aria-pressed', 'true');
+    await omni.setField('textPaddingX', 15, 'textpos');
+    expect(await omni.obj(id)).toMatchObject({ textPaddingX: 15, textPaddingY: 15, linkTextPadding: true });
+    await lock.click();
+    await omni.setField('textPaddingY', 11, 'textpos');
+    expect(await omni.obj(id)).toMatchObject({ textPaddingX: 15, textPaddingY: 11 });
+  });
+
   test('3.9.3 un testo indipendente cresce con i margini', async ({ omni, page }) => {
     const t = await omni.addText(200, 200, 'Titolo'); await omni.key('Escape');
     await page.evaluate((id) => App.select([id]), t.id);
@@ -92,6 +106,23 @@ test.describe('3.9 Proprietà del testo', () => {
     await omni.setField('textPaddingY', 10, 'textpos');
     after = await omni.obj(t.id);
     expect(after.w - before.w).toBeCloseTo(16, 0); expect(after.h - before.h).toBeCloseTo(12, 0);
+  });
+
+  test('3.9.4a il valore della spaziatura si può digitare e annullare', async ({ omni, page }) => {
+    const id = await shapeWithText(omni, page, 'Spaziatura');
+    const pane = await omni.openPane('typo');
+    const readout = pane.locator('[data-range-value]');
+    const editor = pane.locator('[data-range-edit]');
+    await readout.click();
+    await editor.fill('137');
+    await editor.press('Enter');
+    await expect(readout).toHaveText('137 ‰');
+    expect((await omni.obj(id)).font.tracking).toBe(137);
+    await readout.click();
+    await editor.fill('245');
+    await editor.press('Escape');
+    await expect(readout).toHaveText('137 ‰');
+    expect((await omni.obj(id)).font.tracking).toBe(137);
   });
 
   test('3.9.4 tracking: allarga o stringe tutte le lettere', async ({ omni, page }) => {
@@ -112,19 +143,31 @@ test.describe('3.9 Proprietà del testo', () => {
     const id = await shapeWithText(omni, page, 'AVATAR');
     await omni.openPane('typo');
     const w0 = (await omni.textRect(id)).w;
-    await omni.pane('typo').locator('[data-kern-new]').fill('AV');
-    await omni.pane('typo').locator('[data-kern-val]').fill('-150');
-    await omni.pane('typo').getByRole('button', { name: 'Aggiungi' }).click();
+    const pane = omni.pane('typo');
+    const list = pane.locator('[data-field-list="kerning-pairs"]');
+    await expect(pane.locator('[data-inspector-placeholder]')).toHaveCount(0);
+    await list.locator('[data-kern-new]').fill('AV');
+    await list.locator('[data-kern-val]').fill('-150');
+    await list.getByRole('button', { name: 'Aggiungi coppia' }).click();
     expect((await omni.obj(id)).kernPairs).toEqual({ AV: -150 });
     await expect(omni.svg(id).locator('.og-text span.kern')).toHaveCount(1);
     expect((await omni.textRect(id)).w).toBeLessThan(w0);
-    const pair = omni.pane('typo').locator('[data-pair="AV"]');
-    await expect(pair).toContainText('AV');
-    await pair.locator('input').fill('-60'); await pair.locator('input').press('Enter');
+    const row = list.getByRole('listitem');
+    const pair = row.getByRole('textbox', { name: 'Coppia di lettere' });
+    const amount = row.getByRole('spinbutton', { name: 'Crenatura in millesimi di em' });
+    await expect(pair).toHaveValue('AV');
+    await expect(row.locator('.unit')).toHaveText('‰');
+    await amount.fill('-60'); await amount.press('Enter');
     expect((await omni.obj(id)).kernPairs).toEqual({ AV: -60 });
-    await omni.pane('typo').locator('[data-pair="AV"] [data-kern-del]').click();
+    await pair.fill('TA'); await pair.press('Tab');
+    await expect(amount).toBeFocused();
+    expect((await omni.obj(id)).kernPairs).toEqual({ TA: -60 });
+    await row.getByRole('button', { name: 'Elimina la coppia TA' }).press('Enter');
     expect((await omni.obj(id)).kernPairs).toBeUndefined();
-    await expect(omni.pane('typo').locator('[data-kern-list]')).toContainText('Nessuna coppia');
+    await expect(row).toHaveCount(0);
+    await page.locator('#modern-undo').click();
+    await expect(pair).toHaveValue('TA');
+    expect((await omni.obj(id)).kernPairs).toEqual({ TA: -60 });
   });
 
   test('3.9.6 mentre si scrive, ⌃⌥← e ⌃⌥→ tra due lettere regolano quella coppia', async ({ omni, page }) => {

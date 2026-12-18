@@ -617,6 +617,29 @@ async fn open_dialog(app: AppHandle, window: WebviewWindow) {
   open_dialog_impl(&app, Some(&window));
 }
 
+#[derive(Serialize)]
+struct ImagePayload {
+  name: String,
+  data: String,
+}
+
+#[tauri::command]
+async fn pick_image(app: AppHandle, window: WebviewWindow, extensions: Vec<String>) -> Result<Option<ImagePayload>, String> {
+  let filter: Vec<&str> = extensions.iter().map(String::as_str)
+    .filter(|ext| !ext.is_empty() && ext.bytes().all(|c| c.is_ascii_alphanumeric()))
+    .collect();
+  if filter.is_empty() { return Ok(None); }
+  let picked = app.dialog().file()
+    .set_title(tx(&app, "native.chooseImage", "Choose Image"))
+    .set_parent(&window)
+    .add_filter(tx(&app, "native.images", "Images"), &filter)
+    .blocking_pick_file();
+  let Some(path) = picked.and_then(|file| file.into_path().ok()) else { return Ok(None) };
+  let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
+  let data = std::fs::read(path).map_err(|err| err.to_string())?;
+  Ok(Some(ImagePayload { name, data: base64(&data) }))
+}
+
 // Save as: body = the .oc bytes, headers = suggested name and current path
 #[tauri::command]
 async fn save_document(app: AppHandle, window: WebviewWindow, request: Request<'_>) -> Result<Option<String>, String> {
@@ -844,7 +867,7 @@ fn main() {
     .manage(AppState::default())
     .manage(UpdateState::default())
     .invoke_handler(tauri::generate_handler![
-      open_dialog, save_document, write_document, export_file, export_files_begin, write_bytes,
+      open_dialog, pick_image, save_document, write_document, export_file, export_files_begin, write_bytes,
       window_ready, set_menu, set_strings, set_state, close_ok, cancel_close, close_window, new_window, reveal,
       selftest_log, selftest_info, selftest_open, selftest_raw, selftest_exit,
       update_target, update_install, update_cancel, update_restart, open_external

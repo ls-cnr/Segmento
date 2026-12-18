@@ -209,8 +209,9 @@ test.describe('3.15 Layout a corsie', () => {
     await omni.cmd('z');
     ws = await page.evaluate(() => Layout.laneList(T()).flat.map(f => f.lane.w));
     expect(ws).toEqual([200, 200, 200]);
-    await ui(page).locator('[data-layout-k="laneSize"]').fill('260');
-    await expect(ui(page).locator('[data-layout-out="laneSize"]')).toHaveText('260 pt');
+    const size = ui(page).locator('[data-layout-k="laneSize"]');
+    await size.fill('260');
+    await expect(size).toHaveValue('260');
     ws = await page.evaluate(() => Layout.laneList(T()).flat.map(f => f.lane.w));
     expect(ws).toEqual([260, 260, 260]);
     await omni.cmd('z');
@@ -347,8 +348,8 @@ test.describe('3.15 Layout a corsie', () => {
     const ids = await lanes(page);
     const widths = () => page.evaluate(() => Layout.laneList(T()).flat.map(f => f.lane.w));
     await page.evaluate((id) => { App.select([id]); App.render(); }, ids.Ricevi); // un nodo della corsia Vendite
-    const slider = ui(page).locator('[data-layout-k="laneSize"]');
-    await slider.fill('300');
+    const size = ui(page).locator('[data-layout-k="laneSize"]');
+    await size.fill('300');
     expect(await widths()).toEqual([200, 300, 200]);
     expect(await page.evaluate((id) => App.find(id).layoutLaneSize, ids.lanes[1])).toBe(300);
     // il nodo resta nella sua corsia, quelli della corsia dopo si spostano con lei
@@ -356,16 +357,16 @@ test.describe('3.15 Layout a corsie', () => {
     for (const k of ['Ricevi', 'Spedisci']) { const b = await box(page, ids[k]); expect(inside(b, laneBody(g, b.lane))).toBe(true); }
     // selezionando un'altra corsia il cursore mostra la sua larghezza
     await page.evaluate((id) => { App.select([id]); App.render(); }, ids.lanes[0]);
-    await expect(ui(page).locator('[data-layout-out="laneSize"]')).toHaveText('200 pt');
+    await expect(size).toHaveValue('200');
     await page.evaluate((id) => { App.select([id]); App.render(); }, ids.lanes[1]);
-    await expect(ui(page).locator('[data-layout-out="laneSize"]')).toHaveText('300 pt');
+    await expect(size).toHaveValue('300');
     await omni.cmd('z');
     expect(await widths()).toEqual([200, 200, 200]);
-    await slider.fill('300');
+    await size.fill('300');
     // Costante: tutte uguali, il cursore le cambia tutte
     await ui(page).locator('[data-layout-set="sizing:constant"]').click();
     expect(await widths()).toEqual([200, 200, 200]);
-    await slider.fill('240');
+    await size.fill('240');
     expect(await widths()).toEqual([240, 240, 240]);
     // tornando a Fissa la corsia ritrova la sua larghezza
     await ui(page).locator('[data-layout-set="sizing:fixed"]').click();

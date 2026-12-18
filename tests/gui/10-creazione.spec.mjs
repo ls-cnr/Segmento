@@ -75,11 +75,11 @@ test.describe('1 Creazione', () => {
       const s = await omni.drawShape(100, 100, 120, 80);
       await omni.key('Enter'); await omni.kb.type('Testo'); await omni.key('Escape');
       await omni.openPane('shape');
-      const names = await page.locator('#inspector [data-pane="shape"] [data-shape]').evaluateAll(b => b.map(x => x.dataset.shape));
+      const names = await (await omni.openShapePicker()).locator('[data-shape]').evaluateAll(b => b.map(x => x.dataset.shape));
       expect(names.length).toBeGreaterThan(5);
       const wrong = [];
       for (const n of names) {
-        await page.locator(`#inspector [data-pane="shape"] [data-shape="${n}"]`).click();
+        await omni.chooseShape(n);
         const o = await omni.obj(s.id);
         if (o.shape !== n || Math.abs(o.w - 120) > 0.5 || Math.abs(o.h - 80) > 0.5 || o.text !== 'Testo') wrong.push(`${n}: shape=${o.shape} ${o.w}×${o.h} text=${o.text}`);
         const d = await page.locator(`#content [data-id="${s.id}"] path`).first().getAttribute('d').catch(() => null);

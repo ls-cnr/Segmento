@@ -13,16 +13,18 @@ async function shape(omni, page, text, extra = {}, box = [120, 120, 200, 90]) {
 const obj = (page, id) => page.evaluate((i) => JSON.parse(JSON.stringify(App.find(i))), id);
 
 test.describe('31 Comportamento e tipi del testo', () => {
-  test('31.1 «Comportamento»: cinque voci; «Distorci nella forma» accende la distorsione, un\'altra voce la spegne', async ({ omni, page }) => {
+  test('31.1 «Eccedenza»: cinque voci; «Distorci nella forma» accende la distorsione, un\'altra voce la spegne', async ({ omni, page }) => {
     const id = await shape(omni, page, 'AVA');
-    await omni.openPane('textpos');
-    const sel = omni.pane('textpos').locator('select[data-k="textFit"]');
-    await expect(sel.locator('xpath=ancestor::div[contains(@class,"irow")]')).toContainText('Comportamento');
-    expect(await sel.locator('option').allTextContents()).toEqual(['Fuori dalla forma', 'Ritaglia alla forma', 'Adatta la forma al testo', 'Adatta il testo alla forma', 'Distorci nella forma']);
-    await sel.selectOption('envelope');
+    const pane = await omni.openPane('textpos');
+    const menu = pane.locator('[aria-controls="field-choice-textFit"]');
+    await expect(menu).toHaveAccessibleName('Eccedenza: Fuori dalla forma');
+    await menu.click();
+    await expect(pane.locator('[data-field-choice]')).toHaveText(['Fuori dalla forma', 'Ritaglia alla forma', 'Adatta la forma al testo', 'Adatta il testo alla forma', 'Distorci nella forma']);
+    await pane.locator('[data-field-choice="envelope"]').click();
     expect((await obj(page, id)).textEnvelope).toBe(true);
-    await expect(sel).toHaveValue('envelope');
-    await sel.selectOption('size');
+    await expect(menu).toHaveText('Distorci nella forma');
+    await menu.click();
+    await pane.locator('[data-field-choice="size"]').click();
     expect(await obj(page, id)).toMatchObject({ textFit: 'size' });
     expect((await obj(page, id)).textEnvelope).toBeUndefined();
   });

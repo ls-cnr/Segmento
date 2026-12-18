@@ -152,6 +152,33 @@ export class Omni {
     else if (tag.endsWith('color') || tag.endsWith('range')) await f.evaluate((e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }, String(value));
     else { await f.fill(String(value)); await f.press('Enter'); }
   }
+  async openShapePicker() {
+    const pane = await this.openPane('shape');
+    const trigger = pane.locator('button.field-shape');
+    if ((await trigger.getAttribute('aria-expanded')) !== 'true') await trigger.click();
+    return pane.locator('.shape-picker');
+  }
+  async chooseShape(name) {
+    await (await this.openShapePicker()).locator(`[data-shape="${name}"]`).click();
+  }
+  async openFontPicker() {
+    const pane = await this.openPane('font');
+    const trigger = pane.locator('button.field-font');
+    if ((await trigger.getAttribute('aria-expanded')) !== 'true') await trigger.click();
+    return pane.locator('.field-font-list');
+  }
+  async chooseFont(family) {
+    await (await this.openFontPicker()).locator(`[data-font-choice="${family}"]`).click();
+  }
+  async openPalette(key, section = key.split('.')[0]) {
+    const pane = await this.openPane(section);
+    await pane.locator(`[aria-controls="field-color-${key}"]`).click();
+    return pane.locator(`[data-palette-key="${key}"] [data-palette-color]`);
+  }
+  async choosePaletteColor(key, color, section = key.split('.')[0]) {
+    await this.openPalette(key, section);
+    await this.pane(section).locator(`[data-palette-key="${key}"] [data-palette-color="${color}"]`).click();
+  }
   /** Clic su un pulsante di un controllo segmentato (data-seg-k / data-seg-ck). */
   async seg(k, v, pane) { if (pane) await this.openPane(pane); await this.page.locator(`#inspector .ins-scroll [data-seg-k="${k}"] [data-v="${v}"]:visible, #inspector .ins-scroll [data-seg-ck="${k}"] [data-v="${v}"]:visible`).first().click(); }
   /** Disegno SVG dell'oggetto. */

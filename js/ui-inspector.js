@@ -15,192 +15,19 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
  * comes from UI.kit; js/ui.js reaches the functions below through small forwarding functions of the same name. */
 (function () {
   const M = window.Model, R = window.Render, I = window.Icons, App = window.App;
-  const { $, $$, esc, fmt, prefs, savePrefs, tr, ta, getPath, setPath, INSPECTOR_COMMANDS, refreshToolbar, collapsedPanes, savePanes, setAsDefaults, restoreDefaults, refreshAll, buildStencils } = UI.kit;
-  const { lab, opt, popup, well, len, num, check, dial, swatches } = Fields;
+  const { $, $$, esc, fmt, prefs, savePrefs, tr, getPath, setPath, INSPECTOR_COMMANDS, refreshToolbar, collapsedPanes, savePanes, setAsDefaults, restoreDefaults, refreshAll, buildStencils } = UI.kit;
+  const { lab } = Fields;
 
-  const seg = (k, items, attr = 'k') => `<span class="seg" data-seg-${attr}="${k}">${items.map(([v, icon, t]) => `<button data-v="${v}"${I18n.has(t) ? ta('title', t) : ` title="${t}"`}>${I[icon] || icon}</button>`).join('')}</span>`;
-  // the controls of a shadow (outer or inner): colour, opacity, radius, distance, angle of the light, intensity
-  const shadowRows = (k, name, cls) => {
-    const what = tr(name === 'esterna' ? 'ins.shadowOuter' : 'ins.shadowInner'), aria = (k2) => `aria-label="${esc(tr(k2, { what }))}"`;
-    const range = (key, min, max, step, label) => Fields.range(`${k}.${key}`, min, max, step, 'k', aria(label));
-    return row('ins.color', `${well(`${k}.color`)}${swatches(`${k}.color`)}`, cls) +
-      row('ins.opacity', `${range('opacity', 0, 1, 0.01, 'ins.aria.shadowOpacity')}<output class="range-out" data-pct></output>`, cls) +
-      row('ins.radius', `${range('blur', 0, 40, 0.5, 'ins.aria.shadowRadius')}${num(`${k}.blur`, 'pt', 'k', `min="0" ${aria('ins.aria.shadowRadiusPt')}`)}`, cls) +
-      row('ins.distance', `${range('distance', 0, 40, 0.5, 'ins.aria.shadowDistance')}${num(`${k}.distance`, 'pt', 'k', `min="0" ${aria('ins.aria.shadowDistancePt')}`)}`, cls) +
-      row('ins.angle', `${dial(`${k}.angle`)}${num(`${k}.angle`, '°', 'k', `${aria('ins.aria.shadowAngle')} title="${esc(tr('ins.shadowAngleTitle'))}"`)}`, cls) +
-      row('ins.intensity', `${range('spread', 0, 1, 0.01, 'ins.aria.shadowIntensity')}<output class="range-out" data-pct></output>`, cls);
-  };
-  const row = (label, html, cls = '') => `<div class="irow ${cls}"><span class="ilabel"${lab(label)}</span><span class="ictl">${html}</span></div>`;
   const pane = (id, title, icon, body, forWhat = 'any') =>
     `<section class="pane${collapsedPanes.has(id) ? ' collapsed' : ''}" data-pane="${id}" data-for="${forWhat}">
       <header><span class="disc">▸</span><span class="pane-icon">${I[icon]}</span><span class="pane-title"${lab(title)}</span><span class="pane-summary"></span></header>
       <div class="pane-body">${body}</div></section>`;
 
-  const FILL_TYPES = [['none', 'No Fill'], ['solid', 'Solid'], ['linear', 'Linear Gradient'], ['radial', 'Radial Gradient'], ['doubleLinear', 'Double Linear Gradient'], ['stipple', 'Stipple']];
-  const STROKE_TYPES = [['none', 'No Stroke'], ['single', 'Single Stroke'], ['double', 'Double Stroke']];
-  const PATTERNS = [['solid', '────────'], ['dash', '─ ─ ─ ─ ─'], ['longdash', '── ── ──'], ['dot', '· · · · · · ·'], ['dashdot', '─ · ─ · ─'], ['fine', '- - - - - - -']];
-  const HEADS = [['none', 'None'], ['filledArrow', 'Filled Arrow'], ['openArrow', 'Open Arrow'], ['sharpArrow', 'Sharp Arrow'], ['hollowArrow', 'Hollow Arrow'], ['filledDiamond', 'Filled Diamond'], ['openDiamond', 'Open Diamond'], ['filledCircle', 'Filled Ball'], ['openCircle', 'Open Ball'], ['bar', 'Bar'], ['crowFoot', 'Crow’s Foot'], ['one', 'One'], ['zeroOrOne', 'Zero or one'], ['oneOrMany', 'One or many'], ['zeroOrMany', 'Zero or many']];
   const FONTS = ['Helvetica', 'Helvetica Neue', 'Arial', 'Avenir Next', 'Futura', 'Gill Sans', 'Georgia', 'Times New Roman', 'Palatino', 'Menlo', 'Courier New', 'American Typewriter', 'Marker Felt', 'Chalkboard SE', 'Optima', 'Verdana'];
   const SWATCHES = Fields.PALETTE; // kept in UI.parts for older callers
 
-  // The classic panes are descriptions in the registry of sections (js/inspector.js, phase C4): each page of the
-  // inspector is built from the sections described for it, in order.
-  const sec = (id, title, icon, body, forWhat = 'any') => ({ id, title, icon, body, for: forWhat });
-  const describePage = (page, list) => { for (const d of list) Inspector.section(d.id, { page, title: d.title, icon: d.icon, for: d.for, body: () => d.body }); };
-
   function buildInspector() {
     const ins = $('#inspector');
-    const unit = '<span class="geo-unit">pt</span>';
-    void unit;
-    describePage('object', [
-      sec('fill', 'ins.fill', 'pFill',
-        row('', popup('fill.type', FILL_TYPES)) +
-        row('ins.color', `${well('fill.color')}${swatches('fill.color')}`, 'fill-color') +
-        row('ins.second', `<span class="well-stack">${well('fill.color2')}<button class="mini-btn" data-cmd="swapFill" data-i18n-title="ins.swapColors">${I.swap}</button></span>${swatches('fill.color2')}`, 'when-gradient') +
-        row('ins.angle', `${dial('fill.angle')}${num('fill.angle', '°')}`, 'when-angle') +
-        row('ins.opacity', `${Fields.range('fill.opacity', 0, 1, 0.05, 'k', 'data-i18n-aria-label="ins.aria.fillOpacity"')}<output class="range-out" data-pct></output>`, 'when-fill'), 'shape'),
-      sec('stroke', 'ins.stroke', 'pStroke',
-        row('', popup('stroke.type', STROKE_TYPES)) +
-        row('ins.color', `${well('stroke.color')}${swatches('stroke.color')}`) +
-        row('ins.width', `${Fields.range('stroke.width', 0, 20, 0.1, 'k', 'data-i18n-aria-label="ins.strokeWidth"')}${num('stroke.width', 'pt', 'k', 'min="0" data-i18n-aria-label="ins.strokeWidthInPoints"')}`) +
-        row('ins.pattern', popup('stroke.pattern', PATTERNS, 'k', 'mono')), 'shape line'),
-      sec('textshadow', 'ins.textShadow', 'pShadow',
-        row('', popup('textShadow.type', [['none', 'ins.none'], ['drop', 'ins.underTheText']])) +
-        row('ins.color', `${well('textShadow.color')}${swatches('textShadow.color')}`, 'when-text-shadow') +
-        row('ins.opacity', `${Fields.range('textShadow.opacity', 0, 1, 0.05, 'k', 'data-i18n-aria-label="ins.aria.textShadowOpacity"')}<output class="range-out" data-pct></output>`, 'when-text-shadow') +
-        row('ins.blur', num('textShadow.blur', 'pt', 'k', 'min="0" data-i18n-aria-label="ins.aria.textShadowBlur"'), 'when-text-shadow') +
-        row('ins.offset', `${num('textShadow.dx', 'pt', 'k', 'data-i18n-aria-label="ins.aria.textShadowDx"', 'X')}${num('textShadow.dy', 'pt', 'k', 'data-i18n-aria-label="ins.aria.textShadowDy"', 'Y')}`, 'when-text-shadow'), 'shape'),
-      sec('shadow', 'ins.shadow', 'pShadow',
-        `<div class="sh-title" data-i18n="ins.outer"></div>` +
-        row('', popup('shadow.type', [['none', 'ins.none'], ['drop', 'ins.behindTheObjects'], ['front', 'ins.inFrontOfTheObjects']]).replace('<select', '<select data-i18n-aria-label="ins.outerShadow"')) +
-        shadowRows('shadow', 'esterna', 'when-shadow') +
-        `<div class="sh-title shape-only" data-i18n="ins.inner"></div>` +
-        row('', popup('innerShadow.type', [['none', 'ins.none'], ['inner', 'ins.insideTheShapeMultiply']]).replace('<select', '<select data-i18n-aria-label="ins.innerShadow"'), 'shape-only') +
-        shadowRows('innerShadow', 'interna', 'when-inner-shadow'), 'shape line'),
-      sec('shape', 'ins.shape', 'pShape',
-        `<div class="shape-picker">${M.SHAPE_NAMES.map(n => `<button data-shape="${n}" title="${M.SHAPE_LABELS[n] || n}"><svg viewBox="-2 -2 24 20" width="26" height="22"><path d="${M.SHAPES[n](20, 16, n === 'Rectangle' ? 0 : 0)}" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button>`).join('')}</div>` +
-        row('ins.cornerRounding', len('radius', 'k', 'min="0" data-i18n-aria-label="ins.cornerRounding2"'), 'when-corners label-above') +
-        `<div class="irow multi-only"><span class="ilabel"></span><span class="ictl"><button class="push" data-cmd="combine" data-i18n="ins.combineShapes"></button></span></div>`, 'shape'),
-      sec('line', 'ins.line', 'pLine',
-        row('ins.type', popup('lineType', [['straight', 'ins.straight'], ['curved', 'ins.curved'], ['orthogonal', 'ins.orthogonal'], ['bezier', 'ins.bezier']])) +
-        row('ins.tail', `${popup('tail', HEADS)}`) +
-        row('ins.head', `${popup('head', HEADS)}`) +
-        row('', `<button class="push" data-cmd="reverseLine">${I.swap} Reverse</button>`) +
-        row('ins.headSize', `${Fields.range('headScale', 0.5, 3, 0.1, 'k')}`) +
-        row('ins.cornerRadius', len('radius', 'k', 'min="0"'), 'when-ortho') +
-        row('ins.points', `<span class="point-info muted"></span>`, 'single-line') +
-        row('', `<button class="push" data-cmd="removePoint" data-i18n="ins.removePoint"></button><button class="push" data-cmd="pointCorner" data-i18n="ins.makeSharp"></button><button class="push" data-cmd="straighten" data-i18n="ins.removeAll"></button>`, 'single-line') +
-        row('', `<button class="push" data-cmd="retractHandles" data-i18n-title="ins.selectAPointOfTheLine" data-i18n="ins.retractPointHandles"></button>`, 'single-line') +
-        `<p class="hint single-line" data-i18n="ins.clickASelectedLineToAdd"></p>`, 'line'),
-      sec('image', 'ins.image', 'pImage',
-        row('', `<button class="push" data-cmd="setImage" data-i18n="ins.setImage"></button><button class="push" data-cmd="removeImage" data-i18n="ins.remove"></button>`) +
-        row('ins.placement', seg('image.placement', [['natural', '<svg viewBox="0 0 20 20" width="18" height="18"><rect x="2" y="2" width="16" height="16" fill="none" stroke="currentColor"/><rect x="6" y="6" width="8" height="8" fill="currentColor"/></svg>', 'ins.naturalSize'], ['stretch', '<svg viewBox="0 0 20 20" width="18" height="18"><rect x="2" y="2" width="16" height="16" fill="currentColor"/></svg>', 'ins.stretch'], ['tile', '<svg viewBox="0 0 20 20" width="18" height="18"><rect x="2" y="2" width="7" height="7" fill="currentColor"/><rect x="11" y="2" width="7" height="7" fill="currentColor"/><rect x="2" y="11" width="7" height="7" fill="currentColor"/><rect x="11" y="11" width="7" height="7" fill="currentColor"/></svg>', 'ins.tile']])) +
-        row('ins.opacity', `${Fields.range('image.opacity', 0, 1, 0.05, 'k')}<output class="range-out" data-pct></output>`) +
-        // the zoom is a share of the image's own pixels, on a logarithmic slider (1 %–400 %): a large photo can shrink enough to fit;
-        // «Stretch» fills the shape, so there is no zoom to set
-        row('ins.zoom', `${Fields.range('image.scale', -2, 0.6021, 'any', 'k', 'data-log')}<output class="range-out" data-pct></output><button class="push" data-cmd="fitImage" data-i18n="ins.fitImage" data-i18n-title="ins.fitImage.t"></button><button class="push" data-cmd="panImage" data-i18n="ins.panImage" data-i18n-title="ins.panImage.t"></button>`, 'img-zoom'), 'shape'),
-      sec('font', 'ins.text', 'pFont',
-        // the mode of the text (docs/ANALISI_TESTO_V2.md): simple, Markdown, LaTeX; the rows below follow it
-        row('ins.textMode', seg('textMode', [['simple', '<span data-i18n="ins.textModeSimple"></span>', 'ins.textModeSimple.t'], ['markdown', '<span data-i18n="ins.textModeMarkdown"></span>', 'ins.textModeMarkdown.t'], ['latex', '<span data-i18n="ins.textModeLatex"></span>', 'ins.textModeLatex.t']]), 'when-text-mode label-above') +
-        row('', `<select class="popup" data-k="font.family">${FONTS.map(f => `<option value="${f}" style="font-family:'${f}'">${f}</option>`).join('')}</select>`, 'tm-not-latex') +
-        row('', `${num('font.size', 'pt', 'k', 'min="1"')}${well('font.color')}` +
-          `<span class="seg toggles tm-simple"><button data-toggle="font.bold" data-i18n-title="ins.bold"><b>B</b></button><button data-toggle="font.italic" data-i18n-title="ins.italic"><i style="font-family:Georgia">I</i></button><button data-toggle="font.underline" data-i18n-title="ins.underline"><u>U</u></button></span>`) +
-        '', 'shape line'),
-      sec('textpos', 'ins.textPosition', 'pTextPos',
-        row('ins.alignment', seg('textAlign', [['left', 'tLeft', 'ins.left'], ['center', 'tCenter', 'ins.center'], ['right', 'tRight', 'ins.right'], ['justify', 'tJustify', 'ins.justified']])) +
-        row('ins.vertical', seg('vAlign', [['top', 'vTop', 'ins.top'], ['middle', 'vMiddle', 'ins.middle'], ['bottom', 'vBottom', 'ins.bottom']])) +
-        row('ins.textBehavior', popup('textFit', [['overflow', 'ins.overflow'], ['crop', 'ins.clipToShape'], ['resize', 'ins.resizeShapeToFit'], ['size', 'ins.fitTextToShape'], ['envelope', 'ins.envelopeBehavior']]), 'when-not-line') +
-        row('', check('wrap', 'ins.wrapToShape'), 'tm-not-latex') +
-        row('ins.innerMargins', `<span class="pad-pair"><span class="pad-l" data-i18n-title="ins.horizontalMarginLeftAndRight">↔</span>${num('textPaddingX', 'pt', 'k', 'min="0" step="1" placeholder="4" data-i18n-aria-label="ins.horizontalInnerMargin"')}<span class="pad-l" data-i18n-title="ins.verticalMarginTopAndBottom">↕</span>${num('textPaddingY', 'pt', 'k', 'min="0" step="1" placeholder="4" data-i18n-aria-label="ins.verticalInnerMargin"')}</span>`, 'label-above'), 'shape'),
-      sec('typo', 'ins.typography', 'pFont',
-        row('ins.spacingTracking', `${Fields.range('font.tracking', -200, 500, 5, 'k', 'data-i18n-aria-label="ins.tracking"')}${num('font.tracking', '‰', 'k', 'step="5" data-i18n-aria-label="ins.trackingInThousandthsOfAnEm"')}`, 'label-above') +
-        row('', check('font.kerning', 'ins.fontKerningAutomatic')) +
-        row('ins.pairKerning', `<div class="kern-pairs" data-kern-list></div>`, 'label-above') +
-        row('', `<input class="kern-new" data-kern-new maxlength="2" placeholder="AV" data-i18n-aria-label="ins.letterPair"><span class="num"><input type="number" step="5" data-kern-val value="-50" data-i18n-aria-label="ins.kerningInThousandthsOfAnEm"><span class="unit">‰</span></span><button class="push" data-kern-add data-i18n="ins.add"></button>`) +
-        `<p class="hint" data-i18n="ins.whileEditingTheTextAndBetween"></p>`, 'shape'),
-      sec('geometry', 'ins.geometry', 'pGeometry',
-        row('ins.position', `${num('x', '<i data-len-unit>pt</i>', 'geo', '', 'X')}${num('y', '<i data-len-unit>pt</i>', 'geo', '', 'Y')}`) +
-        row('ins.size', `${num('w', '<i data-len-unit>pt</i>', 'geo', '', 'W')}${num('h', '<i data-len-unit>pt</i>', 'geo', '', 'H')}`, 'shape-only') +
-        row('', check('keepAspect', 'ins.maintainAspectRatio'), 'shape-only not-diagram') +
-        row('ins.rotation', `${dial('rotation')}${num('rotation', '°')}`, 'shape-only not-diagram') +
-        row('ins.flip', `<span class="seg"><button data-cmd="flipH" data-i18n-title="ins.flipHorizontal">${I.flipH}</button><button data-cmd="flipV" data-i18n-title="ins.flipVertical">${I.flipV}</button></span>`, 'shape-only not-diagram'), 'any'),
-      sec('align', 'ins.alignment', 'pAlign',
-        row('ins.alignTo', popup('alignTo', [['shape', 'ins.firstSelectedObject'], ['canvas', 'ins.area']], 'pref')) +
-        `<div class="align-grid">
-          <button data-align="left" data-i18n-title="ins.alignLeftEdges">${I.alLeft}</button><button data-align="hcenter" data-i18n-title="ins.alignHorizontalCenters">${I.alHCenter}</button><button data-align="right" data-i18n-title="ins.alignRightEdges">${I.alRight}</button>
-          <button data-align="spreadH" data-i18n-title="ins.spreadHorizontally">${I.spreadH}</button>
-          <button data-align="top" data-i18n-title="ins.alignTopEdges">${I.alTop}</button><button data-align="vcenter" data-i18n-title="ins.alignVerticalCenters">${I.alVCenter}</button><button data-align="bottom" data-i18n-title="ins.alignBottomEdges">${I.alBottom}</button>
-          <button data-align="spreadV" data-i18n-title="ins.spreadVertically">${I.spreadV}</button></div>`, 'selected'),
-    ]);
-
-    describePage('properties', [
-      sec('connections', 'ins.connections', 'pConnect',
-        row('', check('allowConnections', 'ins.allowConnectionsFromLines')) +
-        row('', check('labelLines', 'ins.allowShapesToBecomeLabels')) +
-        row('ins.magnets', popup('magnets', [['0', 'ins.noMagnets'], ['4', 'ins.fourSides'], ['corners', 'ins.fourCorners'], ['8', 'ins.eightAround'], ['12', 'ins.twelveAround'], ['16', 'ins.sixteenAround'], ['vertices', 'ins.shapeVertices'], ['vertices-sides', 'ins.verticesAndSides'], ['lr', 'ins.leftAndRightDense'], ['tb', 'ins.topAndBottomDense'], ['dense', 'ins.denseMagnets']])), 'shape'),
-      sec('action', 'ins.linksAndActions', 'pAction',
-        row('ins.onClick', popup('action.type', [['none', 'ins.doesNothing'], ['url', 'ins.opensAURL'], ['canvas', 'ins.jumpsToArea'], ['next', 'ins.jumpsToNextArea'], ['prev', 'ins.jumpsToPreviousArea'], ['layer', 'ins.showsOrHidesALayer']])) +
-        row('ins.url', `<input class="field" type="text" placeholder="https://" data-k="action.url">`, 'when-url') +
-        row('ins.area', `<select class="popup" data-k="action.canvas" data-choices="canvases"></select>`, 'when-canvas') +
-        row('ins.layer', `<select class="popup" data-k="action.layer" data-choices="layers"></select>`, 'when-layer') +
-        `<p class="hint" data-i18n="ins.tryTheActionsWithTheBrowse"></p>`, 'selected'),
-      sec('note', 'ins.notes', 'pNote', `<textarea class="field area" data-k="notes" data-i18n-placeholder="ins.aNoteAboutThisObject"></textarea>`, 'selected'),
-      sec('data', 'ins.objectData', 'pData',
-        row('ins.name', `<input class="field" type="text" data-k="name" data-i18n-placeholder="ins.objectName">`) +
-        `<div class="kv" id="kv"></div><div class="kv-btns"><button class="mini-btn" data-cmd="addData">${I.plus}</button></div>`, 'selected'),
-    ]);
-
-    describePage('canvas', [
-      sec('csize', 'ins.size', 'pCanvasSize',
-        row('ins.mode', popup('mode', [['flexible', 'ins.flexible'], ['fixed', 'ins.fixed']], 'ck')) +
-        row('ins.pages', `${num('pagesX', '↔', 'ck', 'min="1" step="1"')}${num('pagesY', '↕', 'ck', 'min="1" step="1"')}`, 'when-fixed') +
-        row('ins.size', `<span class="readout" id="canvas-size-readout"></span>`) +
-        row('', check('showPageBreaks', 'ins.showPageBreaks', 'ck'), 'when-fixed') +
-        `<p class="hint when-flexible" data-i18n="ins.aFlexibleAreaIsASingle"></p>`, 'canvas'),
-      sec('cfill', 'ins.background', 'pBackground',
-        row('', popup('fill.type', [['solid', 'ins.solid'], ['none', 'ins.transparent']], 'ck')) +
-        row('ins.color', `${well('fill.color', 'ck')}${swatches('fill.color', Fields.CANVAS_PALETTE, 'swatch-c')}`), 'canvas'),
-      sec('bgimage', 'ins.backgroundImage', 'pImage',
-        row('', `<button class="push" data-cmd="setBg" data-i18n="ins.setImage"></button><button class="push" data-cmd="removeBg" data-i18n="ins.remove"></button>`) +
-        row('ins.opacity', `${Fields.range('background.opacity', 0, 1, 0.05, 'ck')}<output class="range-out" data-pct></output>`) +
-        // an area of several pages: one image over the whole area, or the same image on every page
-        row('ins.bgSpread', popup('background.repeat', [['area', 'ins.bgOnce'], ['page', 'ins.bgEveryPage']], 'ck'), 'when-fixed'), 'canvas'),
-      sec('units', 'ins.units', 'pUnits',
-        row('ins.rulerUnits', popup('units', Object.keys(M.UNITS).map(k => [k, 'unit.option.' + k]), 'ck')) +
-        row('ins.scale', `<span class="scale-eq">1 <i data-len-unit>pt</i> =</span>${num('scale', 'px', 'ck', 'min="0.001" data-i18n-aria-label="ins.pixelsPerUnit"')}`) +
-        `<p class="hint" data-i18n="ins.howManyDrawingPixelsAt100"></p>`, 'canvas'),
-      sec('grid', 'ins.grid', 'pGrid',
-        row('ins.majorSpacing', len('grid.major', 'ck', 'min="0.01"')) +
-        row('ins.minorSteps', num('grid.minor', '', 'ck', 'min="1" step="1"')) +
-        row('', check('grid.show', 'ins.showGridLines', 'ck')) +
-        row('', check('grid.showMajor', 'ins.majorLines', 'ck')) +
-        row('', check('grid.snap', 'ins.snapToGrid', 'ck')) +
-        row('', check('grid.front', 'ins.gridInFront', 'ck')) +
-        row('', check('grid.print', 'ins.printGrid', 'ck')), 'canvas'),
-      sec('cdata', 'ins.areaData', 'pData',
-        row('ins.name', `<input class="field" type="text" data-ck="name">`) +
-        `<textarea class="field area" data-ck="notes" data-i18n-placeholder="ins.areaNote"></textarea>`, 'canvas'),
-    ]);
-
-    describePage('document', [
-
-      sec('margins', 'ins.margins', 'pMargins',
-        row('', check('margins.usePrinter', 'ins.usePrinterMargins', 'dk')) +
-        row('ins.topBottom', `${len('margins.top', 'dk')}${len('margins.bottom', 'dk')}`) +
-        row('ins.leftRight', `${len('margins.left', 'dk')}${len('margins.right', 'dk')}`), 'document'),
-      sec('defaults', 'ins.defaultSettings', 'gear',
-        `<p class="hint" style="margin-top:4px" data-i18n="ins.newDocumentsStartAsABlank"></p>` +
-        row('', `<button class="push primary" data-cmd="setDefaults" data-i18n="ins.setCurrentAsDefault"></button>`) +
-        row('', `<button class="push" data-cmd="restoreDefaults" data-i18n="ins.restoreFactoryDefaults"></button>`) +
-        `<p class="hint defaults-info"></p>`, 'document'),
-      sec('docdata', 'ins.documentData', 'pDocData',
-        row('ins.title', `<input class="field" type="text" data-dk="title">`) +
-        row('ins.subject', `<input class="field" type="text" data-dk="info.subject">`) +
-        row('ins.authors', `<input class="field" type="text" data-dk="info.authors">`) +
-        row('ins.version', `<input class="field" type="text" data-dk="info.version">`) +
-        row('ins.copyright', `<input class="field" type="text" data-dk="info.copyright">`) +
-        `<textarea class="field area" data-dk="info.description" data-i18n-placeholder="ins.description"></textarea>`, 'document'),
-    ]);
 
     ins.innerHTML = `
       <div class="ins-tabs">
@@ -220,6 +47,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       </div>
       <div class="style-tray" id="style-tray"></div>`;
 
+    Fields.bindInspectorHelp(ins);
     I18n.apply(ins);
     $$('.ins-tabs button', ins).forEach(b => b.onclick = () => setInspectorTab(b.dataset.tab));
     ins.addEventListener('click', (e) => {
@@ -239,27 +67,57 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   function setInspectorTab(t) { if (window.ModernUI?.ready) ModernUI.inspect(t); }
 
   // ---- applying values ----
+  const labelOptions = new Map(Inspector.get('label').fields.filter(field => field.property)
+    .map(field => [field.property, field.params.options.map(([value]) => value)]));
+  const END_SIZES = ['tailScale', 'headScale'];
+  const arrowSize = (o, key) => +o[key] || 1;
+  const endSizeChanges = (o, path, value, initial) =>
+    END_SIZES.map((key, index) => o.linkEndSizes || key === path ? value : initial[index]);
+  const branchesOnly = targets => targets.length > 0 && targets.every(o => o.type === 'line' && Kinds.is(o, 'branch'));
+
   function setObjectValue(o,path,value){
     if (path.startsWith('innerShadow')) { if (o.type === 'line') return; if (!o.innerShadow) o.innerShadow = M.clone(M.INNER_SHADOW); }
     if (path.startsWith('shadow.') && !o.shadow) o.shadow = M.clone(M.SHADOW);
-    setPath(o,path,value);
-    if(path==='linkEndSizes'&&value&&o.head!==undefined)o.tailScale=o.headScale||1;
-    if(o.linkEndSizes&&['headScale','tailScale'].includes(path))o[path==='headScale'?'tailScale':'headScale']=value;
+    if (END_SIZES.includes(path)) {
+      const values = endSizeChanges(o, path, value, END_SIZES.map(key => o[key]));
+      END_SIZES.forEach((key, index) => { if (values[index] !== undefined) o[key] = values[index]; });
+    } else setPath(o, path, value);
+    if (path === 'linkEndSizes' && value && o.head !== undefined) o.tailScale = arrowSize(o, 'headScale');
   }
-  function applyAll(path, value) {
-    if(['headScale','tailScale'].includes(path))value=Math.max(.5,Math.min(3,Number(value)||1));
-    if(path==='stroke.width')value=Math.max(0,Number(value)||0);
-    if(path==='font.lineHeight')value=Math.max(.5,Math.min(4,Number(value)||1.2));
-    const ts = App.targets();
-    const editable = ts.filter(o => o.id.startsWith('style-') || Kinds.can(o, 'modify'));
+  function fieldTargets(path) {
+    const imageProperty = path.startsWith('image.');
+    const shapesOnly = imageProperty || path === 'image' || ['keepAspect', 'rotation', 'shape', 'linkTextPadding', 'textPaddingX', 'textPaddingY'].includes(path) || /^(fill|innerShadow|textShadow)\./.test(path) || path.startsWith('shadow.') && !!App.selectedDiagram?.();
+    const linesOnly = path === 'hops' || path === 'lineType' || labelOptions.has(path);
+    return App.targets().filter(o => (!shapesOnly || o.type !== 'line') && (!linesOnly || o.type === 'line')
+      && (!imageProperty || !!o.image?.src) && (o.id.startsWith('style-') || Kinds.can(o, 'modify')));
+  }
+
+  const fontSize = o => +o.font?.size || 12;
+  const lineSpacing = o => fontSize(o) * (o.font?.lineHeight || (o.type === 'line' ? 1.4 : 1.2));
+  function stepFontSize(size, steps) {
+    const sizes = R.STANDARD_SIZES, current = sizes.indexOf(size);
+    if ((steps > 0 && size >= sizes.at(-1)) || (steps < 0 && size <= sizes[0])) return size;
+    const index = current >= 0 ? current : sizes.filter(value => value < size).length - (steps > 0 ? 1 : 0);
+    return sizes[Math.max(0, Math.min(sizes.length - 1, index + steps))];
+  }
+  function closestIndex(values, size) {
+    return values.reduce((best, value, index, sizes) =>
+      Math.abs(value - size) < Math.abs(sizes[best] - size) ? index : best, 0);
+  }
+
+  function applyAll(path, value, relative = false) {
+    if (END_SIZES.includes(path))value=Math.max(.5,Math.min(3,Number(value)||1));
+    if(path==='fill.angle')value=Fields.normalizeAngle(value);
+    if ((path === 'stroke.width' || /^(innerShadow|shadow)\.(blur|distance)$/.test(path)) && !relative) value = Math.max(0, Number(value) || 0);
+    if (path === 'radius' && !relative) value = Math.max(0, Number(value) || 0);
+    if (path === 'font.size' && !relative) value = Math.max(1, Number(value) || 1);
+    const editable = fieldTargets(path);
     if (!editable.length) return;
     const isStyle = editable[0].id.startsWith('style-');
     if (!isStyle) App.checkpoint();
-    const diagramShapesOnly = !!(App.selectedDiagram && App.selectedDiagram());
     editable.forEach(o => {
-      if (path.startsWith('fill') && o.type === 'line') return;
-      if (diagramShapesOnly && path.startsWith('shadow') && o.type === 'line') return;
       if (getPath(o, path.split('.')[0]) === undefined && path.includes('.') && !['action', 'image', 'font', 'innerShadow'].includes(path.split('.')[0])) return;
+      if (path === 'fill.color' && o.fill?.type === 'none') o.fill.type = 'solid';
       if (path.startsWith('font') && !o.font) o.font = M.clone(M.defaultShapeStyle().font);
       if (path === 'lineType' && value === 'bezier' && o.type === 'line' && o.points && o.points.length > 1 && o.lineType !== 'bezier') { o.lineType = 'curved'; M.ensureHandles(o, App.find); }
       if (path === 'shape' && o.type !== 'line') delete o.sagoma; // a built-in shape: no longer a custom one
@@ -275,7 +133,17 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         // «Envelope distortion» is the fifth behaviour of the text (kept as textEnvelope in the file); the others end it
         if (value === 'envelope') o.textEnvelope = true; else { delete o.textEnvelope; o.textFit = value; }
       }
+      else if (path === 'image.placement') {
+        const { nw, nh, scale } = o.image;
+        if (value !== 'stretch' && nw && nh && scale === 1 && (nw > o.w || nh > o.h)) {
+          o.image.scale = Math.min(o.w / nw, o.h / nh);
+        }
+        setObjectValue(o, path, value);
+      }
       else if (path === 'textMode' && !isStyle) App.convertTextMode(o, value);
+      else if (path === 'font.lineHeight') setObjectValue(o, path, Math.max(.5, Math.min(4, value / fontSize(o))));
+      else if (path === 'font.size' && relative) setObjectValue(o, path, stepFontSize(fontSize(o), value));
+      else if (relative) setObjectValue(o, path, Math.max(0, Math.round((getPath(o, path) + value) * 1000) / 1000));
       else setObjectValue(o, path, value);
       if (path === 'labelMode' && value === 'path' && o.type === 'line' && !isStyle && App.textModeOf(o) !== 'simple') App.convertTextMode(o, 'simple'); // along the path: simple text only
       if (path === 'textFit' && value === 'resize' && o.type !== 'line') App.autosize(o, !o.isText);
@@ -284,54 +152,312 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     });
     if (isStyle) refreshAll(); else App.changed();
   }
-  function applyGeo(k, v) {
-    const dh = App.selectedDiagram && App.selectedDiagram();
-    if (dh) { // a complex object: X and Y move it whole, W and H spread or tighten it (as the corner of its frame)
-      const b = Layout.bounds(dh); if (!b || dh.locked) return;
-      const val = v * M.measure(App.canvas()).f;
-      App.checkpoint();
-      if (k === 'x' || k === 'y') App.shiftDiagram(dh, k === 'x' ? val - b.x : 0, k === 'y' ? val - b.y : 0);
-      else Layout.fit(dh, k === 'w' ? Math.max(20, val) : b.w, k === 'h' ? Math.max(20, val) : b.h);
-      App.changed(); return;
-    }
-    const ts = App.selectedObjects().filter(o => !App.isLocked(o));
-    if (!ts.length) return;
-    const f = M.measure(App.canvas()).f;
-    App.checkpoint();
-    ts.forEach(o => {
-      const val = v * f;
-      if (o.type === 'line') {
-        const bb = M.bbox([o], App.find);
-        if (k === 'x') App.moveObjects([o], val - bb.x, 0);
-        if (k === 'y') App.moveObjects([o], 0, val - bb.y);
-        return;
-      }
-      if ((k === 'w' || k === 'h') && o.keepAspect) {
-        const ar = o.w / o.h;
-        if (k === 'w') { o.w = Math.max(1, val); o.h = o.w / ar; } else { o.h = Math.max(1, val); o.w = o.h * ar; }
-      } else o[k] = (k === 'w' || k === 'h') ? Math.max(1, val) : val;
-    });
-    App.changed();
+  function lengthFactor(measure, unit) {
+    return unit ? M.UNITS[unit].f * measure.f / M.UNITS[measure.key].f : measure.f;
   }
 
-  function bindInspector(ins) {
-    const valOf = (el) => el.type === 'checkbox' ? el.checked : el.dataset.log !== undefined ? Math.pow(10, parseFloat(el.value)) : (el.type === 'number' || el.type === 'range') ? parseFloat(el.value) * (el.dataset.len !== undefined ? lenF(el) : 1) : el.value;
-    // kerning pairs
-    const kernTargets = () => App.selectedObjects().filter(o => o.type !== 'line' && !App.isLocked(o));
-    ins.addEventListener('click', (e) => {
-      if (e.target.closest('[data-kern-add]')) {
-        const pair = $('[data-kern-new]', ins).value, v = +$('[data-kern-val]', ins).value;
-        if ([...pair].length !== 2 || !v || !kernTargets().length) return;
-        App.checkpoint(); kernTargets().forEach(o => App.setKernPair(o, pair, v)); $('[data-kern-new]', ins).value = ''; App.changed();
+  function editGeometry(key, relative) {
+    const doc = App.doc, diagram = App.selectedDiagram(), measure = M.measure(App.canvas());
+    const dimension = key === 'w' || key === 'h';
+    const targets = App.selectedObjects().filter(o => !App.isLocked(o) && (!dimension || o.type !== 'line'));
+    const bounds = diagram ? Layout.bounds(diagram) : null;
+    const items = diagram ? (bounds && !diagram.locked ? [diagram] : []) : targets;
+    const states = items.map(o => diagram ? bounds : o.type === 'line' ? M.bbox([o], App.find) : { x: o.x, y: o.y, w: o.w, h: o.h });
+    const restore = items.map((o, i) => {
+      if (diagram) {
+        const layout = M.clone(o.layout);
+        const objects = o.objects.map(part => [part, M.clone(part)]);
+        return () => {
+          o.layout = M.clone(layout);
+          for (const [part, original] of objects) {
+            for (const name of Object.keys(part)) if (!Object.hasOwn(original, name)) delete part[name];
+            Object.assign(part, M.clone(original));
+          }
+        };
       }
-      const del = e.target.closest('[data-kern-del]');
-      if (del) { const pair = del.closest('[data-pair]').dataset.pair; App.checkpoint(); kernTargets().forEach(o => App.setKernPair(o, pair, 0)); App.changed(); }
+      if (o.type === 'line') {
+        const points = M.clone(o.points), label = o.labelAt;
+        return () => { o.points = M.clone(points); if (label) o.labelAt = label; };
+      }
+      return () => Object.assign(o, states[i]);
     });
+    let changes;
+    const write = () => {
+      for (const [i, value] of changes) {
+        const o = items[i], b = states[i];
+        if (diagram) {
+          if (dimension) Layout.fit(o, key === 'w' ? value : b.w, key === 'h' ? value : b.h);
+          else {
+            App.shiftDiagram(o, key === 'x' ? value - b.x : 0, key === 'y' ? value - b.y : 0);
+            Layout.apply(o);
+          }
+        } else if (o.type === 'line') {
+          App.moveObjects([o], key === 'x' ? value - b.x : 0, key === 'y' ? value - b.y : 0);
+        } else {
+          o[key] = value;
+          if (dimension && o.keepAspect && b[key]) {
+            const other = key === 'w' ? 'h' : 'w';
+            o[other] = b[other] * value / b[key];
+          }
+        }
+      }
+    };
+    const reset = () => { for (const [i] of changes || []) restore[i](); };
+    const render = () => { App.render(); refreshInspectorValues(); };
+    return {
+      preview(value, unit) {
+        reset();
+        const length = value * lengthFactor(measure, unit);
+        changes = states.flatMap((b, i) => {
+          if (!b) return [];
+          const next = length + (relative ? b[key] : 0);
+          const val = dimension ? Math.max(diagram ? 20 : 1, next) : next;
+          return val === b[key] ? [] : [[i, val]];
+        });
+        write();
+        render();
+      },
+      finish(commit) {
+        if (!changes?.length) return;
+        reset();
+        if (App.doc !== doc) return;
+        if (!commit) { render(); return; }
+        App.checkpoint();
+        write();
+        App.changed();
+      },
+    };
+  }
+
+  function applyGeo(key, value) {
+    const edit = editGeometry(key, false);
+    edit.preview(value);
+    edit.finish(true);
+  }
+
+  // Preview an edit on the original targets and put only its final values in history.
+  function previewEdit(targets, section, keys, valuesFor, finalize) {
+    const doc = App.doc;
+    const initial = targets.map(o => keys.map(k => (section ? o[section] : o)[k]));
+    const style = targets[0]?.id.startsWith('style-');
+    let values;
+    const write = rows => targets.forEach((o, i) => keys.forEach((key, j) => {
+      const target = section ? o[section] : o;
+      if (rows[i][j] === undefined) delete target[key];
+      else target[key] = rows[i][j];
+    }));
+    const render = () => { App.render(); refreshInspectorValues(); };
+    return {
+      preview(value, unit) {
+        values = targets.map((o, i) => valuesFor(o, initial[i], value, unit));
+        write(values);
+        render();
+      },
+      finish(commit) {
+        if (!values || !targets.length) return;
+        write(initial);
+        if (App.doc !== doc) return;
+        if (!commit || initial.every((row, i) => row.every((v, j) => v === values[i][j]))) { render(); return; }
+        if (!style) App.checkpoint();
+        write(values);
+        if (finalize) targets.forEach(finalize);
+        if (style) refreshAll(); else App.changed();
+      },
+    };
+  }
+
+  function shapeOption(id, object) {
+    if (id.startsWith('sagoma:')) {
+      const def = window.ShapeLib?.find(id.slice(7));
+      if (def) return { id, name: def.name, icon: ShapeLib.icon(def, 22) };
+    }
+    const key = object?.shape || id;
+    const corner = object?.radius && object.w && object.h ? object.radius * Math.min(20 / object.w, 16 / object.h) : 0;
+    const path = M.SHAPES[key]?.(20, 16, corner, object || {});
+    const icon = path ? `<svg viewBox="-2 -2 24 20" aria-hidden="true"><path d="${esc(path)}"/></svg>` : '';
+    return { id, name: M.shapeLabel(key), icon };
+  }
+
+  const hasFont = family => window.StyleKit?.hasFont(family) ?? true;
+
+  function bindInspector(ins) {
+    Fields.bindPopovers(ins, {
+      colors: role => window.StyleKit?.kit ? StyleKit.colorsFor(role) : Fields.PALETTE,
+      colorLabel: color => window.StyleKit?.kit ? StyleKit.colorLabel(color) : color.toUpperCase(),
+      choose: applyAll,
+      fonts: () => window.StyleKit?.kit?.fonts ?? FONTS,
+      hasFont,
+      shapes: () => {
+        const kit = window.StyleKit;
+        const library = new Set(kit?.kit ? kit.library() : M.SHAPE_NAMES);
+        return (kit?.kit ? kit.kitShapes() : M.SHAPE_NAMES).filter(name => library.has(name)).map(name => shapeOption(name));
+      },
+      chooseShape: name => {
+        if (name.startsWith('sagoma:')) window.ShapeLib?.applySelection(name.slice(7));
+        else applyAll('shape', name);
+      },
+      editAngle: (key, group) => {
+        if ($('[data-layout-k]', group)) return ModernUI.editLayoutAngle(key);
+        if (key === 'rotation') {
+          return previewEdit(fieldTargets(key).filter(o => o.type !== 'line'), null, ['rotation'],
+            (o, initial, angle) => [angle]);
+        }
+        const section = key.split('.')[0];
+        return previewEdit(fieldTargets(key).filter(o => o[section]), section, ['angle'],
+          (o, initial, angle) => [Fields.fromDialAngle(angle)]);
+      },
+      step: (input, delta) => {
+        if (input.dataset.layoutK) ModernUI.stepLayoutNumber(input, delta);
+        else if (!Inspector.dispatch('step', { target: input, delta }) && input.dataset.k) applyAll(input.dataset.k, delta, true);
+      },
+    });
+    const offsetTargets = () => fieldTargets('textShadow.dx').filter(o => R.textShadowOf(o));
+    ins._cancelOffsetEdit = Fields.bindNumberPairs(ins, {
+      edit(key, relative, slider) {
+        if (['x', 'y', 'w', 'h'].includes(key)) return editGeometry(key, relative);
+        if (END_SIZES.includes(key)) {
+          const scale = +slider.dataset.displayScale, axis = END_SIZES.indexOf(key);
+          return previewEdit(fieldTargets(key), null, END_SIZES, (o, initial, value) => {
+            if (relative && value === 0) return initial;
+            const start = relative ? initial[axis] || 1 : 0;
+            const size = Math.max(+slider.min, Math.min(+slider.max, value + start * scale)) / scale;
+            return endSizeChanges(o, key, size, initial);
+          });
+        }
+        const measure = M.measure(App.canvas());
+        if (key === 'textPaddingX' || key === 'textPaddingY') {
+          const axis = key === 'textPaddingX' ? 0 : 1;
+          const targets = fieldTargets(key);
+          const margins = new Map(targets.map(o => [o, R.textPad(o)]));
+          return previewEdit(targets, null, ['textPaddingX', 'textPaddingY'], (o, initial, value, unit) => {
+            if (relative && value === 0) return initial;
+            const margin = Math.max(0, value * lengthFactor(measure, unit) + (relative ? margins.get(o)[axis ? 'y' : 'x'] : 0));
+            const next = [...initial];
+            next[axis] = margin;
+            if (o.linkTextPadding) next[1 - axis] = margin;
+            return next;
+          }, o => { if (M.autoText(o)) App.autosize(o); });
+        }
+        const axis = key.endsWith('.dx') ? 0 : 1;
+        const targets = offsetTargets();
+        const defaults = new Map(targets.map(o => [o, R.textShadowOf(o)[axis ? 'dy' : 'dx']]));
+        return previewEdit(targets, 'textShadow', ['dx', 'dy'], (o, initial, value, unit) => {
+          if (relative && value === 0) return initial;
+          const factor = lengthFactor(measure, unit);
+          const next = value * factor + (relative ? initial[axis] ?? defaults.get(o) : 0);
+          const offsets = [...initial];
+          offsets[axis] = next;
+          if (o.textShadow.linkOffsets) offsets[1 - axis] = next;
+          return offsets;
+        });
+      },
+      toggle(link, linked) {
+        if (link.closest('.field-pair').querySelector('[data-geo]')) {
+          applyAll('keepAspect', linked);
+          return;
+        }
+        if (link.closest('.field-pair').querySelector('[data-k="textPaddingX"]')) {
+          applyAll('linkTextPadding', linked);
+          return;
+        }
+        if (link.closest('.field-pair').querySelector('[data-k="tailScale"]')) {
+          applyAll('linkEndSizes', linked);
+          return;
+        }
+        const targets = offsetTargets();
+        if (!targets.length) return;
+        App.checkpoint();
+        for (const o of targets) {
+          if (linked) o.textShadow.linkOffsets = true;
+          else delete o.textShadow.linkOffsets;
+        }
+        App.changed();
+      },
+      restore: refreshInspectorValues,
+    });
+    const valOf = el => {
+      if (el.type === 'checkbox') return el.checked;
+      if (el.hasAttribute('data-range-values')) return Fields.indexedValues(el)[+el.value];
+      if (el.dataset.log !== undefined) return Math.pow(10, parseFloat(el.value));
+      if (el.type === 'number' || el.type === 'range') {
+        const scale = +(el.dataset.displayScale ?? 1);
+        return parseFloat(el.value) * (el.hasAttribute('data-len') ? lenF(el) : 1) / scale;
+      }
+      return el.value;
+    };
+    let rangeEdit;
+    const targetIds = () => App.targets().map(o => o.id).join('|');
+    function closeRangeEditor(commit, restoreFocus = false) {
+      if (!rangeEdit) return;
+      const { property, input, readout, doc, targets } = rangeEdit;
+      rangeEdit = null;
+      const value = input.valueAsNumber;
+      input.hidden = true;
+      readout.hidden = false;
+      if (commit && Number.isFinite(value) && doc === App.doc && targets === targetIds()) {
+        applyAll(property, Math.max(+input.min, Math.min(+input.max, value)) / +readout.dataset.displayScale);
+      }
+      if (restoreFocus) readout.focus();
+    }
+    ins.addEventListener('click', ev => {
+      const readout = ev.target.closest('[data-range-value]');
+      if (!readout) return;
+      const property = readout.dataset.rangeValue, input = readout.nextElementSibling;
+      const value = common(App.targets(), property);
+      rangeEdit = { property, input, readout, doc: App.doc, targets: targetIds() };
+      input.value = value === '__mixed__' ? '' : fmt((value ?? 0) * +readout.dataset.displayScale);
+      readout.hidden = true;
+      input.hidden = false;
+      input.focus();
+      input.select();
+    });
+    ins.addEventListener('focusout', ev => {
+      if (ev.target === rangeEdit?.input) closeRangeEditor(true);
+    });
+    ins.addEventListener('keydown', ev => {
+      if (ev.target !== rangeEdit?.input || !['Enter', 'Escape'].includes(ev.key)) return;
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      closeRangeEditor(ev.key === 'Enter', true);
+    }, true);
+    ins._cancelRangeEdits = () => closeRangeEditor(false);
+    const fileDrop = target => target.closest('.irow')?.querySelector('[data-file-property="image"]');
+    ins.addEventListener('dragover', ev => {
+      const field = fileDrop(ev.target);
+      if (!field || !ev.dataTransfer.types.includes('Files')) return;
+      ev.preventDefault();
+      const editable = fieldTargets('image').length > 0;
+      ev.dataTransfer.dropEffect = editable ? 'copy' : 'none';
+      field.classList.toggle('file-dragover', editable);
+    });
+    ins.addEventListener('dragleave', ev => {
+      const field = fileDrop(ev.target);
+      if (field && !field.contains(ev.relatedTarget)) field.classList.remove('file-dragover');
+    });
+    ins.addEventListener('drop', ev => {
+      const field = fileDrop(ev.target), file = ev.dataTransfer.files[0];
+      if (!field || !file) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      field.classList.remove('file-dragover');
+      imageFileEdit(field).load(file);
+    });
+    ins.addEventListener('keydown', ev => {
+      const current = ev.target.closest('[data-keyboard-segments] button');
+      if (!current || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(ev.key)) return;
+      const buttons = $$('button:not(:disabled)', current.parentElement);
+      if (!buttons.length) return;
+      const index = ev.key === 'Home' ? 0 : ev.key === 'End' ? buttons.length - 1
+        : (buttons.indexOf(current) + (ev.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length;
+      ev.preventDefault();
+      ev.stopPropagation();
+      buttons[index].focus();
+      buttons[index].click();
+    }, true);
     ins.addEventListener('change', (e) => {
       const el = e.target;
+      if (el.hasAttribute('data-pair-input')) return;
       el._typing = false;
-      if (el.matches('[data-kern-pair-val]')) { const pair = el.closest('[data-pair]').dataset.pair; App.checkpoint(); kernTargets().forEach(o => App.setKernPair(o, pair, +el.value)); el.blur(); App.changed(); return; }
-      if (el.matches('[data-kern-new], [data-kern-val]')) return;
       if (ins._liveEdit?.element === el) {
         const wasStyle=ins._liveEdit.isStyle;ins._liveEdit=null;
         if(wasStyle)refreshAll();else App.changed();refreshInspectorValues();return;
@@ -339,14 +465,20 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (el.dataset.k) {
         let v = valOf(el);
         if (el.type === 'number' && isNaN(v)) return;
+        if (el.hasAttribute('data-angle-input')) v = el.dataset.k === 'rotation' ? Fields.normalizeAngle(v) : Fields.fromDialAngle(v);
         if (el.dataset.k === 'magnets' && v !== '' && !isNaN(+v)) v = +v;
         applyAll(el.dataset.k, v);
-        if(el.type==='number'){const actual=common(App.targets(),el.dataset.k);if(typeof actual==='number')el.value=fmt(el.dataset.len !== undefined ? actual / lenF(el) : actual);}
+        if (el.type === 'number') {
+          const actual = common(App.targets(), el.dataset.k);
+          if (el.dataset.k === 'font.lineHeight' && actual === '__mixed__') el.value = '';
+          if (typeof actual === 'number') {
+            el.value = fmt(el.hasAttribute('data-angle-input') && el.dataset.k !== 'rotation' ? Fields.toDialAngle(actual) : el.dataset.len !== undefined ? actual / lenF(el) : actual);
+          }
+        }
       } else if (el.dataset.geo) { const v = parseFloat(el.value); if (!isNaN(v)) applyGeo(el.dataset.geo, v); }
       else if (el.dataset.ck) { setCanvas(el.dataset.ck, valOf(el)); }
       else if (el.dataset.dk) { App.checkpoint(); setPath(App.doc, el.dataset.dk, valOf(el)); App.changed(); }
       else if (el.dataset.pref) { prefs[el.dataset.pref] = el.value; savePrefs(); }
-      else if (el.closest('.kv')) saveKV();
     });
     // live updates for color wells and sliders
     ins.addEventListener('input', (e) => {
@@ -359,7 +491,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         }
         const v = el.type === 'range' ? valOf(el) : el.value;
         if (el.dataset.k) {
-          App.targets().filter(o => o.id.startsWith('style-') || !App.isLocked(o)).forEach(o => { if (!(el.dataset.k.startsWith('fill') && o.type === 'line') && !(el.dataset.k.startsWith('shadow') && o.type === 'line' && App.selectedDiagram && App.selectedDiagram())) setObjectValue(o, el.dataset.k, v); });
+          fieldTargets(el.dataset.k).forEach(o => {
+            setObjectValue(o, el.dataset.k, v);
+            if (['font.size', 'font.tracking'].includes(el.dataset.k) && M.autoText(o)) App.autosize(o);
+          });
         } else { setPath(canvasTarget(), el.dataset.ck, v); inheritanceAfterEdit(el.dataset.ck); }
         App.render();
         if(App.selectedObjects().length||el.dataset.ck)App.setDirty(true);
@@ -382,8 +517,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (sb) {
         const segEl = sb.closest('.seg');
         if (segEl.dataset.segK) applyAll(segEl.dataset.segK, sb.dataset.v);
-        // leaving «Stretch» at the image's own pixels would often show a corner of a photo: start from the zoom that fits
-        if (segEl.dataset.segK === 'image.placement' && sb.dataset.v !== 'stretch') { let fit = false; App.targets().forEach(o => { if (o.image?.nw && o.image.scale === 1 && (o.image.nw > o.w || o.image.nh > o.h)) { o.image.scale = Math.min(o.w / o.image.nw, o.h / o.image.nh); fit = true; } }); if (fit) App.changed(); }
         if (segEl.dataset.segCk) setCanvas(segEl.dataset.segCk, sb.dataset.v);
         return;
       }
@@ -392,12 +525,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const sw = e.target.closest('.swatches i');
       if (sw) {
         const s = sw.parentElement;
-        if (s.dataset.swatch) { if (s.dataset.swatch === 'fill.color' && App.targets()[0].fill?.type === 'none') applyAll('fill.type', 'solid'); applyAll(s.dataset.swatch, sw.dataset.c); }
+        if (s.dataset.swatch) applyAll(s.dataset.swatch, sw.dataset.c);
         else setCanvas(s.dataset.swatchC, sw.dataset.c);
         return;
       }
-      const sp = e.target.closest('[data-shape]');
-      if (sp) { if (sp.dataset.sagoma) { window.ShapeLib?.applySelection(sp.dataset.sagoma); return; } applyAll('shape', sp.dataset.shape); return; }
       const al = e.target.closest('[data-align]');
       if (al) { App.align(al.dataset.align, prefs.alignTo === 'canvas'); return; }
       const cmd = e.target.closest('[data-cmd]');
@@ -406,8 +537,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // Commit direct numeric entries on focus exit too (including scripted/accessibility input).
     ins.addEventListener('focusout',e=>{
       const el=e.target;if(el.type!=='number'||!el.dataset.k||el.value==='')return;
-      const value=Number(el.value);if(!Number.isFinite(value))return;
-      if(common(App.targets(),el.dataset.k)!==value)el.dispatchEvent(new Event('change',{bubbles:true}));
+      const value = valOf(el);
+      if (!Number.isFinite(value)) return;
+      const actual = common(App.targets(), el.dataset.k);
+      if (el.dataset.k === 'font.lineHeight' && (!el._typing || typeof actual === 'number' && fmt(actual) === fmt(value))) return;
+      const modelValue = el.hasAttribute('data-angle-input') && el.dataset.k !== 'rotation' ? Fields.fromDialAngle(value) : value;
+      const same = typeof actual === 'number' && el.hasAttribute('data-len')
+        ? fmt(actual / lenF(el)) === fmt(value / lenF(el)) : actual === modelValue;
+      if (!same) el.dispatchEvent(new Event('change', { bubbles: true }));
     });
     // rotary dials
     ins.addEventListener('pointerdown', (e) => {
@@ -476,7 +613,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const editable = App.targets().filter(o => !App.isLocked(o));
     if (['swapFill', 'reverseLine', 'flipH', 'flipV', 'setImage', 'removeImage', 'addData'].includes(cmd) && !editable.length) return;
     switch (cmd) {
-      case 'swapFill': { App.checkpoint(); editable.forEach(o => { if (o.fill) [o.fill.color, o.fill.color2] = [o.fill.color2, o.fill.color]; }); App.changed(); refreshAll(); break; }
+      case 'swapFill': { App.checkpoint(); editable.forEach(o => { if (o.type !== 'line' && o.fill) [o.fill.color, o.fill.color2] = [o.fill.color2, o.fill.color]; }); App.changed(); refreshAll(); break; }
       case 'swapLineEnds': {
         const lines=editable.filter(o=>o.type==='line');if(!lines.length)return;
         App.checkpoint();for(const o of lines){[o.head,o.tail]=[o.tail,o.head];[o.headScale,o.tailScale]=[o.tailScale||1,o.headScale||1];}App.changed();break;
@@ -495,26 +632,21 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       case 'flipH': case 'flipV': {
         App.checkpoint(); const k = cmd; sel.forEach(o => { if (o.type !== 'line') o[k] = !o[k]; }); App.changed(); break;
       }
-      case 'setImage': {
-        const doc = App.doc, targets = editable.filter(o => o.type !== 'line');
-        pickImage((src, nw, nh) => {
-          if (App.doc !== doc) return;
-          const current = targets.filter(o => !App.isLocked(o) &&
-            (App.find(o.id) === o || Object.values(App.styles).includes(o)));
-          if (!current.length) return;
-          App.checkpoint();
-          current.forEach(o => { o.image = { src, nw, nh, placement: 'stretch', opacity: 1, scale: 1 }; });
-          App.changed();
-        });
-        break;
-      }
+      case 'setImage': chooseImageFile($('#inspector [data-file-property="image"]')); break;
       case 'fitImage': { // the largest zoom at which the whole image stays inside the shape
         const imgs = editable.filter(o => o.image && o.image.nw && o.image.nh && !App.isLocked(o));
         if (!imgs.length) break;
         App.checkpoint(); imgs.forEach(o => { o.image.scale = Math.min(o.w / o.image.nw, o.h / o.image.nh); delete o.image.ox; delete o.image.oy; }); App.changed(); break;
       }
       case 'panImage': App.toggleImagePan(); break;
-      case 'removeImage': App.checkpoint(); editable.forEach(o => { delete o.image; }); App.changed(); break;
+      case 'removeImage': {
+        const imgs = fieldTargets('image').filter(o => o.image);
+        if (!imgs.length) break;
+        App.checkpoint();
+        for (const o of imgs) { pendingImageLoads.delete(o); delete o.image; }
+        App.changed();
+        break;
+      }
       case 'setBg': pickImage((src) => { App.checkpoint(); const old = App.canvas().background; App.canvas().background = { src, opacity: 1, mode: 'fit', ...(old?.repeat ? { repeat: old.repeat } : {}) }; App.changed(); }); break;
       case 'removeBg': App.checkpoint(); delete App.canvas().background; App.changed(); break;
       case 'setDefaults': setAsDefaults(); break;
@@ -524,34 +656,113 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       case 'retractHandles': { App.retractLineHandles(); break; }
       case 'pointCorner': { const l = App.selectedLine(); if (l && App.selPoint) App.setLinePointCorner(!l.points[App.selPoint.index].corner); break; }
       case 'straighten': App.straightenLine(); break;
-      case 'addData': { const o = sel[0]; if (!o) return; App.checkpoint(); o.data = o.data || []; o.data.push({ k: '', v: '' }); App.changed(); break; }
+      case 'addData': Inspector.get('data').addPair(); break;
       case 'combine': {
         App.combineShapes('union');
         break;
       }
     }
   }
+  const pendingImageLoads = new WeakMap();
+  function readImageFile(file, type) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(type === file.type ? file : file.slice(0, file.size, type));
+    });
+  }
+
+  function imageDimensions(src) {
+    return new Promise((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve({ nw: image.naturalWidth, nh: image.naturalHeight });
+      image.onerror = reject;
+      image.src = src;
+    });
+  }
+
+  function imageFileEdit(field) {
+    const doc = App.doc, targets = fieldTargets('image'), types = JSON.parse(field.dataset.fileTypes);
+    const selection = () => App.targets().map(o => o.id).join('|');
+    const targetKey = selection();
+    const status = $('[data-file-error]', field);
+    status.hidden = true;
+    const showError = () => {
+      if (App.doc !== doc || selection() !== targetKey) return;
+      status.textContent = tr('img.unreadable');
+      status.hidden = false;
+    };
+    return {
+      extensions: Object.keys(types),
+      showError,
+      async load(file) {
+        if (!file || !targets.length || App.doc !== doc) return;
+        const type = types[file.name.split('.').at(-1).toLowerCase()]
+          || (Object.values(types).includes(file.type) ? file.type : '');
+        if (!type) { showError(); return; }
+        const request = {};
+        for (const o of targets) pendingImageLoads.set(o, request);
+        try {
+          const src = file instanceof File ? await readImageFile(file, type) : `data:${type};base64,${file.data}`;
+          const { nw, nh } = await imageDimensions(src);
+          if (!nw || !nh) { showError(); return; }
+          if (App.doc !== doc) return;
+          const current = targets.filter(o => pendingImageLoads.get(o) === request && !App.isLocked(o) &&
+            (App.find(o.id) === o || Object.values(App.styles).includes(o)));
+          if (!current.length) return;
+          App.checkpoint();
+          for (const o of current) o.image = { src, name: file.name, nw, nh, placement: 'stretch', opacity: 1, scale: 1 };
+          App.changed();
+        } catch {
+          if (targets.some(o => pendingImageLoads.get(o) === request)) showError();
+        }
+      },
+    };
+  }
+
+  function chooseImageFile(field) {
+    if (!field) return;
+    const edit = imageFileEdit(field);
+    if (window.native?.pickImage) {
+      native.pickImage(edit.extensions).then(edit.load).catch(edit.showError);
+      return;
+    }
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = edit.extensions.map(ext => '.' + ext).join(',');
+    input.onchange = () => edit.load(input.files[0]);
+    input.click();
+  }
+
   function pickImage(cb) {
     const inp = document.createElement('input');
     inp.type = 'file'; inp.accept = 'image/*';
-    inp.onchange = () => {
-      const f = inp.files[0]; if (!f) return;
-      const rd = new FileReader();
-      rd.onload = () => { const img = new Image(); img.onload = () => cb(rd.result, img.naturalWidth, img.naturalHeight); img.src = rd.result; };
-      rd.readAsDataURL(f);
+    inp.onchange = async () => {
+      const file = inp.files[0];
+      if (!file) return;
+      try {
+        const src = await readImageFile(file, file.type);
+        const { nw, nh } = await imageDimensions(src);
+        cb(src, nw, nh);
+      } catch { /* an unreadable background leaves the current one in place */ }
     };
     inp.click();
   }
-  function saveKV() {
-    const o = App.selectedObjects()[0]; if (!o || App.isLocked(o)) return;
-    App.checkpoint();
-    o.data = $$('#kv .kv-row').map(r => ({ k: r.querySelector('.k').value, v: r.querySelector('.v').value })).filter(x => x.k || x.v);
-    App.changed();
-  }
-
   // ---- refreshing ----
   function common(objs, path) {
-    const vals = objs.map(o => {const value=getPath(o,path);if(value===undefined&&path==='fill.opacity'&&o.fill)return 1;/* opaque until set */if(value===undefined&&path==='textMode')return 'simple';if((value===undefined||value===null)&&path==='magnets')return o.sagoma?undefined:'4';return value===undefined&&o.type==='line'&&path.startsWith('font.')?getPath(M.defaultShapeStyle(),path):value;});
+    const lineOptions = path === 'hops' ? ['none', 'arc', 'gap'] : labelOptions.get(path);
+    if (lineOptions) {
+      const values = objs.filter(o => o.type === 'line').map(o => lineOptions.includes(o[path]) ? o[path] : lineOptions[0]);
+      return values.every(value => value === values[0]) ? values[0] : '__mixed__';
+    }
+    if (path.startsWith('image.')) {
+      const field = path.slice('image.'.length);
+      const defaults = { placement: 'stretch', opacity: 1, scale: 1 };
+      const values = objs.filter(o => o.type !== 'line' && o.image?.src).map(o => o.image[field] ?? defaults[field]);
+      return values.every(value => value === values[0]) ? values[0] : '__mixed__';
+    }
+    const vals = objs.map(o => {const value=path==='font.lineHeight'?lineSpacing(o):getPath(o,path);if (END_SIZES.includes(path)) return arrowSize(o, path); if (path === 'head' || path === 'tail') return value || 'none'; if(value===undefined&&path==='fill.opacity'&&o.fill)return 1;/* opaque until set */if(value===undefined&&path==='textMode')return 'simple';if((value===undefined||value===null)&&path==='magnets')return o.sagoma?undefined:'4';return value===undefined&&o.type==='line'&&path.startsWith('font.')?getPath(M.defaultShapeStyle(),path):value;});
     const defined = vals.filter(v => v !== undefined);
     if (!defined.length) return undefined;
     return defined.every(v => v === defined[0]) ? defined[0] : '__mixed__';
@@ -571,8 +782,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       else if (el.type === 'color') { el.value = v && v !== '__mixed__' ? v : '#000000'; el.parentElement.classList.toggle('mixed', v === '__mixed__'); el.parentElement.style.setProperty('--c', el.value); }
       else if (v === '__mixed__') { el.value = ''; if (el.tagName === 'SELECT') el.selectedIndex = -1; }
       else if (v === undefined) { el.value = el.tagName === 'SELECT' ? (el.options[0] && el.options[0].value) : ''; }
+      else if (el.hasAttribute('data-range-values')) el.value = closestIndex(Fields.indexedValues(el), v);
       else if (el.dataset.log !== undefined && typeof v === 'number') el.value = Math.log10(Math.max(1e-6, v));
-      else el.value = typeof v === 'number' ? fmt(el.dataset.len !== undefined ? v / lenF(el) : v) : v;
+      else el.value = typeof v === 'number' ? fmt(el.dataset.len !== undefined ? v / lenF(el) : v * +(el.dataset.displayScale ?? 1)) : v;
     };
     // links point to areas and layers by id (renaming keeps them); the menus list the document's areas and the area's layers
     $$('select[data-choices]', ins).forEach(el => {
@@ -580,35 +792,236 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const key = JSON.stringify(list), q = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
       if (el._choices !== key) { el._choices = key; el.innerHTML = '<option value="">—</option>' + list.map(([v, n]) => `<option value="${q(v)}">${q(n)}</option>`).join(''); }
     });
-    $$('[data-k]', ins).forEach(el => setCtl(el, common(ts, el.dataset.k)));
+    // Existing documents can contain lengths above the previous slider maximum.
+    for (const output of $$('output[data-pt]', ins)) {
+      const slider = $('input[type="range"]', output.previousElementSibling);
+      const maximum = Math.max(40, ...ts.map(o => Number(getPath(o, slider.dataset.k)) || 0));
+      slider.max = Math.max(selectionChanged ? 40 : +slider.max, Math.ceil(maximum / 10) * 10);
+    }
+    for (const slider of $$('[data-pane="shape"] input[type="range"][data-k="radius"]', ins)) {
+      const maximum = Math.max(40, ...ts.map(o => +o.radius || 0));
+      slider.max = Math.ceil(maximum / 10) * 10 / u.f;
+      slider.step = 0.5 / u.f;
+      $('input[type="number"]', slider.closest('.field-number')).step = slider.step;
+    }
+    if (selectionChanged) {
+      ins._cancelOffsetEdit?.();
+      ins._cancelRangeEdits?.();
+    }
+    $$('[data-k]:not([data-pair-input], button)', ins).forEach(el => {
+      const value = common(ts, el.dataset.k) ?? (el.dataset.k === 'font.tracking' ? 0 : undefined);
+      if (el.dataset.k === 'font.lineHeight') el.placeholder = value === '__mixed__' ? tr('common.mixed') : '';
+      setCtl(el, el.hasAttribute('data-angle-input') && el.dataset.k !== 'rotation' && typeof value === 'number' ? Fields.toDialAngle(value) : value);
+    });
+    if (selectionChanged) Fields.closePopover(ins);
+    for (const palette of $$('[data-palette-key]', ins)) {
+      const color = common(ts, palette.dataset.paletteKey), mixed = color === '__mixed__';
+      const colorTrigger = palette.closest('.field-popover').previousElementSibling;
+      palette.dataset.value = mixed ? '' : color || '';
+      colorTrigger.classList.toggle('mixed', mixed);
+      colorTrigger.style.setProperty('--sample', mixed || !color ? '#000000' : color);
+      colorTrigger.setAttribute('aria-label', `${tr(colorTrigger.dataset.i18nAriaLabel)}: ${mixed ? tr('common.mixed') : color || '—'}`);
+    }
+    const fontTrigger = $('button.field-font', ins);
+    if (fontTrigger) {
+      const family = common(ts, 'font.family'), mixed = family === '__mixed__';
+      const name = mixed ? tr('common.mixed') : family || '';
+      const preview = $('.field-font-current', fontTrigger);
+      const content = mixed || !family ? esc(name) : Fields.fontPreview(family, hasFont(family));
+      if (preview.innerHTML !== content) preview.innerHTML = content;
+      fontTrigger.classList.toggle('mixed', mixed);
+      fontTrigger.disabled = !fieldTargets('font.family').length;
+      fontTrigger.dataset.currentFont = mixed ? '' : family || '';
+      fontTrigger.title = name;
+      fontTrigger.setAttribute('aria-label', name ? `${tr('ins.fontFamily')}: ${name}` : tr('ins.fontFamily'));
+    }
+    for (const pair of $$('[data-pane="textpos"] .field-pair', ins)) {
+      const objects = ts.filter(o => o.type !== 'line');
+      const margins = objects.map(R.textPad);
+      for (const input of $$('[data-pair-input]', pair)) {
+        const axis = input.dataset.k === 'textPaddingX' ? 'x' : 'y';
+        const mixed = margins.some(value => value[axis] !== margins[0][axis]);
+        if (selectionChanged) input._typing = false;
+        if (!input._typing) input.value = mixed || !margins.length ? '' : Fields.showNum(fmt(margins[0][axis] / u.f));
+        input.placeholder = mixed ? tr('common.mixed') : '';
+      }
+      for (const unit of $$('[data-pair-unit]', pair)) unit.textContent = u.abbr;
+      const canEdit = fieldTargets('textPaddingX').length > 0;
+      for (const control of $$('input, button', pair)) control.disabled = !canEdit;
+      const link = $('[data-pair-link]', pair);
+      const linked = objects.some(o => o.linkTextPadding);
+      Fields.setPairLink(link, linked && !objects.every(o => o.linkTextPadding) ? 'mixed' : linked);
+    }
+    const arrows = $('[data-pane="arrows"]', ins);
+    if (arrows) {
+      const noTail = branchesOnly(ts);
+      const editable = fieldTargets('headScale').length > 0;
+      const link = $('[data-pair-link]', arrows);
+      const linked = ts.some(o => o.linkEndSizes);
+      Fields.setPairLink(link, linked && !ts.every(o => o.linkEndSizes) ? 'mixed' : linked);
+      link.disabled = !editable || noTail;
+      for (const track of $$('[data-pair-track]', arrows)) {
+        const slider = $('[data-pair-range]', track);
+        const key = slider.dataset.k, value = common(ts, key), disabled = !editable || key === 'tailScale' && noTail;
+        const input = $(`[data-pair-input][data-k="${key}"]`, arrows);
+        const text = typeof value === 'number' ? Fields.showNum(fmt(value * +slider.dataset.displayScale)) : '';
+        if (!input._typing) input.value = text;
+        input.placeholder = value === '__mixed__' ? tr('common.mixed') : '';
+        input.disabled = slider.disabled = disabled;
+        $('[data-pair-prefix]', input.parentElement).disabled = disabled;
+        slider.setAttribute('aria-valuetext', text ? `${text} ${slider.dataset.rangeUnit}` : input.placeholder);
+      }
+      for (const end of ['tail', 'head']) {
+        const select = $(`select[data-k="${end}"]`, arrows);
+        const trigger = select.nextElementSibling;
+        trigger.disabled = !editable || end === 'tail' && noTail;
+        trigger.title = end === 'tail' && noTail ? tr('multipart.noTail') : '';
+      }
+    }
+    const offsetShadows = ts.filter(o => o.type !== 'line').map(R.textShadowOf).filter(Boolean);
+    for (const pair of $$('[data-pane="textshadow"] .field-pair', ins)) {
+      for (const input of $$('[data-pair-input]', pair)) {
+        const key = input.dataset.k.split('.')[1];
+        const values = offsetShadows.map(shadow => shadow[key]);
+        const mixed = values.some(value => value !== values[0]);
+        if (selectionChanged) input._typing = false;
+        if (!input._typing) input.value = mixed || !values.length ? '' : Fields.showNum(fmt(values[0] / u.f));
+        input.placeholder = mixed ? tr('common.mixed') : '';
+      }
+      for (const unit of $$('[data-pair-unit]', pair)) unit.textContent = u.abbr;
+      const canEdit = offsetShadows.length > 0 && fieldTargets('textShadow.dx').some(o => R.textShadowOf(o));
+      for (const control of $$('input, button', pair)) control.disabled = !canEdit;
+      const link = $('[data-pair-link]', pair);
+      const linked = offsetShadows.some(shadow => shadow.linkOffsets);
+      Fields.setPairLink(link, linked && !offsetShadows.every(shadow => shadow.linkOffsets) ? 'mixed' : linked);
+    }
+    for (const control of $$('[data-angle-key]:has([data-k])', ins)) {
+      const angle = common(ts, control.dataset.angleKey);
+      const mixed = angle === '__mixed__';
+      const value = mixed || angle === undefined ? 0 : Fields.normalizeAngle(angle);
+      control.style.setProperty('--angle', `${control.dataset.angleKey === 'rotation' ? value - 90 : value}deg`);
+      control.classList.toggle('mixed', mixed);
+      $('input', control).placeholder = mixed ? tr('common.mixed') : '';
+    }
+    for (const input of $$('.field-number input[type="number"][data-k]', ins)) {
+      input.placeholder = common(ts, input.dataset.k) === '__mixed__' ? tr('common.mixed') : '';
+    }
     const ct = canvasTarget();
     $$('[data-ck]', ins).forEach(el => setCtl(el, getPath(ct, el.dataset.ck)));
     $$('[data-dk]', ins).forEach(el => setCtl(el, getPath(App.doc, el.dataset.dk)));
     $$('[data-ck="scale"]', ins).forEach(el => setCtl(el, M.measure(ct).f));
-    $$('output[data-pct]', ins).forEach(o => { const r = o.previousElementSibling?.querySelector('input[type="range"]'); o.textContent = r && r.value !== '' ? `${Math.round((r.dataset.log !== undefined ? Math.pow(10, +r.value) : +r.value) * 100)} %` : ''; });
-    $$('.img-zoom', ins).forEach(r => { r.hidden = common(ts, 'image.placement') === 'stretch'; }); $$('[data-cmd="panImage"]', ins).forEach(b => { b.classList.toggle('on', !!App.imagePan); b.hidden = ts.length !== 1; }); // without a scale of its own: the unit's real size
+    for (const slider of $$('.field-range input:is([data-k], [data-ck])', ins)) {
+      const mixed = !!slider.dataset.k && common(ts, slider.dataset.k) === '__mixed__';
+      slider.classList.toggle('mixed', mixed);
+      slider.parentElement.style.setProperty('--progress', mixed ? 0 : (+slider.value - +slider.min) / (+slider.max - +slider.min));
+      if (slider.hasAttribute('data-range-values')) {
+        slider.setAttribute('aria-valuetext', mixed ? tr('common.mixed') : `${Fields.indexedValues(slider)[+slider.value]} ${slider.dataset.rangeUnit}`);
+      }
+    }
+    for (const output of $$('output[data-pct], output[data-pt]', ins)) {
+      const slider = output.previousElementSibling?.querySelector('input[type="range"]');
+      if (!slider || slider.value === '') output.textContent = '';
+      else if (slider.classList.contains('mixed')) output.textContent = tr('common.mixed');
+      else if (output.hasAttribute('data-pt')) {
+        const value = common(ts, slider.dataset.k) ?? +slider.value;
+        output.textContent = `${Fields.showNum(fmt(value))} pt`;
+      } else output.textContent = `${Math.round((slider.dataset.log !== undefined ? Math.pow(10, +slider.value) : +slider.value) * 100)} %`;
+      if (output.hasAttribute('data-pt')) slider?.setAttribute('aria-valuetext', output.textContent);
+    }
+    for (const readout of $$('[data-range-value]', ins)) {
+      const property = readout.dataset.rangeValue, value = common(ts, property) ?? 0;
+      readout.textContent = value === '__mixed__' ? tr('common.mixed') : `${Fields.showNum(fmt(value * +readout.dataset.displayScale))} ${readout.dataset.rangeUnit}`;
+      readout.disabled = !fieldTargets(property).length;
+      const slider = $('input[type="range"]', readout.parentElement.previousElementSibling);
+      slider.setAttribute('aria-valuetext', readout.textContent);
+    }
+    const file = $('[data-file-property="image"]', ins);
+    if (file) {
+      const images = ts.filter(o => o.type !== 'line').map(o => o.image);
+      const current = images.find(image => image?.src);
+      const mixed = !!current && images.some(image => image?.src !== current.src || image.name !== current.name);
+      const name = mixed ? tr('common.mixed') : current ? current.name || tr('img.embedded') : tr('img.empty');
+      const filename = $('[data-file-name]', file), preview = $('[data-file-preview]', file);
+      filename.textContent = name;
+      filename.title = name;
+      preview.hidden = !current || mixed;
+      const src = preview.hidden ? '' : current.src;
+      if (src && preview.getAttribute('src') !== src) preview.setAttribute('src', src);
+      else if (!src) preview.removeAttribute('src');
+      file.classList.toggle('file-empty', !current);
+      const editable = fieldTargets('image');
+      $('[data-cmd="setImage"]', file).disabled = !editable.length;
+      const remove = $('[data-cmd="removeImage"]', file);
+      remove.hidden = !current;
+      remove.disabled = !editable.some(o => o.image?.src);
+      if (selectionChanged) {
+        $('[data-file-error]', file).hidden = true;
+        file.classList.remove('file-dragover');
+      }
+      const zoom = images.some(image => image?.src && ['natural', 'tile'].includes(image.placement));
+      $$('.when-image', ins).forEach(row => { row.hidden = !current || row.classList.contains('img-zoom') && !zoom; });
+      const pan = $('[data-cmd="panImage"]', ins);
+      pan.classList.toggle('on', !!App.imagePan);
+      pan.setAttribute('aria-pressed', String(!!App.imagePan));
+      pan.hidden = ts.length !== 1;
+    }
     $$('[data-len-unit]', ins).forEach(el => { const dk = el.closest('.num')?.querySelector('[data-dk]'); el.textContent = M.measure(dk ? M.ensureInheritance(App.doc).master : el.closest('[data-pane="units"],[data-pane="grid"]') ? ct : c).abbr; });
     $$('[data-pref]', ins).forEach(el => { el.value = prefs[el.dataset.pref] || el.options[0].value; });
     $$('.swatches[data-swatch]', ins).forEach(s=>{const color=common(ts,s.dataset.swatch);$$('i',s).forEach(i=>i.classList.toggle('on',i.dataset.c===color));});
-    $$('.seg[data-seg-k]', ins).forEach(s => { const v = common(ts, s.dataset.segK); $$('button', s).forEach(b => b.classList.toggle('on', b.dataset.v === v)); });
+    $$('.seg[data-seg-k]', ins).forEach(s => {
+      const value = common(ts, s.dataset.segK), buttons = $$('button', s);
+      const active = buttons.find(button => button.dataset.v === value);
+      for (const button of buttons) {
+        button.classList.toggle('on', button === active);
+        if (!s.hasAttribute('data-keyboard-segments')) continue;
+        button.setAttribute('aria-pressed', String(button === active));
+        button.tabIndex = button === (active || buttons[0]) ? 0 : -1;
+        button.disabled = !fieldTargets(s.dataset.segK).length;
+      }
+    });
     $$('.seg[data-seg-ck]', ins).forEach(s => { const v = getPath(ct, s.dataset.segCk); $$('button', s).forEach(b => b.classList.toggle('on', b.dataset.v === v)); });
     $$('[data-toggle]', ins).forEach(b => b.classList.toggle('on', common(ts, b.dataset.toggle) === true));
     $$('.dial', ins).forEach(d => { const v = d.dataset.dialK ? common(ts, d.dataset.dialK) : getPath(c, d.dataset.dialCk); d.querySelector('i').style.transform = `rotate(${typeof v === 'number' ? v : 0}deg)`; });
-    { const sg = common(ts, 'sagoma'), cur = sg ? 'sagoma:' + sg : common(ts, 'shape'); $$('[data-shape]', ins).forEach(b => b.classList.toggle('on', cur === b.dataset.shape)); }
+    const shapeTrigger = $('button.field-shape', ins);
+    if (shapeTrigger) {
+      const options = ts.filter(o => o.type !== 'line').map(o => shapeOption(o.sagoma ? 'sagoma:' + o.sagoma : o.shape || 'Rectangle', o));
+      const first = options[0];
+      const mixed = options.some(o => o.id !== first.id || ['Custom', 'Compound'].includes(o.id) && o.icon !== first.icon);
+      const name = mixed ? tr('common.mixed') : first?.name || '';
+      const preview = $('.field-shape-preview', shapeTrigger);
+      const content = mixed ? esc(name) : first?.icon || esc(name);
+      if (preview.innerHTML !== content) preview.innerHTML = content;
+      shapeTrigger.classList.toggle('mixed', mixed);
+      shapeTrigger.disabled = !fieldTargets('shape').length;
+      shapeTrigger.dataset.currentShape = mixed ? '' : first?.id || '';
+      shapeTrigger.title = name;
+      shapeTrigger.setAttribute('aria-label', name ? `${tr('pane.shape')}: ${name}` : tr('pane.shape'));
+      $$('[data-shape]', shapeTrigger.nextElementSibling).forEach(b =>
+        b.setAttribute('aria-pressed', String(b.dataset.shape === shapeTrigger.dataset.currentShape)));
+    }
 
-    // geometry in canvas units
-    const geoTargets = sel.length ? sel : [], geoDiagram = App.selectedDiagram && App.selectedDiagram(), geoBox = geoDiagram && Layout.bounds(geoDiagram);
-    $$('[data-geo]', ins).forEach(el => {
-      const k = el.dataset.geo;
-      if (!geoTargets.length) { el.value = ''; el.disabled = true; return; }
-      el.disabled = false;
-      if (geoBox) { if (el !== document.activeElement) el.value = fmt(geoBox[k] / u.f); el.placeholder = ''; return; } // a complex object: its box
-      const vals = geoTargets.map(o => o.type === 'line' ? (M.bbox([o], App.find) || {})[k] : o[k]);
-      const same = vals.every(v => Math.abs(v - vals[0]) < 1e-6);
-      if (el !== document.activeElement) el.value = same ? fmt(vals[0] / u.f) : '';
-      el.placeholder = same ? '' : '--';
-    });
-    $$('.ins-page[data-page="canvas"] .num .unit, .ins-page[data-page="object"] [data-pane="geometry"] .geo-unit', ins).forEach(() => {});
+    // Geometry belongs to the diagram frame when the whole complex object is selected.
+    const geoDiagram = App.selectedDiagram(), geoBox = geoDiagram && Layout.bounds(geoDiagram);
+    for (const pair of $$('[data-pane="geometry"] .field-pair', ins)) {
+      const inputs = $$('[data-geo]', pair), dimension = inputs[0].dataset.geo === 'w';
+      const objects = dimension ? sel.filter(o => o.type !== 'line') : sel;
+      const canEdit = geoDiagram ? !!geoBox && !geoDiagram.locked : objects.some(o => !App.isLocked(o));
+      const boxes = geoBox ? [geoBox] : objects.map(o => o.type === 'line' ? M.bbox([o], App.find) : o).filter(Boolean);
+      for (const input of inputs) {
+        const values = boxes.map(box => box[input.dataset.geo]);
+        const mixed = values.some(v => Math.abs(v - values[0]) > 1e-6);
+        if (!input._typing) input.value = mixed || !values.length ? '' : Fields.showNum(fmt(values[0] / u.f));
+        input.placeholder = mixed ? tr('common.mixed') : '';
+      }
+      for (const unit of $$('[data-pair-unit]', pair)) unit.textContent = u.abbr;
+      for (const control of $$('input, button', pair)) control.disabled = !canEdit;
+      const link = $('[data-pair-link]', pair);
+      if (link) {
+        link.hidden = !!geoDiagram;
+        const linked = objects.some(o => o.keepAspect);
+        Fields.setPairLink(link, linked && !objects.every(o => o.keepAspect) ? 'mixed' : linked);
+      }
+    }
     const di = $('.defaults-info', ins);
     if (di) di.textContent = App.defaults ? tr('ins.defaultsSaved', { date: new Date(App.defaults.saved || Date.now()).toLocaleString(I18n.locale) }) : tr('ins.defaultsFactory');
     $$('[data-cmd="restoreDefaults"]', ins).forEach(b => { b.disabled = !App.defaults; });
@@ -624,15 +1037,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     $$('.when-text-shadow', ins).forEach(r => r.classList.toggle('hidden', [undefined, 'none'].includes(common(ts, 'textShadow.type'))));
     $$('.when-shadow', ins).forEach(r => r.classList.toggle('hidden', [undefined, 'none'].includes(common(ts, 'shadow.type'))));
     $$('.when-inner-shadow', ins).forEach(r => r.classList.toggle('hidden', (nl => !nl.length || common(nl, 'innerShadow.type') !== 'inner')(ts.filter(o => o.type !== 'line'))));
-    $$('.when-ortho', ins).forEach(r => r.classList.toggle('hidden', common(ts, 'lineType') !== 'orthogonal'));
-    { // kerning pairs of the selected shape or text
-      const kl = $('[data-kern-list]', ins), one = ts.length === 1 && ts[0].type !== 'line' ? ts[0] : null, pairs = (one && one.kernPairs) || {};
-      const key = JSON.stringify([one && one.id, pairs]);
-      if (kl && kl._key !== key && !(kl.contains(document.activeElement) && document.activeElement.tagName === 'INPUT')) {
-        kl._key = key;
-        kl.innerHTML = Object.keys(pairs).length ? Object.entries(pairs).map(([p, v]) => `<span class="kern-pair" data-pair="${R.esc(p)}"><b>${R.esc(p)}</b><input type="number" step="5" data-kern-pair-val value="${v}" aria-label="${R.esc(tr('ins.kernPair', { pair: p }))}"><span class="unit">‰</span><button class="icon-btn" data-kern-del title="${R.esc(tr('ins.kernPairDelete'))}" aria-label="${R.esc(tr('ins.kernPairDeleteNamed', { pair: p }))}">×</button></span>`).join('') : `<span class="muted">${esc(tr('ins.noKernPairs'))}</span>`;
-      }
-    }
     $$('.when-not-line', ins).forEach(r => r.classList.toggle('hidden', !ts.length || ts.some(o => o.type === 'line')));
     { // the mode of the text: generated texts (Script parts, UML classes, Computed shapes) stay simple, and so does a
       // label along its line; the rows that do not apply to the mode are hidden (a mixed selection shows them all)
@@ -640,9 +1044,17 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const alongPath = ts.some(o => o.type === 'line' && o.labelMode === 'path');
       $$('.when-text-mode', ins).forEach(r => r.classList.toggle('hidden', !ts.length || fixed || alongPath));
       $$('.seg[data-seg-k="textMode"] button', ins).forEach(b => { b.disabled = false; b.title = tr(`ins.textMode${b.dataset.v[0].toUpperCase()}${b.dataset.v.slice(1)}.t`); });
-      { // the behaviour menu: the envelope (simple text only) shows as its fifth choice
-        const env = ts.length > 0 && ts.every(o => o.type !== 'line' && o.textEnvelope && App.textModeOf(o) === 'simple');
-        $$('select[data-k="textFit"]', ins).forEach(s => { if (env) s.value = 'envelope'; const op = s.querySelector('option[value="envelope"]'); if (op) { op.disabled = mode === 'markdown' || mode === 'latex'; op.title = op.disabled ? tr('ins.envelopeSimpleOnly') : ''; } });
+      { // The envelope is available for simple text.
+        const fit = $('[data-k="textFit"]', ins);
+        if (fit) {
+          const values = ts.map(o => o.textEnvelope && App.textModeOf(o) === 'simple' ? 'envelope' : o.textFit || 'overflow');
+          const value = values.every(v => v === values[0]) ? values[0] ?? 'overflow' : '__mixed__';
+          const disabled = mode === 'markdown' || mode === 'latex';
+          fit.value = value;
+          const option = fit.querySelector('[value="envelope"]');
+          option.disabled = disabled;
+          option.title = disabled ? tr('ins.envelopeSimpleOnly') : '';
+        }
       }
       $$('.tm-simple', ins).forEach(r => r.classList.toggle('tm-hidden', mode === 'markdown' || mode === 'latex'));
       $$('.tm-not-latex', ins).forEach(r => r.classList.toggle('tm-hidden', mode === 'latex'));
@@ -656,26 +1068,30 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         er.hidden = !(F && F.err); er.textContent = F && F.err ? tr('latex.error', { msg: F.err }) : '';
       }
     }
+    for (const select of $$('select.field-binding', ins)) {
+      if (labelOptions.has(select.dataset.k)) select.disabled = !fieldTargets(select.dataset.k).length;
+    }
     { // with the envelope the text fills the shape: its size no longer matters
       const env = ts.length > 0 && ts.every(o => o.type !== 'line' && o.textEnvelope);
       // «Fit to shape»: the shape chooses the size (the one it is drawn at is shown)
       const fit = !env && ts.length > 0 && ts.every(o => o.type !== 'line' && o.textFit === 'size');
       const fs = fit && ts.length === 1 ? Render.fitSize(ts[0]) : null;
-      $$('[data-k="font.size"]', ins).forEach(el => {
+      $$('.field-number:has([data-k="font.size"]) :is(input, button)', ins).forEach(el => {
         el.disabled = env || fit; el.title = env ? tr('ins.envelopeSizeHint') : fit ? tr('ins.fitSizeHint', { size: fs ?? '–' }) : '';
-        if (fs && el !== document.activeElement) el.value = fs;
+        if (fs && el.type === 'number' && el !== document.activeElement) el.value = fs;
       });
     }
     $$('.when-label-path', ins).forEach(r => r.classList.toggle('hidden', common(ts, 'labelMode') !== 'path'));
     $$('.when-label-anchor', ins).forEach(r => r.classList.toggle('hidden', !['pinned', 'leader'].includes(common(ts, 'labelMode'))));
     // corner rounding only applies to shapes with corners (polygons, rectangles, Custom outlines with corner points)
     { const shapes = ts.filter(o => o.type !== 'line' && !String(o.id).startsWith('style-')), ok = !shapes.length || shapes.some(o => M.hasCorners(o));
-      $$('.when-corners', ins).forEach(r => { r.classList.toggle('disabled-row', !ok); r.title = ok ? '' : tr('ins.noCorners'); $$('input', r).forEach(i => { i.disabled = !ok; }); }); }
+      $$('.when-corners', ins).forEach(r => { r.classList.toggle('disabled-row', !ok); r.title = ok ? '' : tr('ins.noCorners'); $$('input, button', r).forEach(i => { i.disabled = !ok; }); }); }
     const at = common(ts, 'action.type');
     $$('.when-url', ins).forEach(r => r.classList.toggle('hidden', at !== 'url'));
     $$('.when-canvas', ins).forEach(r => r.classList.toggle('hidden', at !== 'canvas'));
     $$('.when-layer', ins).forEach(r => r.classList.toggle('hidden', at !== 'layer'));
     const onlyLines = ts.every(o => o.type === 'line');
+    $$('.when-only-lines', ins).forEach(r => r.classList.toggle('hidden', !onlyLines));
     $$('.single-line', ins).forEach(r => r.classList.toggle('hidden', !App.selectedLine()));
     $$('.shape-only', ins).forEach(r => r.classList.toggle('hidden', onlyLines));
     { const dg = App.selectedDiagram && App.selectedDiagram(); $$('.not-diagram', ins).forEach(r => r.classList.toggle('hidden', onlyLines || !!dg)); } // a complex object: no rotation, flip, aspect
@@ -702,6 +1118,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       shadow: (() => { const out = t0.shadow && t0.shadow.type && t0.shadow.type !== 'none', inn = t0.type !== 'line' && t0.innerShadow?.type === 'inner'; return esc(out && inn ? tr('ins.sum.outerInner') : out ? tr('ins.outer') : inn ? tr('ins.inner') : t0.shadow || t0.innerShadow ? tr('ins.none') : ''); })(),
       shape: t0.shape ? esc(M.shapeLabel(t0.shape)) : '',
       line: t0.lineType ? esc(I18n.has('ins.' + t0.lineType) ? tr('ins.' + t0.lineType) : t0.lineType) : '',
+      arrows: ['tail', 'head'].map(end => {
+        const kind = common(ts, end);
+        return esc(kind === '__mixed__' ? tr('common.mixed') : tr('arrow.heads.' + (Inspector.HEADS.includes(kind) ? kind : 'none')));
+      }).join(' → '),
       font: t0.font ? `${t0.font.family} ${t0.font.size}` : '',
       geometry: sel.length === 1 && sel[0].type !== 'line' ? `${fmt(sel[0].w / u.f)} × ${fmt(sel[0].h / u.f)} ${u.abbr}` : '',
       csize: c.mode === 'fixed' ? tr(c.pagesX * c.pagesY > 1 ? 'ins.sum.pages' : 'ins.sum.page', { n: c.pagesX * c.pagesY }) : tr('ins.flexible'),
@@ -711,12 +1131,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     };
     $$('.pane', ins).forEach(p => { $('.pane-summary', p).innerHTML = summaries[p.dataset.pane] || ''; });
 
-    // key/value table
-    const kv = $('#kv');
-    if (kv && !kv.contains(document.activeElement)) {
-      const o = sel[0];
-      kv.innerHTML = o ? `<div class="kv-head"><span>${esc(tr('ins.kvKey'))}</span><span>${esc(tr('ins.kvValue'))}</span></div>` + (o.data || []).map(d => `<div class="kv-row"><input class="field k" value="${esc(d.k)}"><input class="field v" value="${esc(d.v)}"></div>`).join('') : '';
-    }
     refreshStyleTray();
   }
 

@@ -212,7 +212,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
             if (!App.writableLayer()) return;
             App.checkpoint();
             const w = Math.min(img.naturalWidth, 400), h = w * img.naturalHeight / img.naturalWidth;
-            const o = App.makeShape(p.x - w / 2, p.y - h / 2, w, h, 'shape', { image: { src: rd.result, nw: img.naturalWidth, nh: img.naturalHeight, placement: 'stretch', opacity: 1, scale: 1 } });
+            const o = App.makeShape(p.x - w / 2, p.y - h / 2, w, h, 'shape', { image: { src: rd.result, name: file.name, nw: img.naturalWidth, nh: img.naturalHeight, placement: 'stretch', opacity: 1, scale: 1 } });
             o.stroke.type = 'none';
             App.addObject(o); App.selection = [o.id]; App.changed();
           };
