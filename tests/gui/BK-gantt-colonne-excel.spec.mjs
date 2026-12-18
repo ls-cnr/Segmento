@@ -54,10 +54,10 @@ test.describe('41 Gantt: colonne, intestazione, Excel', () => {
     await decrease.click();
     expect((await grid(page, ids.gid)).units).toBe(40);
     await f.fill('1'); await f.press('Enter');
+    await decrease.click();                       // sotto 1: vuoto, cioè automatica
+    await expect(f).toHaveValue('');
     await decrease.click();
-    await expect(f).toHaveValue('0');
-    await decrease.click();
-    await expect(f).toHaveValue('0');
+    await expect(f).toHaveValue('');
     expect((await grid(page, ids.gid)).units).toBe(before);
   });
 
@@ -80,7 +80,7 @@ test.describe('41 Gantt: colonne, intestazione, Excel', () => {
     await resources.press('Space');
     await expect(resources).not.toBeChecked();
     await expect(columns.locator('[data-layout-k="nameWidth"]')).toHaveCount(0);
-    await expect(params.locator('.lp-body > .irow:has([data-layout-k="nameWidth"]) + .field-subgroup')).toHaveCount(1);
+    await expect(params.locator('.lp-body > .field-range-group:has([data-layout-k="nameWidth"]) + .field-subgroup')).toHaveCount(1);
     expect(await params.getByRole('slider').evaluateAll(inputs => inputs.map(input => input.dataset.layoutK)))
       .toEqual(['unitWidth', 'rowHeight', 'nameWidth']);
 

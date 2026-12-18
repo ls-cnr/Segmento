@@ -23,9 +23,9 @@ test.describe('48 Correzioni di dicembre', () => {
   test('48.2 Tipografia: offerta per il testo semplice, non per Ricco o Formula', async ({ omni, page }) => {
     const r = await omni.drawShape(100, 100, 160, 80);
     await page.evaluate((id) => { const o = App.find(id); o.text = 'Ciao'; App.changed(); App.select([id]); }, r.id);
-    await expect(page.locator('#add-properties [data-add-property="typo"]')).toHaveCount(1);
+    await expect(page.locator('#add-properties [data-add-property="typography"]')).toHaveCount(1);
     await page.evaluate((id) => { App.find(id).textMode = 'markdown'; App.changed(); App.select([id]); }, r.id);
-    await expect(page.locator('#add-properties [data-add-property="typo"]')).toHaveCount(0);
+    await expect(page.locator('#add-properties [data-add-property="typography"]')).toHaveCount(0);
   });
 
   test('48.3 una linea con le estremità sovrapposte diventa una sagoma chiusa con «Trasforma in sagoma»; le linee attaccate la seguono', async ({ omni, page }) => {
@@ -112,8 +112,8 @@ test.describe('48 Correzioni di dicembre', () => {
     await page.locator('.im-go').click();
     await page.locator('.import-report button').click();
     const id = await page.evaluate(() => { const c = App.canvas(), g = c.groups[c.groups.length - 1], h = App.host(g.id); const l = h.objects.find(o => o.type === 'line' && /avvia/.test(o.text || '')); App.enterFocus(g.id); App.select([l.id]); App.changed(); return l.id; });
-    for (const p of ['label', 'arrows']) await expect(page.locator(`#add-properties [data-add-property="${p}"]`)).toHaveCount(0);
-    expect(await omni.panes()).not.toContain('arrows');
+    for (const p of ['label', 'arrowheads']) await expect(page.locator(`#add-properties [data-add-property="${p}"]`)).toHaveCount(0);
+    expect(await omni.panes()).not.toContain('arrowheads');
     expect((await omni.barState('line.editLabel')).offered).toBe(false);
     const before = await page.evaluate((id) => App.find(id).text, id);
     await page.evaluate((id) => App.beginTextEdit(App.find(id)), id);

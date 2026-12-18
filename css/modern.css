@@ -409,7 +409,7 @@ button.sk-shape{cursor:pointer}.sk-shape:hover{border-color:var(--accent);color:
 
 /* the Text pane by the mode of the text (docs/ANALISI_TESTO_V2.md §2.5) */
 #inspector .tm-hidden{display:none!important}
-#inspector[data-text-mode="markdown"] [data-pane="typo"],#inspector[data-text-mode="latex"] [data-pane="typo"]{display:none!important}
+#inspector[data-text-mode="markdown"] [data-pane="typography"],#inspector[data-text-mode="latex"] [data-pane="typography"]{display:none!important}
 #inspector .seg[data-seg-k="textMode"] button{width:auto;padding:0 9px;font-size:11.5px}
 
 /* LaTeX: the source in the editor, the formula in a preview under it (docs/ANALISI_TESTO_V2.md §2.4) */
@@ -472,11 +472,11 @@ button.sk-shape{cursor:pointer}.sk-shape:hover{border-color:var(--accent);color:
 [data-theme="dark"] .update-sheet .update-notes{background:#2a2a2e;border-color:#3a3a3f}
 
 /* Shared inspector controls. */
-.modern #inspector :is([data-pane="stroke"], [data-pane="fill"], [data-pane="shadow"], [data-pane="textshadow"], [data-pane="geometry"], [data-pane="shape"], [data-pane="font"], [data-pane="textpos"], [data-pane="typo"], [data-pane="arrows"], [data-pane="line"], [data-pane="label"], [data-pane="line-connections"], [data-pane="image"]) .pane-body { padding-inline: 14px; }
-.modern #inspector :is([data-pane="stroke"], [data-pane="fill"], [data-pane="shadow"], [data-pane="textshadow"], [data-pane="geometry"], [data-pane="shape"], [data-pane="font"], [data-pane="textpos"], [data-pane="typo"], [data-pane="arrows"], [data-pane="line"], [data-pane="label"], [data-pane="line-connections"], [data-pane="image"]) .irow { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 8px; margin: 8px 0; }
-.modern #inspector :is([data-pane="stroke"], [data-pane="fill"], [data-pane="shadow"], [data-pane="textshadow"], [data-pane="geometry"], [data-pane="shape"], [data-pane="font"], [data-pane="textpos"], [data-pane="typo"], [data-pane="arrows"], [data-pane="line"], [data-pane="label"], [data-pane="line-connections"], [data-pane="image"]) .ilabel { width: auto; font-size: 11px; }
-.modern #inspector :is([data-pane="stroke"], [data-pane="fill"], [data-pane="shadow"], [data-pane="textshadow"], [data-pane="geometry"], [data-pane="shape"], [data-pane="font"], [data-pane="textpos"], [data-pane="typo"], [data-pane="arrows"], [data-pane="line"], [data-pane="label"], [data-pane="line-connections"], [data-pane="image"]) .ictl { position: relative; }
-.modern #inspector :is([data-pane="stroke"], [data-pane="fill"], [data-pane="shadow"], [data-pane="textshadow"], [data-pane="geometry"], [data-pane="shape"], [data-pane="font"], [data-pane="textpos"], [data-pane="typo"], [data-pane="arrows"], [data-pane="line"], [data-pane="label"], [data-pane="line-connections"], [data-pane="image"]) select.popup:not(.field-binding) { width: 100%; height: 28px; font-size: 12px; }
+.modern #inspector :is([data-pane="stroke"], [data-pane="fill"], [data-pane="shadow"], [data-pane="textShadow"], [data-pane="geometry"], [data-pane="shape"], [data-pane="text"], [data-pane="textPosition"], [data-pane="typography"], [data-pane="arrowheads"], [data-pane="path"], [data-pane="label"], [data-pane="line-connections"], [data-pane="image"]) .pane-body { padding-inline: 14px; }
+.modern #inspector :is([data-pane="stroke"], [data-pane="fill"], [data-pane="shadow"], [data-pane="textShadow"], [data-pane="geometry"], [data-pane="shape"], [data-pane="text"], [data-pane="textPosition"], [data-pane="typography"], [data-pane="arrowheads"], [data-pane="path"], [data-pane="label"], [data-pane="line-connections"], [data-pane="image"]) .irow { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 8px; margin: 8px 0; }
+.modern #inspector :is([data-pane="stroke"], [data-pane="fill"], [data-pane="shadow"], [data-pane="textShadow"], [data-pane="geometry"], [data-pane="shape"], [data-pane="text"], [data-pane="textPosition"], [data-pane="typography"], [data-pane="arrowheads"], [data-pane="path"], [data-pane="label"], [data-pane="line-connections"], [data-pane="image"]) .ilabel { width: auto; font-size: 11px; }
+.modern #inspector :is([data-pane="stroke"], [data-pane="fill"], [data-pane="shadow"], [data-pane="textShadow"], [data-pane="geometry"], [data-pane="shape"], [data-pane="text"], [data-pane="textPosition"], [data-pane="typography"], [data-pane="arrowheads"], [data-pane="path"], [data-pane="label"], [data-pane="line-connections"], [data-pane="image"]) .ictl { position: relative; }
+.modern #inspector :is([data-pane="stroke"], [data-pane="fill"], [data-pane="shadow"], [data-pane="textShadow"], [data-pane="geometry"], [data-pane="shape"], [data-pane="text"], [data-pane="textPosition"], [data-pane="typography"], [data-pane="arrowheads"], [data-pane="path"], [data-pane="label"], [data-pane="line-connections"], [data-pane="image"]) select.popup:not(.field-binding) { width: 100%; height: 28px; font-size: 12px; }
 .modern #inspector .connection-end { max-width: 100%; color: #1d1d1f; font-size: 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .modern #inspector .field-file { display: grid; width: 100%; gap: 6px; min-width: 0; }
 .modern #inspector .irow:has(.field-file) .ilabel { align-self: start; padding-top: 6px; }
@@ -556,8 +556,8 @@ button.sk-shape{cursor:pointer}.sk-shape:hover{border-color:var(--accent);color:
   position: relative; isolation: isolate; display: block;
   width: calc(100% - 12px); height: 28px; margin-inline: auto;
 }
-.modern #inspector :is([data-pane="fill"], [data-pane="shadow"], [data-pane="textshadow"], [data-pane="typo"], [data-pane="image"]) .field-range { flex: 1; width: auto; min-width: 80px; margin: 0; }
-.modern #inspector :is([data-pane="fill"], [data-pane="shadow"], [data-pane="textshadow"], [data-pane="typo"]) .range-out { min-width: 38px; text-align: right; }
+.modern #inspector :is([data-pane="fill"], [data-pane="shadow"], [data-pane="textShadow"], [data-pane="typography"], [data-pane="image"]) .field-range { flex: 1; width: auto; min-width: 80px; margin: 0; }
+.modern #inspector :is([data-pane="fill"], [data-pane="shadow"], [data-pane="textShadow"], [data-pane="typography"]) .range-out { min-width: 38px; text-align: right; }
 .modern #inspector [data-pane="shadow"] .range-out { flex: 0 0 48px; }
 .modern #inspector [data-cmd="swapFill"].field-step svg { width: 16px; height: 16px; }
 .field-range::before,
@@ -834,3 +834,40 @@ button.sk-shape{cursor:pointer}.sk-shape:hover{border-color:var(--accent);color:
 }
 .modern #inspector :is(#layout-params, [data-pane="umlclass"]) .check input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .modern #inspector :is(#layout-params, [data-pane="umlclass"]) .check:not(.field-check-group .check) input:disabled { opacity: .5; }
+
+/* ---- catalogue components added for the specification (toggles, range+group, tags, buttons/one, buttons/grid) ---- */
+.modern #inspector .field-toggles { display: flex; gap: 4px; }
+.modern #inspector .field-toggle { position: relative; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: #ececf0; color: #3a3a3e; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; cursor: pointer; }
+.modern #inspector .field-toggle svg { width: 18px; height: 18px; }
+.modern #inspector .field-toggle:hover:not(:disabled) { background: #e4e4e9; }
+.modern #inspector .field-toggle.on { background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.modern #inspector .field-toggle.mixed::after { content: ''; position: absolute; bottom: 3px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--accent); }
+.modern #inspector .field-toggle:focus-visible { outline: none; box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--accent); }
+.modern #inspector .field-toggle:disabled { opacity: .45; cursor: default; }
+.modern #inspector .field-actions-one button { flex: 1; }
+.modern #inspector .field-action-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 6px 0 2px; width: 100%; }
+.modern #inspector .field-grid-action { height: 28px; border: 0; border-radius: 6px; background: #ececf0; color: #3a3a3e; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.modern #inspector .field-grid-action:hover:not(:disabled) { background: #e4e4e9; }
+.modern #inspector .field-grid-action:active { background: var(--accent-soft); }
+.modern #inspector .field-grid-action svg { width: 18px; height: 18px; }
+.modern .field-range-group { display: flex; flex-direction: column; width: 100%; }
+.modern .field-range-row { display: grid; grid-template-columns: 72px 1fr auto; align-items: center; column-gap: 8px; height: 24px; }
+.modern .field-range-row > .ilabel { font-size: 11px; color: #6e6e73; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.modern .field-range-row .range-out { min-width: 40px; text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; }
+.modern .field-range-row input[type=range] { width: 100%; min-width: 0; accent-color: var(--accent); }
+.modern .field-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; width: 100%; min-height: 28px; padding: 3px; border-radius: 6px; background: #ececf0; box-sizing: border-box; cursor: text; position: relative; }
+.modern .field-tags:focus-within { background: #fff; box-shadow: 0 0 0 2px var(--accent); }
+.modern .field-tags.error { box-shadow: 0 0 0 2px #b42318; background: #fff; }
+.modern .field-tags-chips { display: contents; }
+.modern .field-tag { display: inline-flex; align-items: center; max-width: 100%; height: 22px; padding: 0 2px 0 8px; border-radius: 5px; background: #fff; box-shadow: inset 0 0 0 1px #d6d6db; font-size: 12px; color: #1d1d1f; box-sizing: border-box; }
+.modern .field-tag.chosen { background: var(--accent); color: #fff; box-shadow: none; }
+.modern .field-tag-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.modern .field-tag-remove { width: 18px; height: 18px; margin-left: 2px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: #55555a; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.modern .field-tag.chosen .field-tag-remove { color: #fff; }
+.modern .field-tag-remove svg { width: 14px; height: 14px; }
+.modern .field-tags-entry { flex: 1 1 64px; min-width: 64px; height: 22px; border: 0; background: transparent; font: inherit; font-size: 12px; padding: 0 4px; outline: none; }
+.modern .field-tags-entry::placeholder { color: #6e6e73; }
+.modern .field-tags-error, .modern .field-number-error { flex-basis: 100%; color: #b42318; font-size: 11px; }
+.modern #inspector input[aria-invalid] { box-shadow: 0 0 0 2px #b42318; background: #fff; }
+.modern #layout-params .field-range-group.lp-row, .modern #layout-params .field-range-group, .modern #inspector .field-range-group { display: flex; flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 0; width: 100%; }
+.modern .field-range-row > .field-range { min-width: 0; width: 100%; }

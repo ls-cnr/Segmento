@@ -93,7 +93,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   }
 
   const fontSize = o => +o.font?.size || 12;
-  const lineSpacing = o => fontSize(o) * (o.font?.lineHeight || (o.type === 'line' ? 1.4 : 1.2));
+  const lineSpacing = o => Math.round((o.font?.lineHeight || (o.type === 'line' ? 1.4 : 1.2)) * 100); // shown in %
   function stepFontSize(size, steps) {
     const sizes = R.STANDARD_SIZES, current = sizes.indexOf(size);
     if ((steps > 0 && size >= sizes.at(-1)) || (steps < 0 && size <= sizes[0])) return size;
@@ -141,7 +141,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         setObjectValue(o, path, value);
       }
       else if (path === 'textMode' && !isStyle) App.convertTextMode(o, value);
-      else if (path === 'font.lineHeight') setObjectValue(o, path, Math.max(.5, Math.min(4, value / fontSize(o))));
+      else if (path === 'font.lineHeight') setObjectValue(o, path, Math.max(.5, Math.min(4, value / 100)));
       else if (path === 'font.size' && relative) setObjectValue(o, path, stepFontSize(fontSize(o), value));
       else if (relative) setObjectValue(o, path, Math.max(0, Math.round((getPath(o, path) + value) * 1000) / 1000));
       else setObjectValue(o, path, value);
@@ -284,7 +284,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     Fields.bindPopovers(ins, {
       colors: role => window.StyleKit?.kit ? StyleKit.colorsFor(role) : Fields.PALETTE,
       colorLabel: color => window.StyleKit?.kit ? StyleKit.colorLabel(color) : color.toUpperCase(),
-      choose: applyAll,
+      choose: (key, value, binding) => binding === 'ck' ? setCanvas(key, value) : applyAll(key, value),
       fonts: () => window.StyleKit?.kit?.fonts ?? FONTS,
       hasFont,
       shapes: () => {
@@ -309,6 +309,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       step: (input, delta) => {
         if (input.dataset.layoutK) ModernUI.stepLayoutNumber(input, delta);
         else if (!Inspector.dispatch('step', { target: input, delta }) && input.dataset.k) applyAll(input.dataset.k, delta, true);
+        else if (input.dataset.ck || input.dataset.dk) { // the area and the document: step the field, then commit it as typed
+          const min = input.min === '' ? -Infinity : +input.min, max = input.max === '' ? Infinity : +input.max;
+          input.value = Fields.showNum(+Math.max(min, Math.min(max, (Fields.parseNum(input.value) ?? 0) + delta)).toFixed(4));
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+        }
       },
     });
     const offsetTargets = () => fieldTargets('textShadow.dx').filter(o => R.textShadowOf(o));
@@ -568,8 +573,16 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       move(e);
     });
     // arrow keys in number fields step values
+    // a number field: Return confirms; Esc puts back the value it had when typing began, a second Esc goes back to the canvas
+    ins.addEventListener('focusin', (e) => { if (e.target.type === 'number') e.target._before = e.target.value; });
     ins.addEventListener('keydown', (e) => {
-      if (e.target.type === 'number' && e.key === 'Enter') { e.target.dispatchEvent(new Event('change', { bubbles: true })); e.target.blur(); }
+      if (e.target.type !== 'number') return;
+      if (e.key === 'Enter') { e.target.dispatchEvent(new Event('change', { bubbles: true })); e.target.blur(); }
+      else if (e.key === 'Escape') {
+        e.preventDefault(); e.stopPropagation();
+        if (e.target._before != null && e.target.value !== e.target._before) { e.target.value = e.target._before; e.target.select(); }
+        else { e.target.blur(); document.getElementById('paper')?.focus?.({ preventScroll: true }); }
+      }
     });
   }
   // With "Documento" selected, the area controls edit the Document's master values.
@@ -815,7 +828,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     });
     if (selectionChanged) Fields.closePopover(ins);
     for (const palette of $$('[data-palette-key]', ins)) {
-      const color = common(ts, palette.dataset.paletteKey), mixed = color === '__mixed__';
+      const color = palette.dataset.paletteBinding === 'ck' ? getPath(canvasTarget(), palette.dataset.paletteKey) : common(ts, palette.dataset.paletteKey);
+      const mixed = color === '__mixed__';
       const colorTrigger = palette.closest('.field-popover').previousElementSibling;
       palette.dataset.value = mixed ? '' : color || '';
       colorTrigger.classList.toggle('mixed', mixed);
@@ -835,7 +849,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       fontTrigger.title = name;
       fontTrigger.setAttribute('aria-label', name ? `${tr('ins.fontFamily')}: ${name}` : tr('ins.fontFamily'));
     }
-    for (const pair of $$('[data-pane="textpos"] .field-pair', ins)) {
+    for (const pair of $$('[data-pane="textPosition"] .field-pair', ins)) {
       const objects = ts.filter(o => o.type !== 'line');
       const margins = objects.map(R.textPad);
       for (const input of $$('[data-pair-input]', pair)) {
@@ -852,7 +866,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const linked = objects.some(o => o.linkTextPadding);
       Fields.setPairLink(link, linked && !objects.every(o => o.linkTextPadding) ? 'mixed' : linked);
     }
-    const arrows = $('[data-pane="arrows"]', ins);
+    const arrows = $('[data-pane="arrowheads"]', ins);
     if (arrows) {
       const noTail = branchesOnly(ts);
       const editable = fieldTargets('headScale').length > 0;
@@ -879,7 +893,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       }
     }
     const offsetShadows = ts.filter(o => o.type !== 'line').map(R.textShadowOf).filter(Boolean);
-    for (const pair of $$('[data-pane="textshadow"] .field-pair', ins)) {
+    for (const pair of $$('[data-pane="textShadow"] .field-pair', ins)) {
       for (const input of $$('[data-pair-input]', pair)) {
         const key = input.dataset.k.split('.')[1];
         const values = offsetShadows.map(shadow => shadow[key]);
@@ -980,7 +994,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       }
     });
     $$('.seg[data-seg-ck]', ins).forEach(s => { const v = getPath(ct, s.dataset.segCk); $$('button', s).forEach(b => b.classList.toggle('on', b.dataset.v === v)); });
-    $$('[data-toggle]', ins).forEach(b => b.classList.toggle('on', common(ts, b.dataset.toggle) === true));
+    $$('[data-toggle]', ins).forEach(b => {
+      const value = common(ts, b.dataset.toggle);
+      b.classList.toggle('on', value === true); b.classList.toggle('mixed', value === '__mixed__');
+      b.setAttribute('aria-pressed', value === '__mixed__' ? 'mixed' : String(value === true));
+      b.disabled = !fieldTargets(b.dataset.toggle).length;
+    });
     $$('.dial', ins).forEach(d => { const v = d.dataset.dialK ? common(ts, d.dataset.dialK) : getPath(c, d.dataset.dialCk); d.querySelector('i').style.transform = `rotate(${typeof v === 'number' ? v : 0}deg)`; });
     const shapeTrigger = $('button.field-shape', ins);
     if (shapeTrigger) {
@@ -1117,12 +1136,13 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       stroke: t0.stroke ? (t0.stroke.type === 'none' ? esc(tr('ins.sum.none')) : `${fmt(t0.stroke.width)} pt ${sumSwatch(t0.stroke.color)}`) : '',
       shadow: (() => { const out = t0.shadow && t0.shadow.type && t0.shadow.type !== 'none', inn = t0.type !== 'line' && t0.innerShadow?.type === 'inner'; return esc(out && inn ? tr('ins.sum.outerInner') : out ? tr('ins.outer') : inn ? tr('ins.inner') : t0.shadow || t0.innerShadow ? tr('ins.none') : ''); })(),
       shape: t0.shape ? esc(M.shapeLabel(t0.shape)) : '',
-      line: t0.lineType ? esc(I18n.has('ins.' + t0.lineType) ? tr('ins.' + t0.lineType) : t0.lineType) : '',
-      arrows: ['tail', 'head'].map(end => {
+      path: t0.lineType ? esc(I18n.has('ins.' + t0.lineType) ? tr('ins.' + t0.lineType) : t0.lineType) : '',
+      arrowheads: ['tail', 'head'].map(end => {
         const kind = common(ts, end);
         return esc(kind === '__mixed__' ? tr('common.mixed') : tr('arrow.heads.' + (Inspector.HEADS.includes(kind) ? kind : 'none')));
       }).join(' → '),
-      font: t0.font ? `${t0.font.family} ${t0.font.size}` : '',
+      text: t0.font ? `${esc(t0.font.family)} · ${fmt(t0.font.size)} pt` : '',
+      textPosition: t0.type !== 'line' && t0.textAlign ? esc([tr({ left: 'ins.left', center: 'ins.center', right: 'ins.right', justify: 'ins.justified' }[t0.textAlign] || 'ins.center'), t0.wrap === false ? '' : tr('ins.sum.wrap')].filter(Boolean).join(' · ')) : '',
       geometry: sel.length === 1 && sel[0].type !== 'line' ? `${fmt(sel[0].w / u.f)} × ${fmt(sel[0].h / u.f)} ${u.abbr}` : '',
       csize: c.mode === 'fixed' ? tr(c.pagesX * c.pagesY > 1 ? 'ins.sum.pages' : 'ins.sum.page', { n: c.pagesX * c.pagesY }) : tr('ins.flexible'),
       units: M.measure(canvasTarget()).abbr,

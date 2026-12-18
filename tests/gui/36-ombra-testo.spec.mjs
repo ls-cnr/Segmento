@@ -14,11 +14,11 @@ const EXP = { area: 'canvasFull', transparent: false, includeNonPrinting: false,
 test.describe('3.10 Ombra del testo', () => {
   test('3.10.1 il riquadro si aggiunge dal chip, per forme e testi, non per le linee', async ({ omni, page }) => {
     const id = await shapeWithText(page);
-    await expect(omni.pane('textshadow')).toHaveCount(0);
-    await expect(page.locator('[data-add-property="textshadow"]')).toBeVisible();
-    await omni.addProperty('textshadow');
-    await expect(omni.pane('textshadow')).toBeVisible();
-    await expect(omni.pane('textshadow')).toContainText('Ombra del testo');
+    await expect(omni.pane('textShadow')).toHaveCount(0);
+    await expect(page.locator('[data-add-property="textShadow"]')).toBeVisible();
+    await omni.addProperty('textShadow');
+    await expect(omni.pane('textShadow')).toBeVisible();
+    await expect(omni.pane('textShadow')).toContainText('Ombra del testo');
     expect((await omni.obj(id)).textShadow).toMatchObject({ type: 'drop', color: '#000000', blur: 3, dx: 1, dy: 2 });
     // l'ombra della sagoma resta spenta: sono due cose diverse
     expect((await omni.obj(id)).shadow.type).toBe('none');
@@ -26,17 +26,17 @@ test.describe('3.10 Ombra del testo', () => {
     // testo indipendente
     const t = await omni.addText(400, 420, 'Testo'); await omni.key('Escape');
     await page.evaluate((id) => App.select([id]), t.id);
-    await expect(page.locator('[data-add-property="textshadow"]')).toBeVisible();
+    await expect(page.locator('[data-add-property="textShadow"]')).toBeVisible();
     // linea
     const l = await omni.drawLine({ x: 100, y: 400 }, { x: 300, y: 400 });
     await page.evaluate((id) => App.select([id]), l.id);
-    await expect(page.locator('[data-add-property="textshadow"]')).toHaveCount(0);
+    await expect(page.locator('[data-add-property="textShadow"]')).toHaveCount(0);
   });
 
   test('3.10.2 l\'ombra è delle lettere, non della sagoma', async ({ omni, page }) => {
     const id = await shapeWithText(page);
     expect(await textShadowCSS(omni, id)).toBe('none');
-    await omni.addProperty('textshadow');
+    await omni.addProperty('textShadow');
     const css = await textShadowCSS(omni, id);
     expect(css).toContain('1px 2px 3px');
     // nessun filtro sulla sagoma
@@ -45,18 +45,18 @@ test.describe('3.10 Ombra del testo', () => {
 
   test('3.10.3 colore, opacità, sfocatura e spostamento dal riquadro', async ({ omni, page }) => {
     const id = await shapeWithText(page);
-    await omni.addProperty('textshadow');
-    await omni.setField('textShadow.blur', 6, 'textshadow');
-    await omni.setField('textShadow.dx', 4, 'textshadow');
-    await omni.setField('textShadow.dy', -3, 'textshadow');
-    await omni.choosePaletteColor('textShadow.color', '#ff3b30', 'textshadow');
-    await omni.setField('textShadow.opacity', 0.8, 'textshadow');
+    await omni.addProperty('textShadow');
+    await omni.setField('textShadow.blur', 6, 'textShadow');
+    await omni.setField('textShadow.dx', 4, 'textShadow');
+    await omni.setField('textShadow.dy', -3, 'textShadow');
+    await omni.choosePaletteColor('textShadow.color', '#ff3b30', 'textShadow');
+    await omni.setField('textShadow.opacity', 0.8, 'textShadow');
     expect((await omni.obj(id)).textShadow).toMatchObject({ type: 'drop', color: '#ff3b30', opacity: 0.8, blur: 6, dx: 4, dy: -3 });
     const css = await textShadowCSS(omni, id);
     expect(css).toContain('rgba(255, 59, 48, 0.8)'); expect(css).toContain('4px -3px 6px');
     // Nessuna: le righe dei valori spariscono e l'ombra pure
-    await omni.setField('textShadow.type', 'none', 'textshadow');
-    await expect(omni.pane('textshadow').getByText('Sfocatura')).toBeHidden();
+    await omni.setField('textShadow.type', 'none', 'textShadow');
+    await expect(omni.pane('textShadow').getByText('Sfocatura')).toBeHidden();
     expect(await textShadowCSS(omni, id)).toBe('none');
     await omni.cmd('z');
     expect((await omni.obj(id)).textShadow.type).toBe('drop');
@@ -64,8 +64,8 @@ test.describe('3.10 Ombra del testo', () => {
 
   test('Scostamenti X/Y collegabili, valori con unità e collegamento salvato', async ({ omni, page }) => {
     const id = await shapeWithText(page);
-    await omni.addProperty('textshadow');
-    const pane = await omni.openPane('textshadow');
+    await omni.addProperty('textShadow');
+    const pane = await omni.openPane('textShadow');
     const link = pane.locator('[data-pair-link]');
     await expect(link).toHaveAttribute('aria-pressed', 'false');
     await expect(pane.locator('output[data-pt]')).toHaveText('3 pt');
@@ -73,7 +73,7 @@ test.describe('3.10 Ombra del testo', () => {
     await expect(pane.locator('input[type=color]')).toHaveCount(0);
     await link.click();
     expect((await omni.obj(id)).textShadow).toMatchObject({ dx: 1, dy: 2, linkOffsets: true });
-    await omni.setField('textShadow.dx', '(1,5 + 0,5) * -2 pt', 'textshadow');
+    await omni.setField('textShadow.dx', '(1,5 + 0,5) * -2 pt', 'textShadow');
     expect((await omni.obj(id)).textShadow).toMatchObject({ dx: -4, dy: -4 });
     await page.evaluate(() => App.undo());
     expect((await omni.obj(id)).textShadow).toMatchObject({ dx: 1, dy: 2, linkOffsets: true });
@@ -83,30 +83,30 @@ test.describe('3.10 Ombra del testo', () => {
     expect(await omni.reopen('scostamento.oc')).toBe(true);
     expect((await omni.obj(id)).textShadow.linkOffsets).toBe(true);
     await page.evaluate(id => { App.select([id]); App.canvas().units = 'mm'; App.changed(); }, id);
-    await omni.setField('textShadow.dy', '12 mm / 2', 'textshadow');
+    await omni.setField('textShadow.dy', '12 mm / 2', 'textShadow');
     // L'unità si scrive alla fine dell'espressione.
     expect((await omni.obj(id)).textShadow.dy).toBe(2);
-    const y = omni.field('textShadow.dy', 'textshadow');
+    const y = omni.field('textShadow.dy', 'textShadow');
     await expect(y).toHaveAttribute('aria-invalid', 'true');
     await expect(y).toBeFocused();
     await expect(pane.locator('[data-pair-error]')).toBeVisible();
     await y.press('Escape');
     await expect(y).not.toHaveAttribute('aria-invalid', 'true');
     await expect(pane.locator('[data-pair-error]')).toBeHidden();
-    await omni.setField('textShadow.dy', '12 / 2 mm', 'textshadow');
+    await omni.setField('textShadow.dy', '12 / 2 mm', 'textShadow');
     expect((await omni.obj(id)).textShadow.dy).toBeCloseTo(17.0079);
-    await expect(omni.field('textShadow.dx', 'textshadow')).toHaveValue('6');
+    await expect(omni.field('textShadow.dx', 'textShadow')).toHaveValue('6');
   });
 
   test('Scostamento relativo dalla tastiera e trascinamento con ripristino', async ({ omni, page }) => {
     const first = await shapeWithText(page);
-    await omni.addProperty('textshadow');
+    await omni.addProperty('textShadow');
     const second = await shapeWithText(page, 'Seconda', {
       textShadow: { type: 'drop', color: '#000000', blur: 3, dx: 4, dy: -2, linkOffsets: true },
     }, [340, 100, 150, 100]);
     await page.evaluate(ids => App.select(ids, false, { raw: true }), [first, second]);
-    const pane = await omni.openPane('textshadow');
-    const x = omni.field('textShadow.dx', 'textshadow');
+    const pane = await omni.openPane('textShadow');
+    const x = omni.field('textShadow.dx', 'textShadow');
     const link = pane.locator('[data-pair-link]');
     await expect(x).toHaveAttribute('placeholder', 'Misto');
     await expect(link).toHaveAttribute('aria-pressed', 'mixed');
@@ -148,7 +148,7 @@ test.describe('3.10 Ombra del testo', () => {
     expect(await omni.reopen('ombra.oc')).toBe(true);
     expect((await omni.obj(id)).textShadow).toMatchObject({ type: 'drop', color: '#0000ff', dx: 3 });
     await page.evaluate((id) => App.select([id]), id);
-    await expect(omni.pane('textshadow')).toBeVisible();
+    await expect(omni.pane('textShadow')).toBeVisible();
   });
 
   test('3.10.5 un testo con ombra senza tutti i valori usa quelli predefiniti', async ({ omni, page }) => {

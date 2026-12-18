@@ -54,12 +54,12 @@ test.describe('3.19 Connessione multipart', () => {
     expect(hub.fill.color).toBe('#ffffff');
     await page.locator('#inspector [data-hub="outline"]').uncheck();
     expect((await omni.obj(ids.hub)).stroke.type).toBe('none');
-    await expect(page.locator('#inspector [data-pane="font"]')).toBeVisible(); // font, colore e tipo di testo dell'etichetta
+    await expect(page.locator('#inspector [data-pane="text"]')).toBeVisible(); // font, colore e tipo di testo dell'etichetta
     // niente più «Origine» e «Punta dei rami»: ogni ramo ha la sua punta, solo all'arrivo
     await expect(page.locator('#inspector [data-hub="head"], #inspector [data-hub="source"]')).toHaveCount(0);
     const bs = await branches(page, ids.hub);
     await omni.clickObj(bs.find(b => b.branch !== 'source').id);
-    await omni.openPane('arrows');
+    await omni.openPane('arrowheads');
     await expect(page.locator('#inspector button[aria-controls="field-choice-tail"]')).toBeDisabled();
     await expect(page.locator('#inspector button[aria-controls="field-choice-head"]')).toBeEnabled();
     // senza etichetta torna un pallino, nello stesso punto

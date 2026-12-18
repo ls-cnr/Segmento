@@ -4,6 +4,13 @@
 // Il simbolo sta sempre sulla destinazione; una relazione che le due classi non ammettono è segnata in rosso.
 import { test, expect, MOD } from './support/omni.mjs';
 
+// il tipo di relazione è un menu con anteprima (select/preview): le scelte stanno nel suo popover
+const relOpt = (page, k) => page.locator(`[id="field-choice-uml-rel-kind"] [data-field-choice${k ? `="${k}"` : ''}]`);
+async function pickRel(page, k) {
+  await page.locator('#inspector [aria-controls="field-choice-uml-rel-kind"]').click();
+  await relOpt(page, k).click();
+}
+
 const bar = (page) => page.locator('#layout-bar');
 // the layout's operations are in the command bar, its parameters in the inspector (fixes after the refactoring)
 const ui = (page) => page.locator('#layout-bar, #layout-params');
@@ -125,7 +132,7 @@ test.describe('3.17 Classi UML', () => {
     await expect(page.locator('#inspector .ins-heading')).toContainText('Classe UML');
     const pane = page.locator('#inspector [data-pane="umlclass"]');
     await expect(pane).toBeVisible();
-    await expect(page.locator('#inspector [data-pane="arrows"]')).toBeHidden();
+    await expect(page.locator('#inspector [data-pane="arrowheads"]')).toBeHidden();
     await pane.locator('[data-uml="name"]').fill('Fattura'); await pane.locator('[data-uml="name"]').press('Enter'); await pane.locator('[data-uml="name"]').blur();
     expect((await omni.obj(Ordine)).uml.name).toBe('Fattura');
     await pane.locator('[data-uml="attrs"]').fill('- numero : Integer\n# data : Date\n\n'); await pane.locator('[data-uml="attrs"]').blur();
@@ -187,18 +194,20 @@ test.describe('3.17 Classi UML', () => {
     await sel(page, r0.id);
     await expect(page.locator('#inspector .ins-heading')).toContainText('Relazione UML');
     const pane = page.locator('#inspector [data-pane="umlrel"]');
-    await expect(pane.locator('[data-seg-diagram-kind]')).toHaveClass(/field-icon-segments/);
+    await expect(pane.locator('[aria-controls="field-choice-uml-rel-kind"]')).toHaveClass(/field-preview/); // tipo di relazione: menu con anteprima
+    await page.locator('#inspector [aria-controls="field-choice-uml-rel-kind"]').click();   // le scelte si leggono a menu aperto
     for (const [index, name] of ['Associazione', 'Aggregazione', 'Composizione', 'Generalizzazione', 'Realizzazione', 'Dipendenza'].entries()) {
-      await expect(pane.locator('[data-uml-rel]').nth(index)).toHaveAccessibleName(name);
+      await expect(relOpt(page).nth(index)).toHaveAccessibleName(new RegExp(name + '$'));
     }
-    await expect(pane.locator('[data-uml-rel="association"]')).toHaveClass(/on/);
-    await expect(page.locator('#inspector [data-pane="arrows"]')).toBeHidden();   // le punte le decide il tipo
+    await expect(relOpt(page, 'association')).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#inspector [data-pane="arrowheads"]')).toBeHidden();   // le punte le decide il tipo
     // classe → classe: realizzazione non ammessa (si realizza solo un'interfaccia)
-    await expect(pane.locator('[data-uml-rel="realization"]')).toBeDisabled();
-    await expect(pane.locator('[data-uml-rel="realization"]')).toHaveAttribute('title', /solo un'interfaccia/);
+    await expect(relOpt(page, 'realization')).toBeDisabled();
+    await expect(relOpt(page, 'realization')).toHaveAttribute('title', /solo un'interfaccia/);
     const look = { composition: ['filledDiamond', 'solid'], aggregation: ['openDiamond', 'solid'], generalization: ['hollowArrow', 'solid'], dependency: ['openArrow', 'dash'], association: ['none', 'solid'] };
     for (const [k, [head, pattern]] of Object.entries(look)) {
-      await pane.locator(`[data-uml-rel="${k}"]`).click();
+      await pickRel(page, k);
       expect((await rels(page)).find(x => x.id === r0.id)).toMatchObject({ rel: k, head, pattern, tail: 'none' });
     }
     // le punte non si cambiano a mano: il tipo le rimette
@@ -219,15 +228,15 @@ test.describe('3.17 Classi UML', () => {
     await expect(pane.locator('[data-uml-warning]')).toContainText('Si realizza solo un\'interfaccia');
     await expect(page.locator(`#content [data-id="${real.id}"] path`).first()).toHaveAttribute('stroke', '#e5484d');
     // Generalizzazione la sistema
-    await pane.locator('[data-uml-rel="generalization"]').click();
+    await pickRel(page, 'generalization');
     expect((await rels(page)).find(x => x.id === real.id)).toMatchObject({ rel: 'generalization', invalid: false });
     await expect(pane.locator('[data-uml-warning]')).toBeHidden();
     // una generalizzazione al contrario chiuderebbe un cerchio: non è ammessa
     await omni.drawLine(IPagabile, Ordine);
     const back = (await rels(page)).find(x => x.from === 'IPagabile' && x.to === 'Ordine');
     await sel(page, back.id);
-    await expect(pane.locator('[data-uml-rel="generalization"]')).toBeDisabled();
-    await expect(pane.locator('[data-uml-rel="generalization"]')).toHaveAttribute('title', /circolare/);
+    await expect(relOpt(page, 'generalization')).toBeDisabled();
+    await expect(relOpt(page, 'generalization')).toHaveAttribute('title', /circolare/);
     // Inverti verso scambia sorgente e destinazione
     await omni.barRun('line.reverse');
     expect((await rels(page)).find(x => x.id === back.id)).toMatchObject({ from: 'Ordine', to: 'IPagabile' });
@@ -281,14 +290,14 @@ test.describe('3.17 Classi UML', () => {
     const ends = () => page.evaluate((id) => [...document.querySelectorAll(`#content [data-id="${id}"] .uml-end`)].map(t => `${t.dataset.end}.${t.dataset.part}=${t.textContent}`).sort(), r0.id);
     await sel(page, r0.id);
     const pane = page.locator('#inspector [data-pane="umlrel"]');
-    await pane.locator('[data-uml-rel="composition"]').click();
+    await pickRel(page, 'composition');
     expect(await ends()).toHaveLength(3);
     await expect(pane.locator('.uml-ends')).toBeVisible();
     // una dipendenza non ha estremità: i valori restano ma non si disegnano
-    await pane.locator('[data-uml-rel="dependency"]').click();
+    await pickRel(page, 'dependency');
     expect(await ends()).toEqual([]);
     await expect(pane.locator('.uml-ends')).toBeHidden();
-    await pane.locator('[data-uml-rel="association"]').click();
+    await pickRel(page, 'association');
     expect(await ends()).toHaveLength(3);
     // Inverti verso: 0..* e «ordini» restano accanto a Ordine, che ora è la sorgente
     await omni.barRun('line.reverse');

@@ -60,11 +60,11 @@
     </span>`;
   };
   const indexedValues = slider => slider.dataset.rangeValues.split(',').map(Number);
-  const numberWithSlider = (k, unit, label, min, max, step, { popupLabel = 'ins.widthSlider', length = false, indexed, binding = 'k', rangeBinding = binding, inputAttrs = {} } = {}) => {
+  const numberWithSlider = (k, unit, label, min, max, step, { popupLabel = 'ins.widthSlider', length = false, indexed, binding = 'k', rangeBinding = binding, inputAttrs = {}, sliderMin = min, sliderMax = max } = {}) => {
     const lengthAttr = length && binding === 'k' ? 'data-len' : '';
     const track = indexed
       ? slider(k, 0, indexed.length - 1, 1, label, null, `data-range-values="${esc(indexed.join(','))}" data-range-unit="${esc(unit)}"`)
-      : range(k, min, max, step, rangeBinding, `${fieldLabel(label)} ${lengthAttr}`, 'field-range');
+      : range(k, sliderMin, sliderMax, step, rangeBinding, `${fieldLabel(label)} ${lengthAttr}`, 'field-range');
     const id = 'field-slider-' + (binding === 'k' ? k : binding + '-' + k);
     return numberField(k, unit, label, min, step, null,
       fieldPopover(id, popupLabel, track, fieldIcon('tune'), 'field-slider'), lengthAttr + attrs(inputAttrs), binding);
@@ -265,8 +265,8 @@
     </span>`;
   };
 
-  const colorPopover = (k, label, role) =>
-    fieldPopover('field-color-' + k, label, `<div class="field-palette-heading"><span data-i18n="ins.documentPalette"></span><output></output></div><div class="field-palette" data-palette-role="${role}" data-palette-key="${k}"></div>`,
+  const colorPopover = (k, label, role, binding = 'k') =>
+    fieldPopover('field-color-' + (binding === 'k' ? '' : binding + '-') + k, label, `<div class="field-palette-heading"><span data-i18n="ins.documentPalette"></span><output></output></div><div class="field-palette" data-palette-role="${role}" data-palette-key="${k}" data-palette-binding="${esc(binding)}"></div>`,
       `<span class="field-color-sample"></span>${fieldIcon('expand_more')}`, 'field-color');
   const shapePicker = (label, key = 'shape') =>
     fieldPopover('field-' + key, label, '<div class="shape-picker"></div>', '<span class="field-shape-preview"></span>', 'field-shape');
@@ -454,8 +454,9 @@
         select.value = option.dataset.fieldChoice;
         select.dispatchEvent(new Event('change', { bubbles: true }));
       } else {
-        const key = option.hasAttribute('data-font-choice') ? anchor.dataset.k : option.closest('[data-palette-key]').dataset.paletteKey;
-        choose(key, option.dataset.paletteColor ?? option.dataset.fontChoice);
+        const palette = option.closest('[data-palette-key]');
+        const key = option.hasAttribute('data-font-choice') ? anchor.dataset.k : palette.dataset.paletteKey;
+        choose(key, option.dataset.paletteColor ?? option.dataset.fontChoice, palette?.dataset.paletteBinding ?? 'k');
       }
     });
     root.addEventListener('pointerover', (ev) => {
@@ -568,15 +569,15 @@
         ctl.append(c);
       } else if (d.type === 'enum') {
         const template = document.createElement('template');
-        template.innerHTML = field(inspectorKind ? 'select/text' : 'select', {
+        template.innerHTML = field('select/text', {
           options: (d.values || []).map((value, i) => [i, Computed.valueLabel(o, d, value, i)]), separators: false,
-          popupId: inspectorKind ? `field-choice-${inspectorKind}-prop-${d.name}` : undefined,
+          popupId: `field-choice-${inspectorKind || 'editor'}-prop-${d.name}`,
         });
         ctl.append(template.content);
         const sel = ctl.querySelector('select');
         const index = d.values?.indexOf(v) ?? -1;
         if (index >= 0) sel.value = String(index);
-        if (inspectorKind) updateSelectPreview(sel);
+        updateSelectPreview(sel);
         sel.addEventListener('change', () => set(d, d.values[+sel.value], false));
       } else if (d.type === 'color') {
         placeholder('scriptable-color', 'ins.color');
@@ -708,7 +709,7 @@
 
   // Inspector declarations name a control and its model property. The binding is the
   // data attribute used by the inspector's existing change and refresh handlers.
-  const unitMarkup = unit => unit === 'length' ? '<i data-len-unit>pt</i>' : esc(unit);
+  const unitMarkup = unit => unit === 'length' ? '<i data-len-unit>pt</i>' : unit === 'px/length' ? 'px/<i data-len-unit>pt</i>' : esc(unit);
   const attrs = values => Object.entries(values ?? {}).map(([name, value]) => ` ${name}="${esc(value)}"`).join('');
   const numberAttrs = p => [
     p.unit === 'length' ? 'data-len' : '',
@@ -898,17 +899,112 @@
     });
   }
 
+  const PALETTES = ['fill', 'stroke', 'text', 'document'];
+  const requireLink = p => {
+    if (!p.linkLabel) throw new Error('number/pair+link: the link needs its name (linkLabel)');
+    return p;
+  };
+  // number/range+group: 2–6 sliders that belong together, one row each, 24 px apart
+  const rangeGroup = (key, p) => `<div class="field-range-group${p.className ? ' ' + esc(p.className) : ''}" role="group" ${fieldLabel(p.ariaLabel)}>${p.items.map(item =>
+    `<div class="field-range-row${item.className ? ' ' + esc(item.className) : ''}"${item.tooltip ? I18n.attr('title', item.tooltip) : ''}>
+      <span class="ilabel"${lab(item.label)}</span>
+      ${range(item.property, item.min, item.max, item.step, item.binding ?? p.binding, fieldLabel(item.label) + attrs(item.attrs), 'field-range')}
+      <output class="range-out"${item.output ? ` data-${item.output}="${esc(item.property)}"` : ''}>${esc(item.value ?? '')}</output>
+    </div>`).join('')}</div>`;
+  // tags: free words as removable chips inside one field, with an inline entry and suggestions
+  const tagsField = (key, p) => `<span class="field-tags" data-field-tags="${esc(key)}" data-tags-noun="${esc(p.noun ?? '')}" role="list" ${fieldLabel(p.ariaLabel)}>
+    <span class="field-tags-chips" data-tags-chips></span>
+    <input type="text" class="field-tags-entry" data-tags-entry ${fieldLabel(p.entryLabel ?? p.ariaLabel)}${p.placeholderKey ? I18n.attr('placeholder', p.placeholderKey) : ''}${p.suggestions ? ` list="${esc(p.suggestions)}"` : ''} maxlength="${p.maxLength ?? 40}">
+    ${p.suggestions ? `<datalist id="${esc(p.suggestions)}"></datalist>` : ''}
+    <small class="field-tags-error" data-tags-error role="alert" hidden></small>
+  </span>`;
+  let tagRefocus = null; // { property, index }: the label whose × was used, so the focus can move on after the redraw
+  function setTags(field, values, { disabled, removeLabel } = {}) {
+    const chips = field.querySelector('[data-tags-chips]'), key = JSON.stringify([I18n.lang, values, !!disabled]);
+    if (chips._key === key) return;
+    chips._key = key;
+    const removes = [...chips.querySelectorAll('[data-tag-remove]')];
+    let focused = removes.indexOf(document.activeElement);
+    if (tagRefocus && tagRefocus.property === field.dataset.fieldTags) { focused = tagRefocus.index; tagRefocus = null; }
+    chips.innerHTML = values.map(value => `<span class="field-tag" role="listitem"><span class="field-tag-text" title="${esc(value)}">${esc(value)}</span><button type="button" class="field-tag-remove" data-tag-remove="${esc(value)}" aria-label="${esc(removeLabel ? removeLabel(value) : tr('ins.tagRemove', { tag: value }))}"${disabled ? ' disabled' : ''}>${Icons.close ?? '×'}</button></span>`).join('');
+    field.querySelector('[data-tags-entry]').disabled = !!disabled;
+    if (focused >= 0) { // after a removal the focus goes to the label now in that place, else to the last one, else to the entry
+      const now = chips.querySelectorAll('[data-tag-remove]');
+      (now[Math.min(focused, now.length - 1)] || field.querySelector('[data-tags-entry]')).focus({ preventScroll: true });
+    }
+  }
+  // Enter or a comma add the words typed (a paste with commas or new lines adds several), × or a second Backspace
+  // removes one; the field tells the section with a bubbling "tags" event: detail { property, add: [] } or { property, remove }.
+  function bindTags(root) {
+    const fire = (field, detail) => {
+      if (detail.remove != null && field.contains(document.activeElement) && document.activeElement.matches('[data-tag-remove]')) {
+        tagRefocus = { property: field.dataset.fieldTags, index: [...field.querySelectorAll('[data-tag-remove]')].indexOf(document.activeElement) };
+      }
+      return fireTags(field, detail);
+    };
+    const fireTags = (field, detail) => field.dispatchEvent(new CustomEvent('tags', { bubbles: true, detail: { property: field.dataset.fieldTags, ...detail } }));
+    const words = text => [...new Set(text.split(/[,\n]/).map(word => word.trim()).filter(Boolean))];
+    const present = field => [...field.querySelectorAll('[data-tag-remove]')].map(button => button.dataset.tagRemove.toLowerCase());
+    const showError = (field, message) => { const error = field.querySelector('[data-tags-error]'); error.hidden = !message; error.textContent = message || ''; field.classList.toggle('error', !!message); };
+    const add = (field, text) => {
+      const entry = field.querySelector('[data-tags-entry]'), have = present(field);
+      const list = words(text);
+      const dup = list.find(word => have.includes(word.toLowerCase()));
+      if (dup) { showError(field, tr('ins.tagDuplicate', { tag: dup })); return; }
+      showError(field, null);
+      if (list.length) fire(field, { add: list });
+      entry.value = '';
+    };
+    root.addEventListener('keydown', event => {
+      const entry = event.target.closest('[data-tags-entry]'), field = event.target.closest('[data-field-tags]');
+      if (!field) return;
+      if (entry && (event.key === 'Enter' || event.key === ',')) { event.preventDefault(); event.stopPropagation(); add(field, entry.value); }
+      else if (entry && event.key === 'Escape' && entry.value) { event.preventDefault(); event.stopPropagation(); entry.value = ''; showError(field, null); }
+      else if (entry && event.key === 'Backspace' && !entry.value) {
+        const last = [...field.querySelectorAll('[data-tag-remove]')].pop();
+        if (!last) return;
+        event.preventDefault();
+        if (last.closest('.field-tag').classList.contains('chosen')) fire(field, { remove: last.dataset.tagRemove });
+        else last.closest('.field-tag').classList.add('chosen');
+      } else if (event.target.matches('[data-tag-remove]') && ['Backspace', 'Delete', 'Enter', ' '].includes(event.key)) {
+        event.preventDefault(); fire(field, { remove: event.target.dataset.tagRemove });
+      }
+    }, true);
+    root.addEventListener('input', event => {
+      const field = event.target.closest('[data-field-tags]');
+      if (!field || !event.target.matches('[data-tags-entry]')) return;
+      showError(field, null);
+      field.querySelector('.field-tag.chosen')?.classList.remove('chosen');
+    });
+    root.addEventListener('focusout', event => { // leaving the field with something typed adds it too
+      const entry = event.target.closest('[data-tags-entry]'), field = entry?.closest('[data-field-tags]');
+      if (entry && entry.value.trim() && !field.contains(event.relatedTarget)) add(field, entry.value);
+    });
+    root.addEventListener('paste', event => {
+      const entry = event.target.closest('[data-tags-entry]');
+      const text = event.clipboardData?.getData('text') ?? '';
+      if (!entry || !/[,\n]/.test(text)) return;
+      event.preventDefault();
+      add(entry.closest('[data-field-tags]'), entry.value + text);
+    });
+    root.addEventListener('click', event => {
+      const remove = event.target.closest('[data-tag-remove]');
+      if (remove && !remove.disabled) { fire(remove.closest('[data-field-tags]'), { remove: remove.dataset.tagRemove }); return; }
+      const field = event.target.closest('[data-field-tags]');
+      if (field && !event.target.closest('button, input')) field.querySelector('[data-tags-entry]').focus();
+    });
+  }
+
   const inspectorControls = {
-    select: (key, p) => popup(key, p.options ?? [], p.binding, '', [
-      p.ariaLabel ? fieldLabel(p.ariaLabel) : '',
-      p.source ? `data-choices="${esc(p.source)}"` : '',
-    ].join(' '), p.separators),
-    'select/preview': (key, p) => selectPreview(key, p.ariaLabel, p.options, p.preview),
+    'select/preview': (key, p) => selectPreview(key, p.ariaLabel, p.options, p.preview, false, p),
     'select/text': (key, p) => selectPreview(key, p.ariaLabel, p.options ?? [], null, true, p),
-    'color/palette': (key, p) => colorPopover(key, p.ariaLabel, p.palette),
-    'color/well': (key, p) => well(key, p.binding) + swatches(key, p.colors, p.swatchBinding),
-    'number/slider': (key, p) => numberWithSlider(key, unitMarkup(p.unit), p.ariaLabel, p.min, p.max, p.step,
-      { popupLabel: p.popupLabel, length: p.unit === 'length', indexed: p.indexed, binding: p.binding, rangeBinding: p.rangeBinding, inputAttrs: p.attrs }),
+    color: (key, p) => {
+      if (!PALETTES.includes(p.palette)) throw new Error(`color: unknown palette ${p.palette}`);
+      return colorPopover(key, p.ariaLabel, p.palette, p.binding);
+    },
+    'number/single+slider': (key, p) => numberWithSlider(key, unitMarkup(p.unit), p.ariaLabel, p.min, p.max, p.step,
+      { popupLabel: p.popupLabel, length: p.unit === 'length', indexed: p.indexed, binding: p.binding, rangeBinding: p.rangeBinding,
+        inputAttrs: p.max == null ? p.attrs : { ...p.attrs, max: p.max }, sliderMin: p.sliderMin, sliderMax: p.sliderMax }),
     'number/range': (key, p) => {
       const label = p.labelParams ? p.labelParams() : undefined;
       const logAttr = p.logarithmic ? 'data-log' : '';
@@ -925,37 +1021,44 @@
       return track + (output ? `<output class="range-out" ${output}></output>` : '');
     },
     'number/angle': (key, p) => angle(key, p.ariaLabel, p.labelParams?.(), p.binding),
-    'number/pair': (keys, p) => pairControl(keys, p),
-    'number/pair+link+slider': (keys, p) => pairControl(keys, p, p.sliders),
-    number: (key, p) => num(key, unitMarkup(p.unit ?? 'pt'), p.binding, numberAttrs(p), '', p.step),
-    'number/value': singleNumber,
+    'number/range+group': rangeGroup,
+    'number/pair': (keys, p) => pairControl(keys, { ...p, linkLabel: null }),
+    'number/pair+link': (keys, p) => pairControl(keys, requireLink(p)),
+    'number/pair+link+slider': (keys, p) => pairControl(keys, requireLink(p), p.sliders),
     'number/single': (key, p) => numberField(key, unitMarkup(p.unit), p.ariaLabel, p.min ?? '', p.step ?? 1, null, '',
-      attrs(p.max == null ? p.attrs : { ...p.attrs, max: p.max }), p.binding),
+      attrs({ ...p.attrs, ...(p.unit === 'length' ? { 'data-len': '' } : {}), ...(p.max == null ? {} : { max: p.max }), ...(p.validation ? { 'data-valid-min': p.validation.min, 'aria-describedby': 'number-error-' + key } : {}),
+        ...(p.placeholderKey ? { placeholder: tr(p.placeholderKey) } : {}) }), p.binding)
+      + (p.validation ? `<small class="field-number-error" id="number-error-${esc(key)}" data-number-error role="alert" hidden${lab(p.validation.message)}</small>` : ''),
     date: dateField,
     font: (key, p) => fontPicker(p.ariaLabel, key),
     shape: (key, p) => shapePicker(p.ariaLabel, key),
     checkbox: (key, p) => check(key, p.text, p.binding, p),
-    'checkbox/group': checkboxGroup,
-    'checkbox/group+label': checkboxGroup,
+    'checkbox/group': (key, p) => checkboxGroup(key, p),
+    'checkbox/group+label': (key, p) => checkboxGroup(key, p),
     list: listField,
-    segmented,
     'segmented/icons': (key, p) => segmented(key, p, true),
     'segmented/text': (key, p) => segmented(key, { ...p, text: true }),
     file: fileField,
+    'buttons/one': (key, p) => `<span class="field-actions field-actions-one">${command(key, p)}</span>`,
     'buttons/two': (keys, p) => twoButtons(keys, p.buttons),
-    toggles: (keys, p) => `<span class="seg toggles">${keys.map((key, index) => {
-      const [title, icon] = p.options[index];
-      return `<button type="button" data-toggle="${esc(key)}"${I18n.attr('title', title)}>${icon}</button>`;
+    // Segmento's own addition to the catalogue: a grid of icon actions (the Alignment box)
+    'buttons/grid': (keys, p) => `<span class="field-action-grid ${esc(p.className ?? '')}">${keys.map((key, index) =>
+      command(key, { binding: p.binding, className: 'field-grid-action', ...p.buttons[index], ariaLabel: p.buttons[index].name, title: p.buttons[index].name })).join('')}</span>`,
+    toggles: (keys, p) => `<span class="field-toggles" role="group" ${fieldLabel(p.ariaLabel)}>${keys.map((key, index) => {
+      const { icon, name, shortcut } = p.buttons[index];
+      const tip = tr(name) + (shortcut ? ' ' + shortcut : '');
+      return `<button type="button" class="field-toggle" data-toggle="${esc(key)}" aria-pressed="false" title="${esc(tip)}" ${fieldLabel(name)}>${Icons[icon] ?? icon}</button>`;
     }).join('')}</span>`,
-    button: command,
-    'button/group': (keys, p) => `<span class="seg">${keys.map((key, index) => command(key, p.buttons[index])).join('')}</span>`,
+    tags: tagsField,
     text: (key, p) => `<input class="field" type="text" data-${p.binding ?? 'k'}="${esc(key)}"${p.placeholder ? ` placeholder="${esc(p.placeholder)}"` : ''}${p.placeholderKey ? I18n.attr('placeholder', p.placeholderKey) : ''}${p.ariaLabel ? ' ' + fieldLabel(p.ariaLabel) : ''}${attrs(p.attrs)}>`,
     textarea: (key, p) => `<textarea class="field area ${esc(p.className ?? '')}" data-${p.binding ?? 'k'}="${esc(key)}"${p.placeholderKey ? I18n.attr('placeholder', p.placeholderKey) : ''}${p.ariaLabel ? ' ' + fieldLabel(p.ariaLabel) : ''}${attrs(p.attrs)}></textarea>`,
     slot: (key, p) => `<${p.tag ?? 'div'} class="${esc(p.className ?? '')}"${attrs(p.attrs)}>${p.text ? `<span${lab(p.text)}</span>` : ''}${p.fields ? inspectorRows(p.fields) : ''}</${p.tag ?? 'div'}>`,
     subgroup: (key, p) => `<fieldset class="field-subgroup ${esc(p.className ?? '')}"><legend${lab(p.title)}</legend>${inspectorRows(p.fields)}</fieldset>`,
     placeholder: (key, p) => `<div class="field-placeholder" data-inspector-placeholder="${esc(key)}"><p class="hint field-placeholder-caption"><span${lab(p.caption)}</span> · <span${lab('ins.pendingControl')}</span></p>${p.fields ? inspectorRows(p.fields) : p.render?.() ?? ''}</div>`,
-    'unit-equation': () => '<span class="scale-eq">1 <i data-len-unit>pt</i> =</span>',
-    readout: (key, p) => `<${p.tag ?? 'span'} class="${esc(p.className ?? '')}"${p.id ? ` id="${esc(p.id)}"` : ''}${p.binding ? ` data-${p.binding}="${esc(key)}"` : ''}>${esc(p.value)}</${p.tag ?? 'span'}>`,
+    // parts of other components, never declared by a section
+    'part/action': command,
+    'part/number': singleNumber,
+    readout: (key, p) => `<${p.tag ?? 'span'} class="${esc(p.className ?? '')}"${p.id ? ` id="${esc(p.id)}"` : ''}${p.binding ? ` data-${p.binding}="${esc(key)}"` : ''} ${attrs(p.attrs)}>${esc(p.value ?? '')}</${p.tag ?? 'span'}>`,
   };
   function inspectorControl({ type, property, params = {}, label = '' }) {
     const render = inspectorControls[type];
@@ -989,5 +1092,7 @@
     }
   }
 
-  window.Fields = { PALETTE, CANVAS_PALETTE, colorInput, well, miniWell, swatchItems, swatches, lab, opt, popup, num, len, range, check, dial, slider, numberField, numberWithSlider, indexedValues, numberPair, setPairLink, setSegmentedValue, bindNumberPairs, angle, normalizeAngle, toDialAngle, fromDialAngle, colorPopover, shapePicker, fontPicker, fontPreview, cssFontName, selectPreview, updateSelectPreview, bindPopovers, closePopover, inspectorControl, inspectorRows, setListItems, bindInspectorHelp, bindDates, syncDate, arrowPreview, parseNum, showNum, form, table, esc };
+  // the catalogue: type name → markup; read-only from outside (the tests check the names against the specification)
+  const controlTypes = () => Object.keys(inspectorControls);
+  window.Fields = { controlTypes, PALETTE, CANVAS_PALETTE, colorInput, well, miniWell, swatchItems, swatches, lab, opt, popup, num, len, range, check, dial, slider, numberField, numberWithSlider, indexedValues, numberPair, setPairLink, setSegmentedValue, bindNumberPairs, angle, normalizeAngle, toDialAngle, fromDialAngle, colorPopover, shapePicker, fontPicker, fontPreview, cssFontName, selectPreview, updateSelectPreview, bindPopovers, closePopover, inspectorControl, inspectorRows, setListItems, setTags, bindTags, bindInspectorHelp, bindDates, syncDate, arrowPreview, parseNum, showNum, form, table, esc };
 })();

@@ -33,25 +33,25 @@ test.describe('3.9 Proprietà del testo', () => {
   test('3.9.1 riquadro Tipografia per forme e testi; margini e distorsione (Comportamento) in Posizione del testo', async ({ omni, page }) => {
     await shapeWithText(omni, page);
     // Tipografia è facoltativa: si aggiunge con il suo "+"
-    await expect(omni.pane('typo')).toHaveCount(0);
-    await expect(page.locator('[data-add-property="typo"]')).toBeVisible();
-    await omni.openPane('typo');
-    await expect(omni.pane('typo')).toContainText('Spaziatura (tracking)');
-    await expect(omni.pane('typo')).toContainText('Crenatura delle coppie');
-    await omni.openPane('textpos');
-    await expect(omni.pane('textpos')).toContainText('Margini interni');
+    await expect(omni.pane('typography')).toHaveCount(0);
+    await expect(page.locator('[data-add-property="typography"]')).toBeVisible();
+    await omni.openPane('typography');
+    await expect(omni.pane('typography')).toContainText('Spaziatura (tracking)');
+    await expect(omni.pane('typography')).toContainText('Crenatura delle coppie');
+    await omni.openPane('textPosition');
+    await expect(omni.pane('textPosition')).toContainText('Margini interni');
     // la distorsione è la quinta voce di «Comportamento», in Posizione del testo
-    await expect(omni.pane('textpos').locator('select[data-k="textFit"] option[value="envelope"]')).toHaveText('Distorci nella forma');
-    await expect(omni.pane('font')).not.toContainText('Distorsione con involucro');
+    await expect(omni.pane('textPosition').locator('select[data-k="textFit"] option[value="envelope"]')).toHaveText('Distorci nella forma');
+    await expect(omni.pane('text')).not.toContainText('Distorsione con involucro');
     const t = await omni.addText(400, 420, 'Testo'); await omni.key('Escape');
     await page.evaluate((id) => App.select([id]), t.id);
-    await expect(page.locator('[data-add-property="typo"]')).toBeVisible();
+    await expect(page.locator('[data-add-property="typography"]')).toBeVisible();
     // le linee non hanno Tipografia
     const l = await omni.drawLine({ x: 100, y: 400 }, { x: 300, y: 400 });
     await page.evaluate((id) => App.select([id]), l.id);
-    await expect(omni.pane('typo')).toHaveCount(0);
-    await expect(page.locator('[data-add-property="typo"]')).toHaveCount(0);
-    await expect(omni.pane('font').getByText('Distorsione con involucro')).toBeHidden();
+    await expect(omni.pane('typography')).toHaveCount(0);
+    await expect(page.locator('[data-add-property="typography"]')).toHaveCount(0);
+    await expect(omni.pane('text').getByText('Distorsione con involucro')).toBeHidden();
   });
 
   test('3.9.2 margini interni: il testo si stacca dal bordo della forma', async ({ omni, page }) => {
@@ -59,11 +59,11 @@ test.describe('3.9 Proprietà del testo', () => {
     const z = await omni.zoom(), box = await omni.svg(id).locator('path.hit').boundingBox();
     let r = await omni.textRect(id);
     expect(r.x - box.x).toBeLessThan(8 * z);                 // predefinito: 4 pt
-    await omni.setField('textPaddingX', 20, 'textpos');
+    await omni.setField('textPaddingX', 20, 'textPosition');
     r = await omni.textRect(id);
     expect(r.x - box.x).toBeGreaterThan(19 * z); expect(r.x - box.x).toBeLessThan(23 * z);
     expect(r.y - box.y).toBeLessThan(8 * z);                 // il verticale resta 4
-    await omni.setField('textPaddingY', 30, 'textpos');
+    await omni.setField('textPaddingY', 30, 'textPosition');
     r = await omni.textRect(id);
     expect(r.x - box.x).toBeLessThan(23 * z);
     expect(r.y - box.y).toBeGreaterThan(29 * z); expect(r.y - box.y).toBeLessThan(33 * z);
@@ -78,21 +78,21 @@ test.describe('3.9 Proprietà del testo', () => {
     const z = await omni.zoom(), box = await omni.svg(id).locator('path.hit').boundingBox(), r = await omni.textRect(id);
     expect(r.x - box.x).toBeGreaterThan(17 * z); expect(r.y - box.y).toBeGreaterThan(17 * z);
     expect(await page.evaluate((id) => Render.textPad(App.find(id)), id)).toEqual({ x: 18, y: 18 });
-    await omni.setField('textPaddingY', 2, 'textpos');
+    await omni.setField('textPaddingY', 2, 'textPosition');
     expect(await page.evaluate((id) => Render.textPad(App.find(id)), id)).toEqual({ x: 18, y: 2 });
   });
 
   test('3.9.2c il lucchetto applica lo stesso margine alle due direzioni', async ({ omni, page }) => {
     const id = await shapeWithText(omni, page, 'Margini', { textPadding: 8 });
-    const pane = await omni.openPane('textpos');
+    const pane = await omni.openPane('textPosition');
     const lock = pane.locator('[data-pair-link]');
     await expect(lock).toHaveAttribute('aria-pressed', 'false');
     await lock.click();
     await expect(lock).toHaveAttribute('aria-pressed', 'true');
-    await omni.setField('textPaddingX', 15, 'textpos');
+    await omni.setField('textPaddingX', 15, 'textPosition');
     expect(await omni.obj(id)).toMatchObject({ textPaddingX: 15, textPaddingY: 15, linkTextPadding: true });
     await lock.click();
-    await omni.setField('textPaddingY', 11, 'textpos');
+    await omni.setField('textPaddingY', 11, 'textPosition');
     expect(await omni.obj(id)).toMatchObject({ textPaddingX: 15, textPaddingY: 11 });
   });
 
@@ -100,39 +100,39 @@ test.describe('3.9 Proprietà del testo', () => {
     const t = await omni.addText(200, 200, 'Titolo'); await omni.key('Escape');
     await page.evaluate((id) => App.select([id]), t.id);
     const before = await omni.obj(t.id);
-    await omni.setField('textPaddingX', 12, 'textpos');
+    await omni.setField('textPaddingX', 12, 'textPosition');
     let after = await omni.obj(t.id);
     expect(after.w - before.w).toBeCloseTo(16, 0); expect(after.h - before.h).toBeCloseTo(0, 0);
-    await omni.setField('textPaddingY', 10, 'textpos');
+    await omni.setField('textPaddingY', 10, 'textPosition');
     after = await omni.obj(t.id);
     expect(after.w - before.w).toBeCloseTo(16, 0); expect(after.h - before.h).toBeCloseTo(12, 0);
   });
 
-  test('3.9.4a il valore della spaziatura si può digitare e annullare', async ({ omni, page }) => {
+  test('3.9.4a il valore della spaziatura si digita nel campo e si annulla; il cursore va da −100 a 300', async ({ omni, page }) => {
     const id = await shapeWithText(omni, page, 'Spaziatura');
-    const pane = await omni.openPane('typo');
-    const readout = pane.locator('[data-range-value]');
-    const editor = pane.locator('[data-range-edit]');
-    await readout.click();
-    await editor.fill('137');
-    await editor.press('Enter');
-    await expect(readout).toHaveText('137 ‰');
+    const pane = await omni.openPane('typography');
+    const field = pane.locator('input[type="number"][data-k="font.tracking"]');
+    await field.fill('137'); await field.press('Enter');
+    await expect(field).toHaveValue('137');
     expect((await omni.obj(id)).font.tracking).toBe(137);
-    await readout.click();
-    await editor.fill('245');
-    await editor.press('Escape');
-    await expect(readout).toHaveText('137 ‰');
+    await field.fill('245'); await field.press('Escape');   // Esc rimette il valore di prima
+    await expect(field).toHaveValue('137');
     expect((await omni.obj(id)).font.tracking).toBe(137);
+    const slider = pane.locator('input[type="range"][data-k="font.tracking"]');
+    await expect(slider).toHaveAttribute('min', '-100');
+    await expect(slider).toHaveAttribute('max', '300');
+    await field.fill('450'); await field.press('Enter');   // il campo accetta oltre il cursore, fino a 500
+    expect((await omni.obj(id)).font.tracking).toBe(450);
   });
 
   test('3.9.4 tracking: allarga o stringe tutte le lettere', async ({ omni, page }) => {
     const id = await shapeWithText(omni, page, 'Spaziatura');
     const w0 = (await omni.textRect(id)).w;
-    await omni.setField('font.tracking', 200, 'typo');
+    await omni.setField('font.tracking', 200, 'typography');
     expect((await omni.obj(id)).font.tracking).toBe(200);
     const w1 = (await omni.textRect(id)).w;
     expect(w1 - w0).toBeGreaterThan(9 * .2 * 12 * (await omni.zoom()) - 2);   // 9 spazi in più da 0,2 em
-    await omni.setField('font.tracking', -100, 'typo');
+    await omni.setField('font.tracking', -100, 'typography');
     expect((await omni.textRect(id)).w).toBeLessThan(w0);
     // esportazione: una lettera per tspan, a distanze crescenti
     const xs = tspanXs(await exportSVG(page, id));
@@ -141,9 +141,9 @@ test.describe('3.9 Proprietà del testo', () => {
 
   test('3.9.5 crenatura di una coppia dal riquadro: aggiungi, modifica, elimina', async ({ omni, page }) => {
     const id = await shapeWithText(omni, page, 'AVATAR');
-    await omni.openPane('typo');
+    await omni.openPane('typography');
     const w0 = (await omni.textRect(id)).w;
-    const pane = omni.pane('typo');
+    const pane = omni.pane('typography');
     const list = pane.locator('[data-field-list="kerning-pairs"]');
     await expect(pane.locator('[data-inspector-placeholder]')).toHaveCount(0);
     await list.locator('[data-kern-new]').fill('AV');
@@ -190,8 +190,8 @@ test.describe('3.9 Proprietà del testo', () => {
 
   test('3.9.7 la crenatura del font è attiva di base e si può spegnere', async ({ omni, page }) => {
     const id = await shapeWithText(omni, page, 'AVATAR');
-    await omni.openPane('typo');
-    const cb = omni.pane('typo').locator('[data-k="font.kerning"]');
+    await omni.openPane('typography');
+    const cb = omni.pane('typography').locator('[data-k="font.kerning"]');
     await expect(cb).toBeChecked();
     await cb.uncheck();
     expect((await omni.obj(id)).font.kerning).toBe(false);
@@ -201,7 +201,7 @@ test.describe('3.9 Proprietà del testo', () => {
 
   test('3.9.8 involucro: il testo si deforma per riempire la sagoma', async ({ omni, page }) => {
     const id = await shapeWithText(omni, page, 'GONFIA\nCERCHIO', { shape: 'Circle', font: { size: 24, bold: true } }, [100, 100, 200, 200]);
-    await omni.setField('textFit', 'envelope', 'textpos');
+    await omni.setField('textFit', 'envelope', 'textPosition');
     expect((await omni.obj(id)).textEnvelope).toBe(true);
     await expect(omni.svg(id).locator('.og-text')).toHaveCount(0);
     const env = omni.svg(id).locator('.text-envelope');
@@ -235,12 +235,12 @@ test.describe('3.9 Proprietà del testo', () => {
 
   test('3.9.8c con l\'involucro la dimensione del font è disattivata', async ({ omni, page }) => {
     const id = await shapeWithText(omni, page, 'GONFIO');
-    await omni.openPane('font');
-    const size = omni.pane('font').locator('[data-k="font.size"]').first();
+    await omni.openPane('text');
+    const size = omni.pane('text').locator('[data-k="font.size"]').first();
     await expect(size).toBeEnabled();
-    await omni.setField('textFit', 'envelope', 'textpos');
+    await omni.setField('textFit', 'envelope', 'textPosition');
     await expect(size).toBeDisabled();
-    await omni.setField('textFit', 'overflow', 'textpos');
+    await omni.setField('textFit', 'overflow', 'textPosition');
     await expect(size).toBeEnabled();
     expect((await omni.obj(id)).textEnvelope).toBeUndefined();
   });

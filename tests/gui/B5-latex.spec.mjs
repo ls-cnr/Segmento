@@ -44,7 +44,7 @@ test.describe('26 LaTeX', () => {
     const id = await formulaShape(page, '\\frac{a}{', { text: '\\frac{a}{' });
     await expect(omni.svg(id).locator('.math')).toHaveCount(0);
     await expect(omni.svg(id).locator('.og-text')).toHaveCSS('color', 'rgb(198, 40, 40)');
-    await omni.openPane('font');
+    await omni.openPane('text');
     await expect(page.locator('#inspector [data-tm-error]')).toBeVisible();
     await expect(page.locator('#inspector [data-tm-error]')).toContainText('Errore nella formula');
   });

@@ -15,8 +15,8 @@ test.describe('3.4 Inspector testo libero', () => {
   test('3.4.2 Testo: dimensione e grassetto', async ({ omni }) => {
     const t = await omni.addText(200, 200, 'Etichetta');
     await omni.clickObj(t.id);
-    await omni.setField('font.size', 30, 'font');
-    await omni.pane('font').locator('[data-toggle="font.bold"]').click();
+    await omni.setField('font.size', 30, 'text');
+    await omni.pane('text').locator('[data-toggle="font.bold"]').click();
     const o = await omni.obj(t.id);
     expect(o.font.size).toBe(30); expect(o.font.bold).toBe(true);
   });
@@ -24,7 +24,7 @@ test.describe('3.4 Inspector testo libero', () => {
     const t = await omni.addText(200, 200, 'Etichetta');
     await omni.clickObj(t.id);
     const w0 = (await omni.obj(t.id)).w;
-    await omni.setField('font.size', 36, 'font');
+    await omni.setField('font.size', 36, 'text');
     expect((await omni.obj(t.id)).w, 'la larghezza del testo libero segue il font').toBeGreaterThan(w0 * 1.5);
   });
   test('3.4.4 + Sagoma aggiunge al testo Sagoma, Riempimento e Tratto', async ({ omni, page }) => {
@@ -32,7 +32,7 @@ test.describe('3.4 Inspector testo libero', () => {
     await omni.clickObj(t.id);
     await expect(page.locator('#add-properties [data-add-property]')).toHaveText(['+ Tipografia', '+ Sagoma', '+ Ombra del testo', '+ Link e azioni', '+ Dati oggetto', '+ Note']);
     await omni.addProperty('outline-group');
-    expect(await omni.panes()).toEqual(['geometry', 'font', 'textpos', 'shape', 'fill', 'stroke']);
+    expect(await omni.panes()).toEqual(['geometry', 'text', 'textPosition', 'shape', 'fill', 'stroke']);
     // l'Ombra (della sagoma) si può aggiungere solo ora che il testo ha una sagoma
     await expect(page.locator('#add-properties [data-add-property]')).toHaveText(['+ Tipografia', '+ Ombra', '+ Ombra del testo', '+ Link e azioni', '+ Dati oggetto', '+ Note']);
     await expect(omni.pane('fill')).toBeVisible();
@@ -50,7 +50,7 @@ test.describe('3.4 Inspector testo libero', () => {
     await omni.clickObj(t.id);
     expect((await omni.obj(t.id)).textFit, 'un testo nuovo si adatta al contenuto').toBe('resize');
     const w0 = (await omni.obj(t.id)).w;
-    await omni.setField('textFit', 'overflow', 'textpos');
+    await omni.setField('textFit', 'overflow', 'textPosition');
     await omni.setField('[data-geo="w"]', 60, 'geometry');
     const box = () => page.evaluate(id => { const fo = document.querySelector(`#content [data-id="${id}"] foreignObject`), d = fo.querySelector('.og-text'); return { over: d.scrollHeight > d.clientHeight + 1 || d.scrollWidth > d.clientWidth + 1, overflow: getComputedStyle(d).overflow }; }, t.id);
     let o = await omni.obj(t.id);
@@ -58,11 +58,11 @@ test.describe('3.4 Inspector testo libero', () => {
     let b = await box();
     expect(b.over, 'Fuori: il testo esce dal riquadro').toBe(true);
     expect(b.overflow).toBe('visible');
-    await omni.setField('textFit', 'crop', 'textpos');
+    await omni.setField('textFit', 'crop', 'textPosition');
     b = await box();
     expect(b.overflow, 'Ritaglia: il testo eccedente è nascosto').toBe('hidden');
     expect((await omni.obj(t.id)).w).toBe(60);
-    await omni.setField('textFit', 'resize', 'textpos');
+    await omni.setField('textFit', 'resize', 'textPosition');
     o = await omni.obj(t.id);
     expect(o.w, 'Adatta: il riquadro torna alla misura del testo').toBeCloseTo(w0, -1);
     expect((await box()).over).toBe(false);
@@ -118,8 +118,8 @@ test.describe('3.5 Inspector Area', () => {
   });
   test('3.5.4 Sfondo: colore e campione, trasparente', async ({ omni, page }) => {
     await selectArea(omni); await omni.openPane('cfill');
-    await omni.pane('cfill').locator('.swatches[data-swatch-c="fill.color"] i[data-c="#eef4fb"]').click();
-    expect((await canvas(omni)).fill.color).toBe('#eef4fb');
+    await omni.choosePaletteColor('fill.color', '#e0e0e0', 'cfill'); // palette del documento
+    expect((await canvas(omni)).fill.color).toBe('#e0e0e0');
     await ck(omni, 'fill.type').selectOption('none');
     expect((await canvas(omni)).fill.type).toBe('none');
   });
@@ -192,7 +192,7 @@ test.describe('3.5 Inspector Area', () => {
     await expect(pane).toContainText('Tutte le sezioni seguono il Documento');
     await expect(btn).toBeDisabled();
     await omni.openPane('cfill');
-    await omni.pane('cfill').locator('.swatches[data-swatch-c="fill.color"] i[data-c="#eef4fb"]').click();
+    await omni.choosePaletteColor('fill.color', '#e0e0e0', 'cfill'); // palette del documento
     await omni.openPane('units');
     const opts = await ck(omni, 'units').locator('option').evaluateAll(os => os.map(o => o.value));
     await ck(omni, 'units').selectOption(opts.find(v => v !== opts[0]));
@@ -272,19 +272,19 @@ test.describe('3.5 Inspector Area', () => {
     await ck(omni, 'units').selectOption('cm');
     const sc = ck(omni, 'scale'); await sc.fill('5'); await sc.press('Enter');
     await omni.openPane('cfill');
-    await omni.pane('cfill').locator('.swatches[data-swatch-c="fill.color"] i[data-c="#eef4fb"]').click();
+    await omni.choosePaletteColor('fill.color', '#e0e0e0', 'cfill'); // palette del documento
     await expect(btn).toBeEnabled();
     await btn.click();
     const st = await page.evaluate(() => ({ m: [App.doc.master.units, App.doc.master.scale, App.doc.master.fill.color], b: [App.doc.canvases[1].units, App.doc.canvases[1].scale, App.doc.canvases[1].fill.color], inh: App.doc.canvases[0].inherit }));
-    expect(st.m).toEqual(['cm', 5, '#eef4fb']);
-    expect(st.b).toEqual(['cm', 5, '#eef4fb']);
+    expect(st.m).toEqual(['cm', 5, '#e0e0e0']);
+    expect(st.b).toEqual(['cm', 5, '#e0e0e0']);
     expect(st.inh).toEqual({ csize: true, units: true, grid: true, cfill: true });
     await expect(btn).toBeDisabled();
   });
   test('3.5.13 le modifiche dell\'Area sono annullabili', async ({ omni }) => {
     await selectArea(omni); await omni.openPane('cfill');
     const c0 = (await canvas(omni)).fill.color;
-    await omni.pane('cfill').locator('.swatches[data-swatch-c="fill.color"] i[data-c="#f1f8ee"]').click();
+    await omni.choosePaletteColor('fill.color', '#b7b7b7', 'cfill'); // palette del documento
     await omni.page.locator('#modern-undo').click();
     expect((await canvas(omni)).fill.color).toBe(c0);
   });
@@ -312,22 +312,22 @@ test.describe('3.6 Inspector Documento', () => {
   });
   test('3.6.6 una sezione personalizzata nell\'Area non segue il Documento', async ({ omni, page }) => {
     await selectArea(omni); await omni.openPane('cfill');
-    await omni.pane('cfill').locator('.swatches[data-swatch-c="fill.color"] i[data-c="#f1f8ee"]').click();
+    await omni.choosePaletteColor('fill.color', '#b7b7b7', 'cfill'); // palette del documento
     await openDoc(omni); await omni.openPane('cfill');
-    await omni.pane('cfill').locator('.swatches[data-swatch-c="fill.color"] i[data-c="#eef4fb"]').click();
+    await omni.choosePaletteColor('fill.color', '#e0e0e0', 'cfill'); // palette del documento
     await omni.openPane('grid');
     const f = ck(omni, 'grid.major'); await f.fill('30'); await f.press('Enter');
     const c = await canvas(omni);
-    expect(c.fill.color, 'sfondo personalizzato invariato').toBe('#f1f8ee');
+    expect(c.fill.color, 'sfondo personalizzato invariato').toBe('#b7b7b7');
     expect(c.grid.major, 'griglia ereditata aggiornata').toBe(30);
   });
   test('3.6.7 una nuova area eredita i valori del Documento', async ({ omni, page }) => {
     await openDoc(omni); await omni.openPane('cfill');
-    await omni.pane('cfill').locator('.swatches[data-swatch-c="fill.color"] i[data-c="#eef4fb"]').click();
+    await omni.choosePaletteColor('fill.color', '#e0e0e0', 'cfill'); // palette del documento
     await page.locator('[data-layer-action="area"]').click();
     await expect(omni.heading()).toContainText('Area 2');
     const c = await canvas(omni);
-    expect(c.fill.color).toBe('#eef4fb');
+    expect(c.fill.color).toBe('#e0e0e0');
     expect(Object.values(c.inherit).every(Boolean)).toBe(true);
     await expect(omni.pane('cfill').locator('[data-inherited-badge]')).toHaveText(/Ereditato/);
   });
@@ -367,7 +367,7 @@ test.describe('3.7 Stile iniziale degli strumenti', () => {
   test('3.7.3 con lo strumento Linea, la punta scelta vale per le linee successive', async ({ omni, page }) => {
     await omni.useTool('line');
     await expect(omni.heading()).toContainText('Nuova linea');
-    await omni.openPane('arrows');
+    await omni.openPane('arrowheads');
     await page.locator('button[aria-controls="field-choice-head"]').click();
     await page.locator('[id="field-choice-head"] [data-field-choice="openDiamond"]').click();
     await omni.drag(100, 300, 300, 300);
@@ -383,7 +383,7 @@ test.describe('3.7 Stile iniziale degli strumenti', () => {
   test('3.7.5 lo stile iniziale del Testo', async ({ omni }) => {
     await omni.useTool('text');
     await expect(omni.heading()).toContainText('Nuovo testo');
-    await omni.setField('font.size', 22, 'font');
+    await omni.setField('font.size', 22, 'text');
     await omni.clickAt(200, 200); await omni.kb.type('Grande'); await omni.key('Escape');
     expect((await omni.last()).font.size).toBe(22);
   });

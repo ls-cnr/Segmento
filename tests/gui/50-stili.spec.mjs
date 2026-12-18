@@ -70,7 +70,7 @@ test.describe('5 Stili', () => {
     await addColor(page, 'text', '#a01060');
     expect((await kit(page)).colors).toMatchObject({ mode: 'separate' });
     const t = await textBox(omni);
-    await omni.openPane('font');
+    await omni.openPane('text');
     expect(await swatchColors(omni, 'font.color')).toContain('#a01060');
     await omni.choosePaletteColor('font.color', '#a01060');
     expect((await omni.obj(t.id)).font.color).toBe('#a01060');
@@ -89,12 +89,12 @@ test.describe('5 Stili', () => {
     await panel(page).locator('[data-sk-action="add-font"]').click();
     await panel(page).locator('[data-sk-font-search]').fill('Didot'); await panel(page).locator('[data-sk-font-search]').press('Enter');
     expect((await kit(page)).fonts).toContain('Didot');
-    await omni.clickEmpty(); await omni.clickObj(t.id); await omni.openPane('font');
+    await omni.clickEmpty(); await omni.clickObj(t.id); await omni.openPane('text');
     const opts = await (await omni.openFontPicker()).locator('[data-font-choice]').evaluateAll(options => options.map(o => o.dataset.fontChoice));
     expect(opts).not.toContain('Georgia'); expect(opts).toContain('Didot');
     expect(opts).not.toContain('Arial');
-    await expect(omni.pane('font').locator('button.field-font')).toHaveAttribute('data-current-font', 'Arial');
-    await expect(omni.pane('font').locator('[data-font-choice][aria-pressed="true"]')).toHaveCount(0);
+    await expect(omni.pane('text').locator('button.field-font')).toHaveAttribute('data-current-font', 'Arial');
+    await expect(omni.pane('text').locator('[data-font-choice][aria-pressed="true"]')).toHaveCount(0);
     await omni.key('Escape');
     const s = await omni.drawShape(100, 100, 80, 50); void s;
     await page.locator('[data-rail-tool="text"]').click();
@@ -344,7 +344,7 @@ test.describe('5 Stili', () => {
     expect(await swatchColors(omni, 'fill.color')).toEqual(['#333333', '#111111', '#222222']);
     await omni.openPane('shape');
     expect(await (await omni.openShapePicker()).locator('[data-shape]:visible').evaluateAll(bs => bs.map(b => b.dataset.shape))).toEqual(['Star', 'Rectangle', 'Circle']);
-    const t = await textBox(omni); void t; await omni.openPane('font');
+    const t = await textBox(omni); void t; await omni.openPane('text');
     expect((await (await omni.openFontPicker()).locator('[data-font-choice]').evaluateAll(options => options.map(o => o.dataset.fontChoice))).slice(0, 3)).toEqual(['Georgia', 'Arial', 'Menlo']);
   });
 

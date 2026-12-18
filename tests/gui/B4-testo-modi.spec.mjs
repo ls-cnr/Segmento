@@ -10,7 +10,7 @@ test.describe('25 Tipo di testo', () => {
     const a = await omni.drawShape(120, 120, 160, 90);
     await page.evaluate((id) => { App.find(id).text = 'a^2 + b^2'; App.changed(); }, a.id);
     await omni.clickObj(a.id);
-    await omni.openPane('font');
+    await omni.openPane('text');
     await expect(mode(page).locator('button.on')).toHaveText('Semplice');
     for (const s of ['[data-k="font.family"]', '[data-toggle="font.bold"]', '[data-k="font.lineHeight"]', '[data-k="wrap"]']) expect(await shown(page, s), s).toBe(true);
     await expect(page.locator('#inspector select[data-k="textFit"] option[value="envelope"]').first()).toBeEnabled();
@@ -29,18 +29,18 @@ test.describe('25 Tipo di testo', () => {
     const a = await omni.drawShape(120, 120, 160, 90);
     await page.evaluate((id) => { App.find(id).text = 'a^2 + b^2'; App.changed(); }, a.id);
     await omni.clickObj(a.id);
-    await omni.openPane('font');
+    await omni.openPane('text');
     await mode(page).locator('button[data-v="markdown"]').click();
     for (const s of ['[data-k="font.family"]', '[data-k="font.size"]', '[data-k="font.lineHeight"]', '[data-k="wrap"]']) expect(await shown(page, s), s).toBe(true);
     for (const s of ['[data-toggle="font.bold"]']) expect(await shown(page, s), s).toBe(false);
     await expect(page.locator('#inspector')).toHaveAttribute('data-text-mode', 'markdown');
-    expect(await page.locator('#inspector [data-pane="typo"]').evaluateAll(ps => ps.every(p => getComputedStyle(p).display === 'none'))).toBe(true);
+    expect(await page.locator('#inspector [data-pane="typography"]').evaluateAll(ps => ps.every(p => getComputedStyle(p).display === 'none'))).toBe(true);
   });
 
   test('25.3 linea: anche la sua etichetta ha un tipo; lungo il percorso la scelta non c\'è', async ({ omni, page }) => {
     const { link } = await omni.scene();
     await page.evaluate((id) => { App.find(id).text = 'x^2'; App.select([id]); App.changed(); }, link.id);
-    await omni.openPane('font');
+    await omni.openPane('text');
     await expect(mode(page)).toBeVisible();
     await mode(page).locator('button[data-v="latex"]').click();
     expect(await page.evaluate((id) => App.find(id).textMode, link.id)).toBe('latex');
@@ -61,7 +61,7 @@ test.describe('25 Tipo di testo', () => {
     // anche se il file dicesse altro, il testo generato si disegna come semplice
     expect(await page.evaluate((id) => { const o = App.find(id); o.textMode = 'latex'; return App.textModeOf(o); }, ids.part)).toBe('simple');
     await page.evaluate((ids) => { App.enterFocus(ids.gid); App.select([ids.part]); }, ids);
-    await omni.openPane('font');
+    await omni.openPane('text');
     expect(await shown(page, '.seg[data-seg-k="textMode"]')).toBe(false);
     await page.evaluate((id) => { App.exitFocus(); App.select([id]); }, ids.pie);
     expect(await shown(page, '.seg[data-seg-k="textMode"]')).toBe(false);

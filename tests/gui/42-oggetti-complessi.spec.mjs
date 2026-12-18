@@ -179,7 +179,7 @@ test.describe('3.16 Oggetti complessi', () => {
 
   test('3.16.8 inspector dell\'oggetto: geometria dell\'oggetto intero, tratto per tutte le parti, riempimento e ombra per le forme; niente immagine né magneti', async ({ omni, page }) => {
     const gid = await place(omni, page, 'hierarchical', 200, 150);
-    expect(await omni.panes()).toEqual(['diagram', 'geometry', 'stroke', 'fill', 'font', 'shadow']);
+    expect(await omni.panes()).toEqual(['diagram', 'geometry', 'stroke', 'fill', 'text', 'shadow']);
     await expect(page.locator('#add-properties [data-add-property="image"], #add-properties [data-add-property="magnets"]')).toHaveCount(0);
     // geometria: X e Y dell'oggetto intero, rotazione e capovolgimento nascosti
     const b0 = (await diagram(page, gid)).bounds;
@@ -210,7 +210,7 @@ test.describe('3.16 Oggetti complessi', () => {
     parts = await page.evaluate((gid) => App.host(gid).objects.map(o => ({ type: o.type, shadow: o.shadow && o.shadow.type })), gid);
     for (const p of parts) expect(p.shadow).toBe(p.type === 'line' ? 'none' : 'drop');
     // testo: la dimensione per tutte le parti col testo
-    await omni.setField('font.size', 18, 'font');
+    await omni.setField('font.size', 18, 'text');
     expect(await page.evaluate((gid) => App.host(gid).objects.filter(o => o.type !== 'line').map(o => o.font.size), gid)).toEqual([18, 18, 18]);
   });
 

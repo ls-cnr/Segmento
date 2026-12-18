@@ -788,7 +788,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
               { type: 'readout', bare: true, property: 'update-text', params: { binding: 'sp' } },
             ] } },
             { type: 'slot', bare: true, params: { className: 'computed-actions', fields: [
-              { type: 'button', bare: true, property: 'script-restyle', params: {
+              { type: 'buttons/one', bare: true, property: 'script-restyle', params: {
                 binding: 'modern-action', title: 'script.restyleTitle', text: 'script.restyle', attrs: { hidden: '' },
               } },
             ] } },
@@ -801,7 +801,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       // the operations of its layout are in the section below the commands (#layout-bar)
       .bar('diagram', { shown: ['diagram.editParts', 'script.editProfile', 'script.restyle', 'diagram.convert'], more: ['script.updateProfile', 'script.saveToLibrary', 'script.exportProfile'] })
       .layout('diagram', {
-        sections: [['diagram', 'open'], ['geometry', 'open'], ['stroke', 'closed'], ['fill', 'closed'], ['font', 'closed'], ['shadow', 'closed']],
+        sections: [['diagram', 'open'], ['geometry', 'open'], ['stroke', 'closed'], ['fill', 'closed'], ['text', 'closed'], ['shadow', 'closed']],
         heading: ctx => { const h = ctx.diagram, kind = A().diagramKind(h.layout); return { title: tr('ins.diagramTitle', { kind: A().diagramLabel(kind) }), subtitle: tr('ins.diagramSubtitle', { name: h.diagram.name, n: ctx.sel.length }), glyph: 'schema' }; },
       });
   }

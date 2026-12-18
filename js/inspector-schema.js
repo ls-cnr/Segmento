@@ -40,7 +40,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const field = (label, type, property, params, layout) => ({ label, ...control(type, property, params), ...layout });
   const group = (label, controls, layout) => ({ label, controls, ...layout });
   const block = render => ({ render });
-  const button = (property, text, params) => control('button', property, { text, ...params });
+  const button = (property, text, params) => control('buttons/one', property, { text, ...params });
   const buttons = (...controls) => group('', controls);
   const hint = (key, className = '') => block(() => `<p class="hint ${className}"${I18n.text(key)}</p>`);
   const sec = (id, title, icon, fields, forWhat = 'any') => ({ id, title, icon, fields, for: forWhat });
@@ -132,14 +132,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   function typographySection() {
     const listSelector = '[data-field-list="kerning-pairs"]';
     const letters = field('ins.letterPair', 'text', 'pair', { placeholderKey: 'ins.letterPair', attrs: { maxlength: 4 } });
-    const amount = field('ins.kernAmount', 'number/value', 'amount', { unit: '‰', step: 5, ariaLabel: 'ins.kerningInThousandthsOfAnEm' });
+    const amount = field('ins.kernAmount', 'part/number', 'amount', { unit: '‰', step: 5, ariaLabel: 'ins.kerningInThousandthsOfAnEm' });
     const listField = field('ins.pairKerning', 'list', 'kerning-pairs', {
       columns: [letters, amount],
       inputs: [
         { ...letters, params: { ...letters.params, binding: 'kern-new' } },
         { ...amount, params: { ...amount.params, binding: 'kern-val', attrs: { value: -50 } } },
       ],
-      add: control('button', '', { binding: 'kern-add', className: 'field-step', icon: 'plus', ariaLabel: 'ins.kvAdd' }),
+      add: control('part/action', '', { binding: 'kern-add', className: 'field-step', icon: 'plus', ariaLabel: 'ins.kvAdd' }),
     }, { className: 'label-above' });
     const selected = () => App.selectedObjects().filter(object => object.type !== 'line');
     const editable = object => object && !App.isLocked(object);
@@ -165,9 +165,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     };
 
     return {
-      ...sec('typo', 'ins.typography', 'pFont', [
-        field('ins.spacingTracking', 'number/range', 'font.tracking', { min: -200, max: 500, step: 5, unit: '‰',
-          ariaLabel: 'ins.trackingInThousandthsOfAnEm', editableReadout: true }),
+      ...sec('typography', 'ins.typography', 'pFont', [
+        field('ins.spacingTracking', 'number/single+slider', 'font.tracking', { min: -200, max: 500, sliderMin: -100, sliderMax: 300, step: 5, unit: '‰',
+          ariaLabel: 'ins.trackingInThousandthsOfAnEm', popupLabel: 'ins.trackingSlider' }),
         field('', 'checkbox', 'font.kerning', { text: 'ins.fontKerningAutomatic' }, { help: 'ins.fontKerningHelp' }),
         listField,
         hint('ins.whileEditingTheTextAndBetween'),
@@ -234,7 +234,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   function shadowFields(section, name, className) {
     const layout = { className }, labelParams = () => ({ what: tr(name) });
     return [
-      field('ins.color', 'color/palette', section + '.color', { palette: 'fill' }, layout),
+      field('ins.color', 'color', section + '.color', { palette: 'document' }, layout),
       field('ins.opacity', 'number/range', section + '.opacity',
         { min: 0, max: 1, step: 0.01, readout: 'percent', ariaLabel: 'ins.aria.shadowOpacity', labelParams }, layout),
       field('ins.radius', 'number/range', section + '.blur',
@@ -258,29 +258,27 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     describePage('object', [
       sec('fill', 'ins.fill', 'pFill', [
         field('ins.type', 'select/text', 'fill.type', { options: FILL_TYPES }),
-        field('ins.color', 'color/palette', 'fill.color', { palette: 'fill' }, { className: 'fill-color' }),
-        group('ins.second', [
-          control('color/palette', 'fill.color2', { palette: 'fill' }),
-          button('swapFill', null, { icon: 'swap', className: 'field-step', title: 'ins.swapColors', ariaLabel: 'ins.swapColors' }),
-        ], gradient),
+        field('ins.color', 'color', 'fill.color', { palette: 'fill' }, { className: 'fill-color' }),
+        field('ins.second', 'color', 'fill.color2', { palette: 'fill' }, gradient),
+        field('', 'buttons/one', 'swapFill', { icon: 'swap', text: 'ins.swapColors' }, gradient),
         field('ins.angle', 'number/angle', 'fill.angle', {}, { className: 'when-angle' }),
         field('ins.opacity', 'number/range', 'fill.opacity',
           { min: 0, max: 1, step: 0.05, ariaLabel: 'ins.aria.fillOpacity', readout: 'percent' }, { className: 'when-fill' }),
       ], 'shape'),
       sec('stroke', 'ins.stroke', 'pStroke', [
         field('ins.type', 'select/text', 'stroke.type', { options: STROKE_TYPES }),
-        field('ins.color', 'color/palette', 'stroke.color', { palette: 'stroke' }),
-        field('ins.width', 'number/slider', 'stroke.width', { unit: 'pt', min: 0, max: 20, step: 0.1, ariaLabel: 'ins.strokeWidthInPoints' }),
+        field('ins.color', 'color', 'stroke.color', { palette: 'stroke' }),
+        field('ins.width', 'number/single+slider', 'stroke.width', { unit: 'pt', min: 0, max: 20, step: 0.5, ariaLabel: 'ins.strokeWidthInPoints' }),
         field('ins.strokePattern', 'select/preview', 'stroke.pattern', { options: PATTERNS, preview: strokePreview }),
       ], 'shape line'),
-      sec('textshadow', 'ins.textShadow', 'pShadow', [
+      sec('textShadow', 'ins.textShadow', 'pShadow', [
         field('ins.type', 'select/text', 'textShadow.type', { options: [['none', 'ins.none'], ['drop', 'ins.underTheText']] }),
-        field('ins.color', 'color/palette', 'textShadow.color', { palette: 'fill' }, shadow),
+        field('ins.color', 'color', 'textShadow.color', { palette: 'document' }, shadow),
         field('ins.opacity', 'number/range', 'textShadow.opacity',
           { min: 0, max: 1, step: 0.05, ariaLabel: 'ins.aria.textShadowOpacity', readout: 'percent' }, shadow),
         field('ins.blur', 'number/range', 'textShadow.blur',
           { min: 0, max: 40, step: 0.5, ariaLabel: 'ins.aria.textShadowBlur', readout: 'points' }, shadow),
-        field('ins.textShadowOffset', 'number/pair', ['textShadow.dx', 'textShadow.dy'],
+        field('ins.textShadowOffset', 'number/pair+link', ['textShadow.dx', 'textShadow.dy'],
           { first: ['X', 'ins.aria.textShadowDx'], second: ['Y', 'ins.aria.textShadowDy'], linkLabel: 'ins.linkTextShadowOffset' }, shadow),
       ], 'shape'),
       sec('shadow', 'ins.shadow', 'pShadow', [
@@ -296,17 +294,18 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       sec('shape', 'ins.shape', 'pShape', [
         field('pane.shape', 'shape', 'shape'),
         block(() => '<div class="sagoma-ref" data-inspector-shape-reference hidden><span class="sagoma-ref-t"></span></div>'),
-        field('ins.cornerRounding', 'number/slider', 'radius', { unit: 'length', min: 0, max: 40, step: 0.5,
+        field('ins.cornerRounding', 'number/single+slider', 'radius', { unit: 'length', min: 0, max: 40, step: 0.5,
           ariaLabel: 'ins.cornerRounding2', popupLabel: 'ins.cornerSlider' }, { className: 'when-corners' }),
-        field('', 'button', 'combine', { text: 'ins.combineShapes' }, { className: 'multi-only' }),
+        field('', 'buttons/one', 'combine', { text: 'ins.combineShapes' }, { className: 'multi-only' }),
       ], 'shape'),
-      sec('line', 'pane.line', 'pLine', [
+      sec('path', 'pane.path', 'pLine', [
         field('ins.type', 'select/text', 'lineType',
           { options: [['straight', 'ins.straight'], ['curved', 'ins.curved'], ['orthogonal', 'ins.orthogonal'], ['bezier', 'ins.bezier']] },
           { className: 'when-only-lines' }),
         field('ins.points', 'readout', null, { className: 'point-info muted' }, point),
-        group('', [button('removePoint', 'ins.removePoint'), button('pointCorner', 'ins.makeSharp'), button('straighten', 'ins.removeAll')], point),
-        field('', 'button', 'retractHandles', { text: 'ins.retractPointHandles', title: 'ins.selectAPointOfTheLine' }, point),
+        field('', 'buttons/two', ['removePoint', 'pointCorner'], { buttons: [{ text: 'ins.removePoint' }, { text: 'ins.makeSharp' }] }, point),
+        field('', 'buttons/one', 'straighten', { text: 'ins.removeAll' }, point),
+        field('', 'buttons/one', 'retractHandles', { text: 'ins.retractPointHandles', title: 'ins.selectAPointOfTheLine' }, point), // Bézier only
         hint('ins.clickASelectedLineToAdd', 'single-line'),
         field('hops.crossings', 'select/text', 'hops',
           { options: [['none', 'hops.none'], ['arc', 'hops.arc'], ['gap', 'hops.gap']] }, { help: 'hops.hint' }),
@@ -326,53 +325,54 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           { text: 'ins.panImage', title: 'ins.panImage.t' },
         ] }, imageZoom),
       ], 'shape'),
-      sec('font', 'ins.text', 'pFont', [
+      sec('text', 'ins.text', 'pFont', [
         field('ins.textMode', 'segmented/text', 'textMode', { text: true, options: [
           ['simple', 'ins.textModeSimple', 'ins.textModeSimple.t'],
           ['markdown', 'ins.textModeMarkdown', 'ins.textModeMarkdown.t'],
           ['latex', 'ins.textModeLatex', 'ins.textModeLatex.t'],
         ] }, { className: 'when-text-mode label-above' }),
         field('ins.fontFamily', 'font', 'font.family', {}, notLatex),
-        field('ins.fontSize', 'number/slider', 'font.size',
+        field('ins.fontSize', 'number/single+slider', 'font.size',
           { unit: 'pt', min: 1, step: 1, popupLabel: 'ins.fontSizeSlider', indexed: R.STANDARD_SIZES }),
-        field('ins.fontColor', 'color/palette', 'font.color', { palette: 'text' }),
-        field('ins.fontStyle', 'toggles', ['font.bold', 'font.italic', 'font.underline'], { options: [
-          ['ins.bold', '<b>B</b>'], ['ins.italic', '<i style="font-family:Georgia">I</i>'], ['ins.underline', '<u>U</u>'],
+        field('ins.fontColor', 'color', 'font.color', { palette: 'text' }),
+        field('ins.fontStyle', 'toggles', ['font.bold', 'font.italic', 'font.underline'], { buttons: [
+          { icon: '<b>B</b>', name: 'ins.bold', shortcut: '⌘B' },
+          { icon: '<i style="font-family:Georgia">I</i>', name: 'ins.italic', shortcut: '⌘I' },
+          { icon: '<u>U</u>', name: 'ins.underline', shortcut: '⌘U' },
         ] }, { className: 'tm-simple' }),
-        field('font.lineHeight', 'number/value', 'font.lineHeight', { min: 0, unit: 'pt', ariaLabel: 'font.lineHeightAria' }, notLatex),
+        field('font.lineHeight', 'number/single', 'font.lineHeight', { min: 50, max: 400, step: 5, unit: '%', ariaLabel: 'font.lineHeightAria' }, notLatex),
       ], 'shape line'),
-      sec('textpos', 'ins.textPosition', 'pTextPos', [
+      sec('textPosition', 'ins.textPosition', 'pTextPos', [
         field('ins.alignment', 'segmented/icons', 'textAlign', { options: [
           ['left', 'tLeft', 'ins.left'], ['center', 'tCenter', 'ins.center'], ['right', 'tRight', 'ins.right'], ['justify', 'tJustify', 'ins.justified'],
         ] }),
         field('ins.vertical', 'segmented/icons', 'vAlign', { options: [['top', 'vTop', 'ins.top'], ['middle', 'vMiddle', 'ins.middle'], ['bottom', 'vBottom', 'ins.bottom']] }),
         field('ins.textBehavior', 'select/text', 'textFit', { options: TEXT_FIT, showCheck: false }, { className: 'when-not-line' }),
         field('', 'checkbox', 'wrap', { text: 'ins.wrapToShape' }, { ...notLatex, help: 'ins.wrapToShapeHelp' }),
-        field('ins.innerMargins', 'number/pair', ['textPaddingX', 'textPaddingY'],
+        field('ins.innerMargins', 'number/pair+link', ['textPaddingX', 'textPaddingY'],
           { first: ['↔', 'ins.horizontalInnerMargin'], second: ['↕', 'ins.verticalInnerMargin'], linkLabel: 'ins.linkTextMargins', linkVariant: 'lock' }),
       ], 'shape'),
       typographySection(),
       sec('geometry', 'ins.geometry', 'pGeometry', [
         field('ins.position', 'number/pair', ['x', 'y'],
           { binding: 'geo', first: ['X', 'ins.positionX'], second: ['Y', 'ins.positionY'] }, { tooltip: 'ins.positionHelp' }),
-        field('ins.size', 'number/pair', ['w', 'h'], { binding: 'geo',
+        field('ins.size', 'number/pair+link', ['w', 'h'], { binding: 'geo',
           first: ['ins.geometryWidthShort', 'ins.geometryWidth'], second: ['ins.geometryHeightShort', 'ins.geometryHeight'],
           linkLabel: 'ins.maintainAspectRatio', linkVariant: 'lock' }, { ...shape, tooltip: 'ins.dimensionsHelp' }),
         field('ins.rotation', 'number/angle', 'rotation', {}, { ...transform, help: 'ins.rotationHelp' }),
-        field('ins.flip', 'button/group', ['flipH', 'flipV'], { buttons: [
-          { icon: 'flipH', className: '', title: 'ins.flipHorizontal', ariaLabel: 'ins.flipHorizontal' },
-          { icon: 'flipV', className: '', title: 'ins.flipVertical', ariaLabel: 'ins.flipVertical' },
+        field('ins.flip', 'toggles', ['flipH', 'flipV'], { buttons: [
+          { icon: 'flipH', name: 'ins.flipHorizontal' }, { icon: 'flipV', name: 'ins.flipVertical' },
         ] }, transform),
       ]),
       sec('align', 'ins.alignment', 'pAlign', [
         field('ins.alignTo', 'select/text', 'alignTo', { binding: 'pref', options: [['shape', 'ins.firstSelectedObject'], ['canvas', 'ins.area']] }),
-        field('', 'slot', null, { className: 'align-grid', fields: [
+        ((actions) => field('', 'buttons/grid', actions.map(([property]) => property), { binding: 'align', className: 'align-grid',
+          buttons: actions.map(([, icon, name]) => ({ icon, name })) }, { bare: true }))([
           ['left', 'alLeft', 'ins.alignLeftEdges'], ['hcenter', 'alHCenter', 'ins.alignHorizontalCenters'],
           ['right', 'alRight', 'ins.alignRightEdges'], ['spreadH', 'spreadH', 'ins.spreadHorizontally'],
           ['top', 'alTop', 'ins.alignTopEdges'], ['vcenter', 'alVCenter', 'ins.alignVerticalCenters'],
           ['bottom', 'alBottom', 'ins.alignBottomEdges'], ['spreadV', 'spreadV', 'ins.spreadVertically'],
-        ].map(([property, icon, title]) => field('', 'button', property,
-          { binding: 'align', className: '', icon, title, ariaLabel: title }, { bare: true })) }, { bare: true }),
+        ]),
       ], 'selected'),
     ]);
 
@@ -397,19 +397,15 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     describePage('canvas', [
       sec('csize', 'ins.size', 'pCanvasSize', [
         field('ins.mode', 'select/text', 'mode', { ...canvas, options: [['flexible', 'ins.flexible'], ['fixed', 'ins.fixed']] }),
-        group('ins.pages', [
-          control('number', 'pagesX', { ...canvas, unit: '↔', min: 1, step: 1 }),
-          control('number', 'pagesY', { ...canvas, unit: '↕', min: 1, step: 1 }),
-        ], fixed),
+        field('ins.pagesAcross', 'number/single', 'pagesX', { ...canvas, min: 1, step: 1 }, fixed),
+        field('ins.pagesDown', 'number/single', 'pagesY', { ...canvas, min: 1, step: 1 }, fixed),
         field('ins.size', 'readout', null, { className: 'readout', id: 'canvas-size-readout' }),
         field('', 'checkbox', 'showPageBreaks', { ...canvas, text: 'ins.showPageBreaks' }, fixed),
         hint('ins.aFlexibleAreaIsASingle', 'when-flexible'),
       ], 'canvas'),
       sec('cfill', 'ins.background', 'pBackground', [
         field('', 'select/text', 'fill.type', { ...canvas, ariaLabel: 'ins.type', options: [['solid', 'ins.solid'], ['none', 'ins.transparent']] }),
-        field('', 'placeholder', 'area-color', { caption: 'ins.color', fields: [
-          field('ins.color', 'color/well', 'fill.color', { ...canvas, colors: Fields.CANVAS_PALETTE, swatchBinding: 'swatch-c' }),
-        ] }, { bare: true }),
+        field('ins.color', 'color', 'fill.color', { ...canvas, palette: 'document' }),
       ], 'canvas'),
       sec('bgimage', 'ins.backgroundImage', 'pImage', [
         field('', 'placeholder', 'area-background-file', { caption: 'ins.backgroundImage', fields: [
@@ -420,15 +416,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       ], 'canvas'),
       sec('units', 'ins.units', 'pUnits', [
         field('ins.rulerUnits', 'select/text', 'units', { ...canvas, options: Object.keys(M.UNITS).map(k => [k, 'unit.option.' + k]) }),
-        group('ins.scale', [
-          control('unit-equation'),
-          control('number', 'scale', { ...canvas, unit: 'px', min: 0.001, ariaLabel: 'ins.pixelsPerUnit' }),
-        ]),
+        field('ins.scale', 'number/single', 'scale', { ...canvas, unit: 'px/length', min: 0.001, step: 0.1, ariaLabel: 'ins.pixelsPerUnit' }),
         hint('ins.howManyDrawingPixelsAt100'),
       ], 'canvas'),
       sec('grid', 'ins.grid', 'pGrid', [
-        field('ins.majorSpacing', 'number', 'grid.major', { ...canvas, unit: 'length', min: 0.01 }),
-        field('ins.minorSteps', 'number', 'grid.minor', { ...canvas, unit: '', min: 1, step: 1 }),
+        field('ins.majorSpacing', 'number/single', 'grid.major', { ...canvas, unit: 'length', min: 0.01 }),
+        field('ins.minorSteps', 'number/single', 'grid.minor', { ...canvas, unit: '', min: 1, step: 1 }),
         field('', 'checkbox', 'grid.show', { ...canvas, text: 'ins.showGridLines' }),
         field('', 'checkbox', 'grid.showMajor', { ...canvas, text: 'ins.majorLines' }),
         field('', 'checkbox', 'grid.snap', { ...canvas, text: 'ins.snapToGrid' }),
@@ -444,8 +437,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     describePage('document', [
       sec('margins', 'ins.margins', 'pMargins', [
         field('', 'checkbox', 'margins.usePrinter', { ...document, text: 'ins.usePrinterMargins' }),
-        group('ins.topBottom', ['top', 'bottom'].map(side => control('number', 'margins.' + side, { ...document, unit: 'length' }))),
-        group('ins.leftRight', ['left', 'right'].map(side => control('number', 'margins.' + side, { ...document, unit: 'length' }))),
+        ...['top', 'bottom', 'left', 'right'].map(side => field('ins.margin.' + side, 'number/single', 'margins.' + side, { ...document, unit: 'length', min: 0 })),
       ], 'document'),
       sec('defaults', 'ins.defaultSettings', 'gear', [
         hint('ins.newDocumentsStartAsABlank'),

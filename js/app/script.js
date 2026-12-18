@@ -630,7 +630,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       // a node and a relation of a Script complex object: its type and attributes from the profile first
       .layout('pnode', { sections: () => [['ptype', 'open'], ...shapeRows()], heading: scriptHeading })
       // the heads come from the profile; the label too when the relation has a template
-      .layout('pline', { sections: () => { const o = A().selectedObjects()[0], tpl = !!o && templated(o); return [['ptype', 'open'], ...lineRows().filter(r => r[0] !== 'arrows' && !(tpl && r[0] === 'label'))]; }, heading: scriptHeading })
+      .layout('pline', { sections: () => { const o = A().selectedObjects()[0], tpl = !!o && templated(o); return [['ptype', 'open'], ...lineRows().filter(r => r[0] !== 'arrowheads' && !(tpl && r[0] === 'label'))]; }, heading: scriptHeading })
       .bar('pnode', { shown: ['script.restyle'], more: ['edit.connectedObjects'] })
       .bar('pline', { shown: ['line.reverse', 'script.restyle'], more: ['edit.connectedObjects'] })
       .bar('phub', { shown: ['multipart.addBranch'] })

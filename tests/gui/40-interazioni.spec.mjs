@@ -444,7 +444,7 @@ test.describe('4 Lavoro da utente', () => {
     });
     test('4.8.6 Bézier: maniglie arancioni sui punti intermedi', async ({ omni, page }) => {
       const l = await omni.drawLine({ x: 100, y: 300 }, { x: 400, y: 300 });
-      await omni.setField('lineType', 'bezier', 'line');
+      await omni.setField('lineType', 'bezier', 'path');
       const p = await omni.linePoint(l.id, 0.5); await omni.mouse.dblclick(p.x, p.y);
       await page.locator(`#overlay .handle[data-handle="pt"][data-id="${l.id}"][data-index="1"]`).click();
       await expect(page.locator(`#overlay .handle[data-handle="bz"][data-id="${l.id}"]`)).not.toHaveCount(0);
@@ -507,7 +507,7 @@ test.describe('4 Lavoro da utente', () => {
       await omni.addProperty('label'); await omni.kb.type('sì'); await omni.key('Escape');
       const l3 = await omni.drawLine(dec.id, end.id);
       await omni.addProperty('label'); await omni.kb.type('no'); await omni.key('Escape');
-      await omni.setField('lineType', 'orthogonal', 'line');
+      await omni.setField('lineType', 'orthogonal', 'path');
       // allinea i centri orizzontali di Inizio e Decisione
       await omni.clickObj(start.id); await omni.clickObj(dec.id, { mods: ['Shift'] });
       await omni.openPane('align'); await page.locator('#inspector [data-align="hcenter"]').click();

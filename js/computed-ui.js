@@ -282,7 +282,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       },
     });
     Kinds.layout('computed', {
-      sections: [['computed', 'open'], ['geometry', 'closed'], ['fill', 'closed'], ['stroke', 'closed'], ['font', 'closed'], ['connections', 'closed'], ['action', 'opt'], ['data', 'opt'], ['note', 'opt']],
+      sections: [['computed', 'open'], ['geometry', 'closed'], ['fill', 'closed'], ['stroke', 'closed'], ['text', 'closed'], ['connections', 'closed'], ['action', 'opt'], ['data', 'opt'], ['note', 'opt']],
       heading: ctx => ({ title: Computed.presetName(ctx.o), subtitle: I18n.t('ins.computedSubtitle'), glyph: 'dashboard' }),
     });
   }

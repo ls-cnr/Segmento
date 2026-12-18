@@ -256,9 +256,9 @@ test.describe('3.18 Ombre delle forme (seguito)', () => {
     }
     await expect(pane.locator('input[type=color]')).toHaveCount(0);
     await page.evaluate((id) => { const s = App.find(id); s.text = 'Ciao'; s.textShadow = { type: 'drop', color: '#000000', opacity: .5, blur: 3, dx: 1, dy: 2 }; App.changed(); }, id);
-    await omni.openPane('textshadow');
-    const ts = omni.pane('textshadow');
-    await omni.choosePaletteColor('textShadow.color', '#007aff', 'textshadow');
+    await omni.openPane('textShadow');
+    const ts = omni.pane('textShadow');
+    await omni.choosePaletteColor('textShadow.color', '#007aff', 'textShadow');
     expect((await omni.obj(id)).textShadow.color).toBe('#007aff');
     // il colore e l'opacità stanno su due righe, come nell'ombra della forma
     expect(await ts.locator('.irow.when-text-shadow .ilabel').allInnerTexts()).toEqual(['Colore', 'Opacità', 'Sfocatura', 'Scostamento']);

@@ -142,8 +142,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       // ---- a relation between two classes ------------------------------------------------------------------------
       .section('umlrel', {
         fields: [
-          diagramKind('uml-rel', 'uml.relKind', Object.keys(M().UML_RELS).map(key =>
-            [key, 'uml.rels.' + key, 'uml.relHints.' + key, 'uml.rels.' + key]), REL_ICONS),
+          { label: 'uml.relKind', type: 'select/preview', property: 'kind', params: {
+            binding: 'uml-rel', options: Object.keys(M().UML_RELS).map(key => [key, 'uml.rels.' + key]),
+            preview: key => `<svg viewBox="0 0 28 18" width="36" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true">${REL_ICONS[key]}</svg>`,
+          } },
           diagramHint('data-uml-rel-hint'),
           { type: 'slot', bare: true, params: { tag: 'p', className: 'uml-warning', attrs: { 'data-uml-warning': '', hidden: '' } } },
           { type: 'slot', bare: true, params: { className: 'uml-ends', fields: [
@@ -162,12 +164,15 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         update(rp, ctx) {
           const l = ctx.o && ctx.o.type === 'line' && ctx.o.umlRel ? ctx.o : null; if (!l) return;
           const App = A(), Model = M();
-          for (const b of $$('[data-uml-rel]', rp)) {
-            const k = b.dataset.umlRel, why = App.umlRelProblem(l, k);
-            b.disabled = App.isLocked(l) || (!!why && l.umlRel !== k);
+          const select = $('select[data-uml-rel]', rp);
+          for (const b of $$('.field-popover [data-field-choice]', select.parentElement)) {
+            const k = b.dataset.fieldChoice, why = App.umlRelProblem(l, k);
+            b.disabled = !!why && l.umlRel !== k;
             b.title = why || tr('uml.relHints.' + k);
           }
-          Fields.setSegmentedValue($('[data-seg-diagram-kind]', rp), l.umlRel);
+          select.value = l.umlRel; select.disabled = App.isLocked(l);
+          select.nextElementSibling.disabled = App.isLocked(l);
+          Fields.updateSelectPreview(select);
           $('[data-uml-rel-hint]', rp).textContent = Model.UML_RELS[l.umlRel] ? tr('uml.relHints.' + l.umlRel) : '';
           {
             const ends = $('.uml-ends', rp), a = App.find(l.from), b = App.find(l.to); ends.hidden = !Model.UML_RELS[l.umlRel]?.ends;
@@ -177,20 +182,22 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           const w = $('[data-uml-warning]', rp), why = App.umlRelProblem(l, l.umlRel); w.hidden = !why; w.textContent = why ? tr('uml.notAllowed', { why }) : '';
         },
         on: {
-          click(e) { const relBtn = e.target.closest('[data-uml-rel]'); if (relBtn && !relBtn.disabled) { const l = A().selectedObjects()[0]; if (l) A().setUmlRel(l, relBtn.dataset.umlRel); } return !!relBtn; },
-          change(e) { const ee = e.target.closest('[data-uml-end]'); if (!ee) return false; const l = A().selectedObjects()[0]; if (l && l.type === 'line') A().setUmlEnd(l, ee.dataset.umlEnd, ee.dataset.umlEndK, ee.value); return true; },
+          change(e) {
+            const rel = e.target.closest('select[data-uml-rel]');
+            if (rel) { const l = A().selectedObjects()[0]; if (l) A().setUmlRel(l, rel.value); return true; }
+            const ee = e.target.closest('[data-uml-end]'); if (!ee) return false; const l = A().selectedObjects()[0]; if (l && l.type === 'line') A().setUmlEnd(l, ee.dataset.umlEnd, ee.dataset.umlEndK, ee.value); return true; },
         },
       });
     Kinds
       // a class of a UML class diagram, and a relation between two classes (its look follows from its kind)
       .layout('umlclass', {
-        sections: [['umlclass', 'open'], ['geometry', 'closed'], ['fill', 'closed'], ['stroke', 'closed'], ['font', 'closed'], ['shadow', 'opt'], ['connections', 'closed'], ['data', 'opt'], ['note', 'opt']],
+        sections: [['umlclass', 'open'], ['geometry', 'closed'], ['fill', 'closed'], ['stroke', 'closed'], ['text', 'closed'], ['shadow', 'opt'], ['connections', 'closed'], ['data', 'opt'], ['note', 'opt']],
         heading: ctx => { const o = ctx.o; return { title: o.uml.name || tr('uml.kinds.class'), subtitle: tr('ins.umlClassSubtitle', { kind: tr('uml.kinds.' + (M().UML_KINDS[o.uml.kind] ? o.uml.kind : 'class')) }), glyph: 'schema' }; },
       })
       .bar('umlclass', { shown: ['arrange.bringToFront', 'arrange.sendToBack', 'edit.connectedObjects'] })
       .bar('umlline', { shown: ['line.reverse'], more: ['edit.connectedObjects'] })
       .layout('umlline', {
-        sections: [['umlrel', 'open'], ['stroke', 'closed'], ['line', 'closed'], ['label', 'opt'], ['line-connections', 'closed'], ['data', 'opt'], ['note', 'opt']],
+        sections: [['umlrel', 'open'], ['stroke', 'closed'], ['path', 'closed'], ['label', 'opt'], ['line-connections', 'closed'], ['data', 'opt'], ['note', 'opt']],
         heading: ctx => { const o = ctx.o; return { title: tr('pane.umlrel'), subtitle: (M().UML_RELS[o.umlRel] ? tr('uml.rels.' + o.umlRel) : '') + (o.umlInvalid ? tr('ins.umlNotAllowed') : ''), glyph: 'conversion_path' }; },
       });
   }
@@ -231,7 +238,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     Kinds
       .bar('seqline', { shown: ['line.editLabel'], more: ['edit.connectedObjects'] })
       .layout('seqline', {
-        sections: [['seqmsg', 'open'], ['stroke', 'closed'], ['line', 'closed'], ['label', 'opt'], ['line-connections', 'closed'], ['data', 'opt'], ['note', 'opt']],
+        sections: [['seqmsg', 'open'], ['stroke', 'closed'], ['path', 'closed'], ['label', 'opt'], ['line-connections', 'closed'], ['data', 'opt'], ['note', 'opt']],
         heading: ctx => ({ title: tr('pane.seqmsg'), subtitle: tr('seq.msgs.' + ctx.o.seqMsg), glyph: 'conversion_path' }),
       });
   }
@@ -279,11 +286,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       params: { binding: 'gantt-k', min, max, step: 1, unit: key === 'progress' ? '%' : '' },
     });
     const suggestions = 'gantt-res-list';
-    const addResources = input => {
-      const o = A().selectedObjects()[0], names = input.value.split(',').map(name => name.trim()).filter(Boolean);
-      input.value = '';
-      if (o?.gantt && names.length) A().setGanttResources(o, [...(o.gantt.resources || []), ...names]);
-    };
     Inspector.section('ganttel', {
       fields: [
         { label: 'gantt.field.name', type: 'text', property: 'name',
@@ -291,10 +293,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         { type: 'slot', bare: true, params: { tag: 'p', className: 'hint', attrs: { 'data-gantt-kind': '' } } },
         field('start', 1), field('duration', 1), field('progress', 0, 100),
         { type: 'slot', bare: true, params: { tag: 'p', className: 'hint', attrs: { 'data-gantt-el-hint': '' } } },
-        { label: 'gantt.field.resources', type: 'list', property: 'resources', className: 'gantt-res-edit', params: {
-          suggestions,
-          input: { type: 'text', property: '', params: { binding: 'gantt-res-add', placeholderKey: 'gantt.resAdd', attrs: { list: suggestions } } },
-          add: { type: 'button', property: '', params: { binding: 'gantt-res-save', className: 'field-step', icon: 'plus', ariaLabel: 'gantt.addResource' } },
+        { label: 'gantt.field.resources', type: 'tags', property: 'resources', className: 'gantt-res-edit', params: {
+          suggestions, noun: 'gantt.resource', placeholderKey: 'gantt.resAdd', entryLabel: 'gantt.addResource',
         } },
       ],
       update(up, ctx) {
@@ -310,10 +310,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         $('[data-gantt-el-hint]', up).textContent = derived ? tr('gantt.derived') : '';
         const nf = $('[data-gantt-name-field]', up); if (document.activeElement !== nf) nf.value = String(o.text || '').split('\n')[0]; nf.disabled = locked;
         const res = Array.isArray(o.gantt.resources) ? o.gantt.resources : [];
-        const list = $('[data-field-list="resources"]', up), input = $('[data-gantt-res-add]', list);
-        Fields.setListItems(list, res, {
-          removeBinding: 'gantt-res-del', removeLabel: name => tr('gantt.resRemoveNamed', { name }), disabled: locked,
-        });
+        const list = $('[data-field-tags="resources"]', up), input = $('[data-tags-entry]', list);
+        Fields.setTags(list, res, { disabled: locked, removeLabel: name => tr('gantt.resRemoveNamed', { name }) });
         const available = Gantt.allResources(A().ganttOf(o)).filter(name => !res.includes(name));
         const datalist = $(`#${suggestions}`, list);
         if (datalist._key !== JSON.stringify(available)) {
@@ -321,7 +319,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           datalist.replaceChildren(...available.map(name => new Option(name, name)));
         }
         if (list.dataset.object !== o.id) { input.value = ''; list.dataset.object = o.id; }
-        input.disabled = $('[data-gantt-res-save]', list).disabled = locked;
         $('.gantt-res-edit', up).hidden = o.gantt.kind !== 'task'; // resources are assigned to tasks
       },
       on: {
@@ -331,27 +328,21 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           if (!input.disabled && o?.gantt) A().setGanttField(o, key, (+o.gantt[key] || 0) + e.delta);
           return true;
         },
-        click(e) {
-          const b = e.target.closest('[data-gantt-res-del], [data-gantt-res-save]'); if (!b) return false;
-          const list = b.closest('[data-field-list]'), input = $('[data-gantt-res-add]', list);
-          if (b.hasAttribute('data-gantt-res-save')) {
-            addResources(input);
-            input.focus();
-            return true;
-          }
+        tags(e) {
           const o = A().selectedObjects()[0];
-          if (o?.gantt) A().setGanttResources(o, (o.gantt.resources || []).filter(name => name !== b.dataset.ganttResDel));
+          if (e.detail.property !== 'resources' || !o?.gantt || A().isLocked(o)) return false;
+          const now = o.gantt.resources || [];
+          if (e.detail.add) A().setGanttResources(o, [...now, ...e.detail.add.filter(name => !now.some(x => x.toLowerCase() === name.toLowerCase()))]);
+          else A().setGanttResources(o, now.filter(name => name !== e.detail.remove));
           return true;
         },
         keydown(e) {
-          const add = e.target.closest('[data-gantt-res-add]'), nm = e.target.closest('[data-gantt-name-field]');
-          if (e.key === 'Enter' && add) { e.preventDefault(); add.dispatchEvent(new Event('change', { bubbles: true })); return true; }
+          const nm = e.target.closest('[data-gantt-name-field]');
           if (e.key === 'Enter' && nm) { e.preventDefault(); nm.blur(); return true; }
           return false;
         },
         change(e) {
           const nm = e.target.closest('[data-gantt-name-field]'); if (nm) { const o = A().selectedObjects()[0]; if (o && o.gantt) A().setGanttName(o, nm.value); return true; }
-          const add = e.target.closest('[data-gantt-res-add]'); if (add) { addResources(add); return true; } // Return or leaving the field
           const inp = e.target.closest('[data-gantt-k]'); if (!inp) return false;
           const o = A().selectedObjects()[0]; if (o && o.gantt) A().setGanttField(o, inp.dataset.ganttK, inp.dataset.ganttK === 'start' ? +inp.value - 1 : inp.value); // the start is shown counted from 1, as in the header
           return true;

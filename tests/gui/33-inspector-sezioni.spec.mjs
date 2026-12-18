@@ -29,10 +29,10 @@ test.describe('3.7 Sezioni dell\'inspector', () => {
     expect((await omni.obj(a.id)).fill.type).toBe('none');
     await pick(omni, page, l.id);
     // linea nuova: senza punte, quindi Punte non c'è
-    expect(await state(page)).toEqual({ stroke: true, line: true, 'line-connections': false });
+    expect(await state(page)).toEqual({ stroke: true, path: true, text: false, 'line-connections': false });
     expect([(await omni.obj(l.id)).head, (await omni.obj(l.id)).tail]).toEqual(['none', 'none']);
     await pick(omni, page, t.id);
-    expect(await state(page)).toEqual({ geometry: false, font: true, textpos: true });
+    expect(await state(page)).toEqual({ geometry: false, text: true, textPosition: true });
   });
 
   test('3.7.1b le sezioni facoltative aggiunte si aprono al loro posto', async ({ omni, page }) => {
@@ -45,20 +45,20 @@ test.describe('3.7 Sezioni dell\'inspector', () => {
     expect(await omni.panes()).toEqual(['geometry', 'shape', 'fill', 'stroke', 'shadow', 'connections']);
     expect((await state(page)).shadow).toBe(true);
     await pick(omni, page, l.id);
-    await omni.addProperty('arrows');
+    await omni.addProperty('arrowheads');
     expect((await omni.obj(l.id)).head).toBe('filledArrow');
-    expect(await omni.panes()).toEqual(['stroke', 'line', 'arrows', 'line-connections']);
+    expect(await omni.panes()).toEqual(['stroke', 'path', 'arrowheads', 'text', 'line-connections']);
     await pick(omni, page, t.id);
-    await omni.addProperty('typo');
-    expect(await omni.panes()).toEqual(['geometry', 'font', 'typo', 'textpos']);
+    await omni.addProperty('typography');
+    expect(await omni.panes()).toEqual(['geometry', 'text', 'typography', 'textPosition']);
   });
 
   test('3.7.1c selezione multipla, gruppo e forma combinata', async ({ omni, page }) => {
     const { a, b, l, t } = await shapeLineText(omni);
     await pick(omni, page, [a.id, b.id, l.id, t.id]);
-    expect(await state(page)).toEqual({ geometry: false, align: true, group: true, fill: false, shadow: false, stroke: false, font: false, textpos: false, typo: false, textshadow: false, line: false, label: false });
+    expect(await state(page)).toEqual({ geometry: false, align: true, group: true, fill: false, shadow: false, stroke: false, text: false, textPosition: false, typography: false, textShadow: false, path: false, label: false });
     await pick(omni, page, [a.id, b.id]);
-    expect(await state(page)).not.toHaveProperty('textshadow');   // nessun testo
+    expect(await state(page)).not.toHaveProperty('textShadow');   // nessun testo
     await omni.kb.press(`${MOD}+Shift+g`);
     await expect(omni.heading()).toContainText('Gruppo');
     expect(await state(page)).toEqual({ group: true, fill: true, stroke: true });
@@ -71,7 +71,7 @@ test.describe('3.7 Sezioni dell\'inspector', () => {
     await pick(omni, page, b.id);
     expect(await state(page)).toMatchObject({ geometry: true, shape: false, stroke: true });
     await pick(omni, page, t.id);
-    expect(await state(page)).toMatchObject({ geometry: false, font: true });
+    expect(await state(page)).toMatchObject({ geometry: false, text: true });
     await pick(omni, page, l.id);
     expect((await state(page)).stroke).toBe(true);
   });
@@ -79,14 +79,14 @@ test.describe('3.7 Sezioni dell\'inspector', () => {
   test('3.7.3 memoria separata per linee, testi e selezioni multiple', async ({ omni, page }) => {
     const { a, b, l, t } = await shapeLineText(omni);
     await pick(omni, page, l.id); await toggle(omni, 'stroke');
-    await pick(omni, page, t.id); await toggle(omni, 'textpos');
+    await pick(omni, page, t.id); await toggle(omni, 'textPosition');
     await pick(omni, page, [a.id, b.id]); await toggle(omni, 'stroke');
     await pick(omni, page, a.id);
     expect(await state(page)).toMatchObject({ shape: true, stroke: true });
     await pick(omni, page, l.id);
     expect((await state(page)).stroke).toBe(false);
     await pick(omni, page, t.id);
-    expect((await state(page)).textpos).toBe(false);
+    expect((await state(page)).textPosition).toBe(false);
     await pick(omni, page, [a.id, b.id]);
     expect((await state(page)).stroke).toBe(true);
   });

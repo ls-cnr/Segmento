@@ -3,6 +3,9 @@
 // Lo stato dell'applicazione (App) viene letto solo per verificare il risultato, mai per provocarlo.
 import { test as base, expect } from '@playwright/test';
 
+/** Riquadro dell'inspector che contiene una proprietà: il prefisso, tranne font → text. */
+const paneOfKey = key => ({ font: 'text' })[key.split('.')[0]] || key.split('.')[0];
+
 export { expect };
 
 /** Marca il caso come NON IMPL (funzione assente o dummy) e lo interrompe. */
@@ -162,7 +165,7 @@ export class Omni {
     await (await this.openShapePicker()).locator(`[data-shape="${name}"]`).click();
   }
   async openFontPicker() {
-    const pane = await this.openPane('font');
+    const pane = await this.openPane('text');
     const trigger = pane.locator('button.field-font');
     if ((await trigger.getAttribute('aria-expanded')) !== 'true') await trigger.click();
     return pane.locator('.field-font-list');
@@ -170,12 +173,12 @@ export class Omni {
   async chooseFont(family) {
     await (await this.openFontPicker()).locator(`[data-font-choice="${family}"]`).click();
   }
-  async openPalette(key, section = key.split('.')[0]) {
+  async openPalette(key, section = paneOfKey(key)) {
     const pane = await this.openPane(section);
-    await pane.locator(`[aria-controls="field-color-${key}"]`).click();
+    await pane.locator(`[aria-controls="field-color-${key}"], [aria-controls$="-${key}"][aria-controls^="field-color-"]`).first().click(); // anche Area e Documento (field-color-ck-…)
     return pane.locator(`[data-palette-key="${key}"] [data-palette-color]`);
   }
-  async choosePaletteColor(key, color, section = key.split('.')[0]) {
+  async choosePaletteColor(key, color, section = paneOfKey(key)) {
     await this.openPalette(key, section);
     await this.pane(section).locator(`[data-palette-key="${key}"] [data-palette-color="${color}"]`).click();
   }

@@ -237,7 +237,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     }
     const tpl = line ? T.label : T.text;
     if (o.pown && o.pown.length) { // style the user changed by hand: back to the theme
-      const b = h_(Fields.inspectorControl({ type: 'button', property: '', params: {
+      const b = h_(Fields.inspectorControl({ type: 'buttons/one', property: '', params: {
         binding: 'ptype-restyle', text: 'script.restyle', title: 'script.restyleTitle',
       } }));
       b.disabled = App.isLocked(o); b.onclick = () => App.scriptRestyle(h, [o.id]);

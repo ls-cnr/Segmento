@@ -187,7 +187,7 @@ test.describe('2.11 Operazioni con le forme', () => {
     expect(await omni.panes()).toEqual(expect.arrayContaining(['compound', 'geometry', 'fill', 'stroke', 'connections']));
     await expect(page.locator('[data-add-property="text-group"]')).toBeVisible();
     await page.locator('[data-add-property="text-group"]').click();
-    expect(await omni.panes()).toEqual(expect.arrayContaining(['font', 'textpos']));
+    expect(await omni.panes()).toEqual(expect.arrayContaining(['text', 'textPosition']));
   });
 
   test('2.11.16 in Livelli la forma combinata mostra le forme originali sotto di sé', async ({ omni, page }) => {

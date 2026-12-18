@@ -118,7 +118,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // Built-in sections of the modern inspector.
   const options = (values, prefix) => values.map(value => [value, prefix + value]);
   Inspector
-    .section('arrows', {
+    .section('arrowheads', {
       fields: [
         ...['tail', 'head'].map(property => ({ label: 'ins.' + property, type: 'select/preview', property, params: {
           options: options(HEADS, 'arrow.heads.'), ariaLabel: `arrow.${property}Kind`,
@@ -126,7 +126,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         } })),
         { label: 'ins.size', type: 'number/pair+link+slider', property: ['tailScale', 'headScale'], params: {
           first: ['arrowTail', 'arrow.tailSize'], second: ['arrowHead', 'arrow.headSize'],
-          linkLabel: 'arrow.equalSizes', linkVariant: 'lock', sliders: { min: 50, max: 300, step: 1, scale: 100, unit: '%' },
+          linkLabel: 'arrow.equalSizes', linkVariant: 'lock', sliders: { min: 0, max: 400, step: 1, scale: 100, unit: '%' },
         } },
       ],
     })
@@ -180,15 +180,13 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         ...['visible', 'printable', 'locked'].map(property => ({
           type: 'checkbox', property, params: { binding: 'layer-k', text: 'layer.' + property },
         })),
-        { label: 'layer.drawing', controlClass: 'layer-facts', controls: [
-          { type: 'slot', params: { tag: 'span', className: 'draw-state', attrs: { 'data-layer-draw-state': '' } } },
-          { type: 'button', property: 'draw-on-layer', params: { binding: 'modern-action', icon: 'edit', text: 'layer.drawOnThis' } },
-        ] },
+        { label: 'layer.drawing', type: 'readout', property: '', params: { className: 'draw-state', attrs: { 'data-layer-draw-state': '' } } },
+        { type: 'buttons/one', property: 'draw-on-layer', params: { binding: 'modern-action', icon: 'edit', text: 'layer.drawOnThis' } },
         { label: 'layer.objects', type: 'readout', property: '', params: { binding: 'layer-count' } },
-        { controls: [
-          { type: 'button', property: 'duplicate-layer', params: { binding: 'modern-action', text: 'menu.canvas.duplicateLayer' } },
-          { type: 'button', property: 'delete-layer', params: { binding: 'modern-action', text: 'menu.canvas.deleteLayer' } },
-        ] },
+        { type: 'buttons/two', property: ['duplicate-layer', 'delete-layer'], params: { buttons: [
+          { binding: 'modern-action', text: 'menu.canvas.duplicateLayer' },
+          { binding: 'modern-action', text: 'menu.canvas.deleteLayer' },
+        ] } },
       ],
       update(pane, ctx) {
         const ui = ctx.ui, layer = ui?.selectedLayer(); if (!layer) return;
@@ -239,12 +237,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     };
   };
   Kinds
-    .layout('shape', { heading: single, sections: [['geometry', 'closed'], ['shape', 'open'], ['fill', 'opt'], ['stroke', 'open'], ['text-group', 'opt'], ['typo', 'opt', 'text'], ['textshadow', 'opt', 'text'], ['shadow', 'opt'], ['image', 'opt'], ['magnets', 'opt'], ['connections', 'closed'], ['action', 'opt'], ['data', 'opt'], ['note', 'opt']] })
-    .layout('line', { heading: single, sections: [['stroke', 'open'], ['line', 'open'], ['arrows', 'opt'], ['label', 'opt'], ['shadow', 'opt'], ['line-connections', 'closed'], ['data', 'opt'], ['note', 'opt']] })
-    .layout('text', { heading: single, sections: [['geometry', 'closed'], ['font', 'open'], ['typo', 'opt'], ['textpos', 'open'], ['outline-group', 'opt'], ['shadow', 'opt', 'outline'], ['textshadow', 'opt'], ['action', 'opt'], ['data', 'opt'], ['note', 'opt']] })
+    .layout('shape', { heading: single, sections: [['geometry', 'closed'], ['shape', 'open'], ['fill', 'opt'], ['stroke', 'open'], ['text-group', 'opt'], ['typography', 'opt', 'text'], ['textShadow', 'opt', 'text'], ['shadow', 'opt'], ['image', 'opt'], ['magnets', 'opt'], ['connections', 'closed'], ['action', 'opt'], ['data', 'opt'], ['note', 'opt']] })
+    .layout('line', { heading: single, sections: [['stroke', 'open'], ['path', 'open'], ['arrowheads', 'opt'], ['label', 'opt'], ['text', 'closed'], ['shadow', 'opt'], ['line-connections', 'closed'], ['data', 'opt'], ['note', 'opt']] })
+    .layout('text', { heading: single, sections: [['geometry', 'closed'], ['text', 'open'], ['typography', 'opt'], ['textPosition', 'open'], ['outline-group', 'opt'], ['shadow', 'opt', 'outline'], ['textShadow', 'opt'], ['action', 'opt'], ['data', 'opt'], ['note', 'opt']] })
     .layout('multi', {
       heading: ctx => ({ title: tr('ins.nObjects', { n: ctx.sel.length }), subtitle: tr('ins.commonProperties'), glyph: 'select_all' }),
-      sections: [['geometry', 'closed', 'nonLine'], ['align', 'open', 'nonLine'], ['group', 'open'], ['fill', 'closed', 'nonLine'], ['shadow', 'closed'], ['stroke', 'closed'], ['font', 'closed', 'nonLine'], ['textpos', 'closed', 'nonLine'], ['typo', 'closed', 'nonLine'], ['textshadow', 'closed', 'anyText'], ['arrows', 'closed', 'allLines'], ['line', 'closed', 'anyLine'], ['label', 'closed', 'anyLine'], ['line-connections', 'closed', 'allLines']],
+      sections: [['geometry', 'closed', 'nonLine'], ['align', 'open', 'nonLine'], ['group', 'open'], ['fill', 'closed', 'nonLine'], ['shadow', 'closed'], ['stroke', 'closed'], ['text', 'closed', 'nonLine'], ['textPosition', 'closed', 'nonLine'], ['typography', 'closed', 'nonLine'], ['textShadow', 'closed', 'anyText'], ['arrowheads', 'closed', 'allLines'], ['path', 'closed', 'anyLine'], ['label', 'closed', 'anyLine'], ['text', 'closed', 'allLines'], ['line-connections', 'closed', 'allLines']],
     });
 
   window.Inspector = Inspector;

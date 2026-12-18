@@ -157,7 +157,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       });
       return this.kit;
     },
-    colorsFor(role) { const c = this.kit.colors; return c.mode === 'shared' ? c.shared : c[role]; },
+    colorsFor(role) { const c = this.kit.colors; return c.mode === 'shared' || role === 'document' ? c.shared : c[role]; },
     isDefault() { return !A()?.doc?.styleKit; },
     set(kit) { A().checkpoint(); A().doc.styleKit = sanitize(kit); A().changed(); },
     update(fn) { const k = JSON.parse(JSON.stringify(this.kit)); fn(k); this.set(k); },

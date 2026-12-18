@@ -15,7 +15,7 @@ const obj = (page, id) => page.evaluate((i) => JSON.parse(JSON.stringify(App.fin
 test.describe('31 Comportamento e tipi del testo', () => {
   test('31.1 «Eccedenza»: cinque voci; «Distorci nella forma» accende la distorsione, un\'altra voce la spegne', async ({ omni, page }) => {
     const id = await shape(omni, page, 'AVA');
-    const pane = await omni.openPane('textpos');
+    const pane = await omni.openPane('textPosition');
     const menu = pane.locator('[aria-controls="field-choice-textFit"]');
     await expect(menu).toHaveAccessibleName('Eccedenza: Fuori dalla forma');
     await menu.click();
@@ -39,14 +39,14 @@ test.describe('31 Comportamento e tipi del testo', () => {
 
   test('31.3 i tipi si chiamano Semplice · Ricco · Formula', async ({ omni, page }) => {
     await shape(omni, page, 'x');
-    await omni.openPane('font');
+    await omni.openPane('text');
     expect(await mode(page).locator('button').allTextContents()).toEqual(['Semplice', 'Ricco', 'Formula']);
   });
 
   test('31.4 Semplice → Ricco: le stesse lettere, lo stile del blocco diventa Markdown; e ritorno identico', async ({ omni, page }) => {
     const text = 'Titolo *importante*\n# non titolo\nprezzo $5';
     const id = await shape(omni, page, text, { font: { family: 'Helvetica', size: 12, color: '#000000', bold: true } });
-    await omni.openPane('font');
+    await omni.openPane('text');
     await mode(page).locator('button[data-v="markdown"]').click();
     const o = await obj(page, id);
     expect(o.textMode).toBe('markdown'); expect(o.font.bold).toBe(false);
@@ -61,11 +61,11 @@ test.describe('31 Comportamento e tipi del testo', () => {
 
   test('31.5 Ricco → Semplice legge il testo (elenchi con • e numeri); Ricco ↔ Formula per una sola formula', async ({ omni, page }) => {
     const a = await shape(omni, page, '# Titolo\n- uno\n- **due**\n1. a\n1. b\nvale $x^2$', { textMode: 'markdown' });
-    await omni.openPane('font');
+    await omni.openPane('text');
     await mode(page).locator('button[data-v="simple"]').click();
     expect((await obj(page, a)).text).toBe('Titolo\n• uno\n• due\n1. a\n2. b\nvale $x^2$');
     const b = await shape(omni, page, '$$\\frac{a}{b}$$', { textMode: 'markdown' }, [420, 120, 200, 90]);
-    await omni.openPane('font');
+    await omni.openPane('text');
     await mode(page).locator('button[data-v="latex"]').click();
     expect(await obj(page, b)).toMatchObject({ textMode: 'latex', text: '\\frac{a}{b}' });
     await mode(page).locator('button[data-v="markdown"]').click();

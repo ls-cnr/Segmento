@@ -109,7 +109,9 @@ test.describe('3.1 Inspector forma', () => {
     test('3.1.geo-10 Specchia orizzontale e verticale', async ({ omni }) => {
       const id = await box(omni);
       await omni.openPane('geometry');
-      await omni.cmdButton('flipH'); await omni.cmdButton('flipV');
+      const flipH = omni.pane('geometry').locator('[data-toggle="flipH"]'), flipV = omni.pane('geometry').locator('[data-toggle="flipV"]');
+      await flipH.click(); await flipV.click();
+      await expect(flipH).toHaveAttribute('aria-pressed', 'true'); await expect(flipV).toHaveAttribute('aria-pressed', 'true');
       const o = await omni.obj(id);
       expect(o.flipH).toBe(true); expect(o.flipV).toBe(true);
       expect(o.text, 'il testo resta').toBe('Box');
@@ -313,7 +315,8 @@ test.describe('3.1 Inspector forma', () => {
       await omni.setField('fill.type', 'solid', 'fill');
       await expect(omni.pane('fill').locator('[aria-controls="field-color-fill.color2"]')).toBeHidden();
       await omni.setField('fill.type', 'radial', 'fill');
-      await expect(omni.pane('fill').locator('.when-gradient')).toBeVisible();
+      await expect(omni.pane('fill').locator('.when-gradient')).toHaveCount(2); // secondo colore e Scambia, righe proprie
+      for (const row of await omni.pane('fill').locator('.when-gradient').all()) await expect(row).toBeVisible();
     });
     test('3.1.fill-6 il secondo colore del gradiente ha la stessa palette del primo', async ({ omni }) => {
       const id = await box(omni);
@@ -438,8 +441,8 @@ test.describe('3.1 Inspector forma', () => {
       const slider = omni.pane('stroke').locator('input[type=range][data-k="stroke.width"]');
       await expect(slider).toBeFocused();
       await omni.page.keyboard.press('ArrowRight');
-      expect((await omni.obj(id)).stroke.width).toBe(1.1);
-      await expect(omni.pane('stroke').locator('input[type=number][data-k="stroke.width"]')).toHaveValue('1.1');
+      expect((await omni.obj(id)).stroke.width).toBe(1.5); // passo 0,5
+      await expect(omni.pane('stroke').locator('input[type=number][data-k="stroke.width"]')).toHaveValue('1.5');
     });
     test('Tratto: la pista è visibile e trascinare da zero cambia lo spessore', async ({ omni, page }) => {
       const id = await box(omni);
@@ -503,9 +506,9 @@ test.describe('3.1 Inspector forma', () => {
       await pane.locator('[data-field-choice="dash"]').click();
       expect((await omni.obj(shape)).stroke.pattern).toBe('dash');
       expect((await omni.obj(line.id)).stroke.pattern).toBe('dash');
-      await pane.locator('[data-number-delta="0.1"]').click();
-      expect((await omni.obj(shape)).stroke.width).toBe(2.1);
-      expect((await omni.obj(line.id)).stroke.width).toBe(4.1);
+      await pane.locator('[data-number-delta="0.5"]').click();
+      expect((await omni.obj(shape)).stroke.width).toBe(2.5);
+      expect((await omni.obj(line.id)).stroke.width).toBe(4.5);
       await pattern.click();
       await page.keyboard.press('Escape');
       await expect(pattern).toBeFocused();
@@ -525,7 +528,7 @@ test.describe('3.1 Inspector forma', () => {
   test.describe('Testo', () => {
     test('3.1.font-1 famiglia del carattere', async ({ omni }) => {
       const id = await box(omni);
-      const pane = await omni.openPane('font');
+      const pane = await omni.openPane('text');
       const trigger = pane.locator('button.field-font');
       await trigger.press('ArrowDown');
       await omni.page.keyboard.type('Geo');
@@ -537,19 +540,19 @@ test.describe('3.1 Inspector forma', () => {
     });
     test('3.1.font-2 dimensione', async ({ omni }) => {
       const id = await box(omni);
-      await omni.setField('font.size', 24, 'font');
+      await omni.setField('font.size', 24, 'text');
       expect((await omni.obj(id)).font.size).toBe(24);
       expect(await omni.svgHTML(id)).toMatch(/font-size:24px/);
     });
     test('3.1.font-2b il cursore avanza tra le dimensioni standard', async ({ omni }) => {
       const id = await box(omni);
-      await omni.setField('font.size', 12, 'font');
-      const pane = omni.pane('font');
+      await omni.setField('font.size', 12, 'text');
+      const pane = omni.pane('text');
       await pane.locator('button.field-slider').click();
       const slider = pane.locator('[data-range-values]');
       await expect(slider).toHaveAttribute('aria-valuetext', '12 pt');
       await slider.press('ArrowRight');
-      await expect(omni.field('font.size', 'font')).toHaveValue('14');
+      await expect(omni.field('font.size', 'text')).toHaveValue('14');
       expect((await omni.obj(id)).font.size).toBe(14);
     });
     test('3.1.font-3 colore', async ({ omni }) => {
@@ -560,8 +563,8 @@ test.describe('3.1 Inspector forma', () => {
     for (const k of ['bold', 'italic', 'underline']) {
       test(`3.1.font-${k} pulsante e ripetizione per disattivare`, async ({ omni }) => {
         const id = await box(omni);
-        await omni.openPane('font');
-        const b = omni.pane('font').locator(`[data-toggle="font.${k}"]`);
+        await omni.openPane('text');
+        const b = omni.pane('text').locator(`[data-toggle="font.${k}"]`);
         await b.click();
         expect((await omni.obj(id)).font[k]).toBe(true);
         await expect(b).toHaveClass(/on/);
@@ -576,11 +579,11 @@ test.describe('3.1 Inspector forma', () => {
       const f = (await omni.obj(id)).font;
       expect([f.bold, f.italic, f.underline]).toEqual([true, true, true]);
     });
-    test('3.1.font-8 interlinea in punti, salvata come rapporto', async ({ omni }) => {
+    test('3.1.font-8 interlinea in percentuale, salvata come rapporto', async ({ omni }) => {
       const id = await box(omni, 'riga 1\nriga 2');
-      const { font: { size } } = await omni.obj(id);
-      await omni.setField('font.lineHeight', size * 2, 'font');
-      await expect(omni.field('font.lineHeight', 'font')).toHaveValue(String(size * 2));
+      await expect(omni.field('font.lineHeight', 'text')).toHaveValue('120');
+      await omni.setField('font.lineHeight', 200, 'text');
+      await expect(omni.field('font.lineHeight', 'text')).toHaveValue('200');
       expect((await omni.obj(id)).font.lineHeight).toBe(2);
     });
     test('3.1.font-9 Ingrandisci / Riduci (⇧⌘= / ⇧⌘−)', async ({ omni }) => {
@@ -596,35 +599,35 @@ test.describe('3.1 Inspector forma', () => {
     for (const v of ['left', 'center', 'right', 'justify']) {
       test(`3.1.textpos-align-${v}`, async ({ omni }) => {
         const id = await box(omni);
-        await omni.seg('textAlign', v, 'textpos');
+        await omni.seg('textAlign', v, 'textPosition');
         expect((await omni.obj(id)).textAlign).toBe(v);
       });
     }
     for (const v of ['top', 'middle', 'bottom']) {
       test(`3.1.textpos-valign-${v}`, async ({ omni }) => {
         const id = await box(omni);
-        await omni.seg('vAlign', v, 'textpos');
+        await omni.seg('vAlign', v, 'textPosition');
         expect((await omni.obj(id)).vAlign).toBe(v);
       });
     }
     test('3.1.textpos-left sposta davvero il testo a sinistra', async ({ omni }) => {
       const id = await box(omni);
-      await omni.seg('textAlign', 'center', 'textpos');
+      await omni.seg('textAlign', 'center', 'textPosition');
       const c = await omni.textRect(id);
-      await omni.seg('textAlign', 'left', 'textpos');
+      await omni.seg('textAlign', 'left', 'textPosition');
       const l = await omni.textRect(id);
       expect(l.x).toBeLessThan(c.x - 10);
     });
     test('3.1.textpos-fit "Adatta la forma" ingrandisce la forma al testo', async ({ omni }) => {
       const id = await box(omni, 'Un testo molto lungo che non sta nella forma piccola, anzi proprio no. '.repeat(4));
-      await omni.setField('textFit', 'resize', 'textpos');
+      await omni.setField('textFit', 'resize', 'textPosition');
       const o = await omni.obj(id);
       expect(o.textFit).toBe('resize');
       expect(o.h, 'altezza adattata al testo').toBeGreaterThan(90);
     });
     test('3.1.textpos-crop "Ritaglia alla forma" nasconde il testo eccedente', async ({ omni }) => {
       const id = await box(omni, 'Un testo molto lungo che esce dalla forma piccola, anzi proprio tanto. '.repeat(4));
-      const pane = await omni.openPane('textpos');
+      const pane = await omni.openPane('textPosition');
       await pane.locator('button.field-preview').click();
       const selected = pane.locator('[data-field-choice][aria-pressed="true"]');
       await expect(selected).toHaveAttribute('data-field-choice', 'overflow');
@@ -665,7 +668,7 @@ test.describe('3.1 Inspector forma', () => {
       const id = await box(omni, 'parole parole parole parole parole parole parole');
       const before = (await omni.textRect(id)).lines;
       expect(before, 'con "A capo" il testo va su più righe').toBeGreaterThan(1);
-      await omni.setField('wrap', false, 'textpos');
+      await omni.setField('wrap', false, 'textPosition');
       expect((await omni.obj(id)).wrap).toBe(false);
       expect((await omni.textRect(id)).lines, 'senza "A capo" una sola riga').toBe(1);
     });

@@ -172,7 +172,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     Kinds
       // the centre node of a multipart connection
       .layout('hub', {
-        sections: () => [['multipart', 'open'], ['fill', 'closed'], ['stroke', 'closed'], ...(App.selectedObjects().every(o => App.isHub(o) && App.hubStyle(o) === 'label') ? [['font', 'open']] : []), ['data', 'opt'], ['note', 'opt']],
+        sections: () => [['multipart', 'open'], ['fill', 'closed'], ['stroke', 'closed'], ...(App.selectedObjects().every(o => App.isHub(o) && App.hubStyle(o) === 'label') ? [['text', 'open']] : []), ['data', 'opt'], ['note', 'opt']],
         heading: ctx => ({ title: tr('pane.multipart'), subtitle: tr('ins.multipartSubtitle', { n: A().hubBranches(ctx.o).length }), glyph: 'hub' }),
       })
       .bar('hub', { shown: ['multipart.addBranch'] });

@@ -154,8 +154,8 @@ test.describe('12 Refactoring – registri', () => {
     expect(r.sliders).toEqual({ 'js/fields.js': 1 });
     expect(r.api).toEqual([]);
     expect(r.sameForm).toBe(true); expect(r.palette).toBe(true);
-    expect(r.wells).toBeGreaterThan(0);
-    expect(r.popupPalettes).toEqual(['fill.color', 'fill.color2', 'font.color', 'innerShadow.color', 'shadow.color', 'stroke.color', 'textShadow.color']);
+    expect(r.wells, 'l\'inspector usa solo la tavolozza del catalogo, nessun pozzetto').toBe(0);
+    expect(r.popupPalettes).toEqual(['fill.color', 'fill.color', 'fill.color2', 'font.color', 'innerShadow.color', 'shadow.color', 'stroke.color', 'textShadow.color']);
     // il campo colore di una proprietà dichiarata è quello del catalogo e funziona
     await page.evaluate(() => { const o = Object.assign(App.makeShape(100, 100, 260, 200), Computed.create('pie')); App.addObject(o); App.select(o.id); }); // the Computed presets are no longer in the Stencils
     const pie = await omni.last();
@@ -166,17 +166,17 @@ test.describe('12 Refactoring – registri', () => {
 
   test('12.6b lo schema costruisce i controlli dai tipi, dalle proprietà e dai parametri', async ({ page }) => {
     const result = await page.evaluate(() => {
-      const standard = ['stroke', 'fill', 'shadow', 'textshadow', 'shape', 'image', 'font', 'textpos', 'typo', 'geometry',
-        'csize', 'margins', 'arrows', 'magnets', 'label', 'line', 'line-connections', 'layer-props'];
+      const standard = ['stroke', 'fill', 'shadow', 'textShadow', 'shape', 'image', 'text', 'textPosition', 'typography', 'geometry',
+        'csize', 'margins', 'arrowheads', 'magnets', 'label', 'path', 'line-connections', 'layer-props'];
       const withoutFields = standard.filter(id => !Inspector.get(id)?.fields?.some(row => row.type || row.controls));
       const outsideSchema = Inspector.list().filter(section => !Array.isArray(section.fields)).map(section => section.id);
       const size = Inspector.get('geometry').fields.find(row => row.label === 'ins.size');
       Inspector.section('test-fields', {
         fields: [
-          { type: 'number/slider', property: 'test.size', label: 'ins.fontSize', help: 'ins.positionHelp',
+          { type: 'number/single+slider', property: 'test.size', label: 'ins.fontSize', help: 'ins.positionHelp',
             params: { min: 1, step: 1, indexed: [7, 9, 15], unit: 'pt', popupLabel: 'ins.fontSizeSlider' } },
           { type: 'checkbox', property: 'test.flag', params: { binding: 'ck', text: 'ins.showGridLines' } },
-          { type: 'color/palette', property: 'test.ink', label: 'ins.color', params: { palette: 'text' } },
+          { type: 'color', property: 'test.ink', label: 'ins.color', params: { palette: 'text' } },
         ],
       });
       const pane = Inspector.build('test-fields');
@@ -194,7 +194,7 @@ test.describe('12 Refactoring – registri', () => {
     });
     expect(result).toEqual({
       withoutFields: [], outsideSchema: [],
-      size: ['number/pair', ['w', 'h'], 'geo'],
+      size: ['number/pair+link', ['w', 'h'], 'geo'],
       number: ['test.size', '1', '1'],
       slider: ['test.size', '7,9,15', '2'],
       helpLinked: true,
@@ -225,7 +225,7 @@ test.describe('12 Refactoring – registri', () => {
     expect(r.missing).toEqual([]); expect(r.noLayout).toEqual([]); expect(r.noHeading).toEqual([]);
     for (const n of ['shape', 'line', 'text', 'multi', 'group', 'sagoma', 'diagram', 'compound', 'computed', 'hub', 'umlclass', 'umlline', 'pnode', 'pline', 'phub']) expect(Object.keys(r.layouts)).toContain(n);
     // pnode e pline: il tipo del profilo, poi le sezioni di forma e linea
-    expect(r.layouts.pnode).toEqual(['ptype', ...r.layouts.shape]); expect(r.layouts.pline).toEqual(['ptype', ...r.layouts.line.filter(s => s !== 'arrows')]); // the heads come from the profile
+    expect(r.layouts.pnode).toEqual(['ptype', ...r.layouts.shape]); expect(r.layouts.pline).toEqual(['ptype', ...r.layouts.line.filter(s => s !== 'arrowheads')]); // the heads come from the profile
     // ogni descrizione ha il suo pannello; le pagine classiche vengono dal registro
     expect(r.noPane).toEqual([]);
     expect(r.pages.every(n => n > 0)).toBe(true);

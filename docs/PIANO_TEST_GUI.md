@@ -880,3 +880,20 @@ File: `tests/gui/BU-aggiornamenti.spec.mjs`. Codice: `js/updater.js` (nuovo), `j
 | 51.9 | App (ponte simulato): senza pacchetto «Scarica» apre la release nel browser; con il pacchetto «Installa e riavvia» mostra l'avanzamento, installa e chiede il riavvio; un errore lascia «Scarica» come via d'uscita |
 
 Prova a mano con due build vere (2026-12-17): una 1.9.9 di prova con `SEGMENTO_UPDATE_URL` e `SEGMENTO_UPDATE_AUTOINSTALL=1` ha trovato la 2.0.1 su un server locale, l'ha scaricata, installata al suo posto e si è riavviata (bundle 2.0.1, processo nuovo) in 6 s; con il pacchetto manomesso di un byte l'ha rifiutato ed è rimasta 1.9.9.
+
+## 52. Inspector secondo il catalogo dei componenti, fronte 1 (branch `refactoring`, 2026-12-18)
+
+File: `tests/gui/BV-inspector-catalogo.spec.mjs`. Codice: `js/fields.js` (catalogo), `js/inspector-schema.js`, `js/inspector.js`, `js/ui-inspector.js`, `js/modern.js`, `js/app/uml.js`, `js/stylekit.js`, `css/modern.css`. Specifica: `docs/SPECIFICA_INSPECTOR_COMPONENTI.md` (copia di lavoro con le scelte di Segmento, §9).
+
+| # | Caso |
+|---|---|
+| 52.1 | Il catalogo ha i tipi con i nomi della specifica (`color`, `number/single+slider`, `number/range+group`, `number/pair+link`, `buttons/one`, `toggles`, `tags`…); i vecchi nomi (`select`, `color/palette`, `color/well`, `number/slider`, `number`, `number/value`, `segmented`, `button`, `button/group`) non ci sono; `number/pair+link` senza etichetta del collegamento è un errore |
+| 52.2 | Id dei riquadri della specifica (`text`, `textPosition`, `typography`, `textShadow`, `path`, `arrowheads`) e nomi dei chip; la linea con etichetta ha il riquadro Testo subito dopo Etichetta |
+| 52.3 | `toggles`: B/I/U e Specchia con `aria-pressed`; valori diversi nella selezione multipla = misto (punto e `aria-pressed="mixed"`), un clic li rende tutti attivi |
+| 52.4 | Interlinea in % a passi di 5 (salvata come rapporto); Esc in un campo numerico riporta il valore che aveva |
+| 52.5 | Punte 0–400 %, cursore della spaziatura −100…300 (il campo arriva a 500), tratto a passi di 0,5, colore dell'ombra con la palette del documento |
+| 52.6 | Gantt: Colonna, Riga e Nomi in un `number/range+group`; Durata progetto vuota = automatica, 0 rifiutato con «Serve un numero maggiore di 0.» |
+| 52.7 | Gantt: Risorse come `tags` (virgola e Invio, doppione rifiutato, ⌫ due volte, ×) |
+| 52.8 | Area: colore dalla palette del documento; −/+ sui margini del Documento |
+
+Aggiornati per i nuovi nomi e componenti: 2.1.3, 2.3.4, 3.1.fill-5, 3.1.stroke-3, 3.1.geo-10, 3.1.font-3, 3.1.font-8, 3.3.path-*, 3.5.x e 3.6.x (palette del documento), 3.7.x, 3.9.4a, 3.17.8–3.17.10 (menu del tipo di relazione), 12.6, 12.6b.

@@ -14,14 +14,14 @@ test.describe('29 Adatta alla forma', () => {
     const a = await omni.drawShape(100, 100, 200, 100);
     await page.evaluate((id) => { App.find(id).text = 'Testo che si adatta'; App.changed(); }, a.id);
     await omni.clickObj(a.id);
-    await omni.setField('textFit', 'size', 'textpos');
+    await omni.setField('textFit', 'size', 'textPosition');
     const r = await page.evaluate((id) => ({ fit: App.find(id).textFit, size: App.find(id).font.size, chosen: Render.fitSize(App.find(id)) }), a.id);
     expect(r.fit).toBe('size');
     expect(r.size).toBe(12);                                    // la misura del testo resta nel file
     expect(await page.evaluate(() => Render.STANDARD_SIZES)).toContain(r.chosen);
     expect(r.chosen).toBeGreaterThan(12);
     expect(await drawnSize(page, a.id)).toBe(r.chosen);
-    await omni.openPane('font');
+    await omni.openPane('text');
     const f = page.locator('#inspector [data-k="font.size"]').first();
     await expect(f).toBeDisabled();
     await expect(f).toHaveValue(String(r.chosen));

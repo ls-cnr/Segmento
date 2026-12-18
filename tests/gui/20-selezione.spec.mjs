@@ -28,7 +28,7 @@ test.describe('2 Selezione', () => {
       await omni.kb.type('Avvio'); await omni.key('Escape');
       await omni.clickObj(a.id);
       expect((await omni.obj(a.id)).text).toBe('Avvio');
-      expect(await omni.panes()).toEqual(['geometry', 'shape', 'stroke', 'font', 'textpos', 'connections']);
+      expect(await omni.panes()).toEqual(['geometry', 'shape', 'stroke', 'text', 'textPosition', 'connections']);
     });
     test('2.1.1c "+ Testo" su una forma apre la scrittura e mostra le sezioni del testo', async ({ omni, page }) => {
       const { a } = await omni.scene();
@@ -38,31 +38,31 @@ test.describe('2 Selezione', () => {
       await omni.kb.type('Nota'); await omni.key('Escape');
       expect((await omni.obj(a.id)).text).toBe('Nota');
       await omni.clickObj(a.id);
-      for (const p of ['font', 'textpos']) expect(await omni.panes()).toContain(p);
+      for (const p of ['text', 'textPosition']) expect(await omni.panes()).toContain(p);
       // Tipografia e Ombra del testo si possono aggiungere solo ora che c'è il testo
-      await expect(page.locator('[data-add-property="typo"]')).toBeVisible();
-      await expect(page.locator('[data-add-property="textshadow"]')).toBeVisible();
+      await expect(page.locator('[data-add-property="typography"]')).toBeVisible();
+      await expect(page.locator('[data-add-property="textShadow"]')).toBeVisible();
     });
     test('2.1.1d doppio clic senza scrivere non aggiunge il testo', async ({ omni }) => {
       const { a } = await omni.scene();
       await omni.clickObj(a.id, { clickCount: 2 });
       await omni.key('Escape');
       await omni.clickObj(a.id);
-      expect(await omni.panes()).not.toContain('font');
+      expect(await omni.panes()).not.toContain('text');
     });
     test('2.1.2 clic su un testo: inspector Testo (Geometria, Testo, Posizione), senza Sagoma', async ({ omni }) => {
       const { t } = await omni.scene();
       await omni.clickObj(t.id);
       await expect(omni.heading()).toContainText('Testo · libero');
-      expect(await omni.panes()).toEqual(['geometry', 'font', 'textpos']);
-      await expect(omni.pane('font')).not.toHaveClass(/collapsed/);
+      expect(await omni.panes()).toEqual(['geometry', 'text', 'textPosition']);
+      await expect(omni.pane('text')).not.toHaveClass(/collapsed/);
     });
     test('2.1.3 clic su una linea collegata: inspector Connettore con Tratto, Punte, Percorso, Connessioni', async ({ omni, page }) => {
       const { link } = await omni.scene();
       const p = await omni.linePoint(link.id, 0.5); await omni.mouse.click(p.x, p.y);
       expect(await omni.selection()).toEqual([link.id]);
       await expect(omni.heading()).toContainText('Linea · collegata → collegata');
-      expect(await omni.panes()).toEqual(['stroke', 'line', 'line-connections']);
+      expect(await omni.panes()).toEqual(['stroke', 'path', 'text', 'line-connections']);
       await expect(page.locator('#overlay .handle[data-handle="pt"]')).toHaveCount(2);
     });
     test('2.1.4 clic su una linea libera: sottotitolo "libera → libera"', async ({ omni }) => {
@@ -191,13 +191,13 @@ test.describe('2 Selezione', () => {
       const { a, b, link } = await omni.scene();
       await omni.clickObj(a.id); await omni.clickObj(b.id, { mods: ['Shift'] });
       const p = await omni.linePoint(link.id); await omni.withKeys(['Shift'], () => omni.mouse.click(p.x, p.y));
-      expect(await omni.panes()).toEqual(['geometry', 'align', 'group', 'fill', 'shadow', 'stroke', 'font', 'textpos', 'typo', 'line', 'label']);
+      expect(await omni.panes()).toEqual(['geometry', 'align', 'group', 'fill', 'shadow', 'stroke', 'text', 'textPosition', 'typography', 'path', 'label']);
       const open = await page.$$eval('#inspector .ins-scroll > .pane:not(.collapsed)', ps => ps.map(p => p.dataset.pane));
       expect(open).toEqual(['align', 'group']);
       await expect(page.locator('#add-properties [data-add-property]')).toHaveCount(0);
-      const path = await omni.openPane('line');
+      const path = await omni.openPane('path');
       await expect(path.locator('[data-k="lineType"]')).toBeHidden();
-      await omni.setField('hops', 'arc', 'line');
+      await omni.setField('hops', 'arc', 'path');
       expect((await omni.obj(link.id)).hops).toBe('arc');
       expect((await omni.obj(a.id)).hops).toBeUndefined();
       expect((await omni.obj(b.id)).hops).toBeUndefined();
@@ -205,14 +205,14 @@ test.describe('2 Selezione', () => {
     test('2.3.2 solo forme: proprietà delle forme con Allinea e Gruppo', async ({ omni }) => {
       const { a, b, c } = await omni.scene();
       await omni.clickObj(a.id); await omni.clickObj(b.id, { mods: ['Shift'] }); await omni.clickObj(c.id, { mods: ['Shift'] });
-      expect(await omni.panes()).toEqual(['geometry', 'align', 'group', 'fill', 'shadow', 'stroke', 'font', 'textpos', 'typo']);
+      expect(await omni.panes()).toEqual(['geometry', 'align', 'group', 'fill', 'shadow', 'stroke', 'text', 'textPosition', 'typography']);
     });
     test('2.3.3 forme + testo: tutte le proprietà della forma', async ({ omni }) => {
       const { a, t } = await omni.scene();
       await omni.clickObj(a.id); await omni.clickObj(t.id, { mods: ['Shift'] });
       const panes = await omni.panes();
-      for (const p of ['align', 'geometry', 'fill', 'stroke', 'font', 'textshadow']) expect(panes).toContain(p);
-      expect(panes).not.toContain('line');
+      for (const p of ['align', 'geometry', 'fill', 'stroke', 'text', 'textShadow']) expect(panes).toContain(p);
+      expect(panes).not.toContain('path');
       await expect(omni.page.locator('#selection-chips')).toContainText('1 forme');
       await expect(omni.page.locator('#selection-chips')).toContainText('1 testi');
     });
@@ -222,7 +222,7 @@ test.describe('2 Selezione', () => {
       p = await omni.linePoint(free.id); await omni.withKeys(['Shift'], () => omni.mouse.click(p.x, p.y));
       const panes = await omni.panes();
       expect(panes).not.toContain('align');
-      expect(panes).toEqual(['group', 'shadow', 'stroke', 'arrows', 'line', 'label', 'font', 'line-connections']);
+      expect(panes).toEqual(['group', 'shadow', 'stroke', 'arrowheads', 'path', 'label', 'text', 'line-connections']);
     });
     test('2.3.5 "Misto" quando i valori differiscono', async ({ omni, page }) => {
       const { a, b } = await omni.scene();
@@ -239,10 +239,10 @@ test.describe('2 Selezione', () => {
     test('2.3.7 select con valori diversi mostra l\'opzione "Misto"', async ({ omni, page }) => {
       const { link, free } = await omni.scene();
       let p = await omni.linePoint(link.id); await omni.mouse.click(p.x, p.y);
-      await omni.setField('lineType', 'curved', 'line');
+      await omni.setField('lineType', 'curved', 'path');
       p = await omni.linePoint(free.id); await omni.withKeys(['Shift'], () => omni.mouse.click(p.x, p.y));
-      await omni.openPane('line');
-      const pane = omni.pane('line');
+      await omni.openPane('path');
+      const pane = omni.pane('path');
       const trigger = pane.locator('[aria-controls="field-choice-lineType"]');
       await expect(trigger).toHaveText('Misto');
       await trigger.click();

@@ -17,7 +17,7 @@ test.describe('30 Etichette con Markdown e LaTeX', () => {
     await page.evaluate((id) => App.select([id]), link.id);
     await omni.setField('labelMode', 'path', 'label');
     expect(await page.evaluate((id) => { const l = App.find(id); return [l.labelMode, l.textMode || 'simple', l.text]; }, link.id)).toEqual(['path', 'simple', 'x^2']);
-    await omni.openPane('font');
+    await omni.openPane('text');
     await expect(page.locator('#inspector .seg[data-seg-k="textMode"]')).toBeHidden();
     await omni.cmd('z');
     expect(await page.evaluate((id) => { const l = App.find(id); return [l.labelMode || 'simple', l.textMode]; }, link.id)).toEqual(['simple', 'latex']);

@@ -50,7 +50,7 @@ test.describe('40 Gantt: nomi, risorse, linea scura, nomi nelle barre', () => {
     await select(page, ids.a);
     const pane = omni.pane('ganttel');
     await expect(pane.locator('[data-inspector-placeholder]')).toHaveCount(0);
-    const add = page.locator('#inspector [data-gantt-res-add]');
+    const add = page.locator('#inspector [data-field-tags="resources"] [data-tags-entry]');
     await add.fill('Anna, Luca'); await add.press('Enter');
     expect(await page.evaluate((id) => App.find(id).gantt.resources, ids.a)).toEqual(['Anna', 'Luca']);
     await expect(pane.getByRole('listitem')).toHaveCount(2);
@@ -64,8 +64,7 @@ test.describe('40 Gantt: nomi, risorse, linea scura, nomi nelle barre', () => {
     const suggestions = pane.locator('datalist#gantt-res-list option');
     await expect(suggestions).toHaveCount(1); // the inspector updates after the selection
     await expect(suggestions.first()).toHaveAttribute('value', 'Luca');
-    await add.fill('Luca');
-    await pane.getByRole('button', { name: 'Aggiungi risorsa' }).click();
+    await add.fill('Luca'); await add.press('Enter');
     expect(await page.evaluate((id) => App.find(id).gantt.resources, ids.d)).toEqual(['Luca']);
     await page.locator('#modern-undo').click();
     await expect(pane.getByRole('listitem')).toHaveCount(0);
@@ -145,7 +144,7 @@ test.describe('40 Gantt: nomi, risorse, linea scura, nomi nelle barre', () => {
     const ids = await gantt(page);
     await param(page, ids.gid, 'resources', true);
     await select(page, ids.d);
-    const add = page.locator('#inspector [data-gantt-res-add]');
+    const add = page.locator('#inspector [data-field-tags="resources"] [data-tags-entry]');
     await add.fill('Marco'); await add.press('Enter');
     await add.fill('Giulia'); await add.blur();
     expect(await page.evaluate((id) => App.find(id).gantt.resources, ids.d)).toEqual(['Marco', 'Giulia']);

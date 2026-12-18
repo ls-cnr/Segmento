@@ -30,7 +30,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     return degrees > 180 ? degrees - 360 : degrees;
   };
   // Optional properties made of several sections: "+ Testo" on a shape, "+ Sagoma" (outline, fill, stroke) on a text.
-  const paneGroups={'text-group':{panes:['font','textpos'],after:'stroke'},'outline-group':{panes:['shape','fill','stroke'],after:'geometry'}};
+  const paneGroups={'text-group':{panes:['text','textPosition'],after:'stroke'},'outline-group':{panes:['shape','fill','stroke'],after:'geometry'}};
   // The sections each kind of selection shows, in order, are its layout in the registry of kinds (Kinds.layout,
   // phase C4); the sections themselves are descriptions in js/inspector.js.
   // Inspector section titles: js/locales, keys pane.<section id>.
@@ -89,7 +89,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         const row=e.target.closest('.canvas-row');if(row&&!e.target.closest('[data-toggle-canvas]')){e.stopImmediatePropagation();A.switchCanvas(+row.dataset.ci);this.selectEntity('area');}
       },true);
       const select=A.select.bind(A);A.select=(...args)=>{this.resetSelectionView();select(...args);};
-      const beginTextEdit=A.beginTextEdit.bind(A);A.beginTextEdit=(o,field)=>{if(o?.type==='line'&&!A.isLocked(o))extraPanes.add(o.id+':label');const result=beginTextEdit(o,field);if(o?.type==='line'&&A.editingId===o.id){this.inspector();paneMap.get('label').classList.remove('collapsed');paneMap.get('font').classList.remove('collapsed');}return result;};
+      const beginTextEdit=A.beginTextEdit.bind(A);A.beginTextEdit=(o,field)=>{if(o?.type==='line'&&!A.isLocked(o))extraPanes.add(o.id+':label');const result=beginTextEdit(o,field);if(o?.type==='line'&&A.editingId===o.id){this.inspector();paneMap.get('label').classList.remove('collapsed');paneMap.get('text').classList.remove('collapsed');}return result;};
       const setTool=A.setTool.bind(A);A.setTool=(...args)=>{this.inspectorOverride=null;this.stencilSelection=null;this.entity=null;if(['shape','line','multipart','text','pen','object','computed'].includes(args[0])&&args[0]!==A.tool)A.select([]);if(args[0]!=='object')$('#object-flyout')?.remove();$('#chooser-flyout')?.remove();setTool(...args);this.inspector();};
       const scroller=$('#scroller');scroller.addEventListener('scroll',()=>this.context(),{passive:true});
       const label=document.createElement('button');label.id='area-caption';label.className='area-caption';label.onclick=()=>this.selectEntity('area');$('#stage').prepend(label);
@@ -109,6 +109,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         const layer = A.workingLayoutLayer();
         if (!layer) return;
         let value = el.type === 'checkbox' ? el.checked : el.value;
+        if (el.dataset.validMin != null) { // a value that must be at least the minimum: an error until it is, empty = automatic
+          const error = el.closest('.ictl')?.querySelector('[data-number-error]'), bad = value !== '' && !(+value >= +el.dataset.validMin);
+          el.toggleAttribute('aria-invalid', bad); if (error) error.hidden = !bad;
+          if (bad) { queueMicrotask(() => el.focus({ preventScroll: true })); return; }
+          if (value === '') { A.setLayoutParam(layer, key, 0); return; }
+        }
         const stepped = el.type === 'number' && el.closest('.field-number');
         const range = stepped && layoutSlider(el);
         const angle = el.hasAttribute('data-angle-input');
@@ -139,7 +145,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const add=document.createElement('div');add.id='add-properties';scroll.after(add);
       ins.addEventListener('click',e=>{
         if(e.target.closest('.pane > header')&&this.paneCategory){for(const p of $$('.ins-scroll > .pane',ins))rememberPane(this.paneCategory,p.dataset.pane,!p.classList.contains('collapsed'));savePaneMemory();}
-        const chip=e.target.closest('[data-add-property]');if(chip){const id=chip.dataset.addProperty;for(const o of A.selectedObjects())extraPanes.add(o.id+':'+id);if(!A.selection.length)extraPanes.add('tool:'+id);for(const pid of paneGroups[id]?.panes||[id]){paneMap.get(pid)?.classList.remove('collapsed');rememberPane(this.paneCategory,pid,true);}savePaneMemory();if(id==='text-group'&&A.selection.length===1&&!A.isLocked(A.selectedObjects()[0])){this.inspector();A.beginTextEdit(A.selectedObjects()[0]);return;}if(id==='shadow')P().applyAll('shadow.type','drop');if(id==='fill'||id==='arrows'){const ts=A.selectedObjects().filter(o=>!A.isLocked(o)&&(id==='fill'?o.type!=='line'&&(!o.fill||o.fill.type==='none'):o.type==='line'&&!this.paneApplied(o,'arrows')));if(ts.length){A.checkpoint();ts.forEach(o=>{if(id==='fill')o.fill={type:'solid',color:'#ffffff',color2:'#b8c8dc',angle:90,...(o.fill||{}),type:'solid'};else o.head='filledArrow';});A.changed();}}if(id==='textshadow'){const ts=A.selectedObjects().filter(o=>o.type!=='line'&&!A.isLocked(o));if(ts.length){A.checkpoint();ts.forEach(o=>{o.textShadow={type:'drop',color:'#000000',opacity:.5,blur:3,dx:1,dy:2,...(o.textShadow||{}),type:'drop'};});A.changed();}}this.inspector();if(id==='label')A.beginTextEdit(A.selectedLine());}
+        const chip=e.target.closest('[data-add-property]');if(chip){const id=chip.dataset.addProperty;for(const o of A.selectedObjects())extraPanes.add(o.id+':'+id);if(!A.selection.length)extraPanes.add('tool:'+id);for(const pid of paneGroups[id]?.panes||[id]){paneMap.get(pid)?.classList.remove('collapsed');rememberPane(this.paneCategory,pid,true);}savePaneMemory();if(id==='text-group'&&A.selection.length===1&&!A.isLocked(A.selectedObjects()[0])){this.inspector();A.beginTextEdit(A.selectedObjects()[0]);return;}if(id==='shadow')P().applyAll('shadow.type','drop');if(id==='fill'||id==='arrowheads'){const ts=A.selectedObjects().filter(o=>!A.isLocked(o)&&(id==='fill'?o.type!=='line'&&(!o.fill||o.fill.type==='none'):o.type==='line'&&!this.paneApplied(o,'arrows')));if(ts.length){A.checkpoint();ts.forEach(o=>{if(id==='fill')o.fill={type:'solid',color:'#ffffff',color2:'#b8c8dc',angle:90,...(o.fill||{}),type:'solid'};else o.head='filledArrow';});A.changed();}}if(id==='textShadow'){const ts=A.selectedObjects().filter(o=>o.type!=='line'&&!A.isLocked(o));if(ts.length){A.checkpoint();ts.forEach(o=>{o.textShadow={type:'drop',color:'#000000',opacity:.5,blur:3,dx:1,dy:2,...(o.textShadow||{}),type:'drop'};});A.changed();}}this.inspector();if(id==='label')A.beginTextEdit(A.selectedLine());}
         const action=e.target.closest('[data-modern-action]')?.dataset.modernAction;if(action&&MODERN_ACTIONS[action])Commands.run(MODERN_ACTIONS[action]);if(action?.startsWith('op-'))Commands.run('shape.'+action.slice(3));
         Inspector.dispatch('click',e);
       });
@@ -150,6 +156,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         e.stopPropagation();e.preventDefault();A.checkpoint();M.resetSection(A.doc,A.canvas(),reset.dataset.resetSection);A.changed();
       },true);
       ins.addEventListener('keydown',e=>{Inspector.dispatch('keydown',e);});
+      Fields.bindTags(ins);ins.addEventListener('tags',e=>{Inspector.dispatch('tags',e);});
       ins.addEventListener('change',e=>{
         if(Inspector.dispatch('change',e))return; // a section's own controls (UML, multipart)
         const el=e.target.closest('[data-layer-k]'),layer=this.selectedLayer();if(!el||!layer)return;
@@ -255,10 +262,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // does the object already use this optional section?
     paneApplied(o,id){switch(id){
       case 'fill':return !!o.fill?.type&&o.fill.type!=='none';
-      case 'arrows':return o.type==='line'&&[o.head,o.tail].some(k=>k&&k!=='none');
-      case 'typo':return !!(+o.font?.tracking||o.font?.kerning===false||(o.kernPairs&&Object.keys(o.kernPairs).length));
+      case 'arrowheads':return o.type==='line'&&[o.head,o.tail].some(k=>k&&k!=='none');
+      case 'typography':return !!(+o.font?.tracking||o.font?.kerning===false||(o.kernPairs&&Object.keys(o.kernPairs).length));
       case 'shadow':return (!!o.shadow?.type&&o.shadow.type!=='none')||o.innerShadow?.type==='inner';
-      case 'textshadow':return !!o.textShadow?.type&&o.textShadow.type!=='none';
+      case 'textShadow':return !!o.textShadow?.type&&o.textShadow.type!=='none';
       case 'image':return !!o.image;
       case 'magnets':return o.type!=='line'&&o.magnets!=null&&String(o.magnets)!=='4';
       case 'label':return o.type==='line'&&!!o.text;
@@ -284,11 +291,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         title=M.displayName(A.canvas().name);subtitle=tr('ins.areaSubtitle',{n:A.canvas().layers.length});glyph='description';base=['csize','units','grid','cfill','bgimage','cdata','inheritance'];
       }else if(this.stencilSelection&&sel.length&&!(sel.length===1&&Kinds.is(sel[0],'computed')&&sel[0].computed)){
         title=M.stencilName(this.stencilSelection.name);subtitle=tr('ins.stencilSubtitle',{section:M.stencilSection(this.stencilSelection.sec)});glyph='category';
-        base=['geometry','fill','stroke','font','connections'];optional=['shadow','image','magnets','data'];
+        base=['geometry','fill','stroke','text','connections'];optional=['shadow','image','magnets','data'];
       }else if(!sel.length&&!creating){
         heading.innerHTML=`<div class="empty-inspector">${icon('near_me')}<strong>${esc(tr('ins.noSelection'))}</strong><p>${tr('ins.noSelectionHint')}</p></div>`;
       }else if(creating){
-        const lineTool=A.tool==='line'||A.tool==='multipart';title=tr(A.tool==='multipart'?'rail.multipart':lineTool?'ins.newLine':A.tool==='text'?'ins.newText':'ins.newShape');subtitle=tr('ins.initialStyle');glyph=lineTool?'conversion_path':A.tool==='text'?'title':'shapes';base=lineTool?['stroke','arrows','line']:['shape','fill','stroke','font','typo','textpos'];optional=['shadow','image'];
+        const lineTool=A.tool==='line'||A.tool==='multipart';title=tr(A.tool==='multipart'?'rail.multipart':lineTool?'ins.newLine':A.tool==='text'?'ins.newText':'ins.newShape');subtitle=tr('ins.initialStyle');glyph=lineTool?'conversion_path':A.tool==='text'?'title':'shapes';base=lineTool?['stroke','arrowheads','path']:['shape','fill','stroke','text','typography','textPosition'];optional=['shadow','image'];
       }else{
         // one object, several, a group, a reference to a custom shape, a complex object: the layout of its kind
         ({title,subtitle,glyph}=Inspector.heading(ctx));layout=ctx.layout;
@@ -305,13 +312,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         for(const [id,mode,req] of Kinds.layoutOf(layout)?.sections||[]){
           if(req&&!when[req]())continue;
           if(id==='align'&&sel.every(o=>A.laidOut(o)))continue; // the automatic layout places them
-          if(id==='typo'&&sel.some(o=>o.type!=='line'&&A.textModeOf(o)!=='simple'))continue; // Markdown and LaTeX have no typography: not even offered
+          if(id==='typography'&&sel.some(o=>o.type!=='line'&&A.textModeOf(o)!=='simple'))continue; // Markdown and LaTeX have no typography: not even offered
           if(mode==='opt'){optional.push(id);if(!applied(id))continue;}
           for(const pid of paneGroups[id]?.panes||[id])if(!base.includes(pid)){base.push(pid);paneDefaults[pid]=mode!=='closed';}
         }
       }
       if(this.inspectorOverride==='properties'&&sel.length){base=[...new Set([...base,'connections','action','note','data'])];}
-      if(sel.length&&types.length===1&&types[0]==='line'&&base.includes('label')&&!base.includes('font')){base.splice(base.indexOf('label')+1,0,'font');paneDefaults.font=paneDefaults.label;}
       this.paneCategory=layout||null;
       const key=[I18n.lang,title,subtitle,creating,this.entity,types.join(),base.join()].join('|');
       if(title){heading.innerHTML=`<span class="inspector-symbol">${icon(glyph)}</span><div><strong>${esc(title)}</strong><small>${esc(subtitle)}</small></div>`;}
@@ -321,7 +327,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         base.forEach((id,index)=>{const pane=paneMap.get(id),position=scroll.children[index+1];if(pane&&position!==pane)scroll.insertBefore(pane,position||null);});
         const nextKind=[this.entity||'',creating?'creating':types.join(),sel.length>1?'multi':'single'].join();
         if(this.paneCategory){for(const id of base)paneMap.get(id)?.classList.toggle('collapsed',!paneOpen(this.paneCategory,id,paneDefaults[id]));initialKind=nextKind;}
-        else if(initialKind!==nextKind){for(const id of base)paneMap.get(id)?.classList.toggle('collapsed',!(id==='fill'&&types[0]==='shape'||id==='font'&&types[0]==='text'||id==='stroke'&&types[0]==='line'||id==='align'||creating&&['shape','fill'].includes(id)||this.entity&&id==='csize'));initialKind=nextKind;}
+        else if(initialKind!==nextKind){for(const id of base)paneMap.get(id)?.classList.toggle('collapsed',!(id==='fill'&&types[0]==='shape'||id==='text'&&types[0]==='text'||id==='stroke'&&types[0]==='line'||id==='align'||creating&&['shape','fill'].includes(id)||this.entity&&id==='csize'));initialKind=nextKind;}
         inspectorKey=key;
       }
       Inspector.update(ctx,id=>paneMap.get(id));
@@ -343,7 +349,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
             :`<span data-inherited-badge="${id}" class="inherited" title="${esc(tr('inheritance.inheritedTitle'))}">${icon('link')}${esc(tr('inheritance.inherited'))}</span>`);
         }
       }
-      if(sel.length>1)for(const id of ['fill','stroke','font','shadow','geometry']){const values=sel.map(o=>JSON.stringify(o[id]));if(values.some(v=>v!==values[0])){const summary=$('.pane-summary',paneMap.get(id));if(summary)summary.textContent=tr('common.mixed');}}
+      if(sel.length>1)for(const [id,prop] of [['fill','fill'],['stroke','stroke'],['text','font'],['shadow','shadow']]){const values=sel.map(o=>JSON.stringify(o[prop]));if(values.some(v=>v!==values[0])){const summary=$('.pane-summary',paneMap.get(id));if(summary)summary.textContent=tr('common.mixed');}}
       if(this.entity==='document'&&!$('#document-defaults-note',heading)){heading.insertAdjacentHTML('beforeend',`<span id="document-defaults-note" class="dummy-label"${tx('ins.documentNote')}</span>`);}
       Inspector.update(ctx,id=>paneMap.get(id),true); // the area's inheritance, the layer, the ends of the lines
       for(const element of $$('[data-k]',ins))if (['INPUT','SELECT'].includes(element.tagName) && sel.length > 1
@@ -364,6 +370,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const layer = A.workingLayoutLayer(), key = input.dataset.layoutK;
       if (!layer) return;
       const value = A.layoutParamTarget(layer, key).value ?? Layout.config(layer)[key];
+      if (input.dataset.validMin != null) { // empty = automatic: + from automatic starts at the minimum, − below it goes back to automatic
+        const raw = Math.round(((+value || 0) + delta) * 1e6) / 1e6, min = +input.dataset.validMin;
+        const next = !+value && delta > 0 ? Math.max(min, raw) : raw < min ? 0 : Math.min(raw, +input.max || Infinity);
+        if (next !== (+value || 0)) A.setLayoutParam(layer, key, next);
+        return;
+      }
       const next = clampToControl(Math.round((+value + delta) * 1e6) / 1e6, layoutSlider(input) || input);
       if (next !== value) A.setLayoutParam(layer, key, next);
     },
@@ -470,7 +482,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         const focusedSegment = params?.contains(focus) ? focus.dataset.layoutSet : null;
         bar._key=key;bar._script=false;
         const seg = (key, label, options, value = L[key]) => Fields.inspectorRows([{
-          label, className: 'lb-item', type: key === 'align' ? 'segmented' : 'segmented/text', property: key,
+          label, className: 'lb-item', type: key === 'align' ? 'segmented/icons' : 'segmented/text', property: key,
           params: { options, value, binding: 'layout-k', action: 'layout-set' },
         }]);
         const layoutField = (label, tooltip, type, property, params) => ({
@@ -481,7 +493,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         const numberSlider = (key, inPoints = false) => {
           const [label, min, max, step, unit, tooltip] = SLIDERS[key];
           const measured = unit === 'len' && !inPoints;
-          return layoutField(label, tooltip, 'number/slider', key, {
+          return layoutField(label, tooltip, 'number/single+slider', key, {
             unit: unit === 'len' ? (measured ? 'length' : 'pt') : unit,
             min, max, step, popupLabel: 'ins.adjustWithSlider', rangeBinding: 'layout-range',
             attrs: measured ? { 'data-layout-length': '' } : {},
@@ -499,6 +511,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
             label, tooltip, className: 'lb-item', controlClass: 'layout-range', controls,
           }]);
         };
+        // sliders that belong together: one group (number/range+group), 24 px apart
+        const sliderGroup = (name, keys) => Fields.inspectorRows([{ type: 'number/range+group', bare: true, params: {
+          ariaLabel: name, binding: 'layout-k', className: 'lb-item', items: keys.map(key => {
+            const [label, min, max, step, unit, tooltip] = SLIDERS[key];
+            return { property: key, label, tooltip, min, max, step, output: 'layout-out',
+              value: this.sliderText(L[key], unit), attrs: { value: L[key], 'data-unit': unit } };
+          }),
+        } }]);
         const ganttVisibility = () => {
           const items = ['nameCol', 'barLabels', 'resources', 'dates', 'percent'].map(property => {
             const text = 'lb.' + property;
@@ -527,12 +547,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         bar.innerHTML=L.type==='gantt'
           ? `<div class="lb-row">${title('lb.title.gantt')}`+
             seg('unit', 'lb.label.unit', [['day',tr('lb.unit.day'),tr('lb.unit.day.t')],['week',tr('lb.unit.week'),tr('lb.unit.week.t')],['month',tr('lb.unit.month'),tr('lb.unit.month.t')]])+
-            slider('unitWidth')+slider('rowHeight')+
-            (L.nameCol!==false?slider('nameWidth'):'')+ganttVisibility()+
+            sliderGroup('lb.gridSize', ['unitWidth','rowHeight',...(L.nameCol!==false?['nameWidth']:[])])+ganttVisibility()+
             (L.resources?Fields.inspectorRows([numberSlider('resourceWidth', true)]):'')+
             parameter('lb.show', 'lb.major.t', 'checkbox', 'majorOn', { text: 'lb.major', checked: L.majorOn })+
             (L.majorOn?seg('major', 'lb.label.majorEvery', ganttPeriods(), Gantt.majorOf(L)):'')+
-            parameter('lb.label.totalUnits', 'lb.totalUnits.t', 'number/single', 'totalUnits', { min: 0, max: 2000, step: 1, unit: tr('lb.totalUnits.' + (L.unit || 'day')), attrs: { value: +L.totalUnits || 0 } })+
+            parameter('lb.label.totalUnits', 'lb.totalUnits.t', 'number/single', 'totalUnits', { min: 1, max: 2000, step: 1, unit: tr('lb.totalUnits.' + (L.unit || 'day')), placeholderKey: 'lb.totalUnits.auto', validation: { min: 1, message: 'ins.needPositive' }, attrs: { value: +L.totalUnits || '' } })+
             parameter('lb.label.startDate', 'lb.startDate.t', 'date', 'startDate', { optional: true, attrs: { value: L.startDate || '' } })+'</div>'+
             `<div class="lb-row lb-ops">${op('gantt-task',tr('gantt.add.task'),tr('gantt.add.task.t'))+op('gantt-summary',tr('gantt.add.summary'),tr('gantt.add.summary.t'))+op('gantt-milestone',tr('gantt.add.milestone'),tr('gantt.add.milestone.t'))+sep+op('gantt-collapse',tr('gantt.collapse'),tr('gantt.collapse.t'),' data-gantt-collapse-label')+sep+op('gantt-excel',tr('gantt.excel.short'),tr('gantt.excel.t'))}</div>`
           : L.type==='swimlane'
@@ -609,7 +628,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           const unit = $('[data-len-unit]', input.parentElement);
           if (unit) unit.textContent = M.measure(A.canvas()).abbr;
         }
-        if (input !== document.activeElement) input.value = displayLayoutNumber(value || 0, input);
+        if (input !== document.activeElement) input.value = input.dataset.validMin != null && !value ? '' : displayLayoutNumber(value || 0, input);
       }
       const root=radial&&Layout.rootOf(layer);
       const dis=(o,v)=>{const b=$(`[data-layout-op="${o}"]`,bar);if(b)b.disabled=!v||layer.locked;};

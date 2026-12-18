@@ -47,7 +47,7 @@ test.describe('10 Computed shape', () => {
     expect(await omni.panes()).toContain('computed');
     await expect(page.locator('#inspector [data-computed="state"]')).toHaveText('Aggiornata');
     await expect(page.locator('#inspector [data-computed="preset"]')).toHaveText('Grafico a torta');
-    expect(await omni.panes()).not.toContain('textpos');
+    expect(await omni.panes()).not.toContain('textPosition');
   });
 
   test('10.2 il doppio clic non apre la modifica del testo; ⌘Z toglie la forma', async ({ omni, page }) => {

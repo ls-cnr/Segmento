@@ -3206,3 +3206,25 @@ Dopo la correzione: 3.11.15 e 3.7.3 rilanciati passano in entrambi i browser; la
 |---|---:|---:|---:|---:|
 | chromium | 1061 | 0 | 2 | 1063 |
 | webkit | 1061 | 0 | 2 | 1063 |
+
+## 2026-12-18 — Inspector secondo il catalogo dei componenti, fronte 1 (branch `refactoring`)
+
+**Cosa c'è**
+- Catalogo (`js/fields.js`) con i nomi della specifica: `color` (palette riempimento, tratto, testo, documento), `number/single+slider` (con limiti propri del cursore), `number/range+group`, `number/pair`, `number/pair+link` e `+slider` (errore senza etichetta del collegamento), `buttons/one`, `toggles` (`aria-pressed`, stato misto), `tags`; estensione `buttons/grid` per Allinea. Tolti `select`, `color/palette`, `color/well`, `number/slider`, `number`, `number/value`, `segmented`, `button`, `button/group`, `unit-equation`.
+- Id dei riquadri della specifica: `path`, `arrowheads`, `text`, `typography`, `textPosition`, `textShadow` (codice, CSS, chip, riepiloghi, test). Ordine e stato iniziale dei riquadri invariati.
+- La linea ha il riquadro Testo (dopo Etichetta); le linee della selezione multipla anche.
+- Valori: interlinea in % a passi di 5; spaziatura con cursore −100…300 (campo fino a 500); tratto a passi di 0,5; punte 0–400 %; colore di ombra e ombra del testo dalla palette del documento; Rifletti come `toggles`.
+- Esc in un campo numerico riporta il valore che aveva; un secondo Esc torna al disegno.
+- Gantt: Colonna, Riga e Nomi in un `number/range+group`; Durata progetto vuota = automatica, un numero minore di 1 viene rifiutato con «Serve un numero maggiore di 0.», − sotto 1 torna ad automatica; Risorse come `tags` (virgola, Invio, uscita dal campo, doppione rifiutato, ⌫ due volte, ×, il focus passa all'etichetta vicina).
+- Relazione UML: tipo come `select/preview` con l'anteprima di ogni relazione; le scelte non ammesse restano disattivate con il motivo.
+- Area e Documento (provvisorio, il resto nel fronte 3): colore dalla palette del documento, pagine e margini come campi singoli con l'unità del disegno, −/+ funzionanti.
+- Specifica copiata in `docs/SPECIFICA_INSPECTOR_COMPONENTI.md` con le scelte di Segmento (§9).
+
+**Test nuovi:** 52.1–52.8 (`BV-inspector-catalogo`); PIANO §52. Aggiornati per i nuovi nomi e componenti i casi di 2.x, 3.1, 3.3, 3.5–3.7, 3.9.4a, 3.17, 12.6, 40.3, 40.8, 41.3, 41.3b.
+
+**Suite completa:** al primo giro 4 difetti, tutti test del Gantt che usavano la vecchia lista Risorse e lo 0 della Durata; adeguati, la seconda suite è pulita.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1089 | 0 | 2 | 1091 |
+| webkit | 1089 | 0 | 2 | 1091 |
