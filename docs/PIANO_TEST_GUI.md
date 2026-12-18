@@ -912,3 +912,21 @@ File: `tests/gui/BW-inspector-dichiarazioni.spec.mjs`. Codice: `js/inspector.js`
 | 53.6 | Elemento del Gantt: inizio contato da 1, − / + attraverso la regola; nel riepilogo i campi sono spenti, con il motivo |
 
 Aggiornati per i nuovi selettori (`data-visible`, `data-model`): 3.1.fill-5, 3.1.fill-7, 3.18.x, 3.17.5, 3.17.8–3.17.12, 38.6, 40.1, 40.3, 40.8, B9.
+
+## 54. Inspector, fronte 3 (branch `refactoring`, 2026-12-18)
+
+File: `tests/gui/BX-inspector-fronte3.spec.mjs`. Codice: `js/fields.js` (componenti `text`, `text+format`, `text/multi*`, `data`; modulo delle proprietà col numero e il colore del catalogo; regole anche sui campi senza riga), `js/datasheet.js` (foglio dati), `js/computed-ui.js` (box Dati), `js/inspector-schema.js` (Note, URL, Area, Documento), `js/inspector-sections.js` (Gruppo e Composta dichiarati), `js/inspector.js` (Livello, letture nelle sezioni con `target`), `js/app/uml.js` (membri controllati riga per riga), `js/profile-ui.js`, `js/app/diagrams.js` (niente segnaposto).
+
+| # | Caso |
+|---|---|
+| 54.1 | Testo con formato (URL): senza protocollo prende `https://`; uno sbagliato non si applica, il messaggio ha l'esempio; Esc torna al valore di prima |
+| 54.2 | Note su più righe: campo largo senza titolo (unico campo del box), cresce con il testo; «Misto» come segnaposto |
+| 54.3 | Membri UML: riga sbagliata segnata e detta («Riga 2: manca il tipo dopo «:».»), le righe giuste si applicano, la sbagliata resta da correggere; «Sintassi» apre il promemoria |
+| 54.4 | Area: lo sfondo è il componente File (nome, anteprima, Rimuovi solo con un'immagine); opacità e ripetizione solo con un'immagine; la griglia è un gruppo di cinque caselle |
+| 54.5 | Dati: nell'inspector solo «Dati…» con il conteggio; il foglio dati (finestra non modale) modifica una cella (passo «Dati»), scambia righe e colonne, legge una tabella incollata; Esc lo chiude e il focus torna su «Dati…»; si chiude se la selezione passa a una forma senza dati |
+| 54.6 | Dati con due grafici: «2 grafici», pulsante spento, l'aiuto lo spiega |
+| 54.7 | Proprietà delle forme Computed: numero del catalogo con il cursore nel popover, − / +; nessun campo colore di sistema né segnaposto nell'inspector |
+| 54.8 | Gruppo e Composta senza `update()`, con `target`; operazioni con le forme visibili per due forme; il Livello ha il gruppo di tre caselle |
+| 54.9 | Nessun `placeholder` né `textarea` nelle dichiarazioni; tipi `data` e `text*` nel catalogo; i costruttori delle parti (`well`, `num`, `check`…) non sono nell'API |
+
+Aggiornati: 10.14, 10.15, 10.16, 10.21, 10.23, 10.26, 10.27, 10.28 (numero del catalogo, foglio dati), 17.15, 34.1, 5.33 (`.shape-ops`), 12.6 (API del catalogo).

@@ -646,8 +646,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         App.changed();
         break;
       }
-      case 'setBg': pickImage((src) => { App.checkpoint(); const old = App.canvas().background; App.canvas().background = { src, opacity: 1, mode: 'fit', ...(old?.repeat ? { repeat: old.repeat } : {}) }; App.changed(); }); break;
-      case 'removeBg': App.checkpoint(); delete App.canvas().background; App.changed(); break;
+      case 'setBg': chooseImageFile($('#inspector [data-file-property="background"]'), (src, name) => {
+        App.checkpoint(I18n.t('ins.backgroundImage')); const old = App.canvas().background;
+        App.canvas().background = { src, name, opacity: 1, mode: 'fit', ...(old?.repeat ? { repeat: old.repeat } : {}) }; App.changed();
+      }); break;
+      case 'removeBg': App.checkpoint(I18n.t('ins.backgroundImage')); delete App.canvas().background; App.changed(); break;
       case 'setDefaults': setAsDefaults(); break;
       case 'restoreDefaults': restoreDefaults(); break;
       case 'removePoint': App.removeLinePoint(); break;
@@ -681,8 +684,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     });
   }
 
-  function imageFileEdit(field) {
-    const doc = App.doc, targets = fieldTargets('image'), types = JSON.parse(field.dataset.fileTypes);
+  // apply(src, name): what to do with the image, when it is not the image of the selected shapes (the area's background)
+  function imageFileEdit(field, apply) {
+    const doc = App.doc, targets = apply ? [] : fieldTargets('image'), types = JSON.parse(field.dataset.fileTypes);
     const selection = () => App.targets().map(o => o.id).join('|');
     const targetKey = selection();
     const status = $('[data-file-error]', field);
@@ -696,7 +700,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       extensions: Object.keys(types),
       showError,
       async load(file) {
-        if (!file || !targets.length || App.doc !== doc) return;
+        if (!file || (!apply && !targets.length) || App.doc !== doc) return;
         const type = types[file.name.split('.').at(-1).toLowerCase()]
           || (Object.values(types).includes(file.type) ? file.type : '');
         if (!type) { showError(); return; }
@@ -707,6 +711,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           const { nw, nh } = await imageDimensions(src);
           if (!nw || !nh) { showError(); return; }
           if (App.doc !== doc) return;
+          if (apply) { apply(src, file.name, nw, nh); return; }
           const current = targets.filter(o => pendingImageLoads.get(o) === request && !App.isLocked(o) &&
             (App.find(o.id) === o || Object.values(App.styles).includes(o)));
           if (!current.length) return;
@@ -720,9 +725,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     };
   }
 
-  function chooseImageFile(field) {
+  function chooseImageFile(field, apply) {
     if (!field) return;
-    const edit = imageFileEdit(field);
+    const edit = imageFileEdit(field, apply);
     if (window.native?.pickImage) {
       native.pickImage(edit.extensions).then(edit.load).catch(edit.showError);
       return;
@@ -734,20 +739,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     input.click();
   }
 
-  function pickImage(cb) {
-    const inp = document.createElement('input');
-    inp.type = 'file'; inp.accept = 'image/*';
-    inp.onchange = async () => {
-      const file = inp.files[0];
-      if (!file) return;
-      try {
-        const src = await readImageFile(file, file.type);
-        const { nw, nh } = await imageDimensions(src);
-        cb(src, nw, nh);
-      } catch { /* an unreadable background leaves the current one in place */ }
-    };
-    inp.click();
-  }
   // ---- refreshing ----
   function common(objs, path) {
     const lineOptions = path === 'hops' ? ['none', 'arc', 'gap'] : labelOptions.get(path);
@@ -778,6 +769,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const targetKey=ts.map(o=>o.id).join('|'),selectionChanged=ins._valueTargets!==targetKey;ins._valueTargets=targetKey;
     const setCtl = (el, v) => {
       if (!selectionChanged && el === document.activeElement && el._typing && !['checkbox','color','range'].includes(el.type) && el.tagName !== 'SELECT') return; // keep what the user is typing
+      if (el.matches('.field-text input, textarea.field-multi')) { if (el !== document.activeElement || selectionChanged) Fields.setText(el, v); return; }
       if (el.type === 'checkbox') { el.checked = v === true || (v === undefined && ['allowConnections', 'font.kerning'].includes(el.dataset.k)); el.indeterminate = v === '__mixed__'; }
       else if (el.type === 'color') { el.value = v && v !== '__mixed__' ? v : '#000000'; el.parentElement.classList.toggle('mixed', v === '__mixed__'); el.parentElement.style.setProperty('--c', el.value); }
       else if (v === '__mixed__') { el.value = ''; if (el.tagName === 'SELECT') el.selectedIndex = -1; }
@@ -963,6 +955,17 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       pan.classList.toggle('on', !!App.imagePan);
       pan.setAttribute('aria-pressed', String(!!App.imagePan));
       pan.hidden = ts.length !== 1;
+    }
+    { // the area's background image, in its file component
+      const file = $('[data-file-property="background"]', ins), bg = App.canvas().background;
+      if (file) {
+        const name = bg?.src ? bg.name || tr('img.embedded') : tr('img.empty'), preview = $('[data-file-preview]', file);
+        $('[data-file-name]', file).textContent = name; $('[data-file-name]', file).title = name;
+        preview.hidden = !bg?.src;
+        if (bg?.src) { if (preview.getAttribute('src') !== bg.src) preview.setAttribute('src', bg.src); } else preview.removeAttribute('src');
+        file.classList.toggle('file-empty', !bg?.src);
+        $('[data-cmd="removeBg"]', file).hidden = !bg?.src;
+      }
     }
     $$('[data-len-unit]', ins).forEach(el => { const dk = el.closest('.num')?.querySelector('[data-dk]'); el.textContent = M.measure(dk ? M.ensureInheritance(App.doc).master : el.closest('[data-pane="units"],[data-pane="grid"]') ? ct : c).abbr; });
     $$('[data-pref]', ins).forEach(el => { el.value = prefs[el.dataset.pref] || el.options[0].value; });

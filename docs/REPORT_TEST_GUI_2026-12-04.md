@@ -3245,3 +3245,25 @@ Dopo la correzione: 3.11.15 e 3.7.3 rilanciati passano in entrambi i browser; la
 |---|---:|---:|---:|---:|
 | chromium | 1094 | 1 | 2 | 1097 |
 | webkit | 1095 | 0 | 2 | 1097 |
+
+## 2026-12-18 — Inspector, fronte 3 (branch `refactoring`)
+
+**Cosa c'è**
+- **Testo (§4.18):** `text`, `text+format` (URL, email, identificatore, data: il valore sbagliato non si applica e il messaggio ha l'esempio; un URL senza protocollo prende `https://` e ha il pulsante per aprirlo), `text/multi` (3–10 righe, cresce), `text/multi+wide` (titolo sopra, nessuno se è l'unico campo del box), `text/multi+wide+mono` (membri UML: controllo riga per riga con la riga segnata e il messaggio, le righe giuste si applicano; «Sintassi» apre il promemoria). «Misto» come segnaposto, Esc ripristina, Invio (⌘Invio su più righe) conferma. Convertiti: Note, URL dell'azione, note dell'Area, descrizione del Documento, attributi e operazioni UML.
+- **Area:** immagine di sfondo con il componente File (nome, anteprima, Rimuovi); opacità e ripetizione solo con un'immagine (condizione `hasBackground`); la griglia è un gruppo di caselle. Il Livello: gruppo di caselle.
+- **Dati (§4.17):** nell'inspector solo «Dati…» con il conteggio e l'aiuto (vuoto, più grafici). Il foglio dati (`js/datasheet.js`) è agganciato all'inspector sopra la tela, largo 420 px, si allarga dal bordo e ricorda la larghezza; ha Scambia righe e colonne, Importa CSV, Incolla (sostituisce tutta la tabella), Fine, il conteggio in fondo; segue la selezione e si chiude con Esc, Fine o un oggetto senza dati. Ogni modifica è un passo «Dati».
+- **Proprietà delle forme Computed e degli Script:** il numero del catalogo (cursore nel popover), il colore con la tavolozza del documento, la data come `text+format`; niente più `<input type="color">` né cursori grezzi nell'inspector (nell'editor dello script restano i campi semplici).
+- **Gruppo e Composta:** dichiarati, senza `update()`: letture della selezione con la loro visibilità. Le regole dichiarate valgono ora anche per i campi senza riga.
+- **Segnaposto:** tolti tutti (profilo, diagnostica dello Script, Computed). **Vecchi costruttori:** non più nell'API di `Fields`; restano dentro il catalogo come parti.
+- **Specifica:** `docs/SPECIFICA_INSPECTOR_COMPONENTI.md` aggiornata con la nuova versione (§4.18, §4.17 col solo pulsante) e le note di Segmento al §9.
+
+**Non ancora fatto nel foglio dati:** collegamento con la tela (evidenziare l'elemento della cella, scegliere la cella con un clic), scelta di un rettangolo di celle, ⌘C, azioni della serie (colore, ordina, sposta).
+
+**Test nuovi:** 54.1–54.9 (`BX-inspector-fronte3`); PIANO §54.
+
+**Suite completa:** tre difetti. Due nel 3.9.5 (Chromium e WebKit): nella riga per aggiungere una coppia di crenatura il nuovo campo testo prendeva tutta la larghezza e il segno ‰ copriva il pulsante «+» (corretto nel CSS della lista). Uno nel test nuovo 54.2 (Chromium): l'inspector ridisegnava il campo prima della verifica di «Misto» (corretto il test). Rilanciati 3.x tipografia e sezione 54: 46 su 46.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1102 | 2 | 2 | 1106 |
+| webkit | 1103 | 1 | 2 | 1106 |

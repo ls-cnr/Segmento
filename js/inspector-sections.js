@@ -21,41 +21,46 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const A = () => window.App, M = () => window.Model, objName = (o) => window.UI.parts.objName(o);
   const opName = (c) => tr({ union: 'group.union', intersection: 'group.intersection', difference: 'ins.subtraction' }[c.op] || 'ins.operation');
 
+  // What these sections show, read from the selection (ctx): a text, or '' when there is nothing to say.
+  const groupHint = (ctx) => {
+    const App = A(), g = ctx.group && M().groupById(App.canvas(), ctx.group);
+    return App.focusGroup ? tr('group.editingHint') : g?.sagoma ? '' : ctx.group ? tr('group.clickAgainHint') : '';
+  };
+  const sagomaNote = (ctx) => {
+    const g = ctx.group && M().groupById(A().canvas(), ctx.group), d = g && g.sagoma && window.ShapeLib?.find(g.sagoma);
+    return d ? tr('shp.refNoteGroup', { name: d.name }) : '';
+  };
+  const showsOps = (ctx) => { const App = A(), sel = App.selectedObjects(); return sel.length >= 2 && sel.some(o => Kinds.can(o, 'operand')) && !sel.some(o => Kinds.is(o, 'sagomaPart')); };
+  const opsHint = () => {
+    const st = A().shapeOpState();
+    return !st ? tr('group.opsOnlyShapes') : !st.union.ok ? tr('group.opsUnavailable', { reason: st.union.reason })
+      : !st.intersection.ok ? tr('group.intersectionUnavailable', { reason: st.intersection.reason.toLowerCase() }) : tr('group.opsResult');
+  };
+  // a readout of the selection: its text from read(ctx), hidden when there is nothing to show
+  const said = (property, read, params = {}, visible = ctx => !!read(ctx)) => ({ type: 'readout', bare: true, property, visible,
+    params: { tag: 'p', className: 'hint', binding: 'model', bind: { read }, ...params } });
+
   Inspector
     // ---- several objects: group them, the operations with shapes; a closed reference to a custom shape ----------
+    // Declared (catalogue §2): each line is a readout of the selection with its own visibility; no update().
     .section('group', {
+      target: ctx => ctx,
       fields: [
-        { type: 'slot', bare: true, params: { tag: 'p', className: 'hint', attrs: { 'data-group-hint': '' } } },
-        { type: 'slot', bare: true, params: { className: 'sagoma-ref', attrs: { hidden: '' }, fields: [
-          { type: 'slot', bare: true, params: { tag: 'span', className: 'sagoma-ref-t' } },
-        ] } },
-        { type: 'slot', bare: true, params: { className: 'shape-ops', attrs: { 'data-shape-ops': '' }, fields: [
-          { render: () => `<span class="sub-title"${tx('group.shapeOps')}</span>` },
-          { type: 'slot', bare: true, params: { tag: 'p', className: 'hint', attrs: { 'data-shape-ops-hint': '' } } },
+        said('groupHint', groupHint, { attrs: { 'data-group-hint': '' } }),
+        said('sagomaNote', sagomaNote, { className: 'hint sagoma-ref', attrs: { 'data-sagoma-ref': '' } }),
+        { type: 'subgroup', bare: true, property: 'shapeOps', visible: 'shapeOps', params: { title: 'group.shapeOps', className: 'shape-ops', fields: [
+          said('opsHint', opsHint, { attrs: { 'data-shape-ops-hint': '' } }, () => true),
         ] } },
       ],
-      update(gp, ctx) {
-        const App = A(), Model = M(), sel = ctx.sel, selGroup = ctx.group, units = App.selectedUnits(), c = App.canvas();
-        $('[data-group-hint]', gp).innerHTML = App.focusGroup ? esc(tr('group.editingHint')) : selGroup && Model.groupById(c, selGroup)?.sagoma ? '' : selGroup ? esc(tr('group.clickAgainHint')) : '';
-        // a closed reference: say where its parts come from (Make a copy is in the command bar)
-        {
-          const box = $('.sagoma-ref', gp);
-          const g = selGroup && Model.groupById(c, selGroup), d = g && g.sagoma && window.ShapeLib?.find(g.sagoma); box.hidden = !d;
-          if (d) { $('.sagoma-ref-t', box).textContent = tr('shp.refNoteGroup', { name: d.name }); }
-        }
-        const box = $('[data-shape-ops]', gp), st = App.shapeOpState();
-        box.hidden = !sel.length || sel.length < 2 || !App.selectedObjects().some(o => Kinds.can(o, 'operand')) || App.selectedObjects().some(o => Kinds.is(o, 'sagomaPart')); // the parts of a closed reference do not change
-        const why = !st ? tr('group.opsOnlyShapes') : !st.union.ok ? tr('group.opsUnavailable', { reason: st.union.reason }) : !st.intersection.ok ? tr('group.intersectionUnavailable', { reason: st.intersection.reason.toLowerCase() }) : tr('group.opsResult');
-        $('[data-shape-ops-hint]', gp).textContent = why;
-      },
     })
     // ---- a shape combined from others: which operation, and the way back --------------------------------------
     .section('compound', {
+      target: ctx => ctx.o?.combined ? ctx.o : null,
       fields: [
-        { type: 'slot', bare: true, params: { tag: 'p', className: 'compound-info', attrs: { 'data-compound-info': '' } } },
+        said('combined', o => tr('compound.info', { op: opName(o.combined), n: o.combined.originals.length }), { className: 'compound-info', attrs: { 'data-compound-info': '' } }),
       ],
-      update(cp, ctx) { const o = ctx.o; if (o?.combined) { const c = o.combined; $('[data-compound-info]', cp).textContent = tr('compound.info', { op: opName(c), n: c.originals.length }); } },
     });
+  Inspector.condition('shapeOps', () => showsOps()); // the operations with shapes: two or more shapes that can be combined
 
   // ---- the layouts of these kinds of selection -------------------------------------------------------------------
   Kinds

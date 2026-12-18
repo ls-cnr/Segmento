@@ -52,8 +52,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // Fills the inspector's Computed pane for o: the properties and the data. Kept as it is while one of its fields
   // has the focus, so that typing is never interrupted by a redraw.
   function inspect(pane, o) {
-    const props = pane.querySelector('[data-computed="props"]'), data = pane.querySelector('[data-computed="data"]');
-    if (!props || !data) return;
+    const props = pane.querySelector('[data-computed="props"]');
+    if (!props) return;
     const sc = Computed.schema(o), c = o.computed;
     const key = JSON.stringify([o.id, I18n.lang, !!sc, sc && Computed.hashOf({ ...o, computed: { ...c, props: {}, data: {} } }), sc?.error, c.props, c.data, c.preset, c.source]);
     if (pane.dataset.computedKey === key) return;
@@ -61,16 +61,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (pane.contains(document.activeElement) && document.activeElement.matches('input, select, textarea') && pane.dataset.computedId === o.id) return;
     pane.dataset.computedKey = key; pane.dataset.computedId = o.id;
     props.replaceChildren(propsForm(o, sc, (d) => Computed.propValue(o, d), (d, v, live) => store(o, (cc) => { cc.props = { ...(cc.props || {}), [d.name]: v }; }, live), 'computed'));
-    data.replaceChildren();
-    if (!sc) return;
-    const { cols, fixed, extra } = columnsOf(sc, c.data);
-    if (!fixed && c.preset) return; // a preset without data
-    data.append(h(`<div class="computed-sub">${esc(tr('computed.data'))}</div>`));
-    data.append(h(Fields.inspectorControl({ type: 'placeholder', property: 'computed-data-table', params: {
-      caption: 'ins.objectData', render: () => '',
-    } })));
-    data.append(dataTable(o, cols.map(x => ({ ...x })), aligned(c.data, cols), fixed,
-      (nc, nr) => store(o, (cc) => { cc.data = { columns: nc.map(x => ({ name: x.name, type: x.type })), rows: clone(nr) }; }, false), extra));
   }
 
   /* ---------- the script editor ---------- */
@@ -271,7 +261,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         })),
         { type: 'slot', bare: true, params: { tag: 'p', className: 'uml-warning', attrs: { 'data-computed': 'error', hidden: '' } } },
         { type: 'slot', bare: true, params: { attrs: { 'data-computed': 'props' } } },
-        { type: 'slot', bare: true, params: { attrs: { 'data-computed': 'data' } } },
       ],
       update(cp, ctx) {
         const A = window.App, o = ctx.o && ctx.o.shape === 'Computed' && ctx.o.computed && window.Computed ? ctx.o : null; if (!o) return;
@@ -281,8 +270,26 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         inspect(cp, o);
       },
     });
+    // «Dati» (tableData, §4.17): the button that opens the data sheet; the table itself is not in the inspector
+    Inspector.section('tableData', {
+      title: 'data.title', icon: 'table_chart',
+      fields: [{ label: 'data.table', type: 'data', property: 'computed.data', params: { binding: 'data' } }],
+      update(cp, ctx) {
+        const sel = ctx.sel || [], one = sel.length === 1 ? sel[0] : null;
+        const button = $('[data-data-open]', cp); if (!button) return;
+        const charts = sel.filter(o => window.DataSheet?.hasData(o));
+        const mixed = charts.length > 1, c = one ? DataSheet.count(one) : { empty: true };
+        const count = mixed ? I18n.t('data.charts', { n: charts.length }) : DataSheet.countText(c);
+        $('[data-data-count]', cp).textContent = count;
+        button.disabled = mixed;
+        button.setAttribute('aria-label', `${I18n.t('data.open')} ${count}`);
+        button.setAttribute('aria-pressed', String(!!one && DataSheet.isOpen() && DataSheet.id === one.id));
+        $('[data-data-help]', cp).textContent = I18n.t(mixed ? 'data.helpMixed' : c.empty ? 'data.helpEmpty' : 'data.help');
+      },
+      on: { click(e, ctx) { const b = e.target.closest('[data-data-open]'); if (!b || b.disabled) return; const o = App.selectedObjects()[0]; window.DataSheet?.toggle(o); } },
+    });
     Kinds.layout('computed', {
-      sections: [['computed', 'open'], ['geometry', 'closed'], ['fill', 'closed'], ['stroke', 'closed'], ['text', 'closed'], ['connections', 'closed'], ['action', 'opt'], ['data', 'opt'], ['note', 'opt']],
+      sections: [['computed', 'open'], ['tableData', 'open', 'tableData'], ['geometry', 'closed'], ['fill', 'closed'], ['stroke', 'closed'], ['text', 'closed'], ['connections', 'closed'], ['action', 'opt'], ['data', 'opt'], ['note', 'opt']],
       heading: ctx => ({ title: Computed.presetName(ctx.o), subtitle: I18n.t('ins.computedSubtitle'), glyph: 'dashboard' }),
     });
   }

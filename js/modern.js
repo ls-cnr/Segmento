@@ -156,7 +156,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         e.stopPropagation();e.preventDefault();A.checkpoint();M.resetSection(A.doc,A.canvas(),reset.dataset.resetSection);A.changed();
       },true);
       ins.addEventListener('keydown',e=>{Inspector.dispatch('keydown',e);});
-      Fields.bindTags(ins);ins.addEventListener('tags',e=>{Inspector.dispatch('tags',e);});
+      Fields.bindTags(ins);Fields.bindText(ins);ins.addEventListener('tags',e=>{Inspector.dispatch('tags',e);});
       ins.addEventListener('change',e=>{
         if(Inspector.dispatch('change',e))return; // a section's own controls (UML, multipart)
         const el=e.target.closest('[data-layer-k]'),layer=this.selectedLayer();if(!el||!layer)return;
@@ -308,7 +308,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         // the sections of this kind of selection, in order: open, closed, or optional (added with a "+" button)
         const applied=(id)=>sel.some(o=>extraPanes.has(o.id+':'+id))||sel.some(o=>this.paneApplied(o,id));
         const nonLine=sel.some(o=>o.type!=='line'),anyLine=sel.some(o=>o.type==='line');
-        const when={text:()=>applied('text-group'),outline:()=>applied('outline-group'),anyText:()=>sel.some(o=>o.isText||!!o.text),anyLine:()=>anyLine,nonLine:()=>nonLine,allLines:()=>!nonLine};
+        const when={text:()=>applied('text-group'),outline:()=>applied('outline-group'),anyText:()=>sel.some(o=>o.isText||!!o.text),anyLine:()=>anyLine,nonLine:()=>nonLine,allLines:()=>!nonLine,tableData:()=>sel.length>0&&sel.every(o=>window.DataSheet?.hasData(o))};
         for(const [id,mode,req] of Kinds.layoutOf(layout)?.sections||[]){
           if(req&&!when[req]())continue;
           if(id==='align'&&sel.every(o=>A.laidOut(o)))continue; // the automatic layout places them

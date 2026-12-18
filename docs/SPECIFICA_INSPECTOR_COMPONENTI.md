@@ -1,5 +1,8 @@
 # Specifica Inspector · componenti, registrazione, gestione
 
+> **Copia di lavoro di Segmento** (2026-12-18). Rispetto all'originale di Claude Design ci sono le scelte prese
+> dopo la verifica del codice; sono segnate con «*Segmento:*» e riassunte nel §9.
+
 Istruzioni per implementare l'inspector dell'editor di diagrammi. Il documento descrive cosa fare e come deve comportarsi l'interfaccia; non contiene codice. Le scelte di implementazione (framework, nomi interni, strutture dati) restano a chi sviluppa, purché il risultato rispetti queste regole.
 
 Riferimenti visivi, nel design «OmniGraffle per Tauri», pagina «Editor Diagrammi Redesign»:
@@ -7,9 +10,6 @@ Riferimenti visivi, nel design «OmniGraffle per Tauri», pagina «Editor Diagra
 - **Turno 9 · catalogo per l'implementazione**: una tessera per ogni variante di ogni componente, con il suo nome. I nomi delle tessere sono quelli usati in questo documento. I numeri «§4.x» delle tessere rimandano alle sezioni qui sotto.
 - **Turno 8 · parte 3, «Box ricostruiti»**: sei inspector completi (forma, testo libero, linea, immagine, Gantt, radiale) costruiti solo con questi componenti.
 - **Specifica UI - Editor Diagrammi.md**: struttura della finestra, token generali, comportamento della selezione. Questo documento la completa per la parte inspector e, dove le due cose non coincidono, prevale questo.
-
-> **Copia di lavoro di Segmento** (2026-12-18). Rispetto all'originale di Claude Design ci sono le scelte prese
-> dopo la verifica del codice; sono segnate con «*Segmento:*» e riassunte nel §9.
 
 Come leggere i nomi delle varianti: `tipo/variante+opzione:stato`. Il **tipo** è il componente (number, color…). La **variante** cambia l'aspetto o la struttura (single, pair…). L'**opzione** aggiunge un elemento (slider, link). Lo **stato** dipende dai dati o dall'interazione e non si richiede (focus, mixed, error, disabled, open). Esempio: `number/pair+link:off` è il campo numerico, variante coppia, con collegamento, in questo momento scollegato.
 
@@ -25,7 +25,7 @@ Gli elementi grafici **non disegnano mai controlli propri**: chiedono componenti
 
 ### 1.2 I tre livelli di registrazione
 
-1. **Catalogo dei componenti** (fornito dall'inspector). I diciassette tipi del §4: header, box, layout, number, color, font, shape, select, segmented, toggles, checkbox, buttons, list, date, file, tags, data. Ognuno sa disegnarsi, gestire gli eventi e leggere e scrivere il proprio valore.
+1. **Catalogo dei componenti** (fornito dall'inspector). I diciotto tipi del §4: header, box, layout, number, color, font, shape, select, segmented, toggles, checkbox, buttons, list, date, file, tags, data, text. Ognuno sa disegnarsi, gestire gli eventi e leggere e scrivere il proprio valore.
 2. **Box condivisi** (registrati una volta, all'avvio). Ogni box ha un identificatore fisso (per esempio «stroke» per Tratto) e contiene le richieste dei suoi componenti, nell'ordine in cui compaiono. Lo stesso box è usato da tutti gli elementi che hanno quella proprietà: così il Tratto di una forma e quello di una linea sono identici. L'elenco e il contenuto sono nel §5.
 3. **Richiesta dell'elemento** (registrata per ogni tipo di elemento). Dice: quale intestazione mostrare, quali box condivisi sono presenti, quali proprietà facoltative si possono aggiungere, ed eventuali box propri dell'elemento (per esempio «Parametri di layout» del Gantt). L'elenco è nel §6.
 
@@ -207,6 +207,7 @@ Esempio a parole, per lo Spessore del tratto: tipo number, variante single con o
 | file (§4.15) | `file`, `file:empty` |
 | tags (§4.16) | `tags`, `tags:empty`, `tags:focus`, `tags:open`, `tags:chipFocus`, `tags:error`, `tags:mixed`, `tags:disabled` |
 | data (§4.17) | `data`, `data:empty`, `data:mixed`, `data:sheet` |
+| text (§4.18) | `text`, `text:empty`, `text:focus`, `text+format`, `text+format:error`, `text:mixed`, `text:disabled`, `text/multi`, `text/multi+wide`, `text/multi+wide+mono`, `text/multi+mono:error`, `text/multi+mono:open` |
 
 Gli stati elencati per un componente esistono anche per gli altri dove ha senso, con l'aspetto del §1.11 (per esempio `select:mixed`, `date:error`, `font:disabled`), anche se il catalogo non ha una tessera per ognuno.
 
@@ -296,6 +297,7 @@ Ogni sezione ha tre parti: **A. Varianti** (cosa si vede nel catalogo e come si 
 - **Riga doppia**: un'etichetta e due componenti da 88 px ciascuno. Ammessa solo per componenti che stanno in 88 px: `number/angle`, `toggles` con al massimo due pulsanti, `color`, `shape`. Esempio: «Rotazione» con l'angolo a sinistra e Rifletti a destra. I componenti che hanno già due metà al loro interno (`number/pair`, `buttons/two`) non sono righe doppie.
 - **Sottogruppo**: un titolo (per esempio «Griglia», «Colonne», «Progetto»). Vale fino al sottogruppo successivo. Solo nei box con più di 7 righe.
 - **Aiuto**: parametro «aiuto» del componente (§2).
+- **Titolo sopra un testo largo**: un testo su più righe a tutta larghezza del box (`text/multi+wide`, §4.18) ha il nome sopra, disegnato come un sottogruppo. È l'unica eccezione alla regola delle etichette a sinistra: il titolo è una sezione del box, non l'etichetta di un campo stretto.
 - **Aggiungi proprietà**: generato dall'inspector.
 
 **C. Rappresentazione e gestione**
@@ -860,13 +862,13 @@ Un elenco di parole libere, per esempio le risorse di un'attività o le parole c
 
 ### 4.17 Dati · `data`
 
-Per gli oggetti che contengono una tabella di dati, come i grafici. **La tabella non sta nell'inspector**: in 264 px una griglia di celle è scomoda e cresce senza limiti. L'inspector mostra un'anteprima dei dati e le serie; i numeri si modificano nel **foglio dati**, una superficie che si apre agganciata al bordo sinistro dell'inspector, sopra il canvas, larga quanto serve e collegata all'oggetto sul canvas.
+Per gli oggetti che contengono una tabella di dati, come i grafici. **La tabella non sta nell'inspector**: in 264 px una griglia di celle è scomoda e cresce senza limiti. L'inspector mostra **solo il pulsante «Dati…»** con il conteggio; valori, serie, righe e incolla stanno nel **foglio dati**, una superficie che si apre agganciata al bordo sinistro dell'inspector, sopra il canvas, larga quanto serve e collegata all'oggetto sul canvas.
 
 **A. Varianti**
 
 | Nome | Quando | Nella richiesta |
 |---|---|---|
-| `data` | Oggetto con dati: anteprima, serie, Apri tabella e Incolla | Tipo data |
+| `data` | Oggetto con dati: solo il pulsante «Dati…» con il conteggio | Tipo data |
 | `data:empty` | Stato: l'oggetto non ha ancora dati | — |
 | `data:mixed` | Stato: più oggetti con dati selezionati insieme | — |
 | `data:sheet` | Stato: foglio dati aperto | — |
@@ -880,8 +882,7 @@ Il componente `data` occupa da solo il box «Dati» (identificatore «tableData�
 | proprietà collegata | sì | La tabella: categorie (le righe), serie (le colonne) e valori. |
 | nomi | sì | Come si chiamano righe e colonne per questo oggetto: per esempio «Categoria» e «serie». Servono per le intestazioni e i messaggi («Aggiungi serie»). |
 | tipo dei valori | sì | Numeri (predefinito) oppure testo, per colonna se l'oggetto lo prevede. |
-| colore delle serie | no | Se l'oggetto ha un colore per serie: da quale palette sceglierlo (§4.5). Senza, nell'inspector le serie non hanno il campione. |
-| anteprima | no | Come disegnare l'anteprima: «colonne» (predefinita), «linee» o «torta», secondo il tipo di grafico. |
+| colore delle serie | no | Se l'oggetto ha un colore per serie: da quale palette sceglierlo (§4.5). Il colore si sceglie nel foglio dati, dalle azioni della colonna della serie. |
 | limiti | no | Numero massimo di righe e di serie, valori ammessi (per esempio solo positivi), con i messaggi. |
 | collegamento al canvas | sì | Una regola che, dato un valore (riga, serie), indica l'elemento disegnato sul canvas, e l'inverso. Serve per evidenziare la barra di una cella e per portare alla cella con un clic su una barra. |
 | attivo, visibile | no | §2. |
@@ -890,19 +891,18 @@ Il componente `data` occupa da solo il box «Dati» (identificatore «tableData�
 
 *Nell'inspector (`data`)*
 
-- **Tabella**: riga con etichetta «Tabella» e un riquadro a tutta larghezza (184 × 56, angoli 8, fondo bianco, bordo interno 1 px #D6D6DB, interno 6 10 6 8). Dentro: a sinistra un micro‑grafico 88 × 40 disegnato con i dati veri, nei colori delle serie; un filetto verticale; il conteggio «4 righe» e «2 serie» (numeri in grassetto #1D1D1F, testo 11 px #55555A); a destra l'icona `open_in_full` 15 px #6E6E73. Tutto il riquadro è un pulsante che apre il foglio dati. Il suo nome per gli screen reader dice cosa contiene («Apri la tabella dei dati: 4 righe, 2 serie»).
-- **Serie**: etichetta «Serie» e una voce per serie, alta 24 senza spazio tra le voci (come i gruppi del §4.11): campione 16 × 16 (angoli 4) che apre la palette del colore come in §4.5, nome della serie, e a destra una piccola linea dell'andamento (44 × 14) nel colore della serie. I nomi qui non si modificano: si cambiano nel foglio dati. Oltre 6 serie, si mostrano le prime 5 e la riga «e altre N».
-- **Pulsanti** (`buttons/two`): «Apri tabella» (icona `table_chart`) e «Incolla» (icona `content_paste`). Con il foglio aperto, «Apri tabella» resta premuto (fondo accento tenue, bordo e testo accento) e un clic lo chiude.
-- **Aiuto**: «Incolla accetta dati copiati da un foglio di calcolo o da un file CSV.»
-- **Incolla** prende gli appunti (testo separato da tabulazioni, come lo copiano i fogli di calcolo, oppure CSV con virgola o punto e virgola) e sostituisce tutta la tabella. Prima riga e prima colonna diventano intestazioni se contengono testo. Se gli appunti non contengono una tabella, compare un messaggio d'errore sotto i pulsanti e non cambia nulla. Un passo di annulla.
-- `data:empty`: al posto del micro‑grafico un riquadro rigato con l'icona `table_chart` e «Nessun dato»; niente Serie; i pulsanti restano.
-- `data:mixed`: nel riquadro «N grafici selezionati, dati diversi» (senza icona e senza azione); niente Serie; «Apri tabella» disattivato e l'aiuto «Per vedere e modificare i dati seleziona un solo grafico.»
+- Una sola riga: etichetta «Tabella» e il pulsante «Dati…» a tutta larghezza (184 × 28, stile dei pulsanti §4.12): icona `table_chart` 16 px, testo «Dati…», e a destra il conteggio «4 righe · 2 serie» in 11 px #6E6E73. Sotto, l'aiuto «Apre il foglio dati: valori, serie, righe e incolla.»
+- Il pulsante apre e chiude il foglio dati; con il foglio aperto resta premuto (fondo accento tenue, bordo e testo accento). Il suo nome per gli screen reader comprende il conteggio.
+- Nell'inspector non ci sono anteprime, elenchi di serie né pulsanti per incollare o aggiungere: tutto sta nel foglio.
+- `data:empty`: il conteggio diventa «Nessun dato»; l'aiuto «Apre il foglio dati vuoto, dove scrivere o incollare.»
+- `data:mixed`: il conteggio diventa «N grafici»; il pulsante è disattivato e l'aiuto dice «Per vedere e modificare i dati seleziona un solo grafico.»
 
 *Il foglio dati (`data:sheet`)*
 
 - **Dove**: agganciato al bordo sinistro dell'inspector, sopra il canvas, alto quanto l'inspector meno 14 px sopra e sotto. Largo 420 px all'apertura; si allarga o si stringe trascinando il bordo sinistro (da 320 px a metà della finestra) e ricorda la larghezza. Fondo bianco, angoli 10 a sinistra e diritti dalla parte dell'inspector, ombra verso il canvas `-10px 0 28px rgba(0,0,0,.14)`. Il canvas sotto resta visibile e utilizzabile.
-- **Intestazione** (filetto sotto): titolo «Dati» 13 px semibold e, sotto, il nome dell'oggetto 11 px #6E6E73; a destra due pulsanti a icona 28 × 28 («Scambia righe e colonne» `swap_horiz`, «Importa CSV…» `upload_file`) e il pulsante «Fine».
-- **Griglia**: una vera tabella, con la riga delle intestazioni e la prima colonna sempre visibili mentre si scorre. Celle alte 28, bordi 1 px #E6E6EA. Intestazioni: fondo #F7F7F9, 11 px semibold #55555A; l'intestazione di una serie ha il campione 9 px, il nome e un piccolo pulsante `expand_more` per le sue azioni (Rinomina, Sposta a sinistra/destra, Ordina, Elimina serie). Intestazioni di riga 12 px #1D1D1F, con le stesse azioni per le righe dal clic destro. Numeri allineati a destra, cifre tabellari, nel formato della lingua (virgola decimale).
+- **Intestazione** (filetto sotto): titolo «Dati» 13 px semibold e, sotto, il nome dell'oggetto 11 px #6E6E73; a destra due pulsanti a icona 28 × 28 («Scambia righe e colonne» `swap_horiz`, «Importa CSV…» `upload_file`), il pulsante «Incolla» (icona `content_paste`) e il pulsante «Fine».
+- **Griglia**: una vera tabella, con la riga delle intestazioni e la prima colonna sempre visibili mentre si scorre. Celle alte 28, bordi 1 px #E6E6EA. Intestazioni: fondo #F7F7F9, 11 px semibold #55555A; l'intestazione di una serie ha il campione 9 px, il nome e un piccolo pulsante `expand_more` per le sue azioni (Rinomina, Colore, Sposta a sinistra/destra, Ordina, Elimina serie). Intestazioni di riga 12 px #1D1D1F, con le stesse azioni per le righe dal clic destro. Numeri allineati a destra, cifre tabellari, nel formato della lingua (virgola decimale).
+- **Incolla** (nell'intestazione): prende gli appunti (testo separato da tabulazioni, come lo copiano i fogli di calcolo, oppure CSV con virgola o punto e virgola) e sostituisce tutta la tabella; prima riga e prima colonna diventano intestazioni se contengono testo. Se gli appunti non contengono una tabella, compare un messaggio e non cambia nulla. Un passo di annulla. Per incollare a partire da una cella si usa ⌘V.
 - In fondo alla tabella una colonna «+ Serie» e una riga «+ Riga» (testo 11 px color accento, celle con fondo #FBFBFC): un clic aggiunge e porta il cursore nella nuova intestazione.
 - **Cella scelta**: bordo interno 2 px color accento; la sua intestazione di colonna e di riga hanno fondo accento tenue e testo accento.
 - **Collegamento con il canvas**: la cella scelta (o sotto il puntatore) evidenzia sul canvas il suo elemento (per esempio la barra) con un anello bianco di 2 px e blu di 2 px e un'etichetta blu con il valore. Con il foglio aperto, un clic su una barra del grafico sceglie la sua cella. È il modo più rapido per trovare «quel numero lì».
@@ -919,10 +919,79 @@ Il componente `data` occupa da solo il box «Dati» (identificatore «tableData�
 
 *Foglio dati: apertura e chiusura*
 
-- Si apre con «Apri tabella», con un clic sull'anteprima, oppure con un doppio clic sull'oggetto quando si sta già lavorando sui dati (a discrezione dell'app).
-- Resta aperto mentre si lavora; non è modale. Si chiude con «Fine», con Esc fuori da una modifica, con un nuovo clic su «Apri tabella», o se la selezione cambia verso un oggetto senza dati. Se si seleziona un altro grafico, il foglio mostra i suoi dati.
-- Alla chiusura il focus torna su «Apri tabella».
+- Si apre con il pulsante «Dati…», oppure con un doppio clic sull'oggetto quando si sta già lavorando sui dati (a discrezione dell'app).
+- Resta aperto mentre si lavora; non è modale. Si chiude con «Fine», con Esc fuori da una modifica, con un nuovo clic su «Dati…», o se la selezione cambia verso un oggetto senza dati. Se si seleziona un altro grafico, il foglio mostra i suoi dati.
+- Alla chiusura il focus torna sul pulsante «Dati…».
 - Agli screen reader è una finestra non modale con il nome «Foglio dati», che contiene una griglia di dati; le intestazioni sono dichiarate come tali.
+
+### 4.18 Testo · `text`
+
+Testo libero o con un formato: su una riga (nome, URL, stereotipo) o su più righe (note, attributi e operazioni UML).
+
+**A. Varianti**
+
+| Nome | Quando | Nella richiesta |
+|---|---|---|
+| `text` | Testo breve su una riga (Nome, Stereotipo) | Tipo text |
+| `text:empty` | Stato: vuoto, con il segnaposto | Parametro segnaposto |
+| `text:focus` | Stato: si sta scrivendo; con lunghezza massima compare il conteggio | — |
+| `text+format` | Testo con un formato da rispettare (URL, email, identificatore) | Parametro formato |
+| `text+format:error` | Stato: formato non rispettato | — |
+| `text:mixed` | Stato: testi diversi tra gli oggetti | — |
+| `text:disabled` | Stato: non modificabile | — |
+| `text/multi` | Testo su più righe nella colonna dei controlli (Descrizione) | Righe: più |
+| `text/multi+wide` | Testo su più righe a tutta larghezza del box (Note) | Righe: più; larghezza: box |
+| `text/multi+wide+mono` | Testo strutturato, una voce per riga, carattere monospaziato (attributi e operazioni UML) | In più: carattere monospaziato |
+| `text/multi+mono:error` | Stato: una riga non rispetta la sintassi | Parametro validazione per riga |
+| `text/multi+mono:open` | Stato: promemoria della sintassi aperto | Parametro sintassi |
+
+**B. Richiesta**
+
+| Parametro | Obbligatorio | Significato |
+|---|---|---|
+| etichetta | sì, salvo un testo largo che è l'unico campo del box | Su una riga e in `text/multi`: colonna a sinistra. In `text/multi+wide`: titolo sopra, come un sottogruppo (§4.3). Se il testo largo è l'unico contenuto del box (Note), nessuna etichetta: vale il titolo del box. |
+| proprietà collegata | sì | Il testo. |
+| righe | no (predefinito: una) | «una» oppure «più». Con «più»: righe minime (predefinite 3) e massime (predefinite 10) dell'altezza automatica. |
+| larghezza | no (predefinito: colonna) | Solo per «più»: «colonna» (184) o «box» (264). Il testo largo si usa quando le righe sono lunghe (codice, membri UML) o il campo è l'unico del box. |
+| carattere | no (predefinito: normale) | «normale» o «monospaziato» (per testo strutturato, dove allineare i caratteri aiuta). |
+| segnaposto | no | Cosa scrivere, in breve («nessuno», «https://», «Una nota su questo oggetto»). Mai istruzioni lunghe. |
+| formato | no (predefinito: libero) | «libero», «URL», «email», «identificatore» (lettere, cifre, trattino basso, senza spazi), oppure una regola dell'elemento che riceve il testo e dice se va bene, con il messaggio. |
+| lunghezza massima | no | Numero di caratteri. Oltre l'80 % compare il conteggio «32/40». |
+| validazione per riga | no; solo «più» | Una regola che riceve una riga e restituisce niente oppure il messaggio dell'errore (per esempio la sintassi di un attributo UML). |
+| sintassi | no; solo «più» | Il promemoria della sintassi: righe «nome — esempio», mostrate dal pulsante «Sintassi» al posto di un paragrafo d'aiuto. |
+| aggiornamento | no (predefinito: alla conferma) | «alla conferma» o «dal vivo». Dal vivo: il canvas si aggiorna dopo 250 ms di pausa nello scrivere (utile per vedere la classe UML mentre la si compone). |
+| attivo, visibile, aiuto | no | §2. |
+
+**C. Rappresentazione e gestione**
+
+*Una riga (`text`)*
+
+- Campo nella colonna dei controlli, a tutta larghezza (184 × 28), angoli 6, fondo #ECECF0, interno 0 8 px, testo 12 px #1D1D1F. Segnaposto in #636368 (5,1:1 sul fondo grigio).
+- Invio, Tab o uscita dal campo confermano; Esc riporta il testo di prima. Un passo di annulla per conferma (non per tasto).
+- `:focus`: fondo bianco e anello blu di 2 px. Con lunghezza massima, oltre l'80 % compare a destra il conteggio «32/40» (11 px #6E6E73, cifre tabellari); al limite non si scrivono altri caratteri e lo screen reader lo annuncia.
+- `text+format` con formato URL: se manca il protocollo si aggiunge «https://» alla conferma. Se l'indirizzo è valido, a destra compare un pulsante 22 × 22 con l'icona `open_in_new` 15 px che lo apre nel browser di sistema («Apri il link nel browser»).
+- `text+format:error`: alla conferma di un testo che non rispetta il formato, anello rosso #B42318, messaggio rosso sotto la riga con un esempio corretto («Indirizzo non valido. Esempio: https://esempio.it»), testo non applicato, focus nel campo; Esc riporta il testo di prima.
+- `:mixed`: «Misto» in #55555A; con il focus il campo si svuota e il testo scritto vale per tutti gli oggetti.
+- `:disabled`: §1.11.
+
+*Più righe (`text/multi`)*
+
+- Nella colonna dei controlli (184), con l'etichetta a sinistra allineata alla prima riga. Fondo #ECECF0, angoli 6, interno 6 8 px, interlinea 16 px. Nessuna maniglia per ridimensionare: l'altezza **cresce da sola** con il testo, dalle righe minime alle massime (predefinite 3–10, cioè 60–172 px); oltre, il campo scorre.
+- Invio va a capo. Conferma: uscita dal campo o ⌘Invio. Esc riporta il testo di prima. Tab passa al controllo successivo (non inserisce tabulazioni).
+
+*Più righe, larghe (`text/multi+wide`)*
+
+- A tutta larghezza del box (264). Il nome sta sopra come un sottogruppo (titolo 11 px semibold #55555A con filetto), oppure manca se il testo è l'unico campo del box (Note): in questo caso il campo è collegato al titolo del box per gli screen reader.
+- Con `+mono`: carattere monospaziato 11,5 px, interlinea 16 px.
+
+*Sintassi e validazione per riga (`text/multi+mono:open`, `:error`)*
+
+- Sotto l'ultimo campo che la usa, la riga d'aiuto «Una voce per riga.» seguita dal pulsante «Sintassi» (icona `info` 13 px, testo 11 px accento). Il pulsante apre un piccolo riquadro (popup del §1.10, largo quanto il box) con il promemoria: a sinistra il nome (11,5 px #6E6E73), a destra l'esempio con le parti in carattere monospaziato su fondo #F2F2F5. Sostituisce i paragrafi d'aiuto lunghi.
+- La validazione per riga si applica alla conferma (o, con l'aggiornamento dal vivo, dopo la pausa). Per la prima riga sbagliata: anello rosso sul campo, la riga ha un fondo rosato e una barretta rossa di 3 px a sinistra, e sotto il campo il messaggio rosso con il numero di riga («Riga 2: manca il tipo dopo «:».»). Se le righe sbagliate sono più d'una, il messaggio aggiunge «e altre N». Le righe valide si applicano comunque; quelle sbagliate restano nel testo, non nel disegno.
+
+*Accessibilità*
+
+- Ogni campo ha il nome dell'etichetta, del titolo sopra o del titolo del box. Errori: campo non valido con il messaggio collegato. Il pulsante «Sintassi» dichiara se il promemoria è aperto. Il conteggio dei caratteri viene annunciato solo al limite.
 
 ---
 
@@ -1076,6 +1145,8 @@ Area e Documento (pannello Livelli) mantengono il loro inspector della Specifica
 | Azioni | `buttons` |
 | Elenchi di parole libere (risorse, parole chiave) | `tags` |
 | Tabella di dati di un grafico | `data` (foglio dati fuori dall'inspector) |
+| Testo breve, anche con formato (Nome, URL, Stereotipo) | `text`, `text+format` |
+| Testo su più righe (Note, attributi e operazioni UML) | `text/multi`, `text/multi+wide`, `+mono` per il testo strutturato |
 
 Regole dei box: prima riga il Tipo, se la proprietà ha varianti; dopo un colore, la sua opacità; un nome solo per ogni proprietà e mai lo stesso nome per due cose diverse; sottogruppi solo oltre 7 righe; aiuti di una riga, testi lunghi nel pulsante (i) dell'intestazione.
 
@@ -1103,6 +1174,8 @@ Regole dei box: prima riga il Tipo, se la proprietà ha varianti; dopo un colore
 - **Selezione multipla**: il box Percorso compare se almeno un oggetto è una linea (`anyLine`), non solo se lo sono tutti.
 - **Cursori invece di campi singoli**: Sfocatura e Distanza delle ombre restano `number/range`; il Raggio del Radiale resta `number/range`; la Dimensione del font usa i passi delle misure di serie.
 - **`buttons/grid`**: estensione per la griglia di Allinea e distribuisci (pulsanti con sola icona, quattro per riga). Non è nel catalogo originale.
-- **Eccezione temporanea**: attributi e operazioni delle classi UML sono ancora `textarea`; vanno sostituiti con un componente del catalogo.
+- **Membri UML**: attributi e operazioni sono `text/multi+wide+mono` (§4.18) con il controllo riga per riga e il promemoria «Sintassi».
 - **Tipo di relazione UML**: `select/preview` (sei scelte, oltre la soglia di quattro del §4.8).
-
+- **Dati (§4.17)**: il pulsante «Dati…» e il foglio dati agganciato all'inspector ci sono, con Incolla, Importa CSV, Scambia righe e colonne, Fine e la larghezza ricordata. La griglia è quella di prima (celle, Tab, Invio, ⌘V da una cella, + riga, + serie). Mancano ancora: il collegamento con il canvas (evidenziare l'elemento della cella, scegliere la cella con un clic sull'elemento), la scelta di un rettangolo di celle, ⌘C, le azioni della serie (colore, ordina, sposta) e Invio/F2 come nel foglio di calcolo.
+- **Icone**: il sottoinsieme del font Material Symbols dell'app non ha `table_chart`, `swap_horiz` e `upload_file`; al loro posto le icone dell'app (`pData`, `swap`) e `upload`.
+- **Date dei profili**: un attributo `date` di un profilo è `text+format` con il formato data (AAAA-MM-GG).

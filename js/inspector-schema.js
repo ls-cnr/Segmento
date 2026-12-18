@@ -411,13 +411,13 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       ], 'shape'),
       sec('action', 'ins.linksAndActions', 'pAction', [
         field('ins.onClick', 'select/text', 'action.type', { options: [['none', 'ins.doesNothing'], ['url', 'ins.opensAURL'], ['canvas', 'ins.jumpsToArea'], ['next', 'ins.jumpsToNextArea'], ['prev', 'ins.jumpsToPreviousArea'], ['layer', 'ins.showsOrHidesALayer']] }),
-        field('ins.url', 'text', 'action.url', { placeholder: 'https://' }, { visible: 'actionUrl' }),
+        field('ins.url', 'text+format', 'action.url', { format: 'url', placeholder: 'https://' }, { visible: 'actionUrl' }),
         field('ins.area', 'select/text', 'action.canvas', { source: 'canvases' }, { visible: 'actionCanvas' }),
         field('ins.layer', 'select/text', 'action.layer', { source: 'layers' }, { visible: 'actionLayer' }),
         hint('ins.tryTheActionsWithTheBrowse'),
       ], 'selected'),
       sec('note', 'ins.notes', 'pNote', [
-        field('', 'textarea', 'notes', { placeholderKey: 'ins.aNoteAboutThisObject' }, { bare: true }),
+        field('', 'text/multi+wide', 'notes', { placeholderKey: 'ins.aNoteAboutThisObject', ariaLabel: 'ins.notes' }),
       ], 'selected'),
       objectDataSection(),
     ]);
@@ -436,11 +436,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         field('ins.color', 'color', 'fill.color', { ...canvas, palette: 'document' }),
       ], 'canvas'),
       sec('bgimage', 'ins.backgroundImage', 'pImage', [
-        field('', 'placeholder', 'area-background-file', { caption: 'ins.backgroundImage', fields: [
-          buttons(button('setBg', 'ins.setImage'), button('removeBg', 'ins.remove')),
-        ] }, { bare: true }),
-        field('ins.opacity', 'number/range', 'background.opacity', { ...canvas, min: 0, max: 1, step: 0.05, readout: 'percent' }),
-        field('ins.bgSpread', 'select/text', 'background.repeat', { ...canvas, options: [['area', 'ins.bgOnce'], ['page', 'ins.bgEveryPage']] }, fixed),
+        field('img.file', 'file', 'background', { types: IMAGE_TYPES,
+          choose: { property: 'setBg', text: 'img.choose', icon: 'pImage' },
+          remove: { property: 'removeBg', text: 'ins.remove' },
+        }),
+        field('ins.opacity', 'number/range', 'background.opacity', { ...canvas, min: 0, max: 1, step: 0.05, readout: 'percent' }, { visible: 'hasBackground' }),
+        field('ins.bgSpread', 'select/text', 'background.repeat', { ...canvas, options: [['area', 'ins.bgOnce'], ['page', 'ins.bgEveryPage']] }, { visible: ['fixedArea', 'hasBackground'] }),
       ], 'canvas'),
       sec('units', 'ins.units', 'pUnits', [
         field('ins.rulerUnits', 'select/text', 'units', { ...canvas, options: Object.keys(M.UNITS).map(k => [k, 'unit.option.' + k]) }),
@@ -450,15 +451,15 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       sec('grid', 'ins.grid', 'pGrid', [
         field('ins.majorSpacing', 'number/single', 'grid.major', { ...canvas, unit: 'length', min: 0.01 }),
         field('ins.minorSteps', 'number/single', 'grid.minor', { ...canvas, unit: '', min: 1, step: 1 }),
-        field('', 'checkbox', 'grid.show', { ...canvas, text: 'ins.showGridLines' }),
-        field('', 'checkbox', 'grid.showMajor', { ...canvas, text: 'ins.majorLines' }),
-        field('', 'checkbox', 'grid.snap', { ...canvas, text: 'ins.snapToGrid' }),
-        field('', 'checkbox', 'grid.front', { ...canvas, text: 'ins.gridInFront' }),
-        field('', 'checkbox', 'grid.print', { ...canvas, text: 'ins.printGrid' }),
+        field('ins.options', 'checkbox/group', 'grid', { ariaLabel: 'ins.grid', binding: 'ck', items: [
+          { property: 'grid.show', text: 'ins.showGridLines' }, { property: 'grid.showMajor', text: 'ins.majorLines' },
+          { property: 'grid.snap', text: 'ins.snapToGrid' }, { property: 'grid.front', text: 'ins.gridInFront' },
+          { property: 'grid.print', text: 'ins.printGrid' },
+        ] }),
       ], 'canvas'),
       sec('cdata', 'ins.areaData', 'pData', [
         field('ins.name', 'text', 'name', canvas),
-        field('', 'textarea', 'notes', { ...canvas, placeholderKey: 'ins.areaNote' }, { bare: true }),
+        field('ins.notes', 'text/multi+wide', 'notes', { ...canvas, placeholderKey: 'ins.areaNote' }),
       ], 'canvas'),
     ]);
 
@@ -479,7 +480,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         field('ins.authors', 'text', 'info.authors', document),
         field('ins.version', 'text', 'info.version', document),
         field('ins.copyright', 'text', 'info.copyright', document),
-        field('', 'textarea', 'info.description', { ...document, placeholderKey: 'ins.description' }, { bare: true }),
+        field('ins.description', 'text/multi', 'info.description', { ...document, placeholderKey: 'ins.description', rows: [3, 10] }),
       ], 'document'),
     ]);
   }
@@ -525,6 +526,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       actionCanvas: c => action(c) === 'canvas',
       actionLayer: c => action(c) === 'layer',
       fixedArea: c => c.canvas?.mode === 'fixed',
+      hasBackground: c => !!c.canvas?.background?.src,
       hasImage: c => images(c).length > 0,
       imageZoomable: c => images(c).some(image => ['natural', 'tile'].includes(image.placement)),
       singleLine: () => !!line(),

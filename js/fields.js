@@ -435,7 +435,12 @@
         return;
       }
       const delta = ev.target.closest('[data-number-delta]');
-      if (delta) { step(delta.closest('.field-number').querySelector('input'), +delta.dataset.numberDelta * (ev.shiftKey ? 10 : 1)); return; }
+      if (delta) {
+        const input = delta.closest('.field-number').querySelector('input'), by = +delta.dataset.numberDelta * (ev.shiftKey ? 10 : 1);
+        // a control with its own handler (a form of properties) takes the step with field-step
+        if (input.dispatchEvent(new CustomEvent('field-step', { detail: by, bubbles: true, cancelable: true }))) step?.(input, by);
+        return;
+      }
       const shape = ev.target.closest('.shape-picker [data-shape]');
       if (shape) {
         const panel = shape.closest('.field-popover');
@@ -456,7 +461,10 @@
       } else {
         const palette = option.closest('[data-palette-key]');
         const key = option.hasAttribute('data-font-choice') ? anchor.dataset.k : palette.dataset.paletteKey;
-        choose(key, option.dataset.paletteColor ?? option.dataset.fontChoice, palette?.dataset.paletteBinding ?? 'k');
+        const value = option.dataset.paletteColor ?? option.dataset.fontChoice;
+        // a control with its own handler (a form of properties) takes the colour with field-color
+        if (!palette || palette.dispatchEvent(new CustomEvent('field-color', { detail: { key, value }, bubbles: true, cancelable: true })))
+          choose?.(key, value, palette?.dataset.paletteBinding ?? 'k');
       }
     });
     root.addEventListener('pointerover', (ev) => {
@@ -556,11 +564,6 @@
       const field = (type, params) => inspectorControl({
         type, property: d.name, label, params: { binding: 'prop-input', ...params },
       });
-      const placeholder = (kind, caption) => {
-        if (inspectorKind) ctl.append(h(inspectorControl({
-          type: 'placeholder', property: kind, params: { caption, render: () => '' },
-        })));
-      };
       const step = Number.isFinite(+d.step) && +d.step > 0 ? +d.step : d.type === 'integer' ? 1 : d.type === 'angle' ? 1 : null;
       if (d.type === 'boolean') {
         const c = h(field('checkbox', { checked: !!v, text: '' }));
@@ -579,37 +582,53 @@
         if (index >= 0) sel.value = String(index);
         updateSelectPreview(sel);
         sel.addEventListener('change', () => set(d, d.values[+sel.value], false));
-      } else if (d.type === 'color') {
-        placeholder('scriptable-color', 'ins.color');
-        const hex = /^#[0-9a-f]{6}$/i.test(v || '') ? v : '#000000';
-        const c = h(`<span class="computed-color">${colorInput(` data-prop-input="${esc(d.name)}"`, hex)}<input class="field" type="text" value="${esc(v ?? '')}" spellcheck="false"></span>`);
-        const [pick, text] = c.children;
-        pick.addEventListener('input', () => { text.value = pick.value; set(d, pick.value, true); });
-        pick.addEventListener('change', () => set(d, pick.value, false));
-        text.addEventListener('change', () => { const x = Computed.validValue(d, text.value.trim()); if (x === undefined) { text.value = get(d) ?? ''; return; } set(d, x, false); });
+      } else if (d.type === 'color' && !inspectorKind) { // outside the inspector (the script editor): the system's picker
+        const c = h(`<span class="computed-color">${colorInput(` aria-label="${esc(label)}"`, /^#[0-9a-f]{6}$/i.test(v || '') ? v : '#000000')}</span>`);
+        c.firstElementChild.addEventListener('change', e => set(d, e.target.value, false));
         ctl.append(c);
+      } else if (d.type === 'color') {
+        // the colour of the catalogue, with the document palette (§4.5)
+        const c = h(`<span class="computed-color">${inspectorControl({ type: 'color', property: d.name, label, params: { binding: 'prop-input', palette: 'document', ariaLabel: label } })}</span>`);
+        const trigger = c.querySelector('button'), palette = c.querySelector('[data-palette-key]');
+        const showColor = value => { const hex = /^#[0-9a-f]{6}$/i.test(value || '') ? value : ''; trigger.style.setProperty('--sample', hex || '#000000'); palette.dataset.value = hex; trigger.setAttribute('aria-label', `${label}: ${hex || '—'}`); };
+        showColor(v);
+        c.addEventListener('field-color', e => { e.preventDefault(); showColor(e.detail.value); set(d, e.detail.value, false); });
+        ctl.append(c);
+      } else if (d.type === 'date') {
+        const template = document.createElement('template');
+        template.innerHTML = field('text+format', { format: 'date', ariaLabel: label, placeholder: tr('ins.datePlaceholder') });
+        ctl.append(template.content);
+        const input = ctl.querySelector('input'); input.value = v ?? '';
+        input.addEventListener('change', () => set(d, input.value, false));
       } else if (d.type === 'text') {
-        const t = h(field('text', { attrs: { value: v ?? '' } }));
-        t.addEventListener('change', () => set(d, t.value, false));
-        ctl.append(t);
-      } else { // number, integer, angle
+        const template = document.createElement('template');
+        template.innerHTML = field('text', { ariaLabel: label });
+        ctl.append(template.content);
+        const input = ctl.querySelector('input'); input.value = v ?? '';
+        input.addEventListener('change', () => set(d, input.value, false));
+      } else if (!inspectorKind) { // outside the inspector (the script editor): a plain number
+        const num = h(`<input class="field" type="text" inputmode="decimal" aria-label="${esc(label)}" value="${esc(showNum(v))}">`);
+        num.addEventListener('change', () => { const n = Computed.validValue(d, parseNum(num.value)); if (n === undefined) { num.value = showNum(get(d)); return; } num.value = showNum(n); set(d, n, false); });
+        ctl.append(num);
+      } else { // number, integer, angle: the number of the catalogue, with its slider when the script gives a range
         const hasRange = Number.isFinite(+d.min) && Number.isFinite(+d.max);
-        if (hasRange || d.type === 'angle') placeholder('scriptable-number', d.type === 'angle' ? 'ins.angle' : 'ins.kvValue');
-        const wrap = h(`<span class="computed-num"></span>`);
-        const num = h(field('text', { attrs: { inputmode: 'decimal', value: showNum(v) } }));
-        const store = (x, live) => { const n = Computed.validValue(d, x); if (n === undefined) { num.value = showNum(get(d)); return; } num.value = showNum(n); if (range) range.value = n; set(d, n, live); };
-        let range = null;
-        if (hasRange) {
-          range = h(`<input type="range" min="${+d.min}" max="${+d.max}" step="${step || 'any'}" value="${v ?? +d.min}" aria-label="${esc(label)}">`);
-          range.addEventListener('input', () => store(+range.value, true));
-          range.addEventListener('change', () => store(+range.value, false));
-          wrap.append(range);
-        }
+        const unit = d.type === 'angle' ? '°' : '';
+        const template = document.createElement('template');
+        template.innerHTML = field(hasRange ? 'number/single+slider' : 'number/single', {
+          unit, ariaLabel: label, step: step || 'any', ...(Number.isFinite(+d.min) ? { min: +d.min } : {}), ...(Number.isFinite(+d.max) ? { max: +d.max } : {}),
+          ...(hasRange ? { popupLabel: label } : {}),
+        });
+        ctl.append(template.content);
+        const num = ctl.querySelector('input[type="number"]'), range = ctl.querySelector('input[type="range"]');
+        const show = x => { num.value = x == null ? '' : String(x); if (range) range.value = x ?? +d.min; };
+        let kept = v; // the value stored last: the same value again (Enter, then the blur) is no new step
+        const store = (x, live) => { const n = Computed.validValue(d, x); if (n === undefined) { show(get(d)); return; } show(n); if (!live && n === kept) return; if (!live) kept = n; set(d, n, live); };
+        show(v);
         num.addEventListener('change', () => store(parseNum(num.value), false));
         num.addEventListener('keydown', (e) => { if (e.key === 'Enter') num.blur(); });
-        wrap.append(num);
-        if (d.type === 'angle') wrap.append(h('<span class="computed-unit">°</span>'));
-        ctl.append(wrap);
+        num.addEventListener('field-step', e => { e.preventDefault(); store((Number(get(d)) || 0) + e.detail * (step || 1), false); });
+        range?.addEventListener('input', () => store(+range.value, true));
+        range?.addEventListener('change', () => store(+range.value, false));
       }
       box.append(row);
     }
@@ -726,6 +745,125 @@
     ${twoButtons([p.choose.property, p.remove.property], [p.choose, p.remove])}
     <small data-file-error role="status" hidden></small>
   </span>`;
+  // Text (§4.18): one line, with an optional format (url, email, id) and maximum length; or several lines that grow
+  // from rows[0] to rows[1], optionally monospaced, with a rule per line and a syntax reminder.
+  let textId = 0;
+  const lineChecks = new Map();
+  const textPlaceholder = p => (p.placeholder ? ` placeholder="${esc(p.placeholder)}"` : '') + (p.placeholderKey ? I18n.attr('placeholder', p.placeholderKey) : '');
+  function textLine(key, p) {
+    const id = `field-text-${++textId}`;
+    return `<span class="field-text${p.format ? ' field-text-format' : ''}"><input class="field" type="text" data-${p.binding ?? 'k'}="${esc(key)}"${textPlaceholder(p)}${p.ariaLabel ? ' ' + fieldLabel(p.ariaLabel) : ''}${p.maxLength ? ` maxlength="${+p.maxLength}"` : ''}${p.format ? ` data-format="${esc(p.format)}"` : ''} aria-describedby="${id}"${attrs(p.attrs)}>`
+      + (p.maxLength ? '<span class="field-text-count" data-text-count aria-hidden="true" hidden></span>' : '')
+      + (p.format === 'url' ? `<button type="button" class="field-text-open" data-text-open hidden ${fieldLabel('ins.openLink')}${I18n.attr('title', 'ins.openLink')}><span class="ms" aria-hidden="true">open_in_new</span></button>` : '')
+      + `</span><small class="field-text-error" id="${id}" data-text-error role="alert" hidden></small>`;
+  }
+  function textMulti(key, p) {
+    const id = `field-text-${++textId}`, [min, max] = p.rows ?? [3, 10];
+    if (p.lineCheck) lineChecks.set(`${p.binding ?? 'k'}:${key}`, p.lineCheck);
+    const syntax = p.syntax ? `<p class="hint field-syntax-row"><span${lab(p.help ?? 'ins.oneEntryPerLine')}</span> <button type="button" class="field-syntax" data-syntax aria-expanded="false"><span class="ms" aria-hidden="true">info</span><span${lab('ins.syntax')}</span></button></p>
+      <div class="field-syntax-pop" data-syntax-pop hidden><dl>${p.syntax.map(([name, example]) => `<dt${lab(name)}</dt><dd><code>${esc(example)}</code></dd>`).join('')}</dl></div>` : '';
+    return `<span class="field-multi-wrap${p.mono ? ' mono' : ''}"><span class="field-multi-marks" data-multi-marks aria-hidden="true"></span><textarea class="field area field-multi ${esc(p.className ?? '')}" data-${p.binding ?? 'k'}="${esc(key)}" rows="${min}" data-rows-min="${min}" data-rows-max="${max}"${p.lineCheck ? ` data-line-check="${esc(`${p.binding ?? 'k'}:${key}`)}"` : ''}${textPlaceholder(p)}${p.ariaLabel ? ' ' + fieldLabel(p.ariaLabel) : ''} aria-describedby="${id}" spellcheck="${p.mono ? 'false' : 'true'}"${attrs(p.attrs)}></textarea></span><small class="field-text-error" id="${id}" data-text-error role="alert" hidden></small>${syntax}`;
+  }
+  const FORMATS = {
+    url: value => { try { const u = new URL(value); return /^(https?|mailto|ftp):$/.test(u.protocol) && (u.protocol === 'mailto:' || !!u.hostname && u.hostname.includes('.')); } catch { return false; } },
+    email: value => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value),
+    id: value => /^[A-Za-z_][A-Za-z0-9_]*$/.test(value),
+    date: value => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + 'T00:00:00Z')),
+  };
+  function textError(el, message) {
+    const box = el.closest('.field-text, .field-multi-wrap'), error = box?.nextElementSibling;
+    el.setAttribute('aria-invalid', message ? 'true' : 'false');
+    box?.classList.toggle('invalid', !!message);
+    if (error?.matches('[data-text-error]')) { error.hidden = !message; error.textContent = message || ''; }
+  }
+  function growMulti(el) {
+    const line = 16, pad = 12, min = +el.dataset.rowsMin || 3, max = +el.dataset.rowsMax || 10;
+    el.style.height = 'auto';
+    el.style.height = Math.max(min * line + pad, Math.min(max * line + pad, el.scrollHeight)) + 'px';
+    el.style.overflowY = el.scrollHeight > max * line + pad ? 'auto' : 'hidden';
+  }
+  function markLines(el, bad) {
+    const marks = el.parentElement.querySelector('[data-multi-marks]'); if (!marks) return;
+    marks.innerHTML = bad.size ? el.value.split('\n').map((line, i) => `<span class="${bad.has(i) ? 'bad' : ''}">${esc(line) || ' '}</span>`).join('') : '';
+    marks.scrollTop = el.scrollTop;
+  }
+  function textCount(el) {
+    const count = el.parentElement.querySelector('[data-text-count]'); if (!count) return;
+    const max = +el.maxLength, n = el.value.length;
+    count.hidden = !(document.activeElement === el && n >= max * 0.8);
+    count.textContent = `${n}/${max}`;
+  }
+  function textOpen(el) {
+    const open = el.parentElement.querySelector('[data-text-open]'); if (open) open.hidden = !FORMATS.url(el.value);
+  }
+  // Show a value in a text control (§4.18): «Misto» for different texts, the count, the open button, the height.
+  function setText(el, value) {
+    // a text with wrong lines keeps them while the drawing has only the right ones (§4.18)
+    if (el._validValue !== undefined) { if (String(value ?? '') === el._validValue) return; delete el._validValue; markLines(el, new Set()); textError(el, ''); }
+    if (el.dataset.placeholder0 === undefined) el.dataset.placeholder0 = el.getAttribute('placeholder') ?? '';
+    const mixed = value === '__mixed__';
+    el.value = mixed || value == null ? '' : String(value);
+    el.setAttribute('placeholder', mixed ? tr('common.mixed') : el.dataset.placeholder0);
+    el.classList.toggle('mixed', mixed);
+    if (el.matches('textarea.field-multi')) growMulti(el);
+    if (el.dataset.format === 'url') textOpen(el);
+  }
+  // The behaviour of every text control inside root: Esc restores, Enter or ⌘Enter confirm, the format and the rule
+  // per line are checked before the change reaches the inspector (a wrong text is not applied and keeps the focus).
+  function bindText(root) {
+    root.addEventListener('focusin', e => { const el = e.target; if (el.matches?.('.field-text input, textarea.field-multi')) { if (el._keepBefore) el._keepBefore = false; else el._textBefore = el.value; if (el.maxLength > 0) textCount(el); } });
+    root.addEventListener('focusout', e => { const el = e.target; if (el.matches?.('.field-text input') && el.maxLength > 0) textCount(el); });
+    root.addEventListener('input', e => {
+      const el = e.target;
+      if (el.matches?.('textarea.field-multi')) { growMulti(el); markLines(el, new Set()); textError(el, ''); }
+      if (el.matches?.('.field-text input')) { if (el.maxLength > 0) textCount(el); if (el.dataset.format === 'url') textOpen(el); }
+    });
+    root.addEventListener('scroll', e => { const el = e.target; if (el.matches?.('textarea.field-multi')) { const m = el.parentElement.querySelector('[data-multi-marks]'); if (m) m.scrollTop = el.scrollTop; } }, true);
+    root.addEventListener('keydown', e => {
+      const el = e.target; if (!el.matches?.('.field-text input, textarea.field-multi')) return;
+      if (e.key === 'Escape' && el._textBefore !== undefined && el.value !== el._textBefore) {
+        e.preventDefault(); e.stopPropagation(); el.value = el._textBefore; textError(el, ''); markLines(el, new Set());
+        if (el.matches('textarea')) growMulti(el);
+      } else if (e.key === 'Enter' && (el.matches('input') || e.metaKey || e.ctrlKey)) { e.preventDefault(); el.blur(); }
+    });
+    root.addEventListener('change', e => {
+      const el = e.target;
+      if (el.matches?.('.field-text input[data-format]')) {
+        const format = el.dataset.format;
+        let value = el.value.trim();
+        if (format === 'url' && value && !/^[a-z][a-z0-9+.-]*:/i.test(value)) value = 'https://' + value;
+        if (value && FORMATS[format] && !FORMATS[format](value)) {
+          e.stopImmediatePropagation();
+          textError(el, tr('ins.format.' + format));
+          el._keepBefore = true; el.focus(); // back to the field: Esc still restores the value before the edit
+          return;
+        }
+        el.value = value; textError(el, ''); if (format === 'url') textOpen(el);
+      }
+      if (el.matches?.('textarea[data-line-check]')) {
+        const rule = lineChecks.get(el.dataset.lineCheck);
+        const lines = el.value.split('\n'), bad = new Map();
+        if (rule) lines.forEach((line, i) => { const why = line.trim() ? rule(line, el) : ''; if (why) bad.set(i, why); });
+        markLines(el, new Set(bad.keys()));
+        if (bad.size) {
+          const [first, why] = [...bad][0];
+          textError(el, tr('ins.lineError', { n: first + 1, why }) + (bad.size > 1 ? ' ' + tr('ins.lineErrorMore', { n: bad.size - 1 }) : ''));
+          el._validValue = lines.filter((line, i) => !bad.has(i)).join('\n'); // the right lines are applied anyway
+        } else { textError(el, ''); delete el._validValue; }
+      }
+    }, true);
+    root.addEventListener('click', e => {
+      const syntax = e.target.closest?.('[data-syntax]');
+      if (syntax) {
+        const pop = syntax.closest('.field-syntax-row').nextElementSibling, open = syntax.getAttribute('aria-expanded') !== 'true';
+        syntax.setAttribute('aria-expanded', String(open)); pop.hidden = !open; syntax.classList.toggle('on', open);
+        return;
+      }
+      const open = e.target.closest?.('[data-text-open]');
+      if (open) { const url = open.parentElement.querySelector('input').value; if (window.native?.openExternal) native.openExternal(url); else window.open(url, '_blank', 'noopener'); }
+    });
+  }
+
   const segmented = (key, p, icons = false) => {
     const keyboard = icons || p.text || p.action;
     const variant = icons ? ' field-icon-segments' : p.text ? ' field-text-segments' : '';
@@ -998,6 +1136,10 @@
   const inspectorControls = {
     'select/preview': (key, p) => selectPreview(key, p.ariaLabel, p.options, p.preview, false, p),
     'select/text': (key, p) => selectPreview(key, p.ariaLabel, p.options ?? [], null, true, p),
+    // Dati (§4.17): only the «Dati…» button with the count; the table is in the data sheet (js/datasheet.js)
+    data: (key, p) => `<span class="field-data"><button type="button" class="push field-data-open" data-data-open="${esc(key)}" aria-pressed="false">
+        <span class="field-data-icon" aria-hidden="true">${window.Icons?.pData || ''}</span><span class="field-data-text">${esc(tr(p.text || 'data.open'))}</span><span class="field-data-count" data-data-count></span></button>
+        <small class="hint field-data-help" data-data-help></small></span>`,
     color: (key, p) => {
       if (!PALETTES.includes(p.palette)) throw new Error(`color: unknown palette ${p.palette}`);
       return colorPopover(key, p.ariaLabel, p.palette, p.binding);
@@ -1050,8 +1192,11 @@
       return `<button type="button" class="field-toggle" data-toggle="${esc(key)}" aria-pressed="false" title="${esc(tip)}" ${fieldLabel(name)}>${Icons[icon] ?? icon}</button>`;
     }).join('')}</span>`,
     tags: tagsField,
-    text: (key, p) => `<input class="field" type="text" data-${p.binding ?? 'k'}="${esc(key)}"${p.placeholder ? ` placeholder="${esc(p.placeholder)}"` : ''}${p.placeholderKey ? I18n.attr('placeholder', p.placeholderKey) : ''}${p.ariaLabel ? ' ' + fieldLabel(p.ariaLabel) : ''}${attrs(p.attrs)}>`,
-    textarea: (key, p) => `<textarea class="field area ${esc(p.className ?? '')}" data-${p.binding ?? 'k'}="${esc(key)}"${p.placeholderKey ? I18n.attr('placeholder', p.placeholderKey) : ''}${p.ariaLabel ? ' ' + fieldLabel(p.ariaLabel) : ''}${attrs(p.attrs)}></textarea>`,
+    text: (key, p) => textLine(key, p),
+    'text+format': (key, p) => textLine(key, p),
+    'text/multi': (key, p) => textMulti(key, p),
+    'text/multi+wide': (key, p) => textMulti(key, p),
+    'text/multi+wide+mono': (key, p) => textMulti(key, { ...p, mono: true }),
     slot: (key, p) => `<${p.tag ?? 'div'} class="${esc(p.className ?? '')}"${attrs(p.attrs)}>${p.text ? `<span${lab(p.text)}</span>` : ''}${p.fields ? inspectorRows(p.fields) : ''}</${p.tag ?? 'div'}>`,
     subgroup: (key, p) => `<fieldset class="field-subgroup ${esc(p.className ?? '')}"><legend${lab(p.title)}</legend>${inspectorRows(p.fields)}</fieldset>`,
     placeholder: (key, p) => `<div class="field-placeholder" data-inspector-placeholder="${esc(key)}"><p class="hint field-placeholder-caption"><span${lab(p.caption)}</span> · <span${lab('ins.pendingControl')}</span></p>${p.fields ? inspectorRows(p.fields) : p.render?.() ?? ''}</div>`,
@@ -1072,7 +1217,13 @@
       if (field.render) return field.render();
       const { label = '', className = '', tooltip, help, controls = [field] } = field;
       const content = controls.map(control => inspectorControl({ ...control, label })).join('');
-      if (field.bare) return content;
+      if (field.bare) { // no row: the declared rules go on the control itself
+        const rules = ruleAttrs(field);
+        return rules ? content.replace(/^(\s*<[a-zA-Z]+)/, '$1' + rules) : content;
+      }
+      if (/^text\/multi\+wide/.test(field.type || '')) {
+        return `<div class="field-wide ${esc(className)}"${ruleAttrs(field)}${attrs(field.attrs)}>${label ? `<div class="field-wide-title"${attrs(field.labelAttrs)}><span${lab(label)}</span></div>` : ''}${content}</div>`;
+      }
       const rules = ruleAttrs(field);
       const title = tooltip ? I18n.attr('title', tooltip) : '';
       const description = help ? `<small class="control-help" id="inspector-help-${++helpId}"${I18n.text(help)}</small>` : '';
@@ -1101,5 +1252,6 @@
 
   // the catalogue: type name → markup; read-only from outside (the tests check the names against the specification)
   const controlTypes = () => Object.keys(inspectorControls);
-  window.Fields = { controlTypes, PALETTE, CANVAS_PALETTE, colorInput, well, miniWell, swatchItems, swatches, lab, opt, popup, num, len, range, check, dial, slider, numberField, numberWithSlider, indexedValues, numberPair, setPairLink, setSegmentedValue, bindNumberPairs, angle, normalizeAngle, toDialAngle, fromDialAngle, colorPopover, shapePicker, fontPicker, fontPreview, cssFontName, selectPreview, updateSelectPreview, bindPopovers, closePopover, inspectorControl, inspectorRows, setListItems, setTags, bindTags, bindInspectorHelp, bindDates, syncDate, arrowPreview, parseNum, showNum, form, table, esc };
+  // the catalogue (the factory and its bindings); the builders of single parts (num, range, check, …) stay inside
+  window.Fields = { controlTypes, bindText, setText, PALETTE, CANVAS_PALETTE, colorInput, miniWell, lab, indexedValues, setPairLink, setSegmentedValue, bindNumberPairs, normalizeAngle, toDialAngle, fromDialAngle, fontPreview, cssFontName, updateSelectPreview, bindPopovers, closePopover, inspectorControl, inspectorRows, setListItems, setTags, bindTags, bindInspectorHelp, bindDates, syncDate, arrowPreview, parseNum, showNum, form, table, esc };
 })();

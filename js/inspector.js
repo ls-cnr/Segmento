@@ -184,7 +184,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const locked = !!window.App?.isLocked(o);
     for (const el of pane.querySelectorAll('[data-model]')) {
       const m = models.get(s.id + ':' + el.dataset.model); if (!m) continue;
-      const row = el.closest('.irow') || el.closest('.field-number') || el;
+      const row = el.closest('.irow, .field-wide') || el.closest('.field-number') || el;
       if (m.visible) row.hidden = !m.visible(o);
       const active = m.active ? m.active(o) : true, on = active === true && !locked;
       for (const c of (el.closest('.field-number') || el).querySelectorAll('input, button, select, textarea')) c.disabled = !on;
@@ -193,6 +193,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (el === document.activeElement && el.type !== 'checkbox') continue; // keep what the user is typing
       const value = m.read(o);
       if (el.type === 'checkbox') el.checked = !!value;
+      else if (el.matches('.field-text input, textarea.field-multi')) Fields.setText(el, value);
+      else if (!el.matches('input, select, textarea, button')) el.textContent = value == null ? '' : String(value); // a readout
       else el.value = value == null ? '' : String(value);
       if (el.matches('select') && window.Fields?.updateSelectPreview && el.closest('.field-select-preview')) Fields.updateSelectPreview(el);
     }
@@ -202,7 +204,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const el = e.target.closest?.('[data-model]'); if (!el || !['change', 'step'].includes(type)) return false;
     const m = models.get(s.id + ':' + el.dataset.model), o = s.target(ctx);
     if (!m || !o || !m.write || el.disabled) return !!m;
-    let value = el.type === 'checkbox' ? el.checked : el.value;
+    let value = el.type === 'checkbox' ? el.checked : el._validValue ?? el.value; // a text with wrong lines: the right ones
     if (type === 'step') value = (Number(m.read(o)) || 0) + e.delta;
     else if (m.parse) value = m.parse(value);
     else if (/^number/.test(m.type || '')) value = Number(value);
@@ -273,9 +275,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       title: 'pane.layer', late: true,
       fields: [
         { label: 'common.name', type: 'text', property: 'name', params: { binding: 'layer-k', ariaLabel: 'layer.nameAria' } },
-        ...['visible', 'printable', 'locked'].map(property => ({
-          type: 'checkbox', property, params: { binding: 'layer-k', text: 'layer.' + property },
-        })),
+        { label: 'layer.state', type: 'checkbox/group', property: 'layer', params: { ariaLabel: 'pane.layer', binding: 'layer-k',
+          items: ['visible', 'printable', 'locked'].map(property => ({ property, text: 'layer.' + property })) } },
         { label: 'layer.drawing', type: 'readout', property: '', params: { className: 'draw-state', attrs: { 'data-layer-draw-state': '' } } },
         { type: 'buttons/one', property: 'draw-on-layer', params: { binding: 'modern-action', icon: 'edit', text: 'layer.drawOnThis' } },
         { label: 'layer.objects', type: 'readout', property: '', params: { binding: 'layer-count' } },

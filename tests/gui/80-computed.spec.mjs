@@ -216,6 +216,13 @@ end`;
 
   // ---------- fasi 2 e 4: proprietà, dati, editor degli script ----------
   const ins = (page, sel) => page.locator(`#inspector [data-pane="computed"] ${sel}`);
+  // the table of data is in the data sheet (§4.17), opened with «Dati…» in the inspector
+  const sheet = (page, sel) => page.locator(`#data-sheet ${sel}`);
+  async function openSheet(page) {
+    if (await page.locator('#data-sheet:not([hidden])').count()) return;
+    await page.locator('#inspector [data-data-open]').click();
+    await expect(page.locator('#data-sheet')).toBeVisible();
+  }
   const props = (page, id) => page.evaluate((id) => JSON.parse(JSON.stringify(App.find(id).computed.props)), id);
   const rows = (page, id) => page.evaluate((id) => JSON.parse(JSON.stringify(App.find(id).computed.data.rows)), id);
   const editor = (page) => page.locator('.script-editor');
@@ -241,10 +248,11 @@ end`;
     const lab = await cache(page, o.id);
     expect(lab.labels.every(l => Math.hypot(l.x - 130, l.y - 100) < 100)).toBe(true);
     // numero: con la virgola, riportato nei limiti dello schema (0..0,9)
-    const n = ins(page, '[data-prop="inner"] input.field');
-    await n.fill('1,5'); await n.press('Enter');
+    // il numero del catalogo (§4.1): fuori dai limiti torna al limite
+    const n = ins(page, '[data-prop="inner"] input[type="number"]');
+    await n.fill('1.5'); await n.press('Enter');
     expect((await props(page, o.id)).inner).toBe(0.9);
-    await expect(n).toHaveValue('0,9');
+    await expect(n).toHaveValue('0.9');
     await ins(page, '[data-prop="percent"] input[type="checkbox"]').uncheck();
     expect((await props(page, o.id)).percent).toBe(false);
     await expect.poll(async () => (await cache(page, o.id)).labels.map(l => l.text)).toEqual(['Ricerca', 'Didattica', 'Progetti', 'Altro']);
@@ -257,7 +265,10 @@ end`;
 
   test('10.15 il cursore fa un solo passo di annullamento per tutto il movimento', async ({ omni, page }) => {
     const o = await insertPie(omni, page);
+    // il cursore è nel popover del numero (number/single+slider)
+    await ins(page, '[data-prop="inner"] button.field-slider').click();
     const r = ins(page, '[data-prop="inner"] input[type="range"]');
+    await expect(r).toBeVisible();
     const box = await r.boundingBox();
     await page.mouse.move(box.x + 4, box.y + box.height / 2); await page.mouse.down();
     for (let i = 1; i <= 6; i++) await page.mouse.move(box.x + 4 + i * box.width / 8, box.y + box.height / 2);
@@ -270,16 +281,17 @@ end`;
 
   test('10.16 tabella dati: modificare, aggiungere e togliere righe, incollare da un foglio di calcolo; il grafico segue', async ({ omni, page }) => {
     const o = await insertPie(omni, page);
-    await expect(ins(page, '.computed-table th')).toHaveText(['Etichetta', 'Valore', '']);
-    const cell = (r, c) => ins(page, `[data-cell="${r}:${c}"]`);
+    await openSheet(page);
+    await expect(sheet(page, '.computed-table th')).toHaveText(['Etichetta', 'Valore', '']);
+    const cell = (r, c) => sheet(page, `[data-cell="${r}:${c}"]`);
     await cell(0, 1).fill('58'); await cell(0, 1).press('Tab');
     expect((await rows(page, o.id))[0]).toEqual(['Ricerca', 58]);
     await expect.poll(async () => (await cache(page, o.id)).labels[0].text).toBe('Ricerca 50,0%');
-    await ins(page, '[data-add-row]').click();
+    await sheet(page, '[data-add-row]').click();
     await cell(4, 0).fill('Nuovo'); await cell(4, 0).press('Tab');
     await cell(4, 1).fill('2,5'); await cell(4, 1).press('Tab');
     expect((await rows(page, o.id))[4]).toEqual(['Nuovo', 2.5]);
-    await ins(page, '[data-remove-row="1"]').click();
+    await sheet(page, '[data-remove-row="1"]').click();
     expect((await rows(page, o.id)).map(r => r[0])).toEqual(['Ricerca', 'Progetti', 'Altro', 'Nuovo']);
     // incolla: righe separate da a capo, celle da tabulazioni, con la riga dei nomi delle colonne
     await cell(0, 0).evaluate((el) => {
@@ -397,7 +409,7 @@ end`;
     await omni.openDoc(doc);
     await expect(omni.svg('p')).toHaveAttribute('data-computed-state', 'ok', { timeout: 10000 });
     await page.evaluate(() => App.select('p'));
-    await expect(ins(page, '[data-prop="inner"] input.field')).toHaveValue('0,9');
+    await expect(ins(page, '[data-prop="inner"] input[type="number"]')).toHaveValue('0.9');
     await expect(ins(page, '[data-prop="labels"] select option:checked')).toHaveText('Fuori');
     await expect(ins(page, '[data-prop="percent"] input[type="checkbox"]')).toBeChecked();
     expect((await cache(page, 'p')).labels[0].text).toBe('Ricerca 42,0%');
@@ -445,12 +457,13 @@ end`;
   test('10.23 barre: una barra per valore; impilate e orizzontali; i valori sulle barre; si aggiunge una serie dall\'inspector', async ({ omni, page }) => {
     const o = await insertPreset(omni, page, 'Bar Chart');
     const bars = omni.svg(o.id).locator('.computed-body rect');
+    await openSheet(page);
     // 4 categorie × 2 serie, più i 2 quadratini della legenda
     await expect(bars).toHaveCount(10);
-    await expect(ins(page, '.computed-table th')).toHaveCount(4);
-    await expect(ins(page, '.computed-table th').first()).toHaveText('Categoria');  // colonna dichiarata: nome fisso
-    expect(await ins(page, '.computed-table th input').evaluateAll(i => i.map(x => x.value))).toEqual(['2024', '2025']);  // serie: nome modificabile
-    await expect(ins(page, '.computed-table th select')).toHaveCount(0);           // le serie sono sempre numeri
+    await expect(sheet(page, '.computed-table th')).toHaveCount(4);
+    await expect(sheet(page, '.computed-table th').first()).toHaveText('Categoria');  // colonna dichiarata: nome fisso
+    expect(await sheet(page, '.computed-table th input').evaluateAll(i => i.map(x => x.value))).toEqual(['2024', '2025']);  // serie: nome modificabile
+    await expect(sheet(page, '.computed-table th select')).toHaveCount(0);           // le serie sono sempre numeri
     await ins(page, '[data-prop="mode"] select').selectOption({ label: 'Impilate' });
     await expect.poll(async () => (await props(page, o.id)).mode).toBe('stacked');
     // impilate: la barra del 2025 parte dove finisce quella del 2024 (stessa x, una sopra l'altra)
@@ -462,12 +475,12 @@ end`;
     await ins(page, '[data-prop="values"] input[type="checkbox"]').check();
     await expect.poll(async () => (await cache(page, o.id)).labels.map(l => l.text)).toEqual(expect.arrayContaining(['12', '15', 'Q1', 'Q4']));
     // una serie in più: «Serie 3», tre barre per categoria
-    await ins(page, '[data-add-col]').click();
-    await expect(ins(page, '[data-add-col]')).toHaveText('Aggiungi serie');
+    await sheet(page, '[data-add-col]').click();
+    await expect(sheet(page, '[data-add-col]')).toHaveText('Aggiungi serie');
     const data = await page.evaluate((id) => JSON.parse(JSON.stringify(App.find(id).computed.data)), o.id);
     expect(data.columns.map(c => c.name)).toEqual(['label', '2024', '2025', 'Serie 3']);   // la terza serie
     expect(data.columns[3].type).toBe('number');
-    await ins(page, '[data-cell="0:3"]').fill('7'); await ins(page, '[data-cell="0:3"]').press('Tab');
+    await sheet(page, '[data-cell="0:3"]').fill('7'); await sheet(page, '[data-cell="0:3"]').press('Tab');
     await expect.poll(async () => (await cache(page, o.id)).items.filter(i => i.k === 'rect').length).toBe(4 * 2 + 1 + 3);
     await omni.clickEmpty(); await omni.cmd('z');
     expect((await props(page, o.id)).direction).toBe('horizontal');
@@ -506,7 +519,8 @@ end`;
 
   test('10.26 dispersione: un punto per riga, colori per gruppo, linea di tendenza', async ({ omni, page }) => {
     const o = await insertPreset(omni, page, 'Scatter Plot');
-    await expect(ins(page, '.computed-table th')).toHaveText(['x', 'y', 'Dimensione', 'Gruppo', '']);
+    await openSheet(page);
+    await expect(sheet(page, '.computed-table th')).toHaveText(['x', 'y', 'Dimensione', 'Gruppo', '']);
     let c = await cache(page, o.id);
     const dots = c.items.filter(i => i.k === 'ellipse');
     expect(dots).toHaveLength(24);
@@ -515,14 +529,14 @@ end`;
     await ins(page, '[data-prop="trend"] input[type="checkbox"]').check();
     await expect.poll(async () => { c = await cache(page, o.id); return c.items.filter(i => i.dash).length; }).toBe(1);
     // la colonna Dimensione cambia la grandezza dei punti
-    await ins(page, '[data-cell="0:2"]').fill('10'); await ins(page, '[data-cell="0:2"]').press('Tab');
-    await ins(page, '[data-cell="1:2"]').fill('2,5'); await ins(page, '[data-cell="1:2"]').press('Tab');
+    await sheet(page, '[data-cell="0:2"]').fill('10'); await sheet(page, '[data-cell="0:2"]').press('Tab');
+    await sheet(page, '[data-cell="1:2"]').fill('2,5'); await sheet(page, '[data-cell="1:2"]').press('Tab');
     await expect.poll(async () => { const d = (await cache(page, o.id)).items.filter(i => i.k === 'ellipse'); return d[0].rx / d[1].rx; }).toBeCloseTo(2, 2);
   });
 
   test('10.27 grafico di funzione: la formula si cambia dall\'inspector; un errore lo dice; gli asintoti interrompono la curva; la formula è isolata', async ({ omni, page }) => {
     const o = await insertPreset(omni, page, 'Function Plot');
-    await expect(ins(page, '.computed-table')).toHaveCount(0);                    // nessuna tabella dati
+    await expect(page.locator('#inspector [data-data-open]')).toBeHidden();          // nessuna tabella dati: niente «Dati…»
     const formula = ins(page, '[data-prop="formula"] input');
     await expect(formula).toHaveValue('sin(x) * exp(-x / 5)');
     await formula.fill('x^2 - 3'); await formula.press('Enter');
@@ -548,11 +562,11 @@ end`;
     let c = await cache(page, o.id);
     expect(c.magnets).toHaveLength(6);
     expect(c.magnets[0].x).toBeCloseTo(o.w / 2, 1); expect(c.magnets[0].y).toBeLessThan(5);   // un vertice in alto
-    await ins(page, '[data-prop="sides"] input.field').fill('5'); await ins(page, '[data-prop="sides"] input.field').press('Enter');
+    await ins(page, '[data-prop="sides"] input[type="number"]').fill('5'); await ins(page, '[data-prop="sides"] input[type="number"]').press('Enter');
     await ins(page, '[data-prop="star"] input[type="checkbox"]').check();
     await expect.poll(async () => { c = await cache(page, o.id); return c.magnets.length; }).toBe(5);
     expect(await omni.svg(o.id).locator('.computed-body polygon').getAttribute('points').then(p => p.split(' ').length)).toBe(10);
-    await ins(page, '[data-prop="rotation"] input').fill('36'); await ins(page, '[data-prop="rotation"] input').press('Enter');
+    await ins(page, '[data-prop="rotation"] input[type="number"]').fill('36'); await ins(page, '[data-prop="rotation"] input[type="number"]').press('Enter');
     await expect.poll(async () => (await cache(page, o.id)).magnets[0].x).toBeGreaterThan(o.w / 2 + 20);  // la prima punta ruota a destra
   });
 

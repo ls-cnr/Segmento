@@ -282,12 +282,9 @@ button.sk-shape{cursor:pointer}.sk-shape:hover{border-color:var(--accent);color:
 
 /* Computed shapes (js/computed-ui.js): properties and data in the inspector and in the script editor */
 .computed-props .irow { min-height: 26px; }
-.computed-num { display: flex; align-items: center; gap: 6px; width: 100%; }
-.computed-num input[type="range"] { flex: 1; min-width: 0; }
-.computed-num .field { width: 58px; flex: none; text-align: right; }
-.computed-unit { color: #6e6e73; margin-left: -3px; }
 .computed-color { display: flex; gap: 6px; align-items: center; width: 100%; }
 .computed-color input[type="color"] { width: 28px; height: 22px; padding: 0; border: 0; background: none; flex: none; }
+.computed-props .ictl > .field { width: 100%; }
 .computed-sub { font-weight: 600; font-size: 11.5px; color: #3a3a3c; margin: 10px 0 4px; }
 .computed-data { overflow-x: auto; }
 .computed-table { border-collapse: collapse; width: 100%; font-size: 12px; }
@@ -518,6 +515,8 @@ button.sk-shape{cursor:pointer}.sk-shape:hover{border-color:var(--accent);color:
 }
 .modern #inspector :is(.field-list-add, .field-list-item) input { flex: 1; width: 0; min-width: 0; height: 28px; padding-inline: 8px; }
 .modern #inspector :is(.field-list-add, .field-list-item) .field-single { flex: 1 1 0; min-width: 0; }
+.modern #inspector :is(.field-list-add, .field-list-item) .field-text { flex: 1 1 0; width: auto; min-width: 0; }
+.modern #inspector :is(.field-list-add, .field-list-item) .field-text > input.field { width: 0; flex: 1; }
 .modern #inspector .irow.label-above:has(> .ictl .field-list) { grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .modern #inspector .field-list-add:not(:has(input)) > button {
   display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 28px;
@@ -871,3 +870,79 @@ button.sk-shape{cursor:pointer}.sk-shape:hover{border-color:var(--accent);color:
 .modern #inspector input[aria-invalid] { box-shadow: 0 0 0 2px #b42318; background: #fff; }
 .modern #layout-params .field-range-group.lp-row, .modern #layout-params .field-range-group, .modern #inspector .field-range-group { display: flex; flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 0; width: 100%; }
 .modern .field-range-row > .field-range { min-width: 0; width: 100%; }
+
+/* Testo (§4.18): una riga, con formato e conteggio; più righe che crescono; larghe, monospaziate, con la sintassi */
+.modern #inspector .field-text { position: relative; display: flex; width: 100%; min-width: 0; }
+.modern #inspector .field-text > input.field { width: 100%; min-width: 0; height: 28px; padding: 0 8px; border: 0; border-radius: 6px; background: #ececf0; color: #1d1d1f; font-size: 12px; }
+.modern #inspector .field-text > input.field::placeholder,
+.modern #inspector textarea.field-multi::placeholder { color: #636368; }
+.modern #inspector .field-text > input.field:focus,
+.modern #inspector textarea.field-multi:focus { background: #fff; outline: 2px solid var(--accent); outline-offset: -1px; }
+.modern #inspector .field-text:has([data-text-count]:not([hidden])) > input.field { padding-right: 46px; }
+.modern #inspector .field-text:has([data-text-open]:not([hidden])) > input.field { padding-right: 30px; }
+.modern #inspector .field-text-count { position: absolute; right: 8px; top: 7px; color: #6e6e73; font-size: 11px; font-variant-numeric: tabular-nums; pointer-events: none; }
+.modern #inspector .field-text-open { position: absolute; right: 3px; top: 3px; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: #55555a; display: grid; place-items: center; }
+.modern #inspector .field-text-open .ms { font-size: 15px; }
+.modern #inspector .field-text-open:hover { background: rgba(0,0,0,.06); color: var(--accent); }
+.modern #inspector .field-text.invalid > input.field, .modern #inspector .field-multi-wrap.invalid textarea.field-multi { outline: 2px solid #b42318; outline-offset: -1px; background: #fff; }
+.modern #inspector .field-text-error { display: block; width: 100%; margin-top: 4px; color: #b42318; font-size: 11px; line-height: 1.35; }
+.modern #inspector .field-text-error[hidden] { display: none; }
+.modern #inspector .ictl:has(.field-text-error:not([hidden])) { flex-wrap: wrap; }
+.modern #inspector input.field.mixed::placeholder, .modern #inspector textarea.field.mixed::placeholder { color: #55555a; }
+.modern #inspector .field-multi-wrap { position: relative; display: block; width: 100%; min-width: 0; }
+.modern #inspector textarea.field-multi, .modern #inspector .field-multi-marks { box-sizing: border-box; width: 100%; padding: 6px 8px; border: 0; border-radius: 6px; font: 12px/16px var(--ui-font, -apple-system, system-ui, sans-serif); white-space: pre-wrap; overflow-wrap: anywhere; }
+.modern #inspector textarea.field-multi { position: relative; display: block; min-height: 60px; resize: none; background: #ececf0; color: #1d1d1f; overflow-y: hidden; }
+.modern #inspector .field-multi-wrap:has(.field-multi-marks:not(:empty)) textarea.field-multi { background: transparent; }
+.modern #inspector .field-multi-marks { position: absolute; inset: 0; overflow: hidden; color: transparent; background: #fff; pointer-events: none; }
+.modern #inspector .field-multi-marks:empty { display: none; }
+.modern #inspector .field-multi-marks span { display: block; min-height: 16px; }
+.modern #inspector .field-multi-marks span.bad { margin: 0 -8px; padding: 0 8px 0 5px; border-left: 3px solid #b42318; background: #fdecea; }
+.modern #inspector .field-multi-wrap.mono textarea.field-multi, .modern #inspector .field-multi-wrap.mono .field-multi-marks { font: 11.5px/16px ui-monospace, Menlo, monospace; }
+.modern #inspector .field-wide { display: grid; gap: 6px; margin: 4px 0 8px; }
+.modern #inspector .field-wide-title { display: flex; align-items: center; gap: 8px; color: #55555a; font-size: 11px; font-weight: 600; }
+.modern #inspector .field-wide-title::after { content: ""; flex: 1; border-top: 1px solid #dedee4; }
+.modern #inspector .field-syntax-row { display: flex; align-items: center; gap: 8px; margin: 2px 0 0; }
+.modern #inspector .field-syntax { display: inline-flex; align-items: center; gap: 3px; height: 20px; padding: 0 5px; border: 0; border-radius: 5px; background: transparent; color: var(--accent); font-size: 11px; }
+.modern #inspector .field-syntax .ms { font-size: 13px; }
+.modern #inspector .field-syntax.on { background: var(--accent-soft); }
+.modern #inspector .field-syntax-pop { margin-top: 6px; padding: 10px 12px; border: 1px solid #e1e1e5; border-radius: 10px; background: #fff; box-shadow: 0 6px 18px rgba(0,0,0,.10); }
+.modern #inspector .field-syntax-pop dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; }
+.modern #inspector .field-syntax-pop dt { color: #6e6e73; font-size: 11.5px; }
+.modern #inspector .field-syntax-pop dd { margin: 0; }
+.modern #inspector .field-syntax-pop code { padding: 1px 4px; border-radius: 4px; background: #f2f2f5; font: 11px ui-monospace, Menlo, monospace; }
+
+/* Dati (§4.17): il pulsante nell'inspector e il foglio dati agganciato all'inspector */
+.modern #inspector .field-data { display: grid; gap: 4px; width: 100%; min-width: 0; }
+.modern #inspector .field-data-open { display: flex; align-items: center; gap: 6px; width: 100%; height: 28px; padding: 0 8px; }
+.modern #inspector .field-data-open { min-width: 0; }
+.modern #inspector .field-data-icon, .data-sheet-svg { display: inline-grid; place-items: center; width: 16px; height: 16px; flex: none; }
+.modern #inspector .field-data-icon svg, .data-sheet-svg svg { width: 16px; height: 16px; }
+.modern #inspector .field-data-text { flex: none; }
+.modern #inspector .field-data-count { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.modern #inspector .field-data-count { margin-left: auto; color: #6e6e73; font-size: 11px; font-variant-numeric: tabular-nums; }
+.modern #inspector .field-data-open[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.modern #inspector .field-data-open[aria-pressed="true"] .field-data-count { color: var(--accent); }
+.modern #inspector .field-data-help { color: #6e6e73; font-size: 11px; line-height: 1.35; }
+.data-sheet { position: fixed; z-index: 40; display: flex; flex-direction: column; background: #fff; border-radius: 10px 0 0 10px; box-shadow: -10px 0 28px rgba(0,0,0,.14); border: 1px solid #e1e1e5; border-right: 0; font-size: 12px; }
+.data-sheet[hidden] { display: none; }
+.data-sheet-grip { position: absolute; left: -3px; top: 0; bottom: 0; width: 6px; cursor: ew-resize; }
+.data-sheet-head { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid #e6e6ea; }
+.data-sheet-title { display: grid; margin-right: auto; min-width: 0; }
+.data-sheet-title strong { font-size: 13px; font-weight: 600; }
+.data-sheet-title small { color: #6e6e73; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.data-sheet-icon { width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: transparent; display: grid; place-items: center; color: #55555a; }
+.data-sheet-icon:hover:not(:disabled) { background: rgba(0,0,0,.06); }
+.data-sheet-icon:disabled { opacity: .4; }
+.data-sheet-icon .ms, .data-sheet-paste .ms { font-size: 17px; }
+.data-sheet-paste { display: inline-flex; align-items: center; gap: 4px; }
+.data-sheet-msg { margin: 8px 12px 0; padding: 6px 8px; border-radius: 6px; background: #fdecea; color: #b42318; font-size: 11px; }
+.data-sheet-msg[hidden] { display: none; }
+.data-sheet-grid { flex: 1; min-height: 0; overflow: auto; padding: 10px 12px; }
+.data-sheet-grid .computed-table { border-collapse: collapse; }
+.data-sheet-grid .computed-table th { position: sticky; top: 0; z-index: 1; background: #f7f7f9; color: #55555a; font-size: 11px; font-weight: 600; border: 1px solid #e6e6ea; padding: 0 6px; height: 28px; }
+.data-sheet-grid .computed-table td { border: 1px solid #e6e6ea; padding: 0; height: 28px; }
+.data-sheet-grid .computed-table td:first-child { position: sticky; left: 0; background: #fff; }
+.data-sheet-grid .computed-table td input.field { border: 0; border-radius: 0; background: transparent; height: 27px; min-width: 72px; width: 100%; font-variant-numeric: tabular-nums; }
+.data-sheet-grid .computed-table td input.field[inputmode="decimal"] { text-align: right; }
+.data-sheet-grid .computed-table td input.field:focus { outline: 2px solid var(--accent); outline-offset: -2px; background: #fff; }
+.data-sheet-foot { display: flex; justify-content: space-between; gap: 8px; padding: 8px 12px; border-top: 1px solid #e6e6ea; color: #6e6e73; font-size: 11px; }

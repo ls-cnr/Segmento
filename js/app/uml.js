@@ -27,6 +27,21 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const diagramHint = name => ({ type: 'slot', bare: true, params: { tag: 'p', className: 'hint', attrs: { [name]: '' } } });
   // the rule of a member of a UML class: read it from o.uml, write it with setUml (one step of undo)
   const lines = text => text.split('\n').map(l => l.replace(/\s+$/, '')).filter(l => l.trim()).join('\n');
+  // the syntax of a member, line by line (§4.18): nothing if it is right, else what is wrong
+  const VIS = '[+\\-#~]?\\s*', MODS = '(\\s*\\{(static|abstract)\\})*';
+  const attrCheck = line => {
+    if (/^\s*[+\-#~]?\s*:/.test(line)) return I18n.t('uml.err.noName');
+    if (/:\s*(=|$)/.test(line.replace(/\{(static|abstract)\}/g, '').trimEnd())) return I18n.t('uml.err.noType');
+    return new RegExp(`^\\s*${VIS}[\\p{L}_][\\p{L}\\p{N}_]*\\s*(\\[[^\\]]*\\])?(\\s*:\\s*[^=]+)?(\\s*=.*)?${MODS}\\s*$`, 'u').test(line) ? '' : I18n.t('uml.err.attr');
+  };
+  const opCheck = line => {
+    if (!line.includes('(')) return I18n.t('uml.err.noParens');
+    if ((line.match(/\(/g) || []).length !== (line.match(/\)/g) || []).length) return I18n.t('uml.err.parens');
+    if (/\)\s*:\s*$/.test(line.replace(/\{(static|abstract)\}/g, '').trimEnd())) return I18n.t('uml.err.noReturn');
+    return new RegExp(`^\\s*${VIS}[\\p{L}_][\\p{L}\\p{N}_]*\\s*\\(.*\\)(\\s*:\\s*\\S.*?)?${MODS}\\s*$`, 'u').test(line) ? '' : I18n.t('uml.err.op');
+  };
+  const UML_SYNTAX = [['uml.syntax.visibility', '+ − # ~'], ['uml.syntax.attribute', '- nome : Tipo [= valore]'],
+    ['uml.syntax.operation', '+ nome(param : Tipo) : Ritorno'], ['uml.syntax.modifiers', '{static} {abstract}']];
   const member = (key, read, parse) => ({ read: read || (o => o.uml[key] ?? ''), write: (o, value) => App.setUml(o, key, value), parse });
 
   Object.assign(App, {
@@ -120,20 +135,21 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           { label: 'uml.stereotype', type: 'text', property: 'stereotype', params: { binding: 'model', placeholderKey: 'uml.stereotypeNone',
             bind: member('stereotype', o => o.uml.stereotype ?? M().UML_STEREOTYPES[o.uml.kind || 'class'] ?? '') } },
           // the members: a temporary exception to the catalogue (a text/multi+mono will replace the textarea)
-          { label: 'uml.attributes', type: 'textarea', property: 'attrs', className: 'uml-attrs', labelAttrs: { 'data-uml-attrs-label': '' },
+          // the members: structured text, one per line, checked line by line, with the syntax reminder under the last one
+          { label: 'uml.attributes', type: 'text/multi+wide+mono', property: 'attrs', className: 'uml-attrs', labelAttrs: { 'data-uml-attrs-label': '' },
             visible: o => o.uml.kind !== 'interface' || !!o.uml.showAttrs,
-            params: { binding: 'model', className: 'uml-members', attrs: { rows: 3, spellcheck: 'false' }, bind: member('attrs', null, lines) } },
+            params: { binding: 'model', className: 'uml-members', lineCheck: attrCheck, bind: member('attrs', null, lines) } },
           { type: 'checkbox', property: 'showAttrs', className: 'uml-show-attrs', visible: o => o.uml.kind === 'interface',
             params: { binding: 'model', text: 'uml.showAttributes', bind: member('showAttrs', o => !!o.uml.showAttrs) } },
-          { label: 'uml.operations', type: 'textarea', property: 'ops', className: 'uml-ops',
-            params: { binding: 'model', className: 'uml-members', attrs: { rows: 3, spellcheck: 'false' }, bind: member('ops', null, lines) } },
+          { label: 'uml.operations', type: 'text/multi+wide+mono', property: 'ops', className: 'uml-ops',
+            params: { binding: 'model', className: 'uml-members', lineCheck: opCheck, bind: member('ops', null, lines), syntax: UML_SYNTAX } },
           { type: 'slot', bare: true, params: { tag: 'p', className: 'hint', attrs: { 'data-uml-hint': '' } } },
         ],
         update(up, ctx) { // the words that follow the kind of the class
           const o = ctx.o && ctx.o.uml ? ctx.o : null; if (!o) return;
           const k = o.uml.kind || 'class';
           $('[data-uml-attrs-label]', up).textContent = tr(k === 'enum' ? 'uml.values' : 'uml.attributes');
-          $('[data-uml-hint]', up).textContent = tr(k === 'enum' ? 'uml.enumHint' : k === 'interface' ? 'uml.interfaceHint' : 'uml.membersHint');
+          $('[data-uml-hint]', up).textContent = k === 'enum' || k === 'interface' ? tr(k === 'enum' ? 'uml.enumHint' : 'uml.interfaceHint') : ''; // the syntax of the members is behind «Sintassi»
         },
       })
       // ---- a relation between two classes ------------------------------------------------------------------------

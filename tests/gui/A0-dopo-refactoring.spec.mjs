@@ -248,7 +248,8 @@ test.describe('17 Correzioni dopo il refactoring', () => {
     await page.locator('#chooser-flyout button.on').click();
     await page.locator('#command-choose select').selectOption('pie');
     await omni.clickAt(400, 300);
-    const cell = page.locator('[data-cell="0:0"]').first();
+    await page.locator('#inspector [data-data-open]').click(); // la tabella è nel foglio dati (§4.17)
+    const cell = page.locator('#data-sheet [data-cell="0:0"]').first();
     await cell.focus();
     await cell.evaluate((el) => { const dt = new DataTransfer(); dt.setData('text/plain', 'Etichetta;Valore\nNord;12\nSud;30,5\nEst;7\n'); el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); });
     const rows = await page.evaluate(() => App.selectedObjects()[0].computed.data.rows.slice(0, 3));

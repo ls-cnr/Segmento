@@ -142,7 +142,9 @@ test.describe('12 Refactoring – registri', () => {
         colorInputs: count(/<input type="color"/g),
         paletteCopies: count(/\.map\(c => `<i style="background/g),
         sliders: count(/<span class="slider-wrap[^"\n]*"><input type="range"/g),
-        api: ['colorInput', 'well', 'miniWell', 'swatches', 'num', 'len', 'range', 'slider', 'numberField', 'numberPair', 'angle', 'popup', 'check', 'dial', 'form', 'table'].filter(k => typeof Fields[k] !== 'function'),
+        api: ['controlTypes', 'inspectorControl', 'inspectorRows', 'colorInput', 'miniWell', 'form', 'table', 'bindText', 'setText'].filter(k => typeof Fields[k] !== 'function'),
+        // the builders of single parts are not the catalogue: they stay inside js/fields.js (front 3)
+        oldBuilders: ['well', 'swatches', 'opt', 'popup', 'num', 'len', 'range', 'slider', 'check', 'dial', 'numberField', 'numberPair', 'angle'].filter(k => k in Fields),
         sameForm: ComputedUI.propsForm === Fields.form && ComputedUI.dataTable === Fields.table,
         palette: JSON.stringify(UI.parts.SWATCHES) === JSON.stringify(Fields.PALETTE),
         wells: document.querySelectorAll('#inspector label.well input[type=color]').length,
@@ -160,8 +162,7 @@ test.describe('12 Refactoring – registri', () => {
     await page.evaluate(() => { const o = Object.assign(App.makeShape(100, 100, 260, 200), Computed.create('pie')); App.addObject(o); App.select(o.id); }); // the Computed presets are no longer in the Stencils
     const pie = await omni.last();
     await expect(omni.svg(pie.id)).toHaveAttribute('data-computed-state', 'ok', { timeout: 10000 });
-    const wellOk = await page.evaluate(() => { const w = Fields.well('fill.color'); return /^<label class="well"><input type="color" data-k="fill.color"><span><\/span><\/label>$/.test(w); });
-    expect(wellOk).toBe(true);
+    expect(r.oldBuilders, 'i costruttori delle parti non sono più nell\'API del catalogo').toEqual([]);
   });
 
   test('12.6b lo schema costruisce i controlli dai tipi, dalle proprietà e dai parametri', async ({ page }) => {

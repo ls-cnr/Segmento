@@ -37,6 +37,7 @@ const look = (page, id) => page.evaluate((id) => { const l = App.find(id); retur
 test.describe('34 Computed: cursori, griglia e assi', () => {
   test('34.1 il cursore «Spazio» del grafico a barre si trascina a passi senza che il pannello lo sostituisca; un solo passo di annulla', async ({ omni, page }) => {
     const id = await computed(page, 'bars');
+    await page.locator('[data-prop="gap"] button.field-slider').click(); // il cursore è nel popover del numero
     const range = page.locator('[data-prop="gap"] input[type=range]');
     await expect(range).toBeVisible();
     await range.evaluate(el => { window.__gapRange = el; });
@@ -47,7 +48,7 @@ test.describe('34 Computed: cursori, griglia e assi', () => {
     expect(await range.evaluate(el => el === window.__gapRange)).toBe(true); // still the same slider under the pointer
     await page.mouse.up();
     const gap = await page.evaluate((id) => App.find(id).computed.props.gap, id);
-    expect(gap).toBeGreaterThan(0.5);
+    expect(gap).toBeGreaterThan(0.25); // moved by the drag (the slider in the popover is shorter)
     await page.evaluate(() => App.undo());
     expect(await page.evaluate((id) => App.find(id).computed.props.gap, id)).toBe(0.25);
   });

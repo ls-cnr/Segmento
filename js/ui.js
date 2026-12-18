@@ -781,7 +781,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // ---- control builders ----
   // Labels given as keys of js/locales become data-i18n attributes, filled by I18n.apply (and on every language change).
   // The fields come from the catalogue (js/fields.js); seg stays here because it draws the app's icons.
-  const { lab, opt, popup, well, len, num, check, dial, swatches } = Fields;
   /* =================== inspector and stencils: js/ui-inspector.js, js/ui-stencils.js =================== */
   // They fill impl with their functions; ui.js reaches them through these, with the same names.
   const impl = {};

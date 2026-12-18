@@ -345,7 +345,7 @@ test.describe('5 Stili — sagome personali', () => {
     await expect(page.locator('#inspector .inspector-heading strong, #inspector .ins-heading strong').first()).toHaveText('Semaforo');
     await expect(omni.pane('fill')).toHaveCount(0);
     await expect(omni.pane('group').locator('.sagoma-ref')).toContainText('Riferimento a «Semaforo»');
-    await expect(omni.pane('group').locator('[data-shape-ops]')).toBeHidden();
+    await expect(omni.pane('group').locator('.shape-ops')).toBeHidden();
     // un secondo clic non entra nelle parti
     await omni.clickObj(g.parts[1].id);
     expect(await page.evaluate(() => App.focusGroup)).toBeNull();

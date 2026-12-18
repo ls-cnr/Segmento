@@ -782,8 +782,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
             { type: 'slot', bare: true, params: { tag: 'ul', className: 'sp-errors', attrs: { 'data-sp': 'errors' } } },
             { label: 'script.theme', type: 'select/text', property: 'theme', className: 'sp-theme',
               attrs: { 'data-sp': 'theme-row', hidden: '' }, params: { binding: 'sp' } },
-            { type: 'placeholder', bare: true, property: 'script-diagnostics', params: { caption: 'script.problems', render: () =>
-              '<div class="sp-problems-head" data-sp="problems-head"></div><ul class="sp-problems" data-sp="problems"></ul>' } },
+            // the problems of the diagram against its profile: a heading and the list, written by ProfileUI.profilePane
+            { type: 'slot', bare: true, params: { className: 'sp-problems-head', attrs: { 'data-sp': 'problems-head' } } },
+            { type: 'slot', bare: true, params: { tag: 'ul', className: 'sp-problems', attrs: { 'data-sp': 'problems' } } },
             { type: 'slot', bare: true, params: { className: 'sp-update', attrs: { 'data-sp': 'update', hidden: '' }, fields: [
               { type: 'readout', bare: true, property: 'update-text', params: { binding: 'sp' } },
             ] } },
