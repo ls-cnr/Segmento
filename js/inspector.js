@@ -57,7 +57,40 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     HEADS, opIcon, helpers: { tr, tx, ta, esc, $, $$, icon },
 
     // A section. Describing it again replaces it, in its place.
-    section(id, spec) { sections.set(id, { id, title: 'pane.' + id, ...spec }); return Inspector; },
+    section(id, spec) { sections.set(id, { id, title: 'pane.' + id, ...spec }); learn(spec.fields || [], '', id); return Inspector; },
+    // The rules a declaration gives to a property (§1.5): read(o) and write(o, value, how) replace the path when the
+    // value is not one property; clamp(value, relative) keeps a written value valid. Null: the plain path.
+    binding(path) { return bindings.get(path) || null; },
+    // The declared minimum of a numeric property: a value written outright never goes below it.
+    minimum(path) { return minimums.has(path) ? minimums.get(path) : null; },
+    // The name of the step of undo of a property: its own (undo), else the label of its row.
+    undoName(path) { const key = undoNames.get(path); return key ? I18n.t(key) : ''; },
+    // A named condition on the selection, for visible and active: fn(ctx) → true/false, or a string for an
+    // inactive control with that reason.
+    condition(name, fn) { conditions.set(name, fn); return Inspector; },
+    // Apply visible and active to every row and button that declares them (ctx: what the conditions read).
+    rules(root, ctx) {
+      const test = (names, el) => {
+        for (const raw of names.split(' ')) {
+          const not = raw.startsWith('!'), fn = conditions.get(not ? raw.slice(1) : raw);
+          if (!fn) { console.warn('Inspector: unknown condition', raw); continue; }
+          const r = fn(ctx, el), holds = r === true;   // a string: does not hold, and says why
+          if (holds === not) return { ok: false, reason: typeof r === 'string' && !not ? r : '' };
+        }
+        return { ok: true };
+      };
+      for (const el of root.querySelectorAll('[data-visible]')) {
+        const on = test(el.dataset.visible, el).ok;
+        el.classList.toggle('hidden', !on); if (el.matches('button')) el.hidden = !on;
+      }
+      for (const el of root.querySelectorAll('[data-active]')) {
+        const r = test(el.dataset.active, el), why = r.ok ? '' : r.reason || (el.dataset.reason ? I18n.t(el.dataset.reason) : '');
+        const controls = el.matches('button, input, select') ? [el] : [...el.querySelectorAll('input, button, select')];
+        for (const c of controls) { c.disabled = !r.ok; }
+        el.classList.toggle('disabled-row', !r.ok && el.classList.contains('irow'));
+        if (el.classList.contains('irow')) el.title = why; else if (!r.ok || el.dataset.reasonShown) { el.title = why; el.dataset.reasonShown = why ? '1' : ''; }
+      }
+    },
     get(id) { return sections.get(id) || null; },
     has(id) { return sections.has(id); },
     // The sections, in the order they were described; { page } keeps those of one page of the classic inspector,
@@ -103,16 +136,79 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // generic values of the controls.
     update(ctx, paneOf, late = false) {
       for (const s of sections.values()) {
-        if (!s.update || !!s.late !== late) continue;
-        const pane = paneOf(s.id); if (pane) s.update(pane, ctx);
+        if ((!s.update && !s.target) || !!s.late !== late) continue;
+        const pane = paneOf(s.id); if (!pane) continue;
+        if (s.target) showModel(s, pane, ctx);
+        if (s.update) s.update(pane, ctx);
       }
     },
     // An event inside a section, to the section: true if it took care of it.
     dispatch(type, e, ctx) {
       const id = e.target.closest?.('.pane')?.dataset.pane, s = id && sections.get(id);
+      if (s?.target && writeModel(s, type, e, ctx || Inspector.context(window.App.selectedObjects()))) return true;
       return !!(s?.on?.[type] && s.on[type](e, ctx));
     },
   };
+
+  // What the declarations tell beyond their markup: the read/write rules (params.bind) and the names for undo.
+  const bindings = new Map(), undoNames = new Map(), conditions = new Map(), minimums = new Map();
+  // The controls of a section with target(ctx) (the object it edits): binding 'model', identifier → { read(o),
+  // write(o, value), visible(o), active(o) → true or the reason it is off, parse(text) }.
+  const models = new Map();
+  const ruleFn = rule => typeof rule === 'function' ? rule : null;
+  function learn(fields, label = '', sid = '') {
+    for (const f of fields) {
+      if (!f || f.render) continue;
+      const rowLabel = f.label || label;
+      for (const c of f.controls || [f]) {
+        const p = c.params || {};
+        const props = Array.isArray(c.property) ? c.property : [c.property];
+        if (p.binding === 'model' && sid) {
+          const b = p.bind || {};
+          models.set(sid + ':' + c.property, { type: c.type, read: b.read || (o => c.property.split('.').reduce((v, k) => v?.[k], o)),
+            write: b.write, parse: b.parse, visible: ruleFn(c.visible) || ruleFn(f.visible), active: ruleFn(c.active) || ruleFn(f.active) });
+        } else if (p.bind && typeof c.property === 'string') bindings.set(c.property, p.bind);
+        if (typeof p.min === 'number' && typeof c.property === 'string' && /^number/.test(c.type || '')) minimums.set(c.property, p.min);
+        for (const prop of props) if (typeof prop === 'string' && prop && !undoNames.has(prop)) {
+          const name = f.undo || c.undo || rowLabel || p.ariaLabel;
+          if (name) undoNames.set(prop, name);
+        }
+        if (Array.isArray(p.fields)) learn(p.fields, rowLabel, sid);
+        if (Array.isArray(p.items)) learn(p.items.map(item => ({ label: item.label, property: item.property, params: item })), rowLabel, sid);
+      }
+    }
+  }
+  // Show the object of a section with target in its model controls: value, mixed state, visible and active.
+  function showModel(s, pane, ctx) {
+    const o = s.target(ctx); if (!o) return;
+    const locked = !!window.App?.isLocked(o);
+    for (const el of pane.querySelectorAll('[data-model]')) {
+      const m = models.get(s.id + ':' + el.dataset.model); if (!m) continue;
+      const row = el.closest('.irow') || el.closest('.field-number') || el;
+      if (m.visible) row.hidden = !m.visible(o);
+      const active = m.active ? m.active(o) : true, on = active === true && !locked;
+      for (const c of (el.closest('.field-number') || el).querySelectorAll('input, button, select, textarea')) c.disabled = !on;
+      if (el.matches('input, select, textarea')) el.disabled = !on;
+      row.title = typeof active === 'string' ? active : '';
+      if (el === document.activeElement && el.type !== 'checkbox') continue; // keep what the user is typing
+      const value = m.read(o);
+      if (el.type === 'checkbox') el.checked = !!value;
+      else el.value = value == null ? '' : String(value);
+      if (el.matches('select') && window.Fields?.updateSelectPreview && el.closest('.field-select-preview')) Fields.updateSelectPreview(el);
+    }
+  }
+  // A change or a step (− and +) in a model control: write it through the declared rule.
+  function writeModel(s, type, e, ctx) {
+    const el = e.target.closest?.('[data-model]'); if (!el || !['change', 'step'].includes(type)) return false;
+    const m = models.get(s.id + ':' + el.dataset.model), o = s.target(ctx);
+    if (!m || !o || !m.write || el.disabled) return !!m;
+    let value = el.type === 'checkbox' ? el.checked : el.value;
+    if (type === 'step') value = (Number(m.read(o)) || 0) + e.delta;
+    else if (m.parse) value = m.parse(value);
+    else if (/^number/.test(m.type || '')) value = Number(value);
+    m.write(o, value);
+    return true;
+  }
 
   // ---------------------------------------------------------------------------------------------------------------
   // Built-in sections of the modern inspector.
@@ -135,13 +231,13 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         { label: 'label.mode', type: 'select/text', property: 'labelMode', params: {
           ariaLabel: 'label.modeAria', options: options(['simple', 'pinned', 'leader', 'path'], 'label.modes.'),
         } },
-        { label: 'label.pathStyle', type: 'select/text', property: 'labelPath', className: 'when-label-path', params: {
+        { label: 'label.pathStyle', type: 'select/text', property: 'labelPath', visible: 'labelAlongPath', params: {
           ariaLabel: 'label.pathStyleAria', options: options(['rainbow', 'skew', 'ribbon', 'stair'], 'label.paths.'),
         } },
-        { label: 'label.side', type: 'select/text', property: 'labelSide', className: 'when-label-path', params: {
+        { label: 'label.side', type: 'select/text', property: 'labelSide', visible: 'labelAlongPath', params: {
           ariaLabel: 'label.sideAria', options: options(['above', 'on', 'below'], 'label.sides.'),
         } },
-        { render: () => `<p class="hint when-label-anchor"${tx('label.anchorHint')}</p>` },
+        { render: () => `<p class="hint" data-visible="labelAnchored"${tx('label.anchorHint')}</p>` },
       ],
     })
     .section('magnets', {

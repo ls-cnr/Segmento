@@ -74,19 +74,23 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     on(fn) { this.listeners.push(fn); },
 
     /* ----- history ----- */
-    checkpoint() { M.History.push(JSON.stringify({ doc: this.doc, ci: this.ci })); },
+    // a step of undo; name: what it undoes («Spessore»), shown as «Annulla Spessore» (kept in front of the snapshot)
+    checkpoint(name) { M.History.push((name ? '#' + name + '\n' : '') + JSON.stringify({ doc: this.doc, ci: this.ci })); },
+    stepName(which = 'undo') { const s = M.History[which].at(-1); return s?.[0] === '#' ? s.slice(1, s.indexOf('\n')) : ''; },
     undo() {
       if (!M.History.undo.length) return;
-      M.History.redo.push(JSON.stringify({ doc: this.doc, ci: this.ci }));
-      const s = JSON.parse(M.History.undo.pop());
+      const name = this.stepName('undo');
+      M.History.redo.push((name ? '#' + name + '\n' : '') + JSON.stringify({ doc: this.doc, ci: this.ci }));
+      const s = JSON.parse(M.History.undo.pop().replace(/^#.*\n/, ''));
       this.doc = s.doc; this.ci = Math.min(s.ci, this.doc.canvases.length - 1);
       this.selection = this.selection.filter(id => this.find(id));
       this.changed();
     },
     redo() {
       if (!M.History.redo.length) return;
-      M.History.undo.push(JSON.stringify({ doc: this.doc, ci: this.ci }));
-      const s = JSON.parse(M.History.redo.pop());
+      const name = this.stepName('redo');
+      M.History.undo.push((name ? '#' + name + '\n' : '') + JSON.stringify({ doc: this.doc, ci: this.ci }));
+      const s = JSON.parse(M.History.redo.pop().replace(/^#.*\n/, ''));
       this.doc = s.doc; this.ci = Math.min(s.ci, this.doc.canvases.length - 1);
       this.selection = this.selection.filter(id => this.find(id));
       this.changed();

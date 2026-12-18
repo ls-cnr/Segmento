@@ -92,14 +92,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       && (!imageProperty || !!o.image?.src) && (o.id.startsWith('style-') || Kinds.can(o, 'modify')));
   }
 
-  const fontSize = o => +o.font?.size || 12;
-  const lineSpacing = o => Math.round((o.font?.lineHeight || (o.type === 'line' ? 1.4 : 1.2)) * 100); // shown in %
-  function stepFontSize(size, steps) {
-    const sizes = R.STANDARD_SIZES, current = sizes.indexOf(size);
-    if ((steps > 0 && size >= sizes.at(-1)) || (steps < 0 && size <= sizes[0])) return size;
-    const index = current >= 0 ? current : sizes.filter(value => value < size).length - (steps > 0 ? 1 : 0);
-    return sizes[Math.max(0, Math.min(sizes.length - 1, index + steps))];
-  }
   function closestIndex(values, size) {
     return values.reduce((best, value, index, sizes) =>
       Math.abs(value - size) < Math.abs(sizes[best] - size) ? index : best, 0);
@@ -107,31 +99,28 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
   function applyAll(path, value, relative = false) {
     if (END_SIZES.includes(path))value=Math.max(.5,Math.min(3,Number(value)||1));
-    if(path==='fill.angle')value=Fields.normalizeAngle(value);
-    if ((path === 'stroke.width' || /^(innerShadow|shadow)\.(blur|distance)$/.test(path)) && !relative) value = Math.max(0, Number(value) || 0);
-    if (path === 'radius' && !relative) value = Math.max(0, Number(value) || 0);
-    if (path === 'font.size' && !relative) value = Math.max(1, Number(value) || 1);
+    // the declared rules of the property (§1.5): clamp, minimum, read/write
+    const bind = Inspector.binding(path), min = Inspector.minimum(path);
+    if (bind?.clamp) value = bind.clamp(value, relative);
+    if (min !== null && !relative) value = Math.max(min, Number(value) || 0);
     const editable = fieldTargets(path);
     if (!editable.length) return;
     const isStyle = editable[0].id.startsWith('style-');
-    if (!isStyle) App.checkpoint();
+    if (!isStyle) App.checkpoint(Inspector.undoName(path)); // «Annulla Spessore»
     editable.forEach(o => {
       if (getPath(o, path.split('.')[0]) === undefined && path.includes('.') && !['action', 'image', 'font', 'innerShadow'].includes(path.split('.')[0])) return;
       if (path === 'fill.color' && o.fill?.type === 'none') o.fill.type = 'solid';
       if (path.startsWith('font') && !o.font) o.font = M.clone(M.defaultShapeStyle().font);
       if (path === 'lineType' && value === 'bezier' && o.type === 'line' && o.points && o.points.length > 1 && o.lineType !== 'bezier') { o.lineType = 'curved'; M.ensureHandles(o, App.find); }
       if (path === 'shape' && o.type !== 'line') delete o.sagoma; // a built-in shape: no longer a custom one
-      if (['magnets', 'shape'].includes(path) && o.type !== 'line' && !isStyle) App.keepMagnets(o, () => setObjectValue(o, path, value));
+      if (bind?.write) bind.write(o, value, { relative, isStyle, set: (p, v) => setObjectValue(o, p, v), get: p => getPath(o, p) });
+      else if (['magnets', 'shape'].includes(path) && o.type !== 'line' && !isStyle) App.keepMagnets(o, () => setObjectValue(o, path, value));
       else if (path === 'labelMode' && o.type === 'line' && !isStyle) {
         // pinned: the label keeps its place (or sits just above the line); leader: it starts up and to the right of the anchor
         const before = o.text ? R.lineLabelBox(o, App.find) : null;
         setObjectValue(o, path, value);
         if (before && value === 'leader') { delete o.labelAt; const b = R.lineLabelBox(o, App.find); o.labelAt = { x: b.cx, y: b.cy }; }
         if (before && value === 'pinned') { const A = R.labelAnchor(o, App.find), dx = before.cx - A.x, dy = before.cy - A.y, ux = Math.cos(A.a), uy = Math.sin(A.a); o.labelOffset = { t: dx * ux + dy * uy, n: dx * uy - dy * ux }; if (Math.hypot(dx, dy) < 1) delete o.labelOffset; }
-      }
-      else if (path === 'textFit' && o.type !== 'line' && !isStyle) {
-        // «Envelope distortion» is the fifth behaviour of the text (kept as textEnvelope in the file); the others end it
-        if (value === 'envelope') o.textEnvelope = true; else { delete o.textEnvelope; o.textFit = value; }
       }
       else if (path === 'image.placement') {
         const { nw, nh, scale } = o.image;
@@ -141,12 +130,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         setObjectValue(o, path, value);
       }
       else if (path === 'textMode' && !isStyle) App.convertTextMode(o, value);
-      else if (path === 'font.lineHeight') setObjectValue(o, path, Math.max(.5, Math.min(4, value / 100)));
-      else if (path === 'font.size' && relative) setObjectValue(o, path, stepFontSize(fontSize(o), value));
       else if (relative) setObjectValue(o, path, Math.max(0, Math.round((getPath(o, path) + value) * 1000) / 1000));
       else setObjectValue(o, path, value);
       if (path === 'labelMode' && value === 'path' && o.type === 'line' && !isStyle && App.textModeOf(o) !== 'simple') App.convertTextMode(o, 'simple'); // along the path: simple text only
-      if (path === 'textFit' && value === 'resize' && o.type !== 'line') App.autosize(o, !o.isText);
       if ((path.startsWith('font') || path === 'textMode' || /^textPadding[XY]?$/.test(path)) && M.autoText(o)) App.autosize(o);
       if (path === 'textMode' && value === 'latex' && window.MathTeX && !MathTeX.ready) MathTeX.load();
     });
@@ -775,7 +761,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const values = objs.filter(o => o.type !== 'line' && o.image?.src).map(o => o.image[field] ?? defaults[field]);
       return values.every(value => value === values[0]) ? values[0] : '__mixed__';
     }
-    const vals = objs.map(o => {const value=path==='font.lineHeight'?lineSpacing(o):getPath(o,path);if (END_SIZES.includes(path)) return arrowSize(o, path); if (path === 'head' || path === 'tail') return value || 'none'; if(value===undefined&&path==='fill.opacity'&&o.fill)return 1;/* opaque until set */if(value===undefined&&path==='textMode')return 'simple';if((value===undefined||value===null)&&path==='magnets')return o.sagoma?undefined:'4';return value===undefined&&o.type==='line'&&path.startsWith('font.')?getPath(M.defaultShapeStyle(),path):value;});
+    const bind = Inspector.binding(path);
+    const vals = objs.map(o => {const value=bind?.read?bind.read(o):getPath(o,path);if (END_SIZES.includes(path)) return arrowSize(o, path); if (path === 'head' || path === 'tail') return value || 'none'; if(value===undefined&&path==='fill.opacity'&&o.fill)return 1;/* opaque until set */if(value===undefined&&path==='textMode')return 'simple';if((value===undefined||value===null)&&path==='magnets')return o.sagoma?undefined:'4';return value===undefined&&o.type==='line'&&path.startsWith('font.')?getPath(M.defaultShapeStyle(),path):value;});
     const defined = vals.filter(v => v !== undefined);
     if (!defined.length) return undefined;
     return defined.every(v => v === defined[0]) ? defined[0] : '__mixed__';
@@ -972,8 +959,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         $('[data-file-error]', file).hidden = true;
         file.classList.remove('file-dragover');
       }
-      const zoom = images.some(image => image?.src && ['natural', 'tile'].includes(image.placement));
-      $$('.when-image', ins).forEach(row => { row.hidden = !current || row.classList.contains('img-zoom') && !zoom; });
       const pan = $('[data-cmd="panImage"]', ins);
       pan.classList.toggle('on', !!App.imagePan);
       pan.setAttribute('aria-pressed', String(!!App.imagePan));
@@ -1047,39 +1032,23 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (editingMaster()) { const mu = M.measure(ct); $('#canvas-size-readout').textContent = `${fmt(ct.pagesX * M.PAGE_W / mu.f)} × ${fmt(ct.pagesY * M.PAGE_H / mu.f)} ${mu.abbr}`; }
     else $('#canvas-size-readout').textContent = `${fmt(c.width / u.f)} × ${fmt(c.height / u.f)} ${u.abbr}`;
 
-    // conditional rows
-    const fillType = common(ts, 'fill.type');
-    $$('.when-gradient', ins).forEach(r => r.classList.toggle('hidden', !['linear', 'radial', 'doubleLinear', 'stipple'].includes(fillType)));
-    $$('.when-angle', ins).forEach(r => r.classList.toggle('hidden', !['linear', 'doubleLinear'].includes(fillType)));
-    $$('.fill-color', ins).forEach(r => r.classList.toggle('dim', fillType === 'none'));
-    $$('.when-fill', ins).forEach(r => r.classList.toggle('hidden', [undefined, 'none'].includes(fillType)));
-    $$('.when-text-shadow', ins).forEach(r => r.classList.toggle('hidden', [undefined, 'none'].includes(common(ts, 'textShadow.type'))));
-    $$('.when-shadow', ins).forEach(r => r.classList.toggle('hidden', [undefined, 'none'].includes(common(ts, 'shadow.type'))));
-    $$('.when-inner-shadow', ins).forEach(r => r.classList.toggle('hidden', (nl => !nl.length || common(nl, 'innerShadow.type') !== 'inner')(ts.filter(o => o.type !== 'line'))));
-    $$('.when-not-line', ins).forEach(r => r.classList.toggle('hidden', !ts.length || ts.some(o => o.type === 'line')));
-    { // the mode of the text: generated texts (Script parts, UML classes, Computed shapes) stay simple, and so does a
-      // label along its line; the rows that do not apply to the mode are hidden (a mixed selection shows them all)
-      const fixed = ts.some(o => App.textModeFixed(o)), mode = common(ts, 'textMode');
-      const alongPath = ts.some(o => o.type === 'line' && o.labelMode === 'path');
-      $$('.when-text-mode', ins).forEach(r => r.classList.toggle('hidden', !ts.length || fixed || alongPath));
+    // the declared rules: visible and active of every row and button (conditions in describeConditions)
+    Inspector.rules(ins, { ts, sel, canvas: ct });
+    { const fillType = common(ts, 'fill.type'); $$('.fill-color', ins).forEach(r => r.classList.toggle('dim', fillType === 'none')); }
+    { // the mode of the text: the envelope is available for simple text; a formula with an error says what is wrong
+      const mode = common(ts, 'textMode');
       $$('.seg[data-seg-k="textMode"] button', ins).forEach(b => { b.disabled = false; b.title = tr(`ins.textMode${b.dataset.v[0].toUpperCase()}${b.dataset.v.slice(1)}.t`); });
-      { // The envelope is available for simple text.
-        const fit = $('[data-k="textFit"]', ins);
-        if (fit) {
-          const values = ts.map(o => o.textEnvelope && App.textModeOf(o) === 'simple' ? 'envelope' : o.textFit || 'overflow');
-          const value = values.every(v => v === values[0]) ? values[0] ?? 'overflow' : '__mixed__';
-          const disabled = mode === 'markdown' || mode === 'latex';
-          fit.value = value;
-          const option = fit.querySelector('[value="envelope"]');
-          option.disabled = disabled;
-          option.title = disabled ? tr('ins.envelopeSimpleOnly') : '';
-        }
+      const fit = $('[data-k="textFit"]', ins);
+      if (fit) {
+        const value = common(ts, 'textFit') ?? 'overflow';
+        const disabled = mode === 'markdown' || mode === 'latex';
+        fit.value = value;
+        const option = fit.querySelector('[value="envelope"]');
+        option.disabled = disabled;
+        option.title = disabled ? tr('ins.envelopeSimpleOnly') : '';
       }
-      $$('.tm-simple', ins).forEach(r => r.classList.toggle('tm-hidden', mode === 'markdown' || mode === 'latex'));
-      $$('.tm-not-latex', ins).forEach(r => r.classList.toggle('tm-hidden', mode === 'latex'));
       ins.dataset.textMode = mode === 'markdown' || mode === 'latex' ? mode : 'simple';
-      // a formula with an error says what is wrong, under the choice of the type
-      const row = $('.when-text-mode', ins);
+      const row = $('.text-mode-row', ins);
       if (row) {
         let er = $('[data-tm-error]', ins);
         if (!er) { er = document.createElement('div'); er.className = 'tm-error'; er.dataset.tmError = ''; row.after(er); }
@@ -1100,31 +1069,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         if (fs && el.type === 'number' && el !== document.activeElement) el.value = fs;
       });
     }
-    $$('.when-label-path', ins).forEach(r => r.classList.toggle('hidden', common(ts, 'labelMode') !== 'path'));
-    $$('.when-label-anchor', ins).forEach(r => r.classList.toggle('hidden', !['pinned', 'leader'].includes(common(ts, 'labelMode'))));
-    // corner rounding only applies to shapes with corners (polygons, rectangles, Custom outlines with corner points)
-    { const shapes = ts.filter(o => o.type !== 'line' && !String(o.id).startsWith('style-')), ok = !shapes.length || shapes.some(o => M.hasCorners(o));
-      $$('.when-corners', ins).forEach(r => { r.classList.toggle('disabled-row', !ok); r.title = ok ? '' : tr('ins.noCorners'); $$('input, button', r).forEach(i => { i.disabled = !ok; }); }); }
-    const at = common(ts, 'action.type');
-    $$('.when-url', ins).forEach(r => r.classList.toggle('hidden', at !== 'url'));
-    $$('.when-canvas', ins).forEach(r => r.classList.toggle('hidden', at !== 'canvas'));
-    $$('.when-layer', ins).forEach(r => r.classList.toggle('hidden', at !== 'layer'));
-    const onlyLines = ts.every(o => o.type === 'line');
-    $$('.when-only-lines', ins).forEach(r => r.classList.toggle('hidden', !onlyLines));
-    $$('.single-line', ins).forEach(r => r.classList.toggle('hidden', !App.selectedLine()));
-    $$('.shape-only', ins).forEach(r => r.classList.toggle('hidden', onlyLines));
-    { const dg = App.selectedDiagram && App.selectedDiagram(); $$('.not-diagram', ins).forEach(r => r.classList.toggle('hidden', onlyLines || !!dg)); } // a complex object: no rotation, flip, aspect
-    $$('.multi-only', ins).forEach(r => r.classList.toggle('hidden', sel.length < 2));
-    $$('.when-fixed', ins).forEach(r => r.classList.toggle('hidden', ct.mode !== 'fixed'));
-    $$('.when-flexible', ins).forEach(r => r.classList.toggle('hidden', ct.mode === 'fixed'));
     const sl = App.selectedLine(), sp = sl && App.selPoint;
     const midSel = sp && sp.index > 0 && sp.index < sl.points.length - 1;
-    const setDis = (cmd, off) => $$(`[data-cmd="${cmd}"]`, ins).forEach(b => { b.disabled = off; });
-    setDis('removePoint', !midSel);
-    setDis('retractHandles', !sp || !sl || sl.lineType !== 'bezier' || App.isLocked(sl));
-    $$('[data-cmd="retractHandles"]', ins).forEach(b => { b.hidden = !sl || sl.lineType !== 'bezier'; b.closest('.irow').hidden = b.hidden; });
-    setDis('pointCorner', !sp || !sl || sl.lineType === 'straight' || sl.lineType === 'orthogonal');
-    setDis('straighten', !sl || sl.points.length < 3);
     $$('[data-cmd="pointCorner"]', ins).forEach(b => { b.textContent = sp && sl && sl.points[sp.index] && sl.points[sp.index].corner ? tr('ins.makeSmooth') : tr('ins.makeSharp'); });
     $$('.point-info', ins).forEach(el => { el.textContent = sl ? tr(sl.points.length === 3 ? 'ins.midPoint1' : 'ins.midPoints', { n: sl.points.length - 2 }) + (sp ? tr('ins.pointSelected', { n: sp.index + 1 }) : '') : ''; });
 

@@ -897,3 +897,18 @@ File: `tests/gui/BV-inspector-catalogo.spec.mjs`. Codice: `js/fields.js` (catalo
 | 52.8 | Area: colore dalla palette del documento; −/+ sui margini del Documento |
 
 Aggiornati per i nuovi nomi e componenti: 2.1.3, 2.3.4, 3.1.fill-5, 3.1.stroke-3, 3.1.geo-10, 3.1.font-3, 3.1.font-8, 3.3.path-*, 3.5.x e 3.6.x (palette del documento), 3.7.x, 3.9.4a, 3.17.8–3.17.10 (menu del tipo di relazione), 12.6, 12.6b.
+
+## 53. Inspector dichiarativo, fronte 2 (branch `refactoring`, 2026-12-18)
+
+File: `tests/gui/BW-inspector-dichiarazioni.spec.mjs`. Codice: `js/inspector.js` (condizioni, regole, nomi per l'annulla, sezioni con `target`), `js/inspector-schema.js` (condizioni e regole delle sezioni comuni), `js/fields.js` (`data-visible`, `data-active`, `data-reason`), `js/ui-inspector.js`, `js/app.js` (passi di annulla con nome), `js/ui.js`, `js/modern.js`, `js/app/uml.js`.
+
+| # | Caso |
+|---|---|
+| 53.1 | Le righe condizionali dichiarano `visible` con una condizione con nome (gradiente, angolo del gradiente…); nessuna vecchia classe `when-*` nel markup; nessuna condizione sconosciuta |
+| 53.2 | `active` con il motivo: l'arrotondamento su una forma senza angoli è spento, con il suggerimento; torna attivo su un rettangolo |
+| 53.3 | Il passo di annulla porta il nome della proprietà: «Annulla Spessore (⌘Z)» sul pulsante, e Ripeti lo conserva |
+| 53.4 | Regole dichiarate: minimo dello spessore (−4 → 0), interlinea letta e scritta in %, angolo del gradiente normalizzato |
+| 53.5 | Classe UML (sezione con `target`): nome e tipo si leggono e scrivono dai campi; Attributi e «Mostra attributi» seguono il tipo (visibile come funzione dell'oggetto); ⌘Z |
+| 53.6 | Elemento del Gantt: inizio contato da 1, − / + attraverso la regola; nel riepilogo i campi sono spenti, con il motivo |
+
+Aggiornati per i nuovi selettori (`data-visible`, `data-model`): 3.1.fill-5, 3.1.fill-7, 3.18.x, 3.17.5, 3.17.8–3.17.12, 38.6, 40.1, 40.3, 40.8, B9.

@@ -25,6 +25,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     },
   });
   const diagramHint = name => ({ type: 'slot', bare: true, params: { tag: 'p', className: 'hint', attrs: { [name]: '' } } });
+  // the rule of a member of a UML class: read it from o.uml, write it with setUml (one step of undo)
+  const lines = text => text.split('\n').map(l => l.replace(/\s+$/, '')).filter(l => l.trim()).join('\n');
+  const member = (key, read, parse) => ({ read: read || (o => o.uml[key] ?? ''), write: (o, value) => App.setUml(o, key, value), parse });
 
   Object.assign(App, {
     isClassDiagram(h) { return !!(h && h.layout && h.layout.type === 'orthogonal' && h.layout.kind === 'class'); },
@@ -106,44 +109,39 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     Inspector
       // ---- a class of a UML class diagram ----------------------------------------------------------------------
       .section('umlclass', {
+        // the class it edits; every control reads and writes the class through its rule (setUml keeps the size)
+        target: ctx => ctx.o?.uml ? ctx.o : null,
         fields: [
           { label: 'uml.kind', type: 'select/text', property: 'kind', params: {
-            binding: 'uml', ariaLabel: 'uml.kindAria', options: Object.keys(M().UML_KINDS).map(key => [key, 'uml.kinds.' + key]),
+            binding: 'model', ariaLabel: 'uml.kindAria', options: Object.keys(M().UML_KINDS).map(key => [key, 'uml.kinds.' + key]),
+            bind: member('kind', o => o.uml.kind || 'class'),
           } },
-          { label: 'common.name', type: 'text', property: 'name', params: { binding: 'uml', ariaLabel: 'uml.nameAria' } },
-          { label: 'uml.stereotype', type: 'text', property: 'stereotype', params: { binding: 'uml', placeholderKey: 'uml.stereotypeNone' } },
+          { label: 'common.name', type: 'text', property: 'name', params: { binding: 'model', ariaLabel: 'uml.nameAria', bind: member('name') } },
+          { label: 'uml.stereotype', type: 'text', property: 'stereotype', params: { binding: 'model', placeholderKey: 'uml.stereotypeNone',
+            bind: member('stereotype', o => o.uml.stereotype ?? M().UML_STEREOTYPES[o.uml.kind || 'class'] ?? '') } },
+          // the members: a temporary exception to the catalogue (a text/multi+mono will replace the textarea)
           { label: 'uml.attributes', type: 'textarea', property: 'attrs', className: 'uml-attrs', labelAttrs: { 'data-uml-attrs-label': '' },
-            params: { binding: 'uml', className: 'uml-members', attrs: { rows: 3, spellcheck: 'false' } } },
-          { type: 'checkbox', property: 'showAttrs', className: 'uml-show-attrs', params: { binding: 'uml', text: 'uml.showAttributes' } },
+            visible: o => o.uml.kind !== 'interface' || !!o.uml.showAttrs,
+            params: { binding: 'model', className: 'uml-members', attrs: { rows: 3, spellcheck: 'false' }, bind: member('attrs', null, lines) } },
+          { type: 'checkbox', property: 'showAttrs', className: 'uml-show-attrs', visible: o => o.uml.kind === 'interface',
+            params: { binding: 'model', text: 'uml.showAttributes', bind: member('showAttrs', o => !!o.uml.showAttrs) } },
           { label: 'uml.operations', type: 'textarea', property: 'ops', className: 'uml-ops',
-            params: { binding: 'uml', className: 'uml-members', attrs: { rows: 3, spellcheck: 'false' } } },
+            params: { binding: 'model', className: 'uml-members', attrs: { rows: 3, spellcheck: 'false' }, bind: member('ops', null, lines) } },
           { type: 'slot', bare: true, params: { tag: 'p', className: 'hint', attrs: { 'data-uml-hint': '' } } },
         ],
-        update(up, ctx) {
+        update(up, ctx) { // the words that follow the kind of the class
           const o = ctx.o && ctx.o.uml ? ctx.o : null; if (!o) return;
-          const u = o.uml, k = u.kind || 'class';
-          for (const el of $$('[data-uml]', up)) {
-            if (el === document.activeElement) continue; const key = el.dataset.uml;
-            if (el.type === 'checkbox') el.checked = !!u[key]; else el.value = key === 'stereotype' ? (u.stereotype ?? M().UML_STEREOTYPES[k] ?? '') : (u[key] ?? ''); el.disabled = A().isLocked(o);
-          }
+          const k = o.uml.kind || 'class';
           $('[data-uml-attrs-label]', up).textContent = tr(k === 'enum' ? 'uml.values' : 'uml.attributes');
-          $('.uml-attrs', up).hidden = k === 'interface' && !u.showAttrs; $('.uml-show-attrs', up).hidden = k !== 'interface';
           $('[data-uml-hint]', up).textContent = tr(k === 'enum' ? 'uml.enumHint' : k === 'interface' ? 'uml.interfaceHint' : 'uml.membersHint');
-        },
-        on: {
-          change(e) {
-            const ue = e.target.closest('[data-uml]'); if (!ue) return false;
-            const o = A().selectedObjects()[0];
-            if (o && o.uml) { const k = ue.dataset.uml; A().setUml(o, k, ue.type === 'checkbox' ? ue.checked : k === 'attrs' || k === 'ops' ? ue.value.split('\n').map(l => l.replace(/\s+$/, '')).filter(l => l.trim()).join('\n') : ue.value); }
-            return true;
-          },
         },
       })
       // ---- a relation between two classes ------------------------------------------------------------------------
       .section('umlrel', {
+        target: ctx => ctx.o?.type === 'line' && ctx.o.umlRel ? ctx.o : null,
         fields: [
           { label: 'uml.relKind', type: 'select/preview', property: 'kind', params: {
-            binding: 'uml-rel', options: Object.keys(M().UML_RELS).map(key => [key, 'uml.rels.' + key]),
+            binding: 'model', popupId: 'field-choice-uml-rel-kind', bind: { read: l => l.umlRel, write: (l, value) => App.setUmlRel(l, value) }, options: Object.keys(M().UML_RELS).map(key => [key, 'uml.rels.' + key]),
             preview: key => `<svg viewBox="0 0 28 18" width="36" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true">${REL_ICONS[key]}</svg>`,
           } },
           diagramHint('data-uml-rel-hint'),
@@ -153,8 +151,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
             ...[['from', 'source'], ['to', 'target']].map(([end, label]) => ({
               label: 'uml.' + label, labelAttrs: { 'data-uml-end-label': end }, controlClass: 'uml-end-pair',
               controls: [['mult', 'Mult'], ['role', 'Role']].map(([property, suffix]) => ({
-                type: 'text', property, params: { binding: 'uml-end-k', placeholderKey: 'uml.' + property + 'Short',
-                  ariaLabel: 'uml.' + label + suffix, attrs: { 'data-uml-end': end, ...(property === 'mult' ? { list: 'uml-mults' } : {}) },
+                type: 'text', property: end + '.' + property, params: { binding: 'model', placeholderKey: 'uml.' + property + 'Short',
+                  bind: { read: l => l.umlEnds?.[end]?.[property] || '', write: (l, value) => App.setUmlEnd(l, end, property, value) },
+                  ariaLabel: 'uml.' + label + suffix, attrs: property === 'mult' ? { list: 'uml-mults' } : {},
                 },
               })),
             })),
@@ -164,28 +163,19 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         update(rp, ctx) {
           const l = ctx.o && ctx.o.type === 'line' && ctx.o.umlRel ? ctx.o : null; if (!l) return;
           const App = A(), Model = M();
-          const select = $('select[data-uml-rel]', rp);
+          const select = $('select[data-model="kind"]', rp); // the kinds that the two classes do not allow are off, with the reason
           for (const b of $$('.field-popover [data-field-choice]', select.parentElement)) {
             const k = b.dataset.fieldChoice, why = App.umlRelProblem(l, k);
             b.disabled = !!why && l.umlRel !== k;
             b.title = why || tr('uml.relHints.' + k);
           }
-          select.value = l.umlRel; select.disabled = App.isLocked(l);
           select.nextElementSibling.disabled = App.isLocked(l);
-          Fields.updateSelectPreview(select);
           $('[data-uml-rel-hint]', rp).textContent = Model.UML_RELS[l.umlRel] ? tr('uml.relHints.' + l.umlRel) : '';
           {
             const ends = $('.uml-ends', rp), a = App.find(l.from), b = App.find(l.to); ends.hidden = !Model.UML_RELS[l.umlRel]?.ends;
             $('[data-uml-end-label="from"]', rp).title = a?.uml?.name || ''; $('[data-uml-end-label="to"]', rp).title = b?.uml?.name || '';
-            for (const el of $$('[data-uml-end]', rp)) { if (el !== document.activeElement) el.value = l.umlEnds?.[el.dataset.umlEnd]?.[el.dataset.umlEndK] || ''; el.disabled = App.isLocked(l); }
           }
           const w = $('[data-uml-warning]', rp), why = App.umlRelProblem(l, l.umlRel); w.hidden = !why; w.textContent = why ? tr('uml.notAllowed', { why }) : '';
-        },
-        on: {
-          change(e) {
-            const rel = e.target.closest('select[data-uml-rel]');
-            if (rel) { const l = A().selectedObjects()[0]; if (l) A().setUmlRel(l, rel.value); return true; }
-            const ee = e.target.closest('[data-uml-end]'); if (!ee) return false; const l = A().selectedObjects()[0]; if (l && l.type === 'line') A().setUmlEnd(l, ee.dataset.umlEnd, ee.dataset.umlEndK, ee.value); return true; },
         },
       });
     Kinds
@@ -281,15 +271,21 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const { tr, $, $$ } = Inspector.helpers;
     const A = () => window.App;
     Kinds.kind('ganttel', { order: 50, match: o => o.type !== 'line' && !!o.gantt && !!App.ganttOf(o) });
+    // start is shown counted from 1; a summary's values are derived from its elements, a milestone has only a start
     const field = (key, min, max) => ({ label: 'gantt.field.' + key, type: 'number/single', property: key,
-      attrs: { 'data-gantt-row': key },
-      params: { binding: 'gantt-k', min, max, step: 1, unit: key === 'progress' ? '%' : '' },
+      visible: o => Gantt.kindOf(o) !== 'milestone' || key === 'start',
+      active: o => Gantt.kindOf(o) !== 'summary' || tr('gantt.derived'),
+      params: { binding: 'model', min, max, step: 1, unit: key === 'progress' ? '%' : '', bind: {
+        read: o => Math.round(+o.gantt[key] || 0) + (key === 'start' ? 1 : 0),
+        write: (o, value) => A().setGanttField(o, key, value - (key === 'start' ? 1 : 0)),
+      } },
     });
     const suggestions = 'gantt-res-list';
     Inspector.section('ganttel', {
+      target: ctx => ctx.o?.gantt ? ctx.o : null,
       fields: [
         { label: 'gantt.field.name', type: 'text', property: 'name',
-          params: { binding: 'gantt-name-field' } },
+          params: { binding: 'model', bind: { read: o => String(o.text || '').split('\n')[0], write: (o, value) => A().setGanttName(o, value) } } },
         { type: 'slot', bare: true, params: { tag: 'p', className: 'hint', attrs: { 'data-gantt-kind': '' } } },
         field('start', 1), field('duration', 1), field('progress', 0, 100),
         { type: 'slot', bare: true, params: { tag: 'p', className: 'hint', attrs: { 'data-gantt-el-hint': '' } } },
@@ -299,16 +295,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       ],
       update(up, ctx) {
         const o = ctx.o && ctx.o.gantt ? ctx.o : null; if (!o) return;
-        const k = Gantt.kindOf(o), derived = k === 'summary', locked = A().isLocked(o);
+        const k = Gantt.kindOf(o), locked = A().isLocked(o);
         $('[data-gantt-kind]', up).textContent = tr('gantt.kinds.' + k);
-        for (const inp of $$('[data-gantt-k]', up)) {
-          const f = inp.dataset.ganttK;
-          $(`[data-gantt-row="${f}"]`, up).hidden = k === 'milestone' && f !== 'start';
-          for (const control of $$('button, input', inp.closest('.field-number'))) control.disabled = derived || locked;
-          if (document.activeElement !== inp) inp.value = String(Math.round(+o.gantt[f] || 0) + (f === 'start' ? 1 : 0)); // units counted from 1
-        }
-        $('[data-gantt-el-hint]', up).textContent = derived ? tr('gantt.derived') : '';
-        const nf = $('[data-gantt-name-field]', up); if (document.activeElement !== nf) nf.value = String(o.text || '').split('\n')[0]; nf.disabled = locked;
+        $('[data-gantt-el-hint]', up).textContent = k === 'summary' ? tr('gantt.derived') : '';
         const res = Array.isArray(o.gantt.resources) ? o.gantt.resources : [];
         const list = $('[data-field-tags="resources"]', up), input = $('[data-tags-entry]', list);
         Fields.setTags(list, res, { disabled: locked, removeLabel: name => tr('gantt.resRemoveNamed', { name }) });
@@ -322,12 +311,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         $('.gantt-res-edit', up).hidden = o.gantt.kind !== 'task'; // resources are assigned to tasks
       },
       on: {
-        step(e) {
-          const input = e.target, key = input.dataset.ganttK, o = A().selectedObjects()[0];
-          if (!key) return false;
-          if (!input.disabled && o?.gantt) A().setGanttField(o, key, (+o.gantt[key] || 0) + e.delta);
-          return true;
-        },
         tags(e) {
           const o = A().selectedObjects()[0];
           if (e.detail.property !== 'resources' || !o?.gantt || A().isLocked(o)) return false;
@@ -337,15 +320,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           return true;
         },
         keydown(e) {
-          const nm = e.target.closest('[data-gantt-name-field]');
+          const nm = e.target.closest('[data-model="name"]');
           if (e.key === 'Enter' && nm) { e.preventDefault(); nm.blur(); return true; }
           return false;
-        },
-        change(e) {
-          const nm = e.target.closest('[data-gantt-name-field]'); if (nm) { const o = A().selectedObjects()[0]; if (o && o.gantt) A().setGanttName(o, nm.value); return true; }
-          const inp = e.target.closest('[data-gantt-k]'); if (!inp) return false;
-          const o = A().selectedObjects()[0]; if (o && o.gantt) A().setGanttField(o, inp.dataset.ganttK, inp.dataset.ganttK === 'start' ? +inp.value - 1 : inp.value); // the start is shown counted from 1, as in the header
-          return true;
         },
       },
     });

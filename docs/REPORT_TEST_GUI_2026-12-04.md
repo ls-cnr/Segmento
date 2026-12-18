@@ -3228,3 +3228,20 @@ Dopo la correzione: 3.11.15 e 3.7.3 rilanciati passano in entrambi i browser; la
 |---|---:|---:|---:|---:|
 | chromium | 1089 | 0 | 2 | 1091 |
 | webkit | 1089 | 0 | 2 | 1091 |
+
+## 2026-12-18 — Inspector dichiarativo, fronte 2 (branch `refactoring`)
+
+**Cosa c'è**
+- **Visibile e attivo nelle dichiarazioni:** ogni riga o pulsante condizionale dichiara `visible` e `active` con una condizione con nome (`gradient`, `shadowOn`, `singleLine`, `corners`, `fixedArea`…, «!» per la negazione, un elenco per «tutte»), con `reason` per il suggerimento di un controllo spento. Le condizioni sono registrate una volta (`Inspector.condition`, in `inspector-schema.js`) e applicate da `Inspector.rules`; sono sparite le classi `when-*`, `shape-only`, `single-line`, `multi-only`, `tm-*` e il loro codice in `ui-inspector.js`.
+- **Regole di lettura e scrittura:** `params.bind` con `read`, `write` e `clamp` per i valori che non sono una proprietà così com'è (interlinea in %, dimensione a passi di serie, angolo normalizzato, comportamento del testo con l'involucro); il minimo dichiarato di un campo numerico vale per ogni scrittura.
+- **Nome del passo di annulla:** ogni modifica dall'inspector è un passo con il nome della proprietà (l'etichetta della riga, o `undo`), mostrato nel menu Modifica e sui pulsanti («Annulla Spessore (⌘Z)»); Ripeti lo conserva.
+- **Sezioni con `target`:** la sezione dichiara l'oggetto che modifica; i controlli `binding: 'model'` leggono, scrivono, si mostrano e si attivano attraverso le loro regole, anche − e +. Convertite: Classe UML, Relazione UML (tipo ed estremità), Elemento del Gantt (nome, inizio contato da 1, durata, avanzamento; nel riepilogo spenti con il motivo). Gli attributi e le operazioni UML restano un `textarea`, eccezione temporanea.
+
+**Test nuovi:** 53.1–53.6 (`BW-inspector-dichiarazioni`); PIANO §53. Aggiornati per i nuovi selettori (`data-visible`, `data-model`) i casi di 3.1, 3.17, 3.18, 38.6, 40.x, B9.
+
+**Suite completa:** un difetto, nel test nuovo 53.1 (apriva il riquadro Riempimento di una forma senza riempimento, prima che l'inspector lo mostrasse); corretto il test, la sezione 53 rilanciata tre volte passa sempre.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1094 | 1 | 2 | 1097 |
+| webkit | 1095 | 0 | 2 | 1097 |

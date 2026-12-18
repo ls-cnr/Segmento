@@ -315,8 +315,8 @@ test.describe('3.1 Inspector forma', () => {
       await omni.setField('fill.type', 'solid', 'fill');
       await expect(omni.pane('fill').locator('[aria-controls="field-color-fill.color2"]')).toBeHidden();
       await omni.setField('fill.type', 'radial', 'fill');
-      await expect(omni.pane('fill').locator('.when-gradient')).toHaveCount(2); // secondo colore e Scambia, righe proprie
-      for (const row of await omni.pane('fill').locator('.when-gradient').all()) await expect(row).toBeVisible();
+      await expect(omni.pane('fill').locator('[data-visible="gradient"]')).toHaveCount(2); // secondo colore e Scambia, righe proprie
+      for (const row of await omni.pane('fill').locator('[data-visible="gradient"]').all()) await expect(row).toBeVisible();
     });
     test('3.1.fill-6 il secondo colore del gradiente ha la stessa palette del primo', async ({ omni }) => {
       const id = await box(omni);
@@ -366,10 +366,10 @@ test.describe('3.1 Inspector forma', () => {
       // senza valore (forme e file di prima): opaco
       expect((await omni.obj(id)).fill.opacity).toBeUndefined();
       await expect(omni.field('fill.opacity', 'fill')).toHaveValue('1');
-      await expect(omni.pane('fill').locator('.when-fill output[data-pct]')).toHaveText('100 %');
+      await expect(omni.pane('fill').locator('[data-visible="filled"] output[data-pct]')).toHaveText('100 %');
       await omni.setField('fill.opacity', 0.4, 'fill');
       expect((await omni.obj(id)).fill.opacity).toBe(0.4);
-      await expect(omni.pane('fill').locator('.when-fill output[data-pct]')).toHaveText('40 %');
+      await expect(omni.pane('fill').locator('[data-visible="filled"] output[data-pct]')).toHaveText('40 %');
       const hit = omni.svg(id).locator('path.hit');
       await expect(hit).toHaveAttribute('fill-opacity', '0.4');
       await expect(hit).toHaveAttribute('fill', '#ff3b30');
@@ -379,7 +379,7 @@ test.describe('3.1 Inspector forma', () => {
       await expect(hit).toHaveAttribute('fill-opacity', '0.4');
       // senza riempimento il cursore non c'è
       await omni.setField('fill.type', 'none', 'fill');
-      await expect(omni.pane('fill').locator('.when-fill')).toBeHidden();
+      await expect(omni.pane('fill').locator('[data-visible="filled"]')).toBeHidden();
       await omni.cmd('z'); await omni.cmd('z');
       expect((await omni.obj(id)).fill.opacity).toBe(0.4);
       await omni.cmd('z');

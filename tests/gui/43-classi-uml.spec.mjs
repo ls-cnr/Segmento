@@ -133,14 +133,14 @@ test.describe('3.17 Classi UML', () => {
     const pane = page.locator('#inspector [data-pane="umlclass"]');
     await expect(pane).toBeVisible();
     await expect(page.locator('#inspector [data-pane="arrowheads"]')).toBeHidden();
-    await pane.locator('[data-uml="name"]').fill('Fattura'); await pane.locator('[data-uml="name"]').press('Enter'); await pane.locator('[data-uml="name"]').blur();
+    await pane.locator('[data-model="name"]').fill('Fattura'); await pane.locator('[data-model="name"]').press('Enter'); await pane.locator('[data-model="name"]').blur();
     expect((await omni.obj(Ordine)).uml.name).toBe('Fattura');
-    await pane.locator('[data-uml="attrs"]').fill('- numero : Integer\n# data : Date\n\n'); await pane.locator('[data-uml="attrs"]').blur();
+    await pane.locator('[data-model="attrs"]').fill('- numero : Integer\n# data : Date\n\n'); await pane.locator('[data-model="attrs"]').blur();
     expect((await omni.obj(Ordine)).uml.attrs).toBe('- numero : Integer\n# data : Date');
-    await pane.locator('[data-uml="kind"]').selectOption('enum');
+    await pane.locator('[data-model="kind"]').selectOption('enum');
     await expect(pane.locator('[data-uml-attrs-label]')).toHaveText('Valori');
-    await expect(pane.locator('[data-uml="stereotype"]')).toHaveValue('«enumeration»');
-    await pane.locator('[data-uml="kind"]').selectOption('interface');
+    await expect(pane.locator('[data-model="stereotype"]')).toHaveValue('«enumeration»');
+    await pane.locator('[data-model="kind"]').selectOption('interface');
     await expect(pane.locator('.uml-attrs')).toBeHidden();
     await expect(pane.locator('.uml-show-attrs')).toBeVisible();
     await omni.cmd('z');
@@ -266,7 +266,7 @@ test.describe('3.17 Classi UML', () => {
     await sel(page, r0.id);
     const pane = page.locator('#inspector [data-pane="umlrel"]');
     await expect(pane.locator('.uml-ends')).toBeVisible();
-    const f = (end, k) => pane.locator(`[data-uml-end="${end}"][data-uml-end-k="${k}"]`);
+    const f = (end, k) => pane.locator(`[data-model="${end}.${k}"]`);
     await expect(f('from', 'mult')).toHaveValue('1');
     await expect(f('to', 'role')).toHaveValue('ordini');
     expect(await f('from', 'mult').getAttribute('list')).toBe('uml-mults');

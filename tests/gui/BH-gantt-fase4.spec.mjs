@@ -87,9 +87,9 @@ test.describe('38 Gantt, fase 4: collasso, comandi, inspector', () => {
   test('38.6 inspector: inizio, durata e avanzamento di un task; quelli del riepilogo sono ricavati e bloccati', async ({ omni, page }) => {
     const ids = await gantt(page);
     await select(page, [ids.d]);
-    const field = (k) => page.locator(`#inspector [data-gantt-k="${k}"]`);
+    const field = (k) => page.locator(`#inspector [data-pane="ganttel"] [data-model="${k}"]`);
     await expect(field('start')).toHaveValue('4'); // start 3 in the model, unit 4 counted from 1
-    const startRow = page.locator('#inspector [data-gantt-row="start"]');
+    const startRow = page.locator('#inspector [data-pane="ganttel"] .irow:has([data-model="start"])');
     await startRow.getByRole('button', { name: 'Aumenta valore' }).click();
     expect((await g(page, ids.d)).start).toBe(4);
     await startRow.getByRole('button', { name: 'Diminuisci valore' }).click();
@@ -103,6 +103,6 @@ test.describe('38 Gantt, fase 4: collasso, comandi, inspector', () => {
     await expect(startRow.getByRole('button', { name: 'Aumenta valore' })).toBeDisabled();
     await expect(page.locator('#inspector [data-gantt-el-hint]')).not.toBeEmpty();
     await select(page, [ids.m]);
-    await expect(page.locator('#inspector [data-gantt-row="duration"]')).toBeHidden();
+    await expect(page.locator('#inspector [data-pane="ganttel"] .irow:has([data-model="duration"])')).toBeHidden();
   });
 });

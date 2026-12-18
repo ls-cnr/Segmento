@@ -17,7 +17,7 @@ test.describe('40 Gantt: nomi, risorse, linea scura, nomi nelle barre', () => {
   test('40.1 il nome si cambia dal campo Nome dell\'inspector; ⌘Z lo riporta', async ({ omni, page }) => {
     const ids = await gantt(page);
     await select(page, ids.d);
-    const f = page.locator('#inspector [data-gantt-name-field]');
+    const f = page.locator('#inspector [data-pane="ganttel"] [data-model="name"]');
     await expect(f).toHaveValue('Sviluppo');
     await f.fill('Implementazione'); await f.press('Enter');
     expect(await text(page, ids.d)).toBe('Implementazione');

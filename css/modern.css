@@ -768,9 +768,9 @@ button.sk-shape{cursor:pointer}.sk-shape:hover{border-color:var(--accent);color:
 .modern #inspector [data-range-value]:hover { background: #ececf0; }
 .modern #inspector [data-range-edit] { background: white; outline: 2px solid var(--accent); appearance: textfield; }
 .modern #inspector [data-range-edit]::-webkit-inner-spin-button { appearance: none; }
-.modern #inspector [data-pane="shape"] .when-corners { grid-template-columns: minmax(0, 1fr); gap: 4px; }
-.modern #inspector [data-pane="shape"] .when-corners .ilabel { text-align: left; }
-.modern #inspector [data-pane="shape"] .when-corners .ictl { width: min(100%, 184px); justify-self: end; }
+.modern #inspector [data-pane="shape"] .corner-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.modern #inspector [data-pane="shape"] .corner-row .ilabel { text-align: left; }
+.modern #inspector [data-pane="shape"] .corner-row .ictl { width: min(100%, 184px); justify-self: end; }
 
 
 /* Schema migration markers retain the existing editors and explain their visual status. */

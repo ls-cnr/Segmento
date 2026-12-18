@@ -717,7 +717,7 @@
     p.max != null ? `max="${esc(p.max)}"` : '',
     p.ariaLabel ? fieldLabel(p.ariaLabel) : '',
   ].filter(Boolean).join(' ');
-  const command = (property, p) => `<button type="button" class="${p.className ?? 'push'}" data-${p.binding ?? 'cmd'}="${esc(property)}"${attrs(p.attrs)}${p.title ? I18n.attr('title', p.title) : ''}${p.ariaLabel ? ' ' + fieldLabel(p.ariaLabel) : ''}>${p.icon ? Icons[p.icon] : ''}${p.text ? `<span${lab(p.text)}</span>` : ''}</button>`;
+  const command = (property, p) => `<button type="button" class="${p.className ?? 'push'}" data-${p.binding ?? 'cmd'}="${esc(property)}"${ruleAttrs(p)}${attrs(p.attrs)}${p.title ? I18n.attr('title', p.title) : ''}${p.ariaLabel ? ' ' + fieldLabel(p.ariaLabel) : ''}>${p.icon ? Icons[p.icon] : ''}${p.text ? `<span${lab(p.text)}</span>` : ''}</button>`;
   const pairControl = (keys, p, sliders) => numberPair(
     [keys[0], ...p.first], [keys[1], ...p.second], p.linkLabel, p.binding, p.linkVariant, sliders);
   const twoButtons = (keys, actions) => `<span class="field-actions">${keys.map((key, index) => command(key, actions[index])).join('')}</span>`;
@@ -1073,12 +1073,19 @@
       const { label = '', className = '', tooltip, help, controls = [field] } = field;
       const content = controls.map(control => inspectorControl({ ...control, label })).join('');
       if (field.bare) return content;
+      const rules = ruleAttrs(field);
       const title = tooltip ? I18n.attr('title', tooltip) : '';
       const description = help ? `<small class="control-help" id="inspector-help-${++helpId}"${I18n.text(help)}</small>` : '';
-      return `<div class="irow ${esc(className)}"${attrs(field.attrs)}><span class="ilabel"${attrs(field.labelAttrs)}${lab(label)}</span><span class="ictl${field.controlClass ? ' ' + esc(field.controlClass) : ''}"${title}>${content}${description}</span></div>`;
+      return `<div class="irow ${esc(className)}"${rules}${attrs(field.attrs)}><span class="ilabel"${attrs(field.labelAttrs)}${lab(label)}</span><span class="ictl${field.controlClass ? ' ' + esc(field.controlClass) : ''}"${title}>${content}${description}</span></div>`;
     }).join('');
   }
 
+  // The declared rules of a row or a button (§2 of the specification): visible and active are names of conditions
+  // (Inspector.condition), "!name" negates, a list means all of them; reason is the hint of an inactive control.
+  const ruleList = value => (Array.isArray(value) ? value : [value]).join(' ');
+  const named = rule => typeof rule === 'string' || Array.isArray(rule); // a function: a rule of a model control (Inspector)
+  const ruleAttrs = p => (named(p.visible) ? ` data-visible="${esc(ruleList(p.visible))}"` : '') + (named(p.active) ? ` data-active="${esc(ruleList(p.active))}"` : '')
+    + (p.reason ? ` data-reason="${esc(p.reason)}"` : '');
   function bindInspectorHelp(root) {
     for (const input of root.querySelectorAll('[data-check-mixed]')) {
       input.indeterminate = true;

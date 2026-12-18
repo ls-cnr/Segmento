@@ -21,7 +21,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const savePrefs = () => { try { localStorage.setItem('omniclone.prefs', JSON.stringify(prefs)); } catch (e) { /* ignore */ } };
   const tr = I18n.t, tx = I18n.text, ta = I18n.attr;
   // A menu item's label: a key of js/locales (or a function returning one), otherwise shown as it is.
-  const menuLabel = (it) => { const l = typeof it === 'string' ? it : typeof it.label === 'function' ? it.label() : (it.label ?? it.header); return I18n.has(l) ? tr(l) : l; };
+  const menuLabel = (it) => { const l = typeof it === 'string' ? it : typeof it.label === 'function' ? it.label() : (it.label ?? it.header); return (I18n.has(l) ? tr(l) : l) + (typeof it !== 'string' && it.suffix?.() ? ' ' + it.suffix() : ''); };
 
   const getPath = (o, p) => p.split('.').reduce((a, k) => (a == null ? undefined : a[k]), o);
   const setPath = (o, p, v) => {
@@ -129,8 +129,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       { label: 'menu.file.print', sc: 'cmd+p', action: () => window.print() },
     ] },
     { label: 'menu.edit', items: [
-      { label: 'menu.edit.undo', sc: 'cmd+z', edit: 'undo', enabled: () => M.History.undo.length > 0, action: () => App.undo() },
-      { label: 'menu.edit.redo', sc: 'cmd+shift+z', edit: 'redo', enabled: () => M.History.redo.length > 0, action: () => App.redo() },
+      { label: 'menu.edit.undo', suffix: () => App.stepName('undo'), sc: 'cmd+z', edit: 'undo', enabled: () => M.History.undo.length > 0, action: () => App.undo() },
+      { label: 'menu.edit.redo', suffix: () => App.stepName('redo'), sc: 'cmd+shift+z', edit: 'redo', enabled: () => M.History.redo.length > 0, action: () => App.redo() },
       '-',
       { label: 'menu.edit.cut', sc: 'cmd+x', edit: 'cut', enabled: has, action: () => App.cut() },
       { label: 'menu.edit.copy', sc: 'cmd+c', edit: 'copy', enabled: has, action: () => App.copy() },

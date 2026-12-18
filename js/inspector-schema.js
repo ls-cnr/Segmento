@@ -34,6 +34,33 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     ['tile', 'imageTile', 'ins.tile'],
   ];
 
+  // Rules of reading and writing (§1.5) for the values that are not one property of the model as they are shown.
+  // write(o, value, { relative, isStyle, set, get }) replaces the plain write; clamp(value, relative) runs first.
+  function stepFontSize(size, steps) {
+    const sizes = R.STANDARD_SIZES, current = sizes.indexOf(size);
+    if ((steps > 0 && size >= sizes.at(-1)) || (steps < 0 && size <= sizes[0])) return size;
+    const index = current >= 0 ? current : sizes.filter(value => value < size).length - (steps > 0 ? 1 : 0);
+    return sizes[Math.max(0, Math.min(sizes.length - 1, index + steps))];
+  }
+  const lineSpacing = o => Math.round((o.font?.lineHeight || (o.type === 'line' ? 1.4 : 1.2)) * 100);
+  const BIND = {
+    // the model keeps a multiplier, the inspector shows %
+    lineHeight: { read: lineSpacing,
+      write: (o, value, h) => h.set('font.lineHeight', Math.max(.5, Math.min(4, (h.relative ? lineSpacing(o) + value : value) / 100))) },
+    angle: { clamp: (value, relative) => relative ? value : Fields.normalizeAngle(value) },
+    // − and + go through the standard sizes
+    fontSize: { write: (o, value, h) => h.set('font.size', h.relative ? stepFontSize(+o.font?.size || 12, value) : value) },
+    // «Envelope distortion» is the fifth behaviour of the text (kept as textEnvelope in the file); the others end it
+    textFit: {
+      read: o => o.textEnvelope && App.textModeOf(o) === 'simple' ? 'envelope' : o.textFit || 'overflow',
+      write: (o, value, h) => {
+        if (o.type === 'line' || h.isStyle) return h.set('textFit', value);
+        if (value === 'envelope') o.textEnvelope = true; else { delete o.textEnvelope; o.textFit = value; }
+        if (value === 'resize') App.autosize(o, !o.isText);
+      },
+    },
+  };
+
   // Sections list field descriptions in display order. Non-field content such as
   // a hint or the kerning list can provide its own renderer in the same list.
   const control = (type, property, params) => ({ type, property, params });
@@ -231,8 +258,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     };
   }
 
-  function shadowFields(section, name, className) {
-    const layout = { className }, labelParams = () => ({ what: tr(name) });
+  function shadowFields(section, name, visible) {
+    const layout = { visible }, labelParams = () => ({ what: tr(name) });
     return [
       field('ins.color', 'color', section + '.color', { palette: 'document' }, layout),
       field('ins.opacity', 'number/range', section + '.opacity',
@@ -249,11 +276,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
   function describeInspector() {
     const canvas = { binding: 'ck' }, document = { binding: 'dk' };
-    const gradient = { className: 'when-gradient' }, shadow = { className: 'when-text-shadow' };
-    const notLatex = { className: 'tm-not-latex' }, point = { className: 'single-line' };
-    const fixed = { className: 'when-fixed' }, shape = { className: 'shape-only' };
-    const transform = { className: 'shape-only not-diagram' };
-    const image = { className: 'when-image' }, imageZoom = { className: 'when-image img-zoom' };
+    // visible and active: names of the conditions declared below (describeConditions)
+    const gradient = { visible: 'gradient' }, shadow = { visible: 'textShadowOn' };
+    const notLatex = { visible: '!latex' }, point = { visible: 'singleLine' };
+    const fixed = { visible: 'fixedArea' }, shape = { visible: '!onlyLines' };
+    const transform = { visible: 'notDiagram' };
+    const image = { visible: 'hasImage' }, imageZoom = { visible: ['hasImage', 'imageZoomable'], className: 'img-zoom' };
 
     describePage('object', [
       sec('fill', 'ins.fill', 'pFill', [
@@ -261,9 +289,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         field('ins.color', 'color', 'fill.color', { palette: 'fill' }, { className: 'fill-color' }),
         field('ins.second', 'color', 'fill.color2', { palette: 'fill' }, gradient),
         field('', 'buttons/one', 'swapFill', { icon: 'swap', text: 'ins.swapColors' }, gradient),
-        field('ins.angle', 'number/angle', 'fill.angle', {}, { className: 'when-angle' }),
+        field('ins.angle', 'number/angle', 'fill.angle', { bind: BIND.angle }, { visible: 'fillAngle' }),
         field('ins.opacity', 'number/range', 'fill.opacity',
-          { min: 0, max: 1, step: 0.05, ariaLabel: 'ins.aria.fillOpacity', readout: 'percent' }, { className: 'when-fill' }),
+          { min: 0, max: 1, step: 0.05, ariaLabel: 'ins.aria.fillOpacity', readout: 'percent' }, { visible: 'filled' }),
       ], 'shape'),
       sec('stroke', 'ins.stroke', 'pStroke', [
         field('ins.type', 'select/text', 'stroke.type', { options: STROKE_TYPES }),
@@ -285,28 +313,28 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         block(() => `<div class="sh-title"${I18n.text('ins.outer')}</div>`),
         field('ins.type', 'select/text', 'shadow.type', { ariaLabel: 'ins.outerShadow',
           options: [['none', 'ins.none'], ['drop', 'ins.behindTheObjects'], ['front', 'ins.inFrontOfTheObjects']] }),
-        ...shadowFields('shadow', 'ins.shadowOuter', 'when-shadow'),
-        block(() => `<div class="sh-title shape-only"${I18n.text('ins.inner')}</div>`),
+        ...shadowFields('shadow', 'ins.shadowOuter', 'shadowOn'),
+        block(() => `<div class="sh-title" data-visible="!onlyLines"${I18n.text('ins.inner')}</div>`),
         field('ins.type', 'select/text', 'innerShadow.type', { ariaLabel: 'ins.innerShadow',
           options: [['none', 'ins.none'], ['inner', 'ins.insideTheShapeMultiply']] }, shape),
-        ...shadowFields('innerShadow', 'ins.shadowInner', 'when-inner-shadow'),
+        ...shadowFields('innerShadow', 'ins.shadowInner', 'innerShadowOn'),
       ], 'shape line'),
       sec('shape', 'ins.shape', 'pShape', [
         field('pane.shape', 'shape', 'shape'),
         block(() => '<div class="sagoma-ref" data-inspector-shape-reference hidden><span class="sagoma-ref-t"></span></div>'),
         field('ins.cornerRounding', 'number/single+slider', 'radius', { unit: 'length', min: 0, max: 40, step: 0.5,
-          ariaLabel: 'ins.cornerRounding2', popupLabel: 'ins.cornerSlider' }, { className: 'when-corners' }),
-        field('', 'buttons/one', 'combine', { text: 'ins.combineShapes' }, { className: 'multi-only' }),
+          ariaLabel: 'ins.cornerRounding2', popupLabel: 'ins.cornerSlider' }, { className: 'corner-row', active: 'corners', reason: 'ins.noCorners' }),
+        field('', 'buttons/one', 'combine', { text: 'ins.combineShapes' }, { visible: 'multi' }),
       ], 'shape'),
       sec('path', 'pane.path', 'pLine', [
         field('ins.type', 'select/text', 'lineType',
           { options: [['straight', 'ins.straight'], ['curved', 'ins.curved'], ['orthogonal', 'ins.orthogonal'], ['bezier', 'ins.bezier']] },
-          { className: 'when-only-lines' }),
+          { visible: 'onlyLines' }),
         field('ins.points', 'readout', null, { className: 'point-info muted' }, point),
-        field('', 'buttons/two', ['removePoint', 'pointCorner'], { buttons: [{ text: 'ins.removePoint' }, { text: 'ins.makeSharp' }] }, point),
-        field('', 'buttons/one', 'straighten', { text: 'ins.removeAll' }, point),
-        field('', 'buttons/one', 'retractHandles', { text: 'ins.retractPointHandles', title: 'ins.selectAPointOfTheLine' }, point), // Bézier only
-        hint('ins.clickASelectedLineToAdd', 'single-line'),
+        field('', 'buttons/two', ['removePoint', 'pointCorner'], { buttons: [{ text: 'ins.removePoint', active: 'midPoint' }, { text: 'ins.makeSharp', active: 'cornerPoint' }] }, point),
+        field('', 'buttons/one', 'straighten', { text: 'ins.removeAll', active: 'hasMidPoints' }, point),
+        field('', 'buttons/one', 'retractHandles', { text: 'ins.retractPointHandles', title: 'ins.selectAPointOfTheLine', active: 'bezierPoint' }, { visible: ['singleLine', 'bezierLine'] }),
+        block(() => `<p class="hint" data-visible="singleLine"${I18n.text('ins.clickASelectedLineToAdd')}</p>`),
         field('hops.crossings', 'select/text', 'hops',
           { options: [['none', 'hops.none'], ['arc', 'hops.arc'], ['gap', 'hops.gap']] }, { help: 'hops.hint' }),
       ], 'line'),
@@ -330,24 +358,24 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           ['simple', 'ins.textModeSimple', 'ins.textModeSimple.t'],
           ['markdown', 'ins.textModeMarkdown', 'ins.textModeMarkdown.t'],
           ['latex', 'ins.textModeLatex', 'ins.textModeLatex.t'],
-        ] }, { className: 'when-text-mode label-above' }),
+        ] }, { className: 'text-mode-row label-above', visible: 'textModeChoice' }),
         field('ins.fontFamily', 'font', 'font.family', {}, notLatex),
         field('ins.fontSize', 'number/single+slider', 'font.size',
-          { unit: 'pt', min: 1, step: 1, popupLabel: 'ins.fontSizeSlider', indexed: R.STANDARD_SIZES }),
+          { unit: 'pt', min: 1, step: 1, popupLabel: 'ins.fontSizeSlider', indexed: R.STANDARD_SIZES, bind: BIND.fontSize }),
         field('ins.fontColor', 'color', 'font.color', { palette: 'text' }),
         field('ins.fontStyle', 'toggles', ['font.bold', 'font.italic', 'font.underline'], { buttons: [
           { icon: '<b>B</b>', name: 'ins.bold', shortcut: '⌘B' },
           { icon: '<i style="font-family:Georgia">I</i>', name: 'ins.italic', shortcut: '⌘I' },
           { icon: '<u>U</u>', name: 'ins.underline', shortcut: '⌘U' },
-        ] }, { className: 'tm-simple' }),
-        field('font.lineHeight', 'number/single', 'font.lineHeight', { min: 50, max: 400, step: 5, unit: '%', ariaLabel: 'font.lineHeightAria' }, notLatex),
+        ] }, { visible: 'simpleText' }),
+        field('font.lineHeight', 'number/single', 'font.lineHeight', { min: 50, max: 400, step: 5, unit: '%', ariaLabel: 'font.lineHeightAria', bind: BIND.lineHeight }, notLatex),
       ], 'shape line'),
       sec('textPosition', 'ins.textPosition', 'pTextPos', [
         field('ins.alignment', 'segmented/icons', 'textAlign', { options: [
           ['left', 'tLeft', 'ins.left'], ['center', 'tCenter', 'ins.center'], ['right', 'tRight', 'ins.right'], ['justify', 'tJustify', 'ins.justified'],
         ] }),
         field('ins.vertical', 'segmented/icons', 'vAlign', { options: [['top', 'vTop', 'ins.top'], ['middle', 'vMiddle', 'ins.middle'], ['bottom', 'vBottom', 'ins.bottom']] }),
-        field('ins.textBehavior', 'select/text', 'textFit', { options: TEXT_FIT, showCheck: false }, { className: 'when-not-line' }),
+        field('ins.textBehavior', 'select/text', 'textFit', { options: TEXT_FIT, showCheck: false, bind: BIND.textFit }, { visible: 'noLines' }),
         field('', 'checkbox', 'wrap', { text: 'ins.wrapToShape' }, { ...notLatex, help: 'ins.wrapToShapeHelp' }),
         field('ins.innerMargins', 'number/pair+link', ['textPaddingX', 'textPaddingY'],
           { first: ['↔', 'ins.horizontalInnerMargin'], second: ['↕', 'ins.verticalInnerMargin'], linkLabel: 'ins.linkTextMargins', linkVariant: 'lock' }),
@@ -383,9 +411,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       ], 'shape'),
       sec('action', 'ins.linksAndActions', 'pAction', [
         field('ins.onClick', 'select/text', 'action.type', { options: [['none', 'ins.doesNothing'], ['url', 'ins.opensAURL'], ['canvas', 'ins.jumpsToArea'], ['next', 'ins.jumpsToNextArea'], ['prev', 'ins.jumpsToPreviousArea'], ['layer', 'ins.showsOrHidesALayer']] }),
-        field('ins.url', 'text', 'action.url', { placeholder: 'https://' }, { className: 'when-url' }),
-        field('ins.area', 'select/text', 'action.canvas', { source: 'canvases' }, { className: 'when-canvas' }),
-        field('ins.layer', 'select/text', 'action.layer', { source: 'layers' }, { className: 'when-layer' }),
+        field('ins.url', 'text', 'action.url', { placeholder: 'https://' }, { visible: 'actionUrl' }),
+        field('ins.area', 'select/text', 'action.canvas', { source: 'canvases' }, { visible: 'actionCanvas' }),
+        field('ins.layer', 'select/text', 'action.layer', { source: 'layers' }, { visible: 'actionLayer' }),
         hint('ins.tryTheActionsWithTheBrowse'),
       ], 'selected'),
       sec('note', 'ins.notes', 'pNote', [
@@ -401,7 +429,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         field('ins.pagesDown', 'number/single', 'pagesY', { ...canvas, min: 1, step: 1 }, fixed),
         field('ins.size', 'readout', null, { className: 'readout', id: 'canvas-size-readout' }),
         field('', 'checkbox', 'showPageBreaks', { ...canvas, text: 'ins.showPageBreaks' }, fixed),
-        hint('ins.aFlexibleAreaIsASingle', 'when-flexible'),
+        block(() => `<p class="hint" data-visible="!fixedArea"${I18n.text('ins.aFlexibleAreaIsASingle')}</p>`),
       ], 'canvas'),
       sec('cfill', 'ins.background', 'pBackground', [
         field('', 'select/text', 'fill.type', { ...canvas, ariaLabel: 'ins.type', options: [['solid', 'ins.solid'], ['none', 'ins.transparent']] }),
@@ -456,5 +484,59 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     ]);
   }
 
+  // The conditions the declarations name in visible and active. ctx: { ts (the objects the inspector edits),
+  // sel (the selection), canvas }. A condition returns true, false, or the reason why a control is inactive.
+  function describeConditions() {
+    const MIXED = '__mixed__';
+    const one = (objs, read) => {
+      const values = objs.map(read).filter(v => v !== undefined);
+      if (!values.length) return undefined;
+      return values.every(v => v === values[0]) ? values[0] : MIXED;
+    };
+    const at = path => o => path.split('.').reduce((v, k) => v?.[k], o);
+    const fillType = c => one(c.ts, at('fill.type'));
+    const on = path => c => ![undefined, 'none'].includes(one(c.ts, at(path)));
+    const shapes = c => c.ts.filter(o => o.type !== 'line');
+    const textMode = c => one(c.ts, o => App.textModeOf(o));
+    const labelMode = c => one(c.ts.filter(o => o.type === 'line'), o => o.labelMode || 'simple');
+    const action = c => one(c.ts, at('action.type'));
+    const line = () => App.selectedLine(), point = () => line() && App.selPoint;
+    const images = c => shapes(c).map(o => o.image).filter(image => image?.src);
+    const conditions = {
+      gradient: c => ['linear', 'radial', 'doubleLinear', 'stipple'].includes(fillType(c)),
+      fillAngle: c => ['linear', 'doubleLinear'].includes(fillType(c)),
+      filled: c => ![undefined, 'none'].includes(fillType(c)),
+      shadowOn: on('shadow.type'),
+      textShadowOn: on('textShadow.type'),
+      innerShadowOn: c => shapes(c).length > 0 && one(shapes(c), at('innerShadow.type')) === 'inner',
+      noLines: c => c.ts.length > 0 && !c.ts.some(o => o.type === 'line'),
+      onlyLines: c => c.ts.every(o => o.type === 'line'),
+      notDiagram: c => !c.ts.every(o => o.type === 'line') && !App.selectedDiagram?.(),
+      multi: c => c.sel.length > 1,
+      // generated texts (Script parts, UML classes, Computed shapes) stay simple, and so does a label along its line
+      textModeChoice: c => c.ts.length > 0 && !c.ts.some(o => App.textModeFixed(o)) && !c.ts.some(o => o.type === 'line' && o.labelMode === 'path'),
+      simpleText: c => !['markdown', 'latex'].includes(textMode(c)),
+      latex: c => textMode(c) === 'latex',
+      labelAlongPath: c => labelMode(c) === 'path',
+      labelAnchored: c => ['pinned', 'leader'].includes(labelMode(c)),
+      // corner rounding only applies to shapes with corners (polygons, rectangles, Custom outlines with corner points)
+      corners: c => { const s = shapes(c).filter(o => !String(o.id).startsWith('style-')); return !s.length || s.some(o => M.hasCorners(o)) || tr('ins.noCorners'); },
+      actionUrl: c => action(c) === 'url',
+      actionCanvas: c => action(c) === 'canvas',
+      actionLayer: c => action(c) === 'layer',
+      fixedArea: c => c.canvas?.mode === 'fixed',
+      hasImage: c => images(c).length > 0,
+      imageZoomable: c => images(c).some(image => ['natural', 'tile'].includes(image.placement)),
+      singleLine: () => !!line(),
+      bezierLine: () => line()?.lineType === 'bezier',
+      midPoint: () => { const l = line(), p = point(); return !!p && p.index > 0 && p.index < l.points.length - 1; },
+      cornerPoint: () => !!point() && !['straight', 'orthogonal'].includes(line().lineType),
+      hasMidPoints: () => !!line() && line().points.length > 2,
+      bezierPoint: () => !!point() && line().lineType === 'bezier' && !App.isLocked(line()),
+    };
+    for (const [name, fn] of Object.entries(conditions)) Inspector.condition(name, fn);
+  }
+
+  describeConditions();
   describeInspector();
 })();

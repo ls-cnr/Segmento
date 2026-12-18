@@ -32,7 +32,7 @@ test.describe('30 Etichette con Markdown e LaTeX', () => {
     expect(await page.evaluate((id) => { const l = App.find(id); return [l.labelMode, l.textMode]; }, link.id)).toEqual(['simple', 'latex']);
     await expect(omni.svg(link.id).locator('.line-label .math')).toHaveCount(1);
     await page.evaluate((id) => App.select([id]), link.id);
-    await expect(page.locator('#inspector .when-label-path').first()).toBeHidden();
+    await expect(page.locator('#inspector [data-visible="labelAlongPath"]').first()).toBeHidden();
   });
 
   test('30.3 fissata: la formula ruota con la linea; con richiamo: il Markdown al suo posto con la riga di richiamo', async ({ omni, page }) => {
