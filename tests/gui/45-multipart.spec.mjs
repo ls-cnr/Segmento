@@ -39,11 +39,12 @@ test.describe('3.19 Connessione multipart', () => {
   test('3.19.2 etichetta, punta dei rami e origine dall’inspector', async ({ omni, page }) => {
     const ids = await joined(omni, page);
     // lo stile del nodo centrale: l'etichetta (con il suo contorno) solo per «Etichetta»
-    const label = page.locator('#inspector [data-hub="label"]'), style = page.locator('#inspector [data-hub="style"]');
-    await expect(style).toHaveValue('point');
+    const label = page.locator('#inspector [data-model="label"]'), style = page.locator('#inspector [aria-controls="field-choice-hub-style"]');
+    const choose = async k => { await style.click(); await page.locator(`[id="field-choice-hub-style"] [data-field-choice="${k}"]`).click(); };
+    await expect(style).toContainText('Punto');
     await expect(label).toBeHidden();
-    for (const [v, shape] of [['circle', 'Circle'], ['square', 'Rectangle'], ['triangle', 'Triangle']]) { await style.selectOption(v); expect((await omni.obj(ids.hub)).shape).toBe(shape); }
-    await style.selectOption('label');
+    for (const [v, shape] of [['circle', 'Circle'], ['square', 'Rectangle'], ['triangle', 'Triangle']]) { await choose(v); expect((await omni.obj(ids.hub)).shape).toBe(shape); }
+    await choose('label');
     await expect(label).toBeVisible();
     await label.fill('AND'); await label.press('Enter');
     let hub = await omni.obj(ids.hub);
@@ -52,11 +53,11 @@ test.describe('3.19 Connessione multipart', () => {
     expect(hub.w).toBeGreaterThan(24);
     expect(hub.radius).toBe(hub.h / 2);
     expect(hub.fill.color).toBe('#ffffff');
-    await page.locator('#inspector [data-hub="outline"]').uncheck();
+    await page.locator('#inspector [data-model="outline"]').uncheck();
     expect((await omni.obj(ids.hub)).stroke.type).toBe('none');
     await expect(page.locator('#inspector [data-pane="text"]')).toBeVisible(); // font, colore e tipo di testo dell'etichetta
     // niente più «Origine» e «Punta dei rami»: ogni ramo ha la sua punta, solo all'arrivo
-    await expect(page.locator('#inspector [data-hub="head"], #inspector [data-hub="source"]')).toHaveCount(0);
+    await expect(page.locator('#inspector [data-model="head"], #inspector [data-model="source"]')).toHaveCount(0);
     const bs = await branches(page, ids.hub);
     await omni.clickObj(bs.find(b => b.branch !== 'source').id);
     await omni.openPane('arrowheads');

@@ -179,7 +179,7 @@ test.describe('3.16 Oggetti complessi', () => {
 
   test('3.16.8 inspector dell\'oggetto: geometria dell\'oggetto intero, tratto per tutte le parti, riempimento e ombra per le forme; niente immagine né magneti', async ({ omni, page }) => {
     const gid = await place(omni, page, 'hierarchical', 200, 150);
-    expect(await omni.panes()).toEqual(['diagram', 'geometry', 'stroke', 'fill', 'text', 'shadow']);
+    expect(await omni.panes()).toEqual(['geometry', 'stroke', 'fill', 'text', 'shadow']);   // il box del profilo solo per uno Script
     await expect(page.locator('#add-properties [data-add-property="image"], #add-properties [data-add-property="magnets"]')).toHaveCount(0);
     // geometria: X e Y dell'oggetto intero, rotazione e capovolgimento nascosti
     const b0 = (await diagram(page, gid)).bounds;
@@ -324,7 +324,7 @@ test.describe('3.16 Oggetti complessi', () => {
     const atObject = async () => {
       expect(await page.evaluate(() => App.focusGroup)).toBeFalsy();
       expect(await page.evaluate((gid) => { const s = new Set(App.selection); return App.host(gid).objects.every(o => s.has(o.id)); }, gid)).toBe(true);
-      expect(await omni.panes()).toContain('diagram');
+      expect(await page.evaluate(() => !!App.selectedDiagram())).toBe(true);   // l'oggetto intero (il box del profilo c'è solo per uno Script)
     };
     // uno spazio vuoto dentro la cornice: fra i nodi, lontano da forme e linee
     await enter();

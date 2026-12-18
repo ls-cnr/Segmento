@@ -36,14 +36,14 @@ test.describe('3.15 Layout a corsie', () => {
   test.beforeEach(async ({ page }) => { await page.evaluate(() => { window.T = () => App.diagramHosts()[0] || null; }); });
   test('3.15.1 un oggetto a corsie ha tre corsie pronte; barra Corsie in due righe', async ({ page }) => {
     await page.evaluate(() => { const h = App.diagramFrom(null, 'swimlane'); App.focusGroup = h.id; });
-    expect(await page.evaluate(() => T()?.layout)).toMatchObject({ type: 'swimlane', kind: 'activity', orient: 'vertical', sizing: 'fixed', laneSize: 200, headerSize: 40, header: 'start', routing: 'orthogonal' });
+    expect(await page.evaluate(() => T()?.layout)).toMatchObject({ type: 'swimlane', kind: 'activity', orient: 'vertical', sizing: 'fixed', laneSize: 200, headerSize: 40, routing: 'orthogonal' });
     const hs = await page.evaluate(() => Layout.laneList(T()).flat.map(f => ({ text: f.lane.text, x: f.lane.x, y: f.lane.y, w: f.lane.w, h: f.lane.h })));
     expect(hs.map(h => h.text)).toEqual(['Corsia 1', 'Corsia 2', 'Corsia 3']);
     for (let i = 0; i < 3; i++) { expect(hs[i].w).toBe(200); expect(hs[i].h).toBe(40); expect(hs[i].y).toBe(hs[0].y); if (i) expect(hs[i].x).toBe(hs[i - 1].x + 200); }
     await page.evaluate(() => { App.select([]); App.render(); });
     await expect(bar(page)).toContainText('Corsie');
     await expect(ui(page).locator('.lb-row')).toHaveCount(2);
-    for (const v of ['kind:activity', 'kind:sequence', 'orient:vertical', 'orient:horizontal', 'sizing:fixed', 'sizing:adaptive', 'header:start', 'header:repeat', 'routing:orthogonal', 'routing:free']) await expect(ui(page).locator(`[data-layout-set="${v}"]`)).toHaveCount(1);
+    for (const v of ['kind:activity', 'kind:sequence', 'orient:vertical', 'orient:horizontal', 'sizing:fixed', 'sizing:adaptive', 'routing:orthogonal', 'routing:free']) await expect(ui(page).locator(`[data-layout-set="${v}"]`)).toHaveCount(1);
     await expect(ui(page).locator('input[type="range"][data-layout-k="laneSize"]')).toBeVisible();
     for (const o of ['lane-add', 'pool-add', 'pool-remove', 'add-node']) await expect(ui(page).locator(`[data-layout-op="${o}"]`)).toHaveCount(1);
     expect(await bar(page).evaluate(b => b.getBoundingClientRect().height)).toBeLessThan(90);
@@ -246,23 +246,11 @@ test.describe('3.15 Layout a corsie', () => {
     expect(await state(page)).toBe(s0);
   });
 
-  test('3.15.10 intestazioni ripetute su ogni pagina: copie al cambio pagina, nodi fuori dalle copie, anche nell\'esportazione', async ({ page }) => {
-    const ids = await lanes(page, { length: 1200 });
-    await expect(page.locator('#content .lane-repeat')).toHaveCount(0);
-    await page.evaluate((id) => { const o = App.find(id); o.layoutPos.v = 640; App.changed(); }, ids.Merce);
-    await ui(page).locator('[data-layout-set="header:repeat"]').click();
-    const g = await geo(page);
-    expect(g.strips.length).toBeGreaterThanOrEqual(1);
-    await expect(page.locator('#content .lane-repeat')).toHaveCount(3 * g.strips.length);
-    for (const k of ['Ordina', 'Ricevi', 'Prepara', 'Spedisci', 'Merce']) {
-      const b = await box(page, ids[k]);
-      for (const s of g.strips) expect(b.y + b.h <= s || b.y >= s + g.H).toBe(true);
-    }
-    // il foglio contiene tutte le corsie
-    const c = await page.evaluate(() => ({ w: App.canvas().width, h: App.canvas().height }));
-    expect(c.h).toBeGreaterThanOrEqual(g.bounds.y + g.bounds.h);
-    const svg = await page.evaluate(() => Render.canvasSVG(App.canvas(), { svgText: true, clean: true, noBackground: true, zoom: 1 }));
-    expect(svg).toContain('lane-repeat'); expect(svg).toContain('lane-body');
+  test('3.15.10 niente più «Intestazioni» (ripetute su ogni pagina): né nella barra né nel disegno', async ({ page }) => {
+    await page.evaluate(() => { const g = App.createDiagram('activity', { x: 40, y: 40 }); App.changed(); App.enterFocus(g); App.select([]); App.render(); });
+    await expect(page.locator('[data-layout-set^="header:"]')).toHaveCount(0);
+    expect(await page.evaluate(() => Layout.SWIM?.header)).toBeUndefined();
+    await expect(page.locator('#canvas .lane-repeat')).toHaveCount(0);
   });
 
   test('3.15.11 ＋ Corsia dopo la selezionata, ＋ Attività nella corsia e collegata al nodo selezionato', async ({ page }) => {

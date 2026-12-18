@@ -60,7 +60,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // direction: only for the 'flow' ports (inputs on the left, outputs on the right)
   // routing 'straight': a plain graph (a Script extending `graph`): the shapes stay where they are put, the lines are straight
   const ORTHO = { type: 'orthogonal', direction: 'LR', grid: 10, minDist: 10, bendPenalty: 3, jumps: 'arc', ports: 'sides', routing: 'orthogonal' };
-  const SWIM = { type: 'swimlane', kind: 'activity', orient: 'vertical', sizing: 'fixed', laneSize: 200, headerSize: 40, header: 'start', routing: 'orthogonal', length: 300, pad: 20 };
+  const SWIM = { type: 'swimlane', kind: 'activity', orient: 'vertical', sizing: 'fixed', laneSize: 200, headerSize: 40, routing: 'orthogonal', length: 300, pad: 20 };
   const defaultsFor = (type) => type === 'radial' ? RADIAL : type === 'orthogonal' ? ORTHO : type === 'swimlane' ? SWIM : type === 'gantt' && window.Gantt ? window.Gantt.DEFAULTS : DEFAULTS;
   const TYPES = [['hierarchical', 'Gerarchico'], ['radial', 'Radiale'], ['orthogonal', 'Ortogonale'], ['swimlane', 'Corsie'], ['stack', 'Pila (Flexbox)'], ['grid', 'Griglia']];
   const READY = ['hierarchical', 'radial', 'orthogonal', 'swimlane', 'gantt'];
@@ -847,11 +847,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // places
     const o = layer.layout.origin, oA = vert ? o.x : o.y, oF = vert ? o.y : o.x, poolRow = list.hasPool ? H : 0, bodyF = oF + poolRow + H;
     const G = !seq && L.routing === 'orthogonal' ? 10 : 1, snapG = (v) => Math.round(v / G) * G;
-    const P = vert ? M.PAGE_H : M.PAGE_W, strip = (S, len) => { // headers repeated on every page: the nodes keep clear of them
-      if (L.header !== 'repeat') return S;
-      for (let k = Math.max(1, Math.floor(bodyF / P) + 1); k * P < S + len + pad / 2 + P; k++) { const b = k * P; if (b <= bodyF) continue; if (S < b + H + pad / 2 && S + len > b - pad / 2) S = b + H + pad / 2; }
-      return S;
-    };
     let a = oA; const at = new Map();
     list.flat.forEach((f, i) => { at.set(f.lane.id, { s: a, W: widths[i] }); a += widths[i]; });
     // sequence: an activation called by a self message (a line between two activations of the same lifeline) is
@@ -872,7 +867,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const ln = at.get(n.layoutLaneId), p = n.layoutPos, w = across(n);
       let u = seq || ln.W - 2 * pad < w ? (ln.W - w) / 2 : Math.max(pad, Math.min(p.u, ln.W - pad - w));
       if (seq) u += (nest.get(n.id) || 0) * w / 2;
-      let S = strip(bodyF + Math.max(pad, p.v), along(n));
+      let S = bodyF + Math.max(pad, p.v);
       if (!seq) p.u = Math.round(u); p.v = Math.round(S - bodyF); // kept before the grid rounding: moving the lanes does not make them drift
       let x0 = ln.s + u; if (!seq) { x0 = snapG(x0); if (x0 < ln.s + Math.min(pad, (ln.W - w) / 2) - .01) x0 += G; if (x0 + w > ln.s + ln.W - Math.min(pad, (ln.W - w) / 2) + .01) x0 -= G; }
       S = snapG(S); if (S < bodyF + pad - .01) S += G;
@@ -1014,9 +1009,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const pools = list.groups.map(x => { const pb = box(x.pool), a = A(pb); return { id: x.pool.id, header: x.pool, box: rect(a.s, a.e, F(pb).s, end) }; });
     const all = [...ls.map(l => l.hb), ...out.map(l => l.body), ...pools.map(p => p.box)];
     const x0 = Math.min(...all.map(b => b.x)), y0 = Math.min(...all.map(b => b.y)), x1 = Math.max(...all.map(b => b.x + b.w)), y1 = Math.max(...all.map(b => b.y + b.h));
-    const strips = [];
-    if (L.header === 'repeat') { const P = vert ? M.PAGE_H : M.PAGE_W; for (let k = 1; k * P + H < end; k++) if (k * P > bodyStart) strips.push(k * P); }
-    return { vert, kind: L.kind, H, lanes: out, pools, bodyStart, end, strips, bounds: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } };
+    return { vert, kind: L.kind, H, lanes: out, pools, bodyStart, end, bounds: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } };
   }
   // The lane whose body (or header) holds a point of the page.
   function laneAt(layer, p) {

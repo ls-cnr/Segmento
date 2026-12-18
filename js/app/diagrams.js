@@ -794,7 +794,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
               } },
             ] } },
           ] } },
-          { type: 'slot', bare: true, params: { tag: 'p', className: 'hint', text: 'diagram.hint' } },
         ],
         update(dp) { const h = A().selectedDiagram(); if (!h) return; window.ProfileUI?.profilePane(dp, h); },
       });
@@ -802,7 +801,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       // the operations of its layout are in the section below the commands (#layout-bar)
       .bar('diagram', { shown: ['diagram.editParts', 'script.editProfile', 'script.restyle', 'diagram.convert'], more: ['script.updateProfile', 'script.saveToLibrary', 'script.exportProfile'] })
       .layout('diagram', {
-        sections: [['diagram', 'open'], ['geometry', 'open'], ['stroke', 'closed'], ['fill', 'closed'], ['text', 'closed'], ['shadow', 'closed']],
+        // the box of the profile only for a Script: the other complex objects have nothing to show there
+        sections: () => [...(A().isScript(A().selectedDiagram()) ? [['diagram', 'open']] : []), ['geometry', 'open'], ['stroke', 'closed'], ['fill', 'closed'], ['text', 'closed'], ['shadow', 'closed']],
         heading: ctx => { const h = ctx.diagram, kind = A().diagramKind(h.layout); return { title: tr('ins.diagramTitle', { kind: A().diagramLabel(kind) }), subtitle: tr('ins.diagramSubtitle', { name: h.diagram.name, n: ctx.sel.length }), glyph: 'schema' }; },
       });
   }

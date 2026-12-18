@@ -174,7 +174,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           if (name) undoNames.set(prop, name);
         }
         if (Array.isArray(p.fields)) learn(p.fields, rowLabel, sid);
-        if (Array.isArray(p.items)) learn(p.items.map(item => ({ label: item.label, property: item.property, params: item })), rowLabel, sid);
+        if (Array.isArray(p.items)) learn(p.items.map(item => ({ label: item.label ?? item.text, property: item.property, params: item })), rowLabel, sid);
       }
     }
   }
@@ -257,10 +257,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       late: true,
       fields: [
         { type: 'slot', bare: true, params: { tag: 'p', className: 'hint', attrs: { 'data-inheritance-summary': '' } } },
-        { type: 'buttons/two', property: ['reset-all-inheritance', 'push-all-inheritance'], bare: true, params: { buttons: [
-          { binding: 'modern-action', text: 'inheritance.resetAll' },
-          { binding: 'modern-action', text: 'inheritance.pushAll', title: 'inheritance.pushAllTitle' },
-        ] } },
+        // two long commands: one full-width button each (§4.17), not a pair that cuts their text
+        { type: 'buttons/one', property: 'reset-all-inheritance', bare: true, params: { binding: 'modern-action', text: 'inheritance.resetAll' } },
+        { type: 'buttons/one', property: 'push-all-inheritance', bare: true, params: { binding: 'modern-action', text: 'inheritance.pushAll', title: 'inheritance.pushAllTitle' } },
       ],
       update(inh, ctx) {
         if (ctx.ui?.entity !== 'area') return;

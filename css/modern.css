@@ -802,6 +802,7 @@ button.sk-shape{cursor:pointer}.sk-shape:hover{border-color:var(--accent);color:
 .modern #inspector .field-subgroup .check { display: inline-flex; gap: 7px; color: #1d1d1f; font-size: 12px; }
 .modern #inspector .field-subgroup:has(.field-check-group) { margin-top: 6px; }
 .modern #inspector .irow:has(.field-check-group) > .ilabel { align-self: start; line-height: 24px; }
+.modern #inspector .irow:has(.field-data) > .ilabel { align-self: start; line-height: 32px; }
 .modern #inspector .field-check-group { display: grid; width: 100%; min-width: 0; }
 .modern #inspector .field-check-group .check {
   position: relative; display: grid; grid-template-columns: 16px minmax(0, 1fr); align-items: start;

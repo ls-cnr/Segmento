@@ -560,12 +560,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
             seg('orient', 'lb.label.lanes', [['vertical',tr('lb.orient.vertical'),tr('lb.orient.vertical.t')],['horizontal',tr('lb.orient.horizontal'),tr('lb.orient.horizontal.t')]])+
             seg('sizing', 'lb.label.width', [['fixed',tr('lb.sizing.fixed'),tr('lb.sizing.fixed.t')],['constant',tr('lb.sizing.constant'),tr('lb.sizing.constant.t')],['adaptive',tr('lb.sizing.adaptive'),tr('lb.sizing.adaptive.t')]])+
             slider('laneSize')+`</div>`+
-            `<div class="lb-row lb-ops">`+seg('header', 'lb.label.headers', [['start',tr('lb.header.start'),tr('lb.header.start.t')],['repeat',tr('lb.header.repeat'),tr('lb.header.repeat.t')]])+
+            `<div class="lb-row lb-ops">`+
             (L.kind==='sequence'?'':seg('routing', 'lb.label.lines', [['orthogonal',tr('lb.routing.orthogonal'),tr('lb.routing.orthogonal.t')],['free',tr('lb.routing.free'),tr('lb.routing.free.t')]]))+
             sep+op('lane-add',tr('lb.op.lane-add'),tr('lb.op.lane-add.t'))+op('pool-add',tr('lb.op.pool-add'),tr('lb.op.pool-add.t'))+op('pool-remove',tr('lb.op.pool-remove'),tr('lb.op.pool-remove.t'))+(L.kind==='sequence'?op('lane-detach',tr('lb.op.lane-detach'),tr('lb.op.lane-detach.t'),' data-detach-label'):'')+
             sep+op('add-node',tr(L.kind==='sequence'?'lb.op.add-activation':'lb.op.add-activity'),tr(L.kind==='sequence'?'lb.op.add-activation.t':'lb.op.add-activity.t'))+`<span class="lb-lane" data-lane-of></span></div>`
           : L.type==='orthogonal'
-          ? `<div class="lb-row">${title(L.kind==='class'?'lb.title.class':'lb.title.orthogonal')}`+slider('grid')+slider('minDist')+slider('bendPenalty')+`</div>`+
+          ? `<div class="lb-row">${title(L.kind==='class'?'lb.title.class':'lb.title.orthogonal')}`+sliderGroup('lb.routingGroup', ['grid','minDist','bendPenalty'])+`</div>`+
             `<div class="lb-row lb-ops">`+seg('jumps', 'lb.label.jumps', [['none',tr('lb.jumps.none'),tr('lb.jumps.none.t')],['arc',tr('lb.jumps.arc'),tr('lb.jumps.arc.t')],['gap',tr('lb.jumps.gap'),tr('lb.jumps.gap.t')],['dot',tr('lb.jumps.dot'),tr('lb.jumps.dot.t')]])+
             seg('ports', 'lb.label.ports', [['sides',tr('lb.ports.sides'),tr('lb.ports.sides.t')],['flow',tr('lb.ports.flow'),tr('lb.ports.flow.t')],['perimeter',tr('lb.ports.perimeter'),tr('lb.ports.perimeter.t')]])+
             sep+op('compact',tr('lb.op.compact'),tr('lb.op.compact.t'))+(L.kind==='class'?op('add-node',tr('lb.op.add-node2'),tr('lb.op.add-node2.t')):op('add-node',tr('lb.op.add-node'),tr('lb.op.add-node3.t')))+`</div>`
@@ -573,12 +573,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           ? `<div class="lb-row">${title('lb.title.radial')}`+
             seg('span', 'lb.label.span', [[360,tr('lb.span.360'),tr('lb.span.360.t')],[180,tr('lb.span.180'),tr('lb.span.180.t')],[90,tr('lb.span.90'),tr('lb.span.90.t')]])+
             seg('text', 'lb.label.text', [['horizontal',tr('lb.text.horizontal'),tr('lb.text.horizontal.t')],['radial',tr('lb.text.radial'),tr('lb.text.radial.t')]])+
-            slider('radius')+slider('gap')+`</div>`+
+            sliderGroup('lb.spacing', ['radius','gap'])+`</div>`+
             `<div class="lb-row lb-ops"><label class="lb-item">${esc(tr('lb.label.root'))} <span class="seg" role="group"><button data-layout-op="root-auto" class="${L.root?'':'on'}" aria-pressed="${!L.root}" title="${esc(tr('lb.root.auto.t'))}">${esc(tr('lb.root.auto'))}</button><button data-layout-op="focus" class="${L.root?'on':''}" aria-pressed="${!!L.root}" title="${esc(tr('lb.root.focus.t'))}">${esc(tr('lb.root.focus'))}</button></span></label>`+
             parameter('lb.slider.rotation', 'lb.slider.rotation.t', 'number/angle', 'rotation')+op('branch-axis',tr('lb.op.branch-axis'),tr('lb.op.branch-axis.t'))+sep+grow+sep+collapse+`</div>`
           : `<div class="lb-row">${title('lb.title.hierarchical')}`+
             seg('direction', 'lb.label.direction', [['TB',tr('lb.direction.TB'),tr('lb.direction.TB.t')],['BT',tr('lb.direction.BT'),tr('lb.direction.BT.t')],['LR',tr('lb.direction.LR'),tr('lb.direction.LR.t')],['RL',tr('lb.direction.RL'),tr('lb.direction.RL.t')]])+
-            slider('rankSep')+slider('nodeSep')+`</div>`+
+            sliderGroup('lb.spacing', ['rankSep','nodeSep'])+`</div>`+
             `<div class="lb-row lb-ops">`+seg('align', 'lb.label.align', [['left',alignIcon(2),tr('lb.align.left.t')],['center',alignIcon(7),tr('lb.align.center.t')],['right',alignIcon(12),tr('lb.align.right.t')]])+
             sep+grow+sep+collapse+`</div>`;
         // the parameters (the items with a choice or a slider) go to the inspector, under a title; the operations stay

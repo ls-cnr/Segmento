@@ -566,10 +566,16 @@
       });
       const step = Number.isFinite(+d.step) && +d.step > 0 ? +d.step : d.type === 'integer' ? 1 : d.type === 'angle' ? 1 : null;
       if (d.type === 'boolean') {
-        const c = h(field('checkbox', { checked: !!v, text: '' }));
-        c.firstElementChild.setAttribute('aria-label', label);
-        c.firstElementChild.addEventListener('change', (e) => set(d, e.target.checked, false));
-        ctl.append(c);
+        // consecutive yes/no properties are one group of checkboxes, each with its name beside it (checkbox/group)
+        const previous = box.lastElementChild?.matches?.('[data-bool-group]') ? box.lastElementChild : null;
+        const c = h(check(d.name, label, 'prop-input', { checked: !!v, group: true }));
+        c.querySelector('input').addEventListener('change', (e) => set(d, e.target.checked, false));
+        c.dataset.prop = d.name; c.title = d.name;
+        if (previous) { previous.querySelector('.field-check-group').append(c); continue; }
+        row.dataset.boolGroup = ''; delete row.dataset.prop;
+        row.firstElementChild.textContent = tr('ins.options'); row.firstElementChild.removeAttribute('title');
+        const group = h(`<div class="field-check-group" role="group" aria-label="${esc(tr('ins.options'))}"></div>`);
+        group.append(c); ctl.append(group);
       } else if (d.type === 'enum') {
         const template = document.createElement('template');
         template.innerHTML = field('select/text', {
@@ -1046,8 +1052,8 @@
   const rangeGroup = (key, p) => `<div class="field-range-group${p.className ? ' ' + esc(p.className) : ''}" role="group" ${fieldLabel(p.ariaLabel)}>${p.items.map(item =>
     `<div class="field-range-row${item.className ? ' ' + esc(item.className) : ''}"${item.tooltip ? I18n.attr('title', item.tooltip) : ''}>
       <span class="ilabel"${lab(item.label)}</span>
-      ${range(item.property, item.min, item.max, item.step, item.binding ?? p.binding, fieldLabel(item.label) + attrs(item.attrs), 'field-range')}
-      <output class="range-out"${item.output ? ` data-${item.output}="${esc(item.property)}"` : ''}>${esc(item.value ?? '')}</output>
+      ${range(item.property, item.min, item.max, item.step, item.binding ?? p.binding, fieldLabel(item.ariaLabel ?? item.label, item.labelParams?.()) + attrs(item.attrs), 'field-range')}
+      <output class="range-out"${item.readout ? ' ' + { percent: 'data-pct', points: 'data-pt' }[item.readout] : item.output ? ` data-${item.output}="${esc(item.property)}"` : ''}>${esc(item.value ?? '')}</output>
     </div>`).join('')}</div>`;
   // tags: free words as removable chips inside one field, with an inline entry and suggestions
   const tagsField = (key, p) => `<span class="field-tags" data-field-tags="${esc(key)}" data-tags-noun="${esc(p.noun ?? '')}" role="list" ${fieldLabel(p.ariaLabel)}>

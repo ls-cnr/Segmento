@@ -238,7 +238,9 @@ end`;
 
   test('10.14 l\'inspector mostra le proprietà dichiarate dallo script, con le etichette nella lingua; ogni modifica ridisegna ed è un passo di annullamento', async ({ omni, page }) => {
     const o = await insertPie(omni, page);
-    await expect(ins(page, '[data-prop] .ilabel')).toHaveText(['Foro centrale', 'Angolo iniziale', 'Etichette', 'Percentuali']);
+    await expect(ins(page, '[data-prop] .ilabel')).toHaveText(['Foro centrale', 'Angolo iniziale', 'Etichette']);
+    await expect(ins(page, '[data-bool-group] .ilabel')).toHaveText('Opzioni');              // i sì/no: un gruppo di caselle, col nome accanto
+    await expect(ins(page, '[data-prop="percent"]')).toHaveText('Percentuali');
     await expect(ins(page, '[data-prop="labels"] option')).toHaveText(['Nessuna', 'Dentro', 'Fuori']);
     const h0 = (await cache(page, o.id)).hash;
     await ins(page, '[data-prop="labels"] select').selectOption({ label: 'Dentro' });

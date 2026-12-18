@@ -17,13 +17,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const App = window.App, M = window.Model, R = window.Render;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const tr = (k, p) => I18n.t(k, p);
-  const diagramKind = (property, label, options, icons, params = {}) => ({
-    type: 'segmented/icons', property, bare: true, params: {
-      ariaLabel: label, binding: 'diagram-kind', optionBinding: property, options,
-      preview: key => `<svg viewBox="0 0 28 18" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true">${icons[key]}</svg>`,
-      ...params,
-    },
-  });
   const diagramHint = name => ({ type: 'slot', bare: true, params: { tag: 'p', className: 'hint', attrs: { [name]: '' } } });
   // the rule of a member of a UML class: read it from o.uml, write it with setUml (one step of undo)
   const lines = text => text.split('\n').map(l => l.replace(/\s+$/, '')).filter(l => l.trim()).join('\n');
@@ -221,25 +214,19 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       destroy: '<path d="M3 9h12"/><path d="M12 5l7 4-7 4z" fill="currentColor"/><path d="M21 5l6 8M27 5l-6 8"/>',
     };
     Kinds.kind('seqline', { order: 50, match: o => o.type === 'line' && !!o.seqMsg && !!App.sequenceDiagramOf(o) });
+    const preview = icons => key => `<svg viewBox="0 0 28 18" width="36" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true">${icons[key]}</svg>`;
     Inspector.section('seqmsg', {
+      target: ctx => ctx.o?.type === 'line' && ctx.o.seqMsg ? ctx.o : null,
       fields: [
-        diagramKind('seq-msg', 'seq.msgKind', CHOSEN.map(key =>
-          [key, 'seq.msgs.' + key, 'seq.msgHints.' + key, 'seq.msgs.' + key]), ICONS, { attrs: { 'data-seq-msgs': '' } }),
-        diagramHint('data-seq-msg-hint'),
+        { label: 'seq.msgKind', type: 'select/preview', property: 'seqMsg',
+          visible: l => !M().SEQ_MSGS[l.seqMsg]?.auto,
+          // a destruction drawn on the lifeline stays one (redraw it to an activation for another kind)
+          active: l => !(l.seqMsg === 'destroy' && !!window.Layout && Layout.isHeader(A().find(l.to))) || tr('seq.destroyStays'),
+          params: { binding: 'model', popupId: 'field-choice-seq-msg', options: CHOSEN.map(key => [key, 'seq.msgs.' + key]), preview: preview(ICONS),
+            bind: { read: l => l.seqMsg, write: (l, value) => A().setSeqMsg(l, value) } } },
+        { type: 'readout', bare: true, property: 'seqHint', params: { tag: 'p', className: 'hint', binding: 'model', attrs: { 'data-seq-msg-hint': '' },
+          bind: { read: l => tr('seq.msgHints.' + l.seqMsg) } } },
       ],
-      update(up, ctx) {
-        const l = ctx.o && ctx.o.type === 'line' && ctx.o.seqMsg ? ctx.o : null; if (!l) return;
-        const auto = !!M().SEQ_MSGS[l.seqMsg]?.auto;
-        $('[data-seq-msgs]', up).hidden = auto;
-        for (const b of $$('[data-seq-msg]', up)) {
-          b.disabled = A().isLocked(l) || (l.seqMsg === 'destroy' && b.dataset.seqMsg !== 'destroy' && !!window.Layout && Layout.isHeader(A().find(l.to)));
-        }
-        Fields.setSegmentedValue($('[data-seq-msgs]', up), l.seqMsg);
-        $('[data-seq-msg-hint]', up).textContent = tr('seq.msgHints.' + l.seqMsg);
-      },
-      on: {
-        click(e) { const b = e.target.closest('[data-seq-msg]'); if (b && !b.disabled) { const l = A().selectedObjects()[0]; if (l) A().setSeqMsg(l, b.dataset.seqMsg); } return !!b; },
-      },
     });
     Kinds
       .bar('seqline', { shown: ['line.editLabel'], more: ['edit.connectedObjects'] })
@@ -260,20 +247,15 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     };
     Kinds.kind('ganttdep', { order: 50, match: o => o.type === 'line' && !!o.ganttDep && !!App.ganttOf(o) });
     Inspector.section('ganttdep', {
+      target: ctx => ctx.o?.type === 'line' && ctx.o.ganttDep ? ctx.o : null,
       fields: [
-        diagramKind('gantt-dep', 'gantt.depKind', Gantt.DEPS.map(key =>
-          [key, key, 'gantt.deps.' + key, 'gantt.depNames.' + key]), ICONS, { showText: true }),
-        diagramHint('data-gantt-dep-hint'),
+        { label: 'gantt.depKind', type: 'select/preview', property: 'ganttDep',
+          params: { binding: 'model', popupId: 'field-choice-gantt-dep', options: Gantt.DEPS.map(key => [key, 'gantt.depNames.' + key]),
+            preview: key => `<svg viewBox="0 0 28 18" width="36" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true">${ICONS[key]}</svg>`,
+            bind: { read: l => l.ganttDep, write: (l, value) => A().setGanttDep(l, value) } } },
+        { type: 'readout', bare: true, property: 'depHint', params: { tag: 'p', className: 'hint', binding: 'model', attrs: { 'data-gantt-dep-hint': '' },
+          bind: { read: l => tr('gantt.deps.' + l.ganttDep) } } },
       ],
-      update(up, ctx) {
-        const l = ctx.o && ctx.o.type === 'line' && ctx.o.ganttDep ? ctx.o : null; if (!l) return;
-        for (const b of $$('[data-gantt-dep]', up)) b.disabled = A().isLocked(l);
-        Fields.setSegmentedValue($('[data-seg-diagram-kind]', up), l.ganttDep);
-        $('[data-gantt-dep-hint]', up).textContent = tr('gantt.deps.' + l.ganttDep);
-      },
-      on: {
-        click(e) { const b = e.target.closest('[data-gantt-dep]'); if (b && !b.disabled) { const l = A().selectedObjects()[0]; if (l) A().setGanttDep(l, b.dataset.ganttDep); } return !!b; },
-      },
     });
     Kinds
       .bar('ganttdep', { shown: ['line.editLabel'], more: ['edit.connectedObjects'] })

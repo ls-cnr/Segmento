@@ -3267,3 +3267,25 @@ Dopo la correzione: 3.11.15 e 3.7.3 rilanciati passano in entrambi i browser; la
 |---|---:|---:|---:|---:|
 | chromium | 1102 | 2 | 2 | 1106 |
 | webkit | 1103 | 1 | 2 | 1106 |
+
+## 2026-12-18 — Inspector, la lista dopo i tre fronti (branch `refactoring`)
+
+**Cosa c'è**
+- **Gruppi di cursori (`number/range+group`):** le quattro voci dell'ombra esterna e di quella interna, con il valore letto in % o pt; nella barra del layout «Spaziatura» per Gerarchia (fra livelli, fra nodi) e Radiale (raggio, separazione), «Percorsi delle linee» per Ortogonale e Classi UML (griglia, distanza, pieghe).
+- **Gruppi di caselle:** le due caselle «Permetti» delle Connessioni; i sì/no consecutivi delle forme Computed sotto «Opzioni», col nome accanto. Il passo di annulla di una casella di un gruppo ha il nome della casella.
+- **Menu con l'anteprima (`select/preview`), dichiarati con `target`:** stile del nodo centrale del Multipart (punto, cerchio, quadrato, triangolo, etichetta; etichetta e contorno solo per «Etichetta»), tipo del messaggio di sequenza, tipo della dipendenza del Gantt. Le tre sezioni non hanno più `update()`.
+- **Box del profilo** («Profilo», prima «Oggetto complesso») solo per uno Script: per gli altri oggetti complessi era un box con il solo testo d'aiuto.
+- **Attività:** tolta «Intestazioni» (ripetute su ogni pagina), dalla barra e dal codice (layout e disegno); nei file vecchi il valore viene ignorato.
+- **Area e Documento:** Ereditarietà e Impostazioni predefinite con un pulsante a tutta larghezza per riga (prima il testo usciva dai pulsanti, e quelli delle impostazioni erano rientrati); Sfondo con l'etichetta «Tipo». Link e azioni, Connessioni, Documento e Livello erano già col catalogo.
+- **Crenatura delle coppie:** funziona (la coppia si salva e si disegna); il pulsante «+» era coperto dal segno ‰, corretto nel CSS con il fronte 3.
+
+**Verificati senza modifiche:** ombra delle linee (solo l'esterna, quella interna è per le forme: funziona); classi, corsie, attivazioni e task nascono rettangoli sia coi comandi della barra sia disegnando con lo strumento Forma dentro il diagramma; il pannello Stencil si apre da solo solo per gli Script (la tavolozza viene dal profilo), i diagrammi UML e il Gantt non ne hanno mai avuta una.
+
+**Test nuovi:** 55.1–55.9 (`BY-inspector-lista`); PIANO §55.
+
+**Suite completa:** otto difetti, quattro per browser, tutti test vecchi che si aspettavano il comportamento di prima: 3.18.1–3.18.3 cercavano le voci dell'ombra come righe singole (ora sono nel gruppo di cursori) e 3.15.1 il parametro `header` delle corsie (tolto). Aggiornati e rilanciati 3.15 e 3.18: 56 su 56.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1109 | 4 | 2 | 1115 |
+| webkit | 1109 | 4 | 2 | 1115 |

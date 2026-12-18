@@ -28,16 +28,16 @@ test.describe('3.18 Ombre delle forme', () => {
     await expect(pane.locator('.sh-title')).toHaveText(['Esterna', 'Interna']);
     await expect(pane.locator('[data-k="shadow.type"] option')).toHaveText(['Nessuna', 'Dietro gli oggetti', 'Davanti agli oggetti']);
     await expect(pane.locator('[data-k="innerShadow.type"] option')).toHaveText(['Nessuna', 'Dentro la forma (Moltiplica)']);
-    const labels = async (cls) => (await pane.locator(`.irow[data-visible="${cls}"]:visible .ilabel`).allTextContents());
+    const labels = async (cls) => (await pane.locator(`:is(.irow, .field-range-group)[data-visible="${cls}"]:visible .ilabel`).allTextContents());
     expect(await labels('shadowOn')).toEqual(['Colore', 'Opacità', 'Raggio', 'Distanza', 'Intensità', 'Angolo']);
     expect(await labels('innerShadowOn')).toEqual([]);    // l'interna è spenta
-    const outer = pane.locator('.irow[data-visible="shadowOn"]:visible');
+    const outer = pane.locator(':is(.irow, .field-range-group)[data-visible="shadowOn"]:visible');
     await expect(outer.locator('input[type="range"]')).toHaveCount(4);
     await expect(outer.locator('input[type="number"]')).toHaveCount(1); // solo Angolo
     await expect(outer.locator('output[data-pt]')).toHaveText(['4 pt', '2 pt']);
     await expect(pane.locator('[aria-controls="field-angle-shadow.angle"]')).toBeVisible();
     await expect(num(omni, 'shadow.angle')).toHaveValue('0');
-    await expect(pane.locator('.irow[data-visible="shadowOn"] output[data-pct]')).toHaveText(['45 %', '0 %']);
+    await expect(pane.locator(':is(.irow, .field-range-group)[data-visible="shadowOn"] output[data-pct]')).toHaveText(['45 %', '0 %']);
     await expect(pane.locator('.pane-summary')).toHaveText('Esterna');
   });
 
@@ -75,7 +75,7 @@ test.describe('3.18 Ombre delle forme', () => {
     await omni.choosePaletteColor('shadow.color', '#007aff');
     expect(await filter(page, id)).toMatchObject({ opacity: 0.2, color: '#007aff' });
     expect((await omni.obj(id)).shadow).toEqual({ type: 'drop', color: '#007aff', opacity: 0.2, blur: 20, distance: 10, angle: 225, spread: 0.25 });
-    await expect(omni.pane('shadow').locator('.irow[data-visible="shadowOn"] output[data-pct]')).toHaveText(['20 %', '25 %']);
+    await expect(omni.pane('shadow').locator(':is(.irow, .field-range-group)[data-visible="shadowOn"] output[data-pct]')).toHaveText(['20 %', '25 %']);
     // davanti agli oggetti: la stessa ombra disegnata sopra
     await omni.setField('shadow.type', 'front', 'shadow');
     expect(await filter(page, id)).toMatchObject({ dilate: 5 });
@@ -99,9 +99,9 @@ test.describe('3.18 Ombre delle forme', () => {
     expect(await page.locator(`#content [data-id="${id}"] g.inner-shadow[filter]`).count()).toBe(1);
     expect(await filter(page, id)).not.toBeNull();
     await expect(omni.pane('shadow').locator('.pane-summary')).toHaveText('Esterna e interna');
-    const labels = await omni.pane('shadow').locator('.irow[data-visible="innerShadowOn"]:visible .ilabel').allTextContents();
+    const labels = await omni.pane('shadow').locator(':is(.irow, .field-range-group)[data-visible="innerShadowOn"]:visible .ilabel').allTextContents();
     expect(labels).toEqual(['Colore', 'Opacità', 'Raggio', 'Distanza', 'Intensità', 'Angolo']);
-    const inner = omni.pane('shadow').locator('.irow[data-visible="innerShadowOn"]:visible');
+    const inner = omni.pane('shadow').locator(':is(.irow, .field-range-group)[data-visible="innerShadowOn"]:visible');
     await expect(inner.locator('input[type="range"]')).toHaveCount(4);
     await expect(inner.locator('input[type="number"]')).toHaveCount(1);
     await omni.setField('innerShadow.blur', 12, 'shadow');

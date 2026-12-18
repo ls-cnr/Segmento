@@ -65,10 +65,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // a hint or the kerning list can provide its own renderer in the same list.
   const control = (type, property, params) => ({ type, property, params });
   const field = (label, type, property, params, layout) => ({ label, ...control(type, property, params), ...layout });
-  const group = (label, controls, layout) => ({ label, controls, ...layout });
   const block = render => ({ render });
   const button = (property, text, params) => control('buttons/one', property, { text, ...params });
-  const buttons = (...controls) => group('', controls);
   const hint = (key, className = '') => block(() => `<p class="hint ${className}"${I18n.text(key)}</p>`);
   const sec = (id, title, icon, fields, forWhat = 'any') => ({ id, title, icon, fields, for: forWhat });
   const describePage = (page, list) => {
@@ -262,14 +260,13 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const layout = { visible }, labelParams = () => ({ what: tr(name) });
     return [
       field('ins.color', 'color', section + '.color', { palette: 'document' }, layout),
-      field('ins.opacity', 'number/range', section + '.opacity',
-        { min: 0, max: 1, step: 0.01, readout: 'percent', ariaLabel: 'ins.aria.shadowOpacity', labelParams }, layout),
-      field('ins.radius', 'number/range', section + '.blur',
-        { min: 0, max: 40, step: 0.5, readout: 'points', ariaLabel: 'ins.aria.shadowRadiusPt', labelParams }, layout),
-      field('ins.distance', 'number/range', section + '.distance',
-        { min: 0, max: 40, step: 0.5, readout: 'points', ariaLabel: 'ins.aria.shadowDistancePt', labelParams }, layout),
-      field('ins.intensity', 'number/range', section + '.spread',
-        { min: 0, max: 1, step: 0.01, readout: 'percent', ariaLabel: 'ins.aria.shadowIntensity', labelParams }, layout),
+      // the four sliders of a shadow belong together: one group (number/range+group)
+      { type: 'number/range+group', bare: true, property: section, visible, params: { ariaLabel: name, className: 'shadow-sliders', items: [
+        { property: section + '.opacity', label: 'ins.opacity', min: 0, max: 1, step: 0.01, readout: 'percent', ariaLabel: 'ins.aria.shadowOpacity', labelParams },
+        { property: section + '.blur', label: 'ins.radius', min: 0, max: 40, step: 0.5, readout: 'points', ariaLabel: 'ins.aria.shadowRadiusPt', labelParams },
+        { property: section + '.distance', label: 'ins.distance', min: 0, max: 40, step: 0.5, readout: 'points', ariaLabel: 'ins.aria.shadowDistancePt', labelParams },
+        { property: section + '.spread', label: 'ins.intensity', min: 0, max: 1, step: 0.01, readout: 'percent', ariaLabel: 'ins.aria.shadowIntensity', labelParams },
+      ] } },
       field('ins.angle', 'number/angle', section + '.angle', { ariaLabel: 'ins.aria.shadowAngle', labelParams }, layout),
     ];
   }
@@ -406,8 +403,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
     describePage('properties', [
       sec('connections', 'ins.connections', 'pConnect', [
-        field('', 'checkbox', 'allowConnections', { text: 'ins.allowConnectionsFromLines' }),
-        field('', 'checkbox', 'labelLines', { text: 'ins.allowShapesToBecomeLabels' }),
+        field('ins.allow', 'checkbox/group', 'connections', { ariaLabel: 'ins.connections', items: [
+          { property: 'allowConnections', text: 'ins.allowConnectionsFromLines' },
+          { property: 'labelLines', text: 'ins.allowShapesToBecomeLabels' },
+        ] }),
       ], 'shape'),
       sec('action', 'ins.linksAndActions', 'pAction', [
         field('ins.onClick', 'select/text', 'action.type', { options: [['none', 'ins.doesNothing'], ['url', 'ins.opensAURL'], ['canvas', 'ins.jumpsToArea'], ['next', 'ins.jumpsToNextArea'], ['prev', 'ins.jumpsToPreviousArea'], ['layer', 'ins.showsOrHidesALayer']] }),
@@ -432,7 +431,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         block(() => `<p class="hint" data-visible="!fixedArea"${I18n.text('ins.aFlexibleAreaIsASingle')}</p>`),
       ], 'canvas'),
       sec('cfill', 'ins.background', 'pBackground', [
-        field('', 'select/text', 'fill.type', { ...canvas, ariaLabel: 'ins.type', options: [['solid', 'ins.solid'], ['none', 'ins.transparent']] }),
+        field('ins.type', 'select/text', 'fill.type', { ...canvas, ariaLabel: 'ins.type', options: [['solid', 'ins.solid'], ['none', 'ins.transparent']] }),
         field('ins.color', 'color', 'fill.color', { ...canvas, palette: 'document' }),
       ], 'canvas'),
       sec('bgimage', 'ins.backgroundImage', 'pImage', [
@@ -470,8 +469,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       ], 'document'),
       sec('defaults', 'ins.defaultSettings', 'gear', [
         hint('ins.newDocumentsStartAsABlank'),
-        buttons(button('setDefaults', 'ins.setCurrentAsDefault', { className: 'push primary' })),
-        buttons(button('restoreDefaults', 'ins.restoreFactoryDefaults')),
+        // two commands of the whole box: full-width buttons, one per row (§4.17)
+        { type: 'buttons/one', bare: true, property: 'setDefaults', params: { text: 'ins.setCurrentAsDefault', className: 'push primary' } },
+        { type: 'buttons/one', bare: true, property: 'restoreDefaults', params: { text: 'ins.restoreFactoryDefaults' } },
         block(() => '<p class="hint defaults-info"></p>'),
       ], 'document'),
       sec('docdata', 'ins.documentData', 'pDocData', [

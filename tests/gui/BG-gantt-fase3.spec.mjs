@@ -71,9 +71,11 @@ test.describe('37 Gantt, fase 3: dipendenze', () => {
   test('37.5 riquadro Dipendenza: FS, SS, FF, SF; il clic cambia il tipo e si annulla con ⌘Z', async ({ omni, page }) => {
     const ids = await gantt(page);
     await page.evaluate((id) => { App.selection = [id]; App.changed(); }, ids.ad);
-    await expect(page.locator('#inspector [data-gantt-dep]')).toHaveCount(4);
-    await expect(page.locator('#inspector [data-gantt-dep="FS"]')).toHaveClass(/\bon\b/);
-    await page.locator('#inspector [data-gantt-dep="FF"]').click();
+    const kind = page.locator('#inspector [aria-controls="field-choice-gantt-dep"]');  // menu con l'anteprima (select/preview)
+    await expect(kind).toContainText('Fine → inizio');
+    await kind.click();
+    await expect(page.locator('[id="field-choice-gantt-dep"] [data-field-choice]')).toHaveCount(4);
+    await page.locator('[id="field-choice-gantt-dep"] [data-field-choice="FF"]').click();
     expect((await line(page, ids.ad)).dep).toBe('FF');
     await expect(page.locator('#inspector [data-gantt-dep-hint]')).toContainText('Fine → fine');
     await omni.cmd('z');

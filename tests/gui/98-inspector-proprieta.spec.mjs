@@ -84,7 +84,7 @@ test.describe('15 Inspector con solo proprietà', () => {
     await page.evaluate((ids) => App.select(ids), [p.id, q.id, r.id]);
     await omni.barRun('multipart.join');
     await expect.poll(() => page.evaluate(() => App.selectedObjects().some(o => App.isHub(o)))).toBe(true);
-    await expect(page.locator('#inspector [data-hub="style"]')).toBeVisible();
+    await expect(page.locator('#inspector [aria-controls="field-choice-hub-style"]')).toBeVisible();
     expect(await inspectorActions(page)).toEqual([]);
     const before = await page.evaluate(() => App.hubBranches(App.selectedObjects().find(o => App.isHub(o))).length);
     await omni.barRun('multipart.addBranch');

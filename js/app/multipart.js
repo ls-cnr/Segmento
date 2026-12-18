@@ -18,6 +18,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const tr = (k, p) => I18n.t(k, p);
   const HUB_STYLES = ['point', 'circle', 'square', 'triangle', 'label'];
+  // the preview of each style of the centre node, for its select/preview
+  const HUB_PREVIEW = {
+    point: '<path d="M2 9h24" stroke="#86868b" stroke-width="1.2"/><circle cx="14" cy="9" r="2.6" fill="currentColor"/>',
+    circle: '<path d="M2 9h24" stroke="#86868b" stroke-width="1.2"/><circle cx="14" cy="9" r="5" fill="#fff" stroke="currentColor" stroke-width="1.3"/>',
+    square: '<path d="M2 9h24" stroke="#86868b" stroke-width="1.2"/><rect x="9.5" y="4.5" width="9" height="9" fill="#fff" stroke="currentColor" stroke-width="1.3"/>',
+    triangle: '<path d="M2 9h24" stroke="#86868b" stroke-width="1.2"/><path d="M14 3.5l5.5 10h-11z" fill="#fff" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>',
+    label: '<path d="M2 9h24" stroke="#86868b" stroke-width="1.2"/><rect x="6" y="4" width="16" height="10" rx="2" fill="#fff" stroke="currentColor" stroke-width="1.2"/><path d="M9.5 9h9" stroke="currentColor" stroke-width="1.2"/>',
+  };
   Object.assign(App, {
     /* ----- multipart connections ----- */
     // A multipart connection is a centre node (a small shape with `multipart`, drawn as a dark dot, or as a pill with
@@ -146,28 +154,23 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const A = () => window.App, M = () => window.Model, objName = (o) => window.UI.parts.objName(o);
     Inspector
       // ---- the centre node of a multipart connection: its label, the heads of its branches, new branches ----------
+      // Declared (catalogue §2): the style with its preview; label and outline only for the «label» style
       .section('multipart', {
+        target: ctx => ctx.o && A().isHub(ctx.o) ? ctx.o : null,
         fields: [
-          { label: 'multipart.style', type: 'select/text', property: 'style', params: {
-            binding: 'hub', options: HUB_STYLES.map(key => [key, 'multipart.style.' + key]),
-          } },
-          { label: 'multipart.label', type: 'text', property: 'label', attrs: { 'data-hub-label-row': '' },
-            params: { binding: 'hub', placeholderKey: 'multipart.labelNone' } },
-          { type: 'checkbox', property: 'outline', attrs: { 'data-hub-label-row': '' },
-            params: { binding: 'hub', text: 'multipart.outline' } },
-          { type: 'slot', params: { tag: 'span', className: 'hint', attrs: { 'data-hub-count': '' } } },
+          { label: 'multipart.style', type: 'select/preview', property: 'style', params: {
+            binding: 'model', popupId: 'field-choice-hub-style', options: HUB_STYLES.map(key => [key, 'multipart.style.' + key]),
+            preview: key => `<svg viewBox="0 0 28 18" width="36" height="16" aria-hidden="true">${HUB_PREVIEW[key]}</svg>`,
+            bind: { read: o => A().hubStyle(o), write: (o, value) => A().setHub(o, 'style', value) } } },
+          { label: 'multipart.label', type: 'text', property: 'label', visible: o => A().hubStyle(o) === 'label',
+            active: o => !(o.ptype && A().scriptOf(o)) || tr('multipart.labelFromScript'),
+            params: { binding: 'model', placeholderKey: 'multipart.labelNone', attrs: { 'data-hub-label-row': '' },
+              bind: { read: o => o.text || '', write: (o, value) => A().setHub(o, 'label', value) } } },
+          { label: 'multipart.outlineRow', type: 'checkbox', property: 'outline', visible: o => A().hubStyle(o) === 'label',
+            params: { binding: 'model', text: 'multipart.outline', bind: { read: o => o.multipart.outline !== false, write: (o, value) => A().setHub(o, 'outline', value) } } },
+          { type: 'readout', bare: true, property: 'count', params: { tag: 'p', className: 'hint', binding: 'model', attrs: { 'data-hub-count': '' },
+            bind: { read: o => tr('multipart.branches', { n: A().hubBranches(o).length }) } } },
         ],
-        update(hp, ctx) {
-          const App = A(), o = ctx.o && App.isHub(ctx.o) ? ctx.o : null; if (!o) return;
-          const lab = hp.querySelector('[data-hub="label"]'); if (document.activeElement !== lab) lab.value = o.text || ''; lab.readOnly = !!(o.ptype && App.scriptOf(o));
-          const st = App.hubStyle(o); hp.querySelector('[data-hub="style"]').value = st;
-          for (const r of hp.querySelectorAll('[data-hub-label-row]')) r.hidden = st !== 'label';
-          hp.querySelector('[data-hub="outline"]').checked = o.multipart.outline !== false;
-          const bs = App.hubBranches(o);
-          hp.querySelector('[data-hub-count]').textContent = tr('multipart.branches', { n: bs.length });
-          for (const x of hp.querySelectorAll('[data-hub]')) x.disabled = App.isLocked(o);
-        },
-        on: { change(e) { const he = e.target.closest('[data-hub]'); if (!he) return false; const o = A().selectedObjects()[0]; if (A().isHub(o)) A().setHub(o, he.dataset.hub, he.type === 'checkbox' ? he.checked : he.value); return true; } },
       });
     Kinds
       // the centre node of a multipart connection

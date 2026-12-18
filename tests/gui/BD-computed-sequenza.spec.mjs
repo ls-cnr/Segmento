@@ -148,16 +148,18 @@ test.describe('34 Sequenza: tipi di messaggio', () => {
   test('34.9 nell\'inspector si sceglie il tipo (Asincrono…); creazione e automessaggio non hanno scelta', async ({ omni, page }) => {
     const s = await sequence(page);
     await page.evaluate((s) => { App.enterFocus(s.gid); App.selection = [s.sync]; App.changed(); }, s);
-    await expect(page.locator('[data-seq-msg="sync"]')).toHaveClass(/\bon\b/);
-    await page.locator('[data-seq-msg="async"]').click();
+    const kind = page.locator('#inspector [aria-controls="field-choice-seq-msg"]');   // menu con l'anteprima (select/preview)
+    const choose = async k => { await kind.click(); await page.locator(`[id="field-choice-seq-msg"] [data-field-choice="${k}"]`).click(); };
+    await expect(kind).toContainText('Sincrono');
+    await choose('async');
     expect(await look(page, s.sync)).toEqual(['async', 'openArrow', 'solid', 'richiesta()']);
     await expect(page.locator('[data-seq-msg-hint]')).toHaveText('Il chiamante non attende: linea continua, punta aperta.');
-    await page.locator('[data-seq-msg="destroy"]').click();
+    await choose('destroy');
     expect(await look(page, s.sync)).toEqual(['destroy', 'filledArrow', 'solid', '«destroy»\nrichiesta()']);
     await page.evaluate(() => App.undo());
     expect(await look(page, s.sync)).toEqual(['async', 'openArrow', 'solid', 'richiesta()']);
     await page.evaluate((s) => { App.selection = [s.create]; App.changed(); }, s);
-    await expect(page.locator('[data-seq-msgs]')).toBeHidden();
+    await expect(kind).toBeHidden();
     await expect(page.locator('[data-seq-msg-hint]')).toContainText('Crea l\'oggetto');
   });
 

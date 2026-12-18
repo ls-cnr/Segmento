@@ -930,3 +930,21 @@ File: `tests/gui/BX-inspector-fronte3.spec.mjs`. Codice: `js/fields.js` (compone
 | 54.9 | Nessun `placeholder` né `textarea` nelle dichiarazioni; tipi `data` e `text*` nel catalogo; i costruttori delle parti (`well`, `num`, `check`…) non sono nell'API |
 
 Aggiornati: 10.14, 10.15, 10.16, 10.21, 10.23, 10.26, 10.27, 10.28 (numero del catalogo, foglio dati), 17.15, 34.1, 5.33 (`.shape-ops`), 12.6 (API del catalogo).
+
+## 55. Inspector, la lista dopo i tre fronti (branch `refactoring`, 2026-12-18)
+
+File: `tests/gui/BY-inspector-lista.spec.mjs`. Codice: `js/inspector-schema.js` (ombre come gruppo di cursori, Connessioni come gruppo di caselle, Sfondo con «Tipo», pulsanti delle impostazioni predefinite), `js/fields.js` (gruppo di cursori col valore letto in % e pt; i sì/no delle Computed in un gruppo), `js/modern.js` (cursori dei layout in gruppo, niente «Intestazioni»), `js/app/uml.js` e `js/app/multipart.js` (menu con l'anteprima dichiarati con `target`), `js/app/diagrams.js` (box del profilo solo per uno Script), `js/inspector.js` (Ereditarietà, nome di annulla delle caselle di un gruppo), `js/layout.js` e `js/render.js` (tolte le intestazioni ripetute).
+
+| # | Caso |
+|---|---|
+| 55.1 | Ombra: opacità, raggio, distanza e intensità in un gruppo di cursori, con i valori letti (50 %, 6 pt…); il cursore cambia l'ombra |
+| 55.2 | Gerarchia, Radiale, Ortogonale e Classi UML: i cursori della barra del layout sono un gruppo |
+| 55.3 | Connessioni: gruppo di due caselle; il passo di annulla prende il nome della casella («Consenti etichette») |
+| 55.4 | Dipendenza del Gantt: menu con l'anteprima di quattro scelte; il tipo cambia e l'aiuto lo spiega |
+| 55.5 | Multipart: lo stile ha il menu con l'anteprima (cinque scelte); etichetta e contorno solo per «Etichetta»; il numero dei rami |
+| 55.6 | Box del profilo solo per uno Script: un oggetto Gerarchia non ha il box vuoto |
+| 55.7 | Attività: niente «Intestazioni» nella barra del layout |
+| 55.8 | Forme Computed: i sì/no consecutivi in un gruppo «Opzioni», col nome accanto a ogni casella |
+| 55.9 | Ereditarietà dell'Area e Impostazioni predefinite del Documento: un pulsante a tutta larghezza per riga, il testo non esce; Sfondo dell'Area con «Tipo» |
+
+Aggiornati: 34.9 (messaggio di sequenza col menu), 37.5 (dipendenza col menu), 3.19.2 (stile del nodo multipart col menu), 3.15.1 e 3.15.10 (niente intestazioni ripetute), 3.16.8 e 3.16.10 (box del profilo solo per uno Script), 10.14 (sì/no in un gruppo), 98.x (stile del nodo multipart), 3.18.1–3.18.3 (le voci dell'ombra in un gruppo di cursori).

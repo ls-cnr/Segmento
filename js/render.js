@@ -897,11 +897,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       else s += `<rect class="lane-body" data-lane="${h.id}" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="${tint(h)}" fill-opacity=".18" stroke="${col(h)}" stroke-width="${sw(h)}"/>`;
     });
     g.pools.forEach(p => { const b = p.box; s += `<rect class="lane-pool" data-lane="${p.header.id}" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="none" stroke="${col(p.header)}" stroke-width="${sw(p.header) * 1.5}"/>`; });
-    g.strips.forEach(k => g.lanes.forEach(ln => { // a copy of the header at the start of the page
-      const h = ln.header, hb = M.bbox([h], () => null), c = { ...h, id: `${h.id}-p${Math.round(k)}`, h: g.H };
-      if (g.vert) { c.y = k; } else { c.x = k + g.H / 2 - h.w / 2; c.y = hb.y + hb.h / 2 - g.H / 2; }
-      s += `<g class="lane-repeat">${objectSVG(c, ctx)}</g>`;
-    }));
     s += timeRuler(l, g);
     return `<g class="layout-lanes" pointer-events="none">${s}</g>`;
   }
