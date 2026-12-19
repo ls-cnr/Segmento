@@ -268,10 +268,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     'arrange.bringToFront': { icon: 'front', order: 70, important: true }, 'arrange.sendToBack': { icon: 'back', order: 71, important: true },
     'arrange.bringForward': { order: 72, important: false }, 'arrange.sendBackward': { order: 73, important: false },
     'arrange.group': { order: 20, important: true }, 'arrange.ungroup': { order: 21, important: true },
-    'edit.duplicate': { order: 90, important: false }, 'format.copyStyle': { order: 91, important: false }, 'format.pasteStyle': { order: 92, important: false },
+    'edit.duplicateGrid': { icon: 'duplicate' }, 'format.copyStyle': { order: 91, important: false }, 'format.pasteStyle': { order: 92, important: false },
     'arrange.lock': { icon: 'lockClosed', order: 93, important: false }, 'arrange.unlock': { icon: 'lockOpen', order: 94, important: false },
-    'edit.delete': { icon: 'trash', order: 99, important: true },
+    'edit.delete': { icon: 'trash', order: 999, important: true },
   })) Commands.decorate(id, props);
+  // The bar's Duplicate: a copy beside the selection, with the grid of copies open (rows, columns, steps), as after a
+  // ⇧⌥ drag; Cancel keeps the one copy. ⌘D (edit.duplicate) stays the quick copy.
+  Commands.define('edit.duplicateGrid', { label: 'cb.duplicateGrid', group: 'edit', order: 998, important: true,
+    applies: (sel) => sel.length > 0, enabled: () => !!App.writableLayer(), run: () => App.duplicateGrid() });
   // The inspector's generic buttons (data-cmd): commands too. Their code stays in runCmd until phase C6.
   const INSPECTOR_COMMANDS = {
     swapFill: 'fill.swapColors', swapLineEnds: 'line.swapEnds', reverseLine: 'line.reverse', flipH: 'shape.flipH', flipV: 'shape.flipV',

@@ -33,6 +33,20 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       this.showGridCopyBar();
       this.render();
     },
+    // A copy of the selection beside it (on the right), then the grid of copies: the bar's «Duplicate».
+    duplicateGrid() {
+      const origs = this.selectedObjects().filter(o => !this.laidOut(o)); if (!origs.length || !this.writableLayer()) return;
+      const ids = origs.map(o => o.id), bb = M.bbox(origs, this.find); if (!bb) return;
+      this.checkpoint(tr('cb.short.edit.duplicateGrid'));
+      const snap = this.snapshotGroups(origs), copies = this.cloneObjects(snap.objs, 0, snap.groups), layer = this.layerOf(ids[0]);
+      copies.forEach(c => this.addObject(c, layer));
+      const dx = Math.round(bb.w + 20);
+      this.moveObjects(copies, dx, 0);
+      this.selection = copies.map(c => c.id);
+      this.openGridCopy(ids, this.selection.slice(), dx, 0);
+      const bar = document.getElementById('command-bar'); if (bar) bar._moreOpen = false; // one bar at the top at a time
+      window.CommandBar?.render();
+    },
     // Cells of the grid other than the original, as offsets.
     gridCells(g = this.gridCopy) {
       const out = [];

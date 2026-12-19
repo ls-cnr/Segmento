@@ -36,7 +36,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // The stacking order does not change for locked objects (the menus allow it and do nothing).
   const ORDER = new Set(['arrange.bringToFront', 'arrange.bringForward', 'arrange.sendBackward', 'arrange.sendToBack']);
   // What every bar has at the end of «More», unless its kind says tail: false.
-  const TAIL = ['arrange.bringToFront', 'arrange.bringForward', 'arrange.sendBackward', 'arrange.sendToBack', 'edit.duplicate',
+  const TAIL = ['arrange.bringToFront', 'arrange.bringForward', 'arrange.sendBackward', 'arrange.sendToBack', 'edit.duplicateGrid',
     'format.copyStyle', 'format.pasteStyle', 'arrange.lock', 'arrange.unlock', 'edit.delete'];
 
   // The icon of each command in the bar, when the command does not name its own.
@@ -71,8 +71,48 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const text = label(c, null);
     return tile({ id, text, short: shortOf(id, text), icon: iconOf(id, c), on: Commands.enabled(id, sel), checked: c.checked ? !!c.checked(sel) : null });
   }
-  // How many tiles a row of the bar holds (CSS: .cb-tile is 64px wide, 4px apart).
-  const TILE = 64, GAP = 4;
+  // How many tiles a row of the bar holds (CSS: .cb-tile is 64px wide, 4px apart; in a panel 52px, 2px apart,
+  // inside 3px of padding and a 1px border).
+  const TILE = 64, GAP = 4, PTILE = 52, PGAP = 2, PEDGE = 8;
+  // Mini panels: related commands shown together under a title, never split between the row and «More».
+  // Inside a panel each command has its own short name (cb.p.<id>).
+  const PANELS = [
+    { id: 'select', title: 'cb.panel.select', members: ['edit.similarObjects', 'edit.connectedObjects'] },
+    { id: 'bring', title: 'cb.panel.bring', members: ['arrange.bringToFront', 'arrange.bringForward', 'arrange.sendBackward', 'arrange.sendToBack'] },
+    { id: 'combine', title: 'cb.panel.combine', members: ['shape.union', 'shape.intersection', 'shape.difference'] },
+    { id: 'align', title: 'cb.panel.align', members: ['arrange.leftEdges', 'arrange.horizontalCenters', 'arrange.rightEdges', 'arrange.topEdges', 'arrange.verticalCenters', 'arrange.bottomEdges'] },
+    { id: 'spread', title: 'cb.panel.spread', members: ['arrange.distributeVertically', 'arrange.distributeHorizontally'] },
+    { id: 'make', title: 'cb.panel.make', members: ['arrange.makeSameWidth', 'arrange.makeSameHeight'] },
+  ];
+  // Pairs where only one makes sense at a time: the second when the selection says so, else the first.
+  const EXCLUSIVE = [
+    ['arrange.lock', 'arrange.unlock', (sel) => sel.length > 0 && sel.every(o => A().isLocked(o))],   // all locked: Unlock
+    ['arrange.group', 'arrange.ungroup', () => !!A().selectedGroup()],                                // a group: Ungroup
+  ];
+  // The placed commands as units: a single tile, or a panel with its members in the panel's order.
+  function units(items, sel) {
+    for (const [a, b, second] of EXCLUSIVE) {
+      const x = items.find(i => i.id === a), y = items.find(i => i.id === b);
+      if (x && y) items = items.filter(i => i !== (second(sel) ? x : y));
+    }
+    const byId = new Map(items.map(x => [x.id, x])), used = new Set(), out = [];
+    for (const x of items) {
+      if (used.has(x.id)) continue;
+      const P = PANELS.find(p => p.members.includes(x.id));
+      if (!P) { used.add(x.id); out.push({ tiles: [x], order: x.order, important: x.important, width: TILE }); continue; }
+      const tiles = P.members.map(id => byId.get(id)).filter(Boolean).map(t => ({ ...t, short: I18n.has('cb.p.' + t.id) ? tr('cb.p.' + t.id) : t.short }));
+      tiles.forEach(t => used.add(t.id));
+      out.push({ panel: P, tiles, order: Math.min(...tiles.map(t => t.order)), important: tiles.some(t => t.important),
+        width: tiles.length * PTILE + (tiles.length - 1) * PGAP + PEDGE });
+    }
+    return out;
+  }
+  function unitHTML(u) {
+    if (!u.panel) return tile(u.tiles[0]);
+    const title = tr(u.panel.title);
+    return `<div class="cb-panel" role="group" data-cb-panel="${u.panel.id}" aria-label="${esc(title)}"><div class="cb-panel-title">${esc(title)}</div>` +
+      `<div class="cb-panel-tiles">${u.tiles.map(tile).join('')}</div></div>`;
+  }
 
   // The label of a command: its own (a key of the languages, a function, or a menu label), or the one given in the bar.
   function label(c, given) {
@@ -141,12 +181,23 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       // below the rulers when they are shown, so the bar does not cover them
       { const r = document.getElementById('ruler-h'), host = bar.offsetParent, rb = r && r.offsetHeight ? r.getBoundingClientRect() : null;
         bar.style.top = rb && host ? `${Math.max(8, Math.round(rb.bottom - host.getBoundingClientRect().top + 6))}px` : ''; }
-      // as many tiles as the fixed width holds: the important ones first, then the others; when they do not all fit,
-      // the last place is «More» and the rest go to the second row. Each row keeps the commands' own order.
-      const width = Math.max(0, bar.clientWidth - 20) || 620, cap = Math.max(2, Math.floor((width + GAP) / (TILE + GAP)));
-      const all = [...placed.shown, ...placed.more], byOrder = (l) => l.slice().sort((a, b) => a.order - b.order);
-      const shown = all.length <= cap ? byOrder(all) : byOrder(all.slice(0, cap - 1)), more = all.length <= cap ? [] : byOrder(all.slice(cap - 1));
-      this.state = { layout: ctx?.layout || null, shown: shown.map(x => x.id), more: more.map(x => x.id), drag: kind };
+      // as many units (tiles and panels) as the fixed width holds: the important ones first, then the others; when they
+      // do not all fit, the last place is «More» and the rest go to the second row. Each row keeps the commands' order.
+      const width = Math.max(0, bar.clientWidth - 20) || 620, byOrder = (l) => l.slice().sort((a, b) => a.order - b.order);
+      const us = units([...placed.shown, ...placed.more], sel), need = us.reduce((t, u) => t + u.width, 0) + Math.max(0, us.length - 1) * GAP;
+      let shown = us, more = [];
+      if (need > width) {
+        shown = []; more = []; let used = TILE; // the place of «More»
+        // Delete and Duplicate are always in view (they close the row), then the important ones, then the others
+        const last = (u) => u.tiles.some(t => t.id === 'edit.delete' || t.id === 'edit.duplicateGrid');
+        for (const u of [...us.filter(last), ...us.filter(u => !last(u) && u.important), ...us.filter(u => !last(u) && !u.important)]) {
+          // the first that does not fit sends the rest to «More» too: a less important one does not take the place of a panel
+          if (!more.length && used + GAP + u.width <= width) { shown.push(u); used += GAP + u.width; } else more.push(u);
+        }
+      }
+      shown = byOrder(shown); more = byOrder(more);
+      const ids = (l) => l.flatMap(u => u.tiles.map(t => t.id));
+      this.state = { layout: ctx?.layout || null, shown: ids(shown), more: ids(more), panels: [...shown, ...more].filter(u => u.panel).map(u => u.panel.id), drag: kind };
       if (bar.hidden) return;
       // 0. what the Metamodel or Computed tool will insert
       let ch = $('#command-choose', bar);
@@ -161,12 +212,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const key = JSON.stringify([I18n.lang, shown, more]);
       if (row._key !== key) {
         // the same commands in «More»: it stays open; others (a new selection): it closes
-        const same = row._ids === JSON.stringify(more.map(x => x.id)); if (!same) bar._moreOpen = false;
-        row._key = key; row._ids = JSON.stringify(more.map(x => x.id));
+        const same = row._ids === JSON.stringify(ids(more)); if (!same) bar._moreOpen = false;
+        row._key = key; row._ids = JSON.stringify(ids(more));
         // a command with a state (the Point editor) is a toggle: lit and aria-pressed while on
-        row.innerHTML = shown.map(tile).join('') +
+        row.innerHTML = shown.map(unitHTML).join('') +
           (more.length ? `<button type="button" class="cb-tile cb-more" data-bar-more aria-expanded="false" aria-controls="command-more" title="${esc(tr('cb.more'))}"><span class="cb-icon" aria-hidden="true">${Icons.more}</span><span class="cb-label">${esc(tr('cb.more'))}</span></button>` : '');
-        over.innerHTML = more.map(tile).join('');
+        over.innerHTML = more.map(unitHTML).join('');
       }
       row.hidden = !shown.length && !more.length;
       row._more = more;

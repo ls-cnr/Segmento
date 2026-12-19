@@ -947,3 +947,10 @@ button.sk-shape{cursor:pointer}.sk-shape:hover{border-color:var(--accent);color:
 .data-sheet-grid .computed-table td input.field[inputmode="decimal"] { text-align: right; }
 .data-sheet-grid .computed-table td input.field:focus { outline: 2px solid var(--accent); outline-offset: -2px; background: #fff; }
 .data-sheet-foot { display: flex; justify-content: space-between; gap: 8px; padding: 8px 12px; border-top: 1px solid #e6e6ea; color: #6e6e73; font-size: 11px; }
+
+/* mini panels of the command bar: related commands under a title, never split */
+#command-bar .cb-panel{display:flex;flex-direction:column;align-items:stretch;padding:2px 3px 3px;border:1px solid #e6e6ea;border-radius:9px;background:#fafafb;flex:none}
+#command-bar .cb-panel-title{font-size:9.5px;line-height:12px;color:#8a8a8f;text-transform:uppercase;letter-spacing:.04em;text-align:center;white-space:nowrap}
+#command-bar .cb-panel-tiles{display:flex;gap:2px}
+#command-bar .cb-panel .cb-tile{width:52px}
+#command-bar .cb-panel .cb-tile .cb-label{max-width:50px}

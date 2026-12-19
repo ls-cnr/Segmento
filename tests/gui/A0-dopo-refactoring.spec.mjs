@@ -12,7 +12,7 @@ test.describe('17 Correzioni dopo il refactoring', () => {
     });
     expect(r.later).toEqual([5, true, 'plus']);
     expect(r.pe).toEqual(['pointEditor', 10, true]);
-    expect(r.del).toEqual(['trash', 99, true]);
+    expect(r.del).toEqual(['trash', 999, true]);   // Elimina sempre ultimo (Duplica, 998, penultimo)
   });
 
   test('17.2 con i righelli visibili la barra dei Comandi sta sotto il righello', async ({ omni, page }) => {

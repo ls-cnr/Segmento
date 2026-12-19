@@ -3309,3 +3309,20 @@ Dopo la correzione: 3.11.15 e 3.7.3 rilanciati passano in entrambi i browser; la
 |---|---:|---:|---:|---:|
 | chromium | 1120 | 1 | 1 | 1122 |
 | webkit | 1120 | 1 | 1 | 1122 |
+
+## 2026-12-19 — Barra dei Comandi a minipannelli (branch `refactoring`)
+
+**Cosa c'è**
+- **Minipannelli:** i comandi collegati stanno in un riquadro con il titolo sopra e le icone dentro, ognuna col suo nome breve: **Seleziona** (Simili, Collegati), **Porta** (Davanti, Avanti, Indietro, Dietro), **Combina** (Unione, Interseca, Sottrai), **Allinea** (Sinistra, Centro O, Destra, Alto, Centro V, Basso), **Distribuisci** (In colonna, In riga), **Rendi uguale** (Larghezza, Altezza). Un pannello è un'unità: sta tutto nella riga o tutto in «Altro»; il nome intero del comando resta nel suggerimento.
+- **Posto nella riga:** prima Elimina e Duplica, poi i comandi importanti, poi gli altri; la prima unità che non entra manda in «Altro» anche le successive (un comando minore non prende il posto di un pannello).
+- **Coppie esclusive:** Blocca o Sblocca (Sblocca quando tutto è bloccato), Raggruppa o Separa (Separa quando la selezione è un gruppo).
+- **Duplica e Elimina:** Elimina è sempre l'ultima icona, Duplica la penultima. Duplica nella barra fa una copia accanto alla selezione e apre le copie in griglia (righe, colonne, passi), come dopo un trascinamento con ⇧⌥; Annulla tiene la sola copia. ⌘D resta la copia veloce.
+
+**Test nuovi:** 57.1–57.4 (`C0-barra-minipannelli`); PIANO §57.
+
+**Suite completa:** quattro difetti, due per browser, test vecchi che si aspettavano il comportamento di prima: 0.9.1 (i nomi «Primo piano» e «Sfondo», ora «Davanti» e «Dietro» nel pannello Porta) e 17.1 (l'ordine di Elimina, ora 999). Aggiornati e rilanciati con i file 00, A0 e C0 (118 su 118).
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1123 | 2 | 1 | 1126 |
+| webkit | 1123 | 2 | 1 | 1126 |

@@ -49,7 +49,9 @@ test.describe('13 Barra dei Comandi', () => {
     const ic = await page.locator('[data-bar-cmd="edit.delete"] .cb-icon').boundingBox(), lb = await page.locator('[data-bar-cmd="edit.delete"] .cb-label').boundingBox();
     expect(lb.y).toBeGreaterThan(ic.y + ic.height - 1);
     expect((await box('edit.delete')).width).toBeCloseTo(64, 0);
-    await expect.poll(() => more(page)).toEqual(expect.arrayContaining(['edit.duplicate', 'arrange.lock']));
+    await expect.poll(() => more(page)).toEqual(expect.arrayContaining(['arrange.lock']));
+    expect(await shown(page)).toEqual(expect.arrayContaining(['edit.duplicateGrid']));   // Duplica (con le copie in griglia) in vista, prima di Elimina
+    expect((await shown(page)).slice(-2)).toEqual(['edit.duplicateGrid', 'edit.delete']);
     await expect(hints(page)).toBeHidden(); // i tasti solo trascinando
     await omni.clickObj(t.id);
     await expect.poll(() => shown(page)).toEqual(expect.arrayContaining(['edit.similarObjects', 'arrange.bringToFront', 'arrange.sendToBack', 'edit.delete']));
@@ -65,12 +67,16 @@ test.describe('13 Barra dei Comandi', () => {
     const { a, b, c } = await omni.scene();
     await omni.clickObj(a.id); await omni.clickObj(b.id, { mods: ['Shift'] });
     await expect.poll(async () => (await shown(page)).slice(0, 5)).toEqual(['arrange.group', 'shape.union', 'shape.intersection', 'shape.difference', 'multipart.join']);
-    expect(await shown(page)).toEqual(expect.arrayContaining(['arrange.bringToFront', 'arrange.sendToBack', 'edit.delete']));
+    expect((await shown(page)).slice(-2)).toEqual(['edit.duplicateGrid', 'edit.delete']);
+    // Porta (davanti, avanti, indietro, dietro) è un pannello intero: tutto in vista o tutto in «Altro»
+    const bring = ['arrange.bringToFront', 'arrange.bringForward', 'arrange.sendBackward', 'arrange.sendToBack'];
+    expect([0, 4]).toContain(await page.evaluate((b) => b.filter(id => CommandBar.state.shown.includes(id)).length, bring));
     await expect.poll(() => more(page)).toEqual(expect.arrayContaining(['arrange.leftEdges', 'arrange.distributeHorizontally']));
     await page.locator('[data-bar-cmd="arrange.group"]').click();
     expect(await page.evaluate(() => App.selectedGroup())).toBeTruthy();
     await expect.poll(async () => (await shown(page)).slice(0, 2)).toEqual(['arrange.ungroup', 'edit.similarObjects']);
-    expect(await shown(page)).toEqual(expect.arrayContaining(['arrange.bringToFront', 'arrange.sendToBack', 'edit.delete']));
+    expect(await shown(page)).toEqual(expect.arrayContaining(['edit.delete']));
+    expect(await page.evaluate(() => [...CommandBar.state.shown, ...CommandBar.state.more].includes('arrange.group'))).toBe(false);   // Raggruppa e Separa: uno solo
     await page.locator('[data-bar-cmd="arrange.ungroup"]').click();
     expect(await page.evaluate(() => App.selectedGroup())).toBeFalsy();
     // «Altro» apre una seconda fila di tessere con gli altri comandi, nello stesso stile; un clic li esegue

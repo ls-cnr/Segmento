@@ -965,3 +965,16 @@ File: `tests/gui/BZ-cappio-ombre-multipla.spec.mjs`. Codice: `js/model.js` (`loo
 | 56.8 | Un oggetto complesso selezionato intero con un'altra forma: trascinati insieme, un passo di annulla |
 
 Aggiornati: 2.3.1–2.3.4 e 3.7.1c (niente Allinea e Gruppo nella selezione multipla), 2.4.x (allineare e distribuire dalla barra dei Comandi; 2.4.9 ora controlla l'assenza dei riquadri), 2.5.x, 2.11.x, 15.2, 54.8 e il test dell'editor dei punti (niente riquadro Gruppo), 55.3 (una sola casella), tolto 3.1.conn-2 (opzione mai fatta), 3.2.2, 3.18.1, 3.18.2, 3.18.4 e l'ombra della linea (l'angolo dove cade l'ombra), 7.x del diagramma di flusso (allineamento dalla barra).
+
+## 57. Barra dei Comandi a minipannelli (branch `refactoring`, 2026-12-19)
+
+File: `tests/gui/C0-barra-minipannelli.spec.mjs`. Codice: `js/commandbar.js` (minipannelli `PANELS` con titolo e nomi brevi `cb.p.<id>`, posti come un'unità sola; coppie esclusive; Duplica ed Elimina sempre in vista), `js/ui.js` (comando `edit.duplicateGrid`, ordine di Duplica ed Elimina), `js/app/gridcopy.js` (`duplicateGrid`: una copia accanto e le copie in griglia), `css/modern.css` (stile dei minipannelli).
+
+| # | Caso |
+|---|---|
+| 57.1 | Più forme: Combina, Porta, Allinea, Distribuisci, Rendi uguale sono pannelli interi (tutto in vista o tutto in «Altro»), nell'ordine del pannello, col titolo e i nomi brevi; un comando di un pannello in «Altro» funziona |
+| 57.2 | Una forma: Seleziona (Simili, Collegati) e Porta (Davanti, Avanti, Indietro, Dietro); il nome intero nel suggerimento |
+| 57.3 | Blocca o Sblocca, Raggruppa o Separa: uno solo, secondo la selezione |
+| 57.4 | Duplica penultimo ed Elimina ultimo; Duplica apre le copie in griglia (la barra si nasconde), OK fa le copie, Annulla tiene la sola copia; un passo di annulla per ciascuno |
+
+Aggiornati: 0.9.1 (nomi brevi nel pannello Porta), 17.1 (ordine di Elimina), 13.2 e 13.3 (Duplica in vista prima di Elimina, Porta come pannello intero, Raggruppa e Separa uno solo), 23.1 (una riga: le tessere e i pannelli partono alla stessa altezza).
