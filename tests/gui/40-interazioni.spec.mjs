@@ -510,7 +510,7 @@ test.describe('4 Lavoro da utente', () => {
       await omni.setField('lineType', 'orthogonal', 'path');
       // allinea i centri orizzontali di Inizio e Decisione
       await omni.clickObj(start.id); await omni.clickObj(dec.id, { mods: ['Shift'] });
-      await omni.openPane('align'); await page.locator('#inspector [data-align="hcenter"]').click();
+      await omni.barRun('arrange.horizontalCenters');
       // sposta tutto il diagramma
       await omni.cmd('a'); await omni.dragObj(dec.id, 40, 40);
       const objs = await omni.objects();

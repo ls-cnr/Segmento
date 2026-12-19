@@ -175,7 +175,6 @@ test.describe('2.9 Editor punti', () => {
         ids.push(o.id);
       }
       await page.evaluate((ids) => App.select(ids, false, { raw: true }), ids);
-      await omni.openPane('group');
       await omni.barRun({ Unione: 'shape.union', Intersezione: 'shape.intersection', Sottrai: 'shape.difference' }[op]);
       const [o] = await omni.objects();
       await omni.clickEmpty(); await page.evaluate((id) => App.select([id]), o.id);   // il centro può cadere in un buco

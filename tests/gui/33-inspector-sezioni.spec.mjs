@@ -56,7 +56,7 @@ test.describe('3.7 Sezioni dell\'inspector', () => {
   test('3.7.1c selezione multipla, gruppo e forma combinata', async ({ omni, page }) => {
     const { a, b, l, t } = await shapeLineText(omni);
     await pick(omni, page, [a.id, b.id, l.id, t.id]);
-    expect(await state(page)).toEqual({ geometry: false, align: true, group: true, fill: false, shadow: false, stroke: false, text: false, textPosition: false, typography: false, textShadow: false, path: false, label: false });
+    expect(await state(page)).toEqual({ geometry: false, fill: false, shadow: false, stroke: false, text: false, textPosition: false, typography: false, textShadow: false, path: false, label: false });
     await pick(omni, page, [a.id, b.id]);
     expect(await state(page)).not.toHaveProperty('textShadow');   // nessun testo
     await omni.kb.press(`${MOD}+Shift+g`);

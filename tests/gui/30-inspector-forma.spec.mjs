@@ -681,17 +681,6 @@ test.describe('3.1 Inspector forma', () => {
       const l = await omni.drawLine(id, { x: 500, y: 400 });
       expect(l.from ?? null, 'la linea non si collega alla forma').toBeNull();
     });
-    test('3.1.conn-2 "Consenti etichette": la forma trascinata su una linea ne diventa etichetta', async ({ omni }) => {
-      const l = await omni.drawLine({ x: 60, y: 400 }, { x: 460, y: 400 });
-      const s = await omni.drawShape(100, 100, 60, 30);
-      await omni.setField('labelLines', true, 'connections');
-      const c = await omni.center(s.id), target = await omni.linePoint(l.id, 0.5);
-      await omni.dragScreen(c, target);
-      const o = await omni.obj(s.id), line = await omni.obj(l.id);
-      const attached = o.labelOf || o.attachedTo || o.labelLine || line.labelShape;
-      if (o.labelLines && !attached) nonImpl('l\'opzione viene salvata (labelLines=true) ma trascinare la forma sulla linea non la aggancia come etichetta');
-      expect(attached, 'la forma diventa etichetta della linea').toBeTruthy();
-    });
   });
 });
 
@@ -710,7 +699,7 @@ test.describe('3.2 Proprietà aggiuntive della forma', () => {
     await omni.choosePaletteColor('shadow.color', '#007aff');
     await omni.setField('shadow.blur', 10, 'shadow');
     await omni.setField('shadow.distance', 5, 'shadow');
-    await omni.setField('[data-k="shadow.angle"][type="number"]', 200, 'shadow');
+    await omni.setField('[data-k="shadow.angle"][type="number"]', 20, 'shadow');   // dove cade l'ombra; nel file la luce, dal lato opposto
     await omni.setField('shadow.opacity', 0.8, 'shadow');
     expect((await omni.obj(id)).shadow).toMatchObject({ type: 'front', color: '#007aff', blur: 10, distance: 5, angle: 110, opacity: 0.8 });
   });

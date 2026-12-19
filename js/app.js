@@ -1057,9 +1057,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (App.selection.includes(o.id)) {
         // Locked objects stay put: with nothing movable there is no drag to start.
         // nodes and lines placed by an automatic layout do not move by hand
-        const objs = App.selectedObjects().filter(x => !App.isLocked(x) && !App.laidOut(x));
+        // a complex object selected whole moves with the others through its layout (js/app/diagrams.js selectedHosts)
+        const hosts = I.alternate || multiCopy ? [] : App.selectedHosts(), inHost = new Set(hosts.flatMap(h => h.objects.map(x => x.id)));
+        const objs = App.selectedObjects().filter(x => !App.isLocked(x) && !App.laidOut(x) && !inHost.has(x.id));
         const focusOn = groupWasSelected && !I.constrain && !I.free ? { unit, o } : null;
-        if (objs.length || focusOn) drag = { kind: 'move', p0: p, last: p, moved: false, dup: I.alternate, multi: multiCopy, objs, focusOn, pivot: wasIn && !I.constrain && !I.free && !I.alternate && !multiCopy ? o.id : null };
+        if (objs.length || hosts.length || focusOn) drag = { kind: 'move', p0: p, last: p, moved: false, dup: I.alternate, multi: multiCopy, objs, hosts, focusOn, pivot: wasIn && !I.constrain && !I.free && !I.alternate && !multiCopy ? o.id : null };
         else if (App.laidOut(o) && o.type !== 'line' && !App.isLocked(o) && App.selection.length === 1)
           drag = { kind: 'layout-reparent', o, p0: p, moved: false };
       }

@@ -158,10 +158,11 @@ test.describe('54 Inspector, fronte 3', () => {
 
   test('54.8 Gruppo e Composta dichiarati: suggerimenti letti dalla selezione, nessun update; il Livello ha un gruppo di caselle', async ({ omni, page }) => {
     const { a, b } = await omni.scene();
+    // un gruppo vero: il riquadro Gruppo con il suo suggerimento (la selezione multipla non lo mostra più)
     await page.evaluate(([x, y]) => { App.select([x, y]); App.changed(); }, [a.id, b.id]);
+    await omni.barRun('arrange.group');
     await expect.poll(() => omni.panes()).toContain('group');
-    await expect(omni.pane('group').locator('.shape-ops')).toBeVisible();
-    await expect(omni.pane('group').locator('[data-shape-ops-hint]')).not.toBeEmpty();
+    await expect(omni.pane('group').locator('[data-group-hint]')).not.toBeEmpty();
     // dichiarate: niente update(), il bersaglio è la selezione
     expect(await page.evaluate(() => ['group', 'compound'].map(id => [!!Inspector.get(id).update, !!Inspector.get(id).target]))).toEqual([[false, true], [false, true]]);
     // il Livello

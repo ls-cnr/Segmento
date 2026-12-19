@@ -36,7 +36,7 @@ test.describe('3.18 Ombre delle forme', () => {
     await expect(outer.locator('input[type="number"]')).toHaveCount(1); // solo Angolo
     await expect(outer.locator('output[data-pt]')).toHaveText(['4 pt', '2 pt']);
     await expect(pane.locator('[aria-controls="field-angle-shadow.angle"]')).toBeVisible();
-    await expect(num(omni, 'shadow.angle')).toHaveValue('0');
+    await expect(num(omni, 'shadow.angle')).toHaveValue('180');   // dove cade l'ombra: in basso (la luce, nel file, dall'alto)
     await expect(pane.locator(':is(.irow, .field-range-group)[data-visible="shadowOn"] output[data-pct]')).toHaveText(['45 %', '0 %']);
     await expect(pane.locator('.pane-summary')).toHaveText('Esterna');
   });
@@ -58,14 +58,14 @@ test.describe('3.18 Ombre delle forme', () => {
     await expect(pane.locator('[data-visible="shadowOn"] output[data-pt]')).toHaveText(['52 pt', '20 pt']);
   });
 
-  test('3.18.2 ombra esterna: distanza e angolo spostano l\'ombra dal lato opposto alla luce; l\'intensità rende pieno parte del raggio', async ({ omni, page }) => {
+  test('3.18.2 ombra esterna: distanza e angolo spostano l\'ombra verso l\'angolo scelto (dove cade); l\'intensità rende pieno parte del raggio', async ({ omni, page }) => {
     const id = await box(omni, page);
     await omni.addProperty('shadow'); await omni.openPane('shadow');
     expect(await filter(page, id)).toMatchObject({ dx: 0, dy: 2, std: 2, dilate: 0 });   // predefinita: luce dall'alto, 2 pt in basso
     await omni.setField('shadow.distance', 10, 'shadow');
-    await type(omni, 'shadow.angle', 270);                     // luce da sinistra: ombra a destra
+    await type(omni, 'shadow.angle', 90);                      // l'ombra cade a destra
     expect(await filter(page, id)).toMatchObject({ dx: 10, dy: 0 });
-    await type(omni, 'shadow.angle', 315);                     // luce in alto a sinistra: ombra in basso a destra
+    await type(omni, 'shadow.angle', 135);                     // l'ombra cade in basso a destra
     const f = await filter(page, id);
     expect(f.dx).toBeCloseTo(7.071, 2); expect(f.dy).toBeCloseTo(7.071, 2);
     await omni.setField('shadow.blur', 20, 'shadow');
@@ -117,14 +117,14 @@ test.describe('3.18 Ombre delle forme', () => {
     expect((await omni.obj(id)).shadow.type).toBe('drop');
   });
 
-  test('3.18.4 la rotella dell\'angolo punta verso la luce; ⇧ a scatti di 15°; un passo di ⌘Z', async ({ omni, page }) => {
+  test('3.18.4 la rotella dell\'angolo punta dove cade l\'ombra; ⇧ a scatti di 15°; un passo di ⌘Z', async ({ omni, page }) => {
     const id = await box(omni, page);
     await omni.addProperty('shadow'); await omni.openPane('shadow');
     const pane = omni.pane('shadow');
     const dial = pane.locator('[aria-controls="field-angle-shadow.angle"]');
     await dial.click();
     const panel = pane.locator('[id="field-angle-shadow.angle"]');
-    await panel.locator('[data-angle-value="270"]').click();  // luce da sinistra
+    await panel.locator('[data-angle-value="90"]').click();   // l'ombra a destra (nel file: la luce da sinistra, 180)
     expect((await omni.obj(id)).shadow.angle).toBe(180);
     expect((await filter(page, id)).dx).toBeGreaterThan(1.9);
 
@@ -137,14 +137,14 @@ test.describe('3.18 Ombre delle forme', () => {
     await page.mouse.move(cx + 25, cy - 25, { steps: 4 });
     await page.keyboard.up('Shift');
     await page.mouse.up();
-    expect((await omni.obj(id)).shadow.angle).toBe(315);
+    expect((await omni.obj(id)).shadow.angle).toBe(135);      // la rotella in alto a destra: l'ombra lì, la luce dal lato opposto
     await dial.click();
     await omni.cmd('z');
     expect((await omni.obj(id)).shadow.angle).toBe(180);
 
     await omni.setField('innerShadow.type', 'inner', 'shadow');
     await pane.locator('[aria-controls="field-angle-innerShadow.angle"]').click();
-    await pane.locator('[id="field-angle-innerShadow.angle"] [data-angle-value="90"]').click();
+    await pane.locator('[id="field-angle-innerShadow.angle"] [data-angle-value="270"]').click();
     expect((await omni.obj(id)).innerShadow.angle).toBe(0);
     expect((await omni.obj(id)).shadow.angle).toBe(180);
     expect(await filter(page, id, 'is')).toMatchObject({ dx: -3, dy: 0 });
@@ -156,7 +156,7 @@ test.describe('3.18 Ombre delle forme', () => {
     const pane = await omni.openPane('shadow');
     await expect(pane.locator('[data-k="innerShadow.type"]')).toBeHidden();
     await pane.locator('[aria-controls="field-angle-shadow.angle"]').click();
-    await pane.locator('[id="field-angle-shadow.angle"] [data-angle-value="180"]').click();
+    await pane.locator('[id="field-angle-shadow.angle"] [data-angle-value="0"]').click();   // l'ombra in alto: la luce da sotto
     expect((await omni.obj(line.id)).shadow.angle).toBe(90);
   });
 

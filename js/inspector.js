@@ -338,7 +338,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     .layout('text', { heading: single, sections: [['geometry', 'closed'], ['text', 'open'], ['typography', 'opt'], ['textPosition', 'open'], ['outline-group', 'opt'], ['shadow', 'opt', 'outline'], ['textShadow', 'opt'], ['action', 'opt'], ['data', 'opt'], ['note', 'opt']] })
     .layout('multi', {
       heading: ctx => ({ title: tr('ins.nObjects', { n: ctx.sel.length }), subtitle: tr('ins.commonProperties'), glyph: 'select_all' }),
-      sections: [['geometry', 'closed', 'nonLine'], ['align', 'open', 'nonLine'], ['group', 'open'], ['fill', 'closed', 'nonLine'], ['shadow', 'closed'], ['stroke', 'closed'], ['text', 'closed', 'nonLine'], ['textPosition', 'closed', 'nonLine'], ['typography', 'closed', 'nonLine'], ['textShadow', 'closed', 'anyText'], ['arrowheads', 'closed', 'allLines'], ['path', 'closed', 'anyLine'], ['label', 'closed', 'anyLine'], ['text', 'closed', 'allLines'], ['line-connections', 'closed', 'allLines']],
+      sections: [['geometry', 'closed', 'nonLine'], ['fill', 'closed', 'nonLine'], ['shadow', 'closed'], ['stroke', 'closed'], ['text', 'closed', 'nonLine'], ['textPosition', 'closed', 'nonLine'], ['typography', 'closed', 'nonLine'], ['textShadow', 'closed', 'anyText'], ['arrowheads', 'closed', 'allLines'], ['path', 'closed', 'anyLine'], ['label', 'closed', 'anyLine'], ['text', 'closed', 'allLines'], ['line-connections', 'closed', 'allLines']],
     });
 
   window.Inspector = Inspector;

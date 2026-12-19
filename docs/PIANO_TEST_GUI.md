@@ -948,3 +948,20 @@ File: `tests/gui/BY-inspector-lista.spec.mjs`. Codice: `js/inspector-schema.js` 
 | 55.9 | Ereditarietà dell'Area e Impostazioni predefinite del Documento: un pulsante a tutta larghezza per riga, il testo non esce; Sfondo dell'Area con «Tipo» |
 
 Aggiornati: 34.9 (messaggio di sequenza col menu), 37.5 (dipendenza col menu), 3.19.2 (stile del nodo multipart col menu), 3.15.1 e 3.15.10 (niente intestazioni ripetute), 3.16.8 e 3.16.10 (box del profilo solo per uno Script), 10.14 (sì/no in un gruppo), 98.x (stile del nodo multipart), 3.18.1–3.18.3 (le voci dell'ombra in un gruppo di cursori).
+
+## 56. Cappio, ombre e selezione multipla (branch `refactoring`, 2026-12-19)
+
+File: `tests/gui/BZ-cappio-ombre-multipla.spec.mjs`. Codice: `js/model.js` (`loopSide`, percorso del cappio fuori da un lato), `js/app/lines.js` (`ensureSelfLoop`: un cappio a destra invece di due punti fissi), `js/inspector-schema.js` (menu «Cappio» nel Percorso; angolo dell'ombra mostrato dove cade; aiuto sotto i quattro cursori; tolta «Consenti etichette»; tolto il riquadro Allinea), `js/ui-inspector.js` (rotella dell'angolo dell'ombra), `js/render.js` (ombra interna senza riempimento), `js/inspector.js` e `js/inspector-sections.js` (selezione multipla senza Allinea e Gruppo; Gruppo senza le note delle operazioni), `js/commandbar.js` e `js/app/shapeops.js` (il perché di un'operazione spenta nel suggerimento del pulsante), `js/app.js`, `js/app/diagrams.js` e `js/interact/edit.js` (oggetti complessi selezionati interi trascinati con gli altri).
+
+| # | Caso |
+|---|---|
+| 56.1 | Linea dalla forma alla stessa forma: cappio a destra, fuori dalla forma; menu «Cappio» nel Percorso (destra, sinistra, sopra, sotto, libero), un passo di annulla; il cappio segue la forma |
+| 56.2 | Linea fra due forme diverse: niente menu «Cappio» |
+| 56.3 | File vecchio con i punti lontani (il caso dell'utente): resta «Libero»; scegliendo un lato il percorso torna vicino alla forma |
+| 56.4 | Ombra esterna: l'angolo dell'inspector è dove cade l'ombra (bussola: 0 su, 90 destra, 180 giù); aiuto sotto i cursori |
+| 56.5 | Ombra interna anche senza riempimento (disegnata da sola dentro il contorno); con il riempimento, moltiplicata come prima |
+| 56.6 | Connessioni: niente «Consenti etichette» |
+| 56.7 | Selezione multipla: niente Allinea e Gruppo; il perché di un'operazione spenta è nel suggerimento del pulsante |
+| 56.8 | Un oggetto complesso selezionato intero con un'altra forma: trascinati insieme, un passo di annulla |
+
+Aggiornati: 2.3.1–2.3.4 e 3.7.1c (niente Allinea e Gruppo nella selezione multipla), 2.4.x (allineare e distribuire dalla barra dei Comandi; 2.4.9 ora controlla l'assenza dei riquadri), 2.5.x, 2.11.x, 15.2, 54.8 e il test dell'editor dei punti (niente riquadro Gruppo), 55.3 (una sola casella), tolto 3.1.conn-2 (opzione mai fatta), 3.2.2, 3.18.1, 3.18.2, 3.18.4 e l'ombra della linea (l'angolo dove cade l'ombra), 7.x del diagramma di flusso (allineamento dalla barra).

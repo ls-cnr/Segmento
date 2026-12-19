@@ -420,6 +420,22 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     },
     // A free graph (orthogonal layout) moves whole: its shapes, and its lines with their bends and labels (the ends
     // follow the shapes; a bend or a free label would stay behind).
+    // Complex objects selected whole, among other objects (not while editing their parts): they move as one, their layout follows.
+    selectedHosts() {
+      if (this.focusGroup) return [];
+      const sel = new Set(this.selection), hosts = new Map();
+      for (const o of this.selectedObjects()) { const h = this.autoLayer(o); if (h && !hosts.has(h.id) && !h.locked) hosts.set(h.id, h); }
+      return [...hosts.values()].filter(h => h.objects.filter(o => o.type !== 'line').every(o => sel.has(o.id)));
+    },
+    // Move a complex object by (dx, dy) from where a drag found it (start: its origin then): the layout keeps its shape.
+    shiftHost(h, start, dx, dy, applied) {
+      const L = h.layout;
+      if (Layout.config(h).type === 'orthogonal') {
+        const ddx = dx - applied.x, ddy = dy - applied.y;
+        this.shiftFreeGraph(h, ddx, ddy);
+        if (L.center) L.center = { x: L.center.x + ddx, y: L.center.y + ddy };
+      } else L.origin = { x: Math.round(start.x + dx), y: Math.round(start.y + dy) };
+    },
     shiftFreeGraph(h, dx, dy) {
       if (!dx && !dy) return;
       h.objects.forEach(o => {

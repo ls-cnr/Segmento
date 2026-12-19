@@ -15,14 +15,16 @@ async function circle(omni, page, x, y, d) {
 }
 async function selectAll(omni, page, ids) {
   await page.evaluate((ids) => App.select(ids, false, { raw: true }), ids);
-  await omni.openPane('group');
+  await page.evaluate(() => CommandBar.render());
 }
+// il perché di un'operazione disattivata: nel suggerimento del suo pulsante (il riquadro Gruppo è uscito dalla selezione multipla)
+const why = (omni, name) => omni.barCmd(OPS[name]).getAttribute('title');
 
 test.describe('2.11 Operazioni con le forme', () => {
-  test('2.11.1 la sezione "Operazioni con le forme" è nel riquadro Gruppo', async ({ omni, page }) => {
+  test('2.11.1 le operazioni con le forme sono nella barra dei Comandi, non nell\'inspector', async ({ omni, page }) => {
     const a = await omni.drawShape(100, 100, 120, 100), b = await circle(omni, page, 180, 150, 100);
     await selectAll(omni, page, [a.id, b.id]);
-    await expect(omni.pane('group')).toContainText('Operazioni con le forme');
+    expect(await omni.panes()).not.toContain('group');
     for (const n of ['Unione', 'Intersezione', 'Sottrai']) expect(await can(omni, n)).toBe(true);
   });
 
@@ -30,7 +32,7 @@ test.describe('2.11 Operazioni con le forme', () => {
     const a = await omni.drawShape(60, 60, 80, 60), b = await omni.drawShape(300, 300, 80, 60);
     await selectAll(omni, page, [a.id, b.id]);
     for (const n of ['Unione', 'Intersezione', 'Sottrai']) expect(await can(omni, n)).toBe(false);
-    await expect(omni.pane('group').locator('[data-shape-ops-hint]')).toContainText('non si toccano');
+    expect(await why(omni, 'Unione')).toContain('non si toccano');
   });
 
   test('2.11.3 con linee o testi nella selezione le operazioni non sono disponibili', async ({ omni, page }) => {

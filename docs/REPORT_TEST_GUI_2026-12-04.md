@@ -3289,3 +3289,23 @@ Dopo la correzione: 3.11.15 e 3.7.3 rilanciati passano in entrambi i browser; la
 |---|---:|---:|---:|---:|
 | chromium | 1109 | 4 | 2 | 1115 |
 | webkit | 1109 | 4 | 2 | 1115 |
+
+## 2026-12-19 — Cappio, ombre e selezione multipla (branch `refactoring`)
+
+**Cosa c'è**
+- **Cappio:** una linea da una forma alla stessa forma riceveva due punti fissi a destra mentre le estremità restavano sui magneti scelti, e il percorso attraversava la forma (era il file `self-loop.oc`). Ora è un cappio calcolato fuori da un lato della forma (`loop`: destra, sinistra, sopra, sotto), dritto o curvo, che segue la forma. Il menu «Cappio» nel riquadro Percorso sceglie il lato; «Libero» tiene i punti dell'utente. I file vecchi con i punti restano liberi finché non si sceglie un lato.
+- **Angolo dell'ombra:** nel file resta la direzione della luce; l'inspector (campo e rotella) mostra dove cade l'ombra, sul lato opposto, come una bussola (0 su, 90 destra, 180 giù). Prima la rotella puntava alla luce e l'ombra cadeva dal lato opposto all'angolo scelto (`outer-shadow.oc`).
+- **Ombra interna:** si vede anche su una forma senza riempimento, disegnata da sola dentro il contorno (prima non c'era niente su cui moltiplicarla).
+- **Aiuto dell'ombra:** sotto i quattro cursori, una riga che spiega opacità, raggio, distanza e intensità.
+- **«Consenti etichette»:** tolta, perché salvava solo un valore senza effetto.
+- **Selezione multipla:** tolti i riquadri Allinea e Gruppo (i comandi sono nella barra dei Comandi). Il riquadro Gruppo di un gruppo vero resta, senza le note delle operazioni con le forme; il perché di un'operazione spenta («le forme non si toccano») è ora nel suggerimento del suo pulsante. «Allinea a: Area» con più oggetti non c'è più (un oggetto solo si allinea ancora all'area).
+- **Trascinamento:** un oggetto complesso selezionato intero insieme ad altri oggetti si sposta con loro (prima i suoi nodi restavano fermi perché li mette il layout); un passo di annulla.
+
+**Test nuovi:** 56.1–56.8 (`BZ-cappio-ombre-multipla`); PIANO §56.
+
+**Suite completa:** due difetti, lo stesso test 3.7.1c in entrambi i browser, che si aspettava i riquadri Allinea e Gruppo nella selezione multipla: aggiornato e rilanciato con il file 33 e la sezione 56 (32 su 32).
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1120 | 1 | 1 | 1122 |
+| webkit | 1120 | 1 | 1 | 1122 |

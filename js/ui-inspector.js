@@ -288,9 +288,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           return previewEdit(fieldTargets(key).filter(o => o.type !== 'line'), null, ['rotation'],
             (o, initial, angle) => [angle]);
         }
-        const section = key.split('.')[0];
+        const section = key.split('.')[0], shadow = section === 'shadow' || section === 'innerShadow';
+        // a shadow's dial points where the shadow falls; the file keeps where the light comes from (the opposite)
         return previewEdit(fieldTargets(key).filter(o => o[section]), section, ['angle'],
-          (o, initial, angle) => [Fields.fromDialAngle(angle)]);
+          (o, initial, angle) => [Fields.normalizeAngle(Fields.fromDialAngle(angle) + (shadow ? 180 : 0))]);
       },
       step: (input, delta) => {
         if (input.dataset.layoutK) ModernUI.stepLayoutNumber(input, delta);
@@ -520,8 +521,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         else setCanvas(s.dataset.swatchC, sw.dataset.c);
         return;
       }
-      const al = e.target.closest('[data-align]');
-      if (al) { App.align(al.dataset.align, prefs.alignTo === 'canvas'); return; }
       const cmd = e.target.closest('[data-cmd]');
       if (cmd) { const id = INSPECTOR_COMMANDS[cmd.dataset.cmd]; if (id) Commands.run(id); else runCmd(cmd.dataset.cmd); }
     });

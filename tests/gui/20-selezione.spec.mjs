@@ -187,13 +187,13 @@ test.describe('2 Selezione', () => {
   });
 
   test.describe('2.3 Inspector della selezione multipla', () => {
-    test('2.3.1 forme + linea: tutte le sezioni comuni, chiuse tranne Allinea e Gruppo; niente da aggiungere', async ({ omni, page }) => {
+    test('2.3.1 forme + linea: tutte le sezioni comuni, chiuse (Allinea e Gruppo sono comandi della barra); niente da aggiungere', async ({ omni, page }) => {
       const { a, b, link } = await omni.scene();
       await omni.clickObj(a.id); await omni.clickObj(b.id, { mods: ['Shift'] });
       const p = await omni.linePoint(link.id); await omni.withKeys(['Shift'], () => omni.mouse.click(p.x, p.y));
-      expect(await omni.panes()).toEqual(['geometry', 'align', 'group', 'fill', 'shadow', 'stroke', 'text', 'textPosition', 'typography', 'path', 'label']);
+      expect(await omni.panes()).toEqual(['geometry', 'fill', 'shadow', 'stroke', 'text', 'textPosition', 'typography', 'path', 'label']);
       const open = await page.$$eval('#inspector .ins-scroll > .pane:not(.collapsed)', ps => ps.map(p => p.dataset.pane));
-      expect(open).toEqual(['align', 'group']);
+      expect(open).toEqual([]);
       await expect(page.locator('#add-properties [data-add-property]')).toHaveCount(0);
       const path = await omni.openPane('path');
       await expect(path.locator('[data-k="lineType"]')).toBeHidden();
@@ -202,27 +202,28 @@ test.describe('2 Selezione', () => {
       expect((await omni.obj(a.id)).hops).toBeUndefined();
       expect((await omni.obj(b.id)).hops).toBeUndefined();
     });
-    test('2.3.2 solo forme: proprietà delle forme con Allinea e Gruppo', async ({ omni }) => {
+    test('2.3.2 solo forme: le proprietà delle forme (niente Allinea e Gruppo)', async ({ omni }) => {
       const { a, b, c } = await omni.scene();
       await omni.clickObj(a.id); await omni.clickObj(b.id, { mods: ['Shift'] }); await omni.clickObj(c.id, { mods: ['Shift'] });
-      expect(await omni.panes()).toEqual(['geometry', 'align', 'group', 'fill', 'shadow', 'stroke', 'text', 'textPosition', 'typography']);
+      expect(await omni.panes()).toEqual(['geometry', 'fill', 'shadow', 'stroke', 'text', 'textPosition', 'typography']);
     });
     test('2.3.3 forme + testo: tutte le proprietà della forma', async ({ omni }) => {
       const { a, t } = await omni.scene();
       await omni.clickObj(a.id); await omni.clickObj(t.id, { mods: ['Shift'] });
       const panes = await omni.panes();
-      for (const p of ['align', 'geometry', 'fill', 'stroke', 'text', 'textShadow']) expect(panes).toContain(p);
+      for (const p of ['geometry', 'fill', 'stroke', 'text', 'textShadow']) expect(panes).toContain(p);
+      expect(panes).not.toContain('align');
       expect(panes).not.toContain('path');
       await expect(omni.page.locator('#selection-chips')).toContainText('1 forme');
       await expect(omni.page.locator('#selection-chips')).toContainText('1 testi');
     });
-    test('2.3.4 solo linee: Gruppo e proprietà delle linee, niente Allinea', async ({ omni }) => {
+    test('2.3.4 solo linee: le proprietà delle linee, niente Allinea né Gruppo', async ({ omni }) => {
       const { link, free } = await omni.scene();
       let p = await omni.linePoint(link.id); await omni.mouse.click(p.x, p.y);
       p = await omni.linePoint(free.id); await omni.withKeys(['Shift'], () => omni.mouse.click(p.x, p.y));
       const panes = await omni.panes();
       expect(panes).not.toContain('align');
-      expect(panes).toEqual(['group', 'shadow', 'stroke', 'arrowheads', 'path', 'label', 'text', 'line-connections']);
+      expect(panes).toEqual(['shadow', 'stroke', 'arrowheads', 'path', 'label', 'text', 'line-connections']);
     });
     test('2.3.5 "Misto" quando i valori differiscono', async ({ omni, page }) => {
       const { a, b } = await omni.scene();
@@ -254,9 +255,11 @@ test.describe('2 Selezione', () => {
     const three = async (omni) => {
       const a = await omni.drawShape(60, 60, 80, 40), b = await omni.drawShape(220, 120, 120, 60), c = await omni.drawShape(420, 30, 60, 100);
       await omni.clickObj(a.id); await omni.clickObj(b.id, { mods: ['Shift'] }); await omni.clickObj(c.id, { mods: ['Shift'] });
-      await omni.openPane('align');
       return [a, b, c];
     };
+    // allineare e distribuire sono comandi della barra dei Comandi (il riquadro Allinea dell'inspector è uscito)
+    const ALIGN = { left: 'arrange.leftEdges', right: 'arrange.rightEdges', hcenter: 'arrange.horizontalCenters', top: 'arrange.topEdges',
+      bottom: 'arrange.bottomEdges', vcenter: 'arrange.verticalCenters', spreadH: 'arrange.distributeHorizontally', spreadV: 'arrange.distributeVertically' };
     for (const [how, check] of [
       ['left', (os) => os.map(o => o.x)],
       ['right', (os) => os.map(o => o.x + o.w)],
@@ -267,7 +270,7 @@ test.describe('2 Selezione', () => {
     ]) {
       test(`2.4.align-${how} allinea i tre oggetti`, async ({ omni, page }) => {
         const ids = (await three(omni)).map(o => o.id);
-        await page.locator(`#inspector [data-align="${how}"]`).click();
+        await omni.barRun(ALIGN[how]);
         const os = (await omni.objects()).filter(o => ids.includes(o.id));
         const v = check(os);
         expect(Math.max(...v) - Math.min(...v), `valori dopo "${how}": ${v.join(', ')}`).toBeLessThan(0.5);
@@ -275,24 +278,24 @@ test.describe('2 Selezione', () => {
     }
     test('2.4.7 distribuisci orizzontalmente: spazi uguali', async ({ omni, page }) => {
       const ids = (await three(omni)).map(o => o.id);
-      await page.locator('#inspector [data-align="spreadH"]').click();
+      await omni.barRun(ALIGN.spreadH);
       const os = (await omni.objects()).filter(o => ids.includes(o.id)).sort((p, q) => p.x - q.x);
       const g1 = os[1].x - (os[0].x + os[0].w), g2 = os[2].x - (os[1].x + os[1].w);
       expect(Math.abs(g1 - g2), `spazi ${g1.toFixed(1)} e ${g2.toFixed(1)}`).toBeLessThan(0.5);
     });
     test('2.4.8 distribuisci verticalmente: spazi uguali', async ({ omni, page }) => {
       const ids = (await three(omni)).map(o => o.id);
-      await page.locator('#inspector [data-align="spreadV"]').click();
+      await omni.barRun(ALIGN.spreadV);
       const os = (await omni.objects()).filter(o => ids.includes(o.id)).sort((p, q) => p.y - q.y);
       const g1 = os[1].y - (os[0].y + os[0].h), g2 = os[2].y - (os[1].y + os[1].h);
       expect(Math.abs(g1 - g2), `spazi ${g1.toFixed(1)} e ${g2.toFixed(1)}`).toBeLessThan(0.5);
     });
-    test('2.4.9 "Allinea a: Area" allinea al foglio', async ({ omni, page }) => {
-      const ids = (await three(omni)).map(o => o.id);
-      await omni.pane('align').locator('select').selectOption('canvas');
-      await page.locator('#inspector [data-align="left"]').click();
-      const os = (await omni.objects()).filter(o => ids.includes(o.id));
-      for (const o of os) expect(o.x).toBeCloseTo(0, 0);
+    test('2.4.9 più oggetti: niente riquadri Allinea e Gruppo nell\'inspector (i comandi sono nella barra dei Comandi)', async ({ omni }) => {
+      await three(omni);
+      const panes = await omni.panes();
+      expect(panes).not.toContain('align');
+      expect(panes).not.toContain('group');
+      await expect(omni.barCmd('arrange.group')).toBeEnabled();
     });
     test('2.4.10 un solo oggetto: Allinea assente dall\'inspector', async ({ omni }) => {
       const a = await omni.drawShape(60, 60, 80, 40);
@@ -341,7 +344,6 @@ test.describe('2 Selezione', () => {
     test('2.5.1 Raggruppa', async ({ omni, page }) => {
       const a = await omni.drawShape(60, 60, 80, 40), b = await omni.drawShape(220, 60, 80, 40);
       await omni.clickObj(a.id); await omni.clickObj(b.id, { mods: ['Shift'] });
-      await omni.openPane('group');
       const btn = omni.barCmd('arrange.group');   // nella barra dei Comandi (U3)
       await expect(btn).toBeEnabled();
       await btn.click();
@@ -351,7 +353,6 @@ test.describe('2 Selezione', () => {
     test('2.5.2 Unione di forme sovrapposte', async ({ omni, page }) => {
       const a = await omni.drawShape(60, 60, 80, 40), b = await omni.drawShape(110, 85, 80, 40);
       await omni.clickObj(a.id); await omni.clickObj(b.id, { mods: ['Shift'] });
-      await omni.openPane('group');
       await omni.barRun('shape.union');
       const objs = await omni.objects();
       expect(objs).toHaveLength(1);
@@ -360,7 +361,6 @@ test.describe('2 Selezione', () => {
     test('2.5.3 Layout della selezione', async ({ omni }) => {
       const a = await omni.drawShape(60, 60, 80, 40), b = await omni.drawShape(220, 60, 80, 40);
       await omni.clickObj(a.id); await omni.clickObj(b.id, { mods: ['Shift'] });
-      await omni.openPane('group');
       nonImpl('Layout limitato alla selezione: non ancora disponibile (il pulsante segnaposto è uscito dall\'inspector con U3)');
     });
   });

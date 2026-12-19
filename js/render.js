@@ -78,6 +78,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         // a shape's shadow lies only outside it: under a see-through fill it would show as a second, darker shadow
         (o.type !== 'line' ? '<feComposite in2="SourceAlpha" operator="out"/>' : '') + '</filter>';
     }
+    const noFill = o => (!o.fill || o.fill.type === 'none') && !o.image;
     if (o.type !== 'line' && innerShadowOn(o)) {
       // inner shadow: the outside of the shape, moved by the offset, grown by the solid part and blurred, kept inside
       // the shape and multiplied over it
@@ -89,7 +90,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         (p.core ? `<feMorphology in="moved" operator="dilate" radius="${p.core}" result="grown"/>` : '') +
         `<feGaussianBlur in="${p.core ? 'grown' : 'moved'}" stdDeviation="${p.std}" result="soft"/>` +
         `<feFlood flood-color="${s.color}" flood-opacity="${s.opacity}"/><feComposite in2="soft" operator="in"/>` +
-        `<feComposite in2="SourceAlpha" operator="in" result="inner"/><feBlend in="inner" in2="SourceGraphic" mode="multiply"/></filter>`;
+        // with no fill there is nothing to multiply over: the shadow alone, drawn inside the outline over what is behind
+        `<feComposite in2="SourceAlpha" operator="in" result="inner"/>${noFill(o) ? '' : '<feBlend in="inner" in2="SourceGraphic" mode="multiply"/>'}</filter>`;
     }
     return out;
   }
@@ -458,9 +460,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const silhouette = `<g ${flip}><path d="${d}" fill="${solid ? '#000' : fillAttr(o,pfx)}"${fillOpacityAttr(o)} ${st && st.type === 'double' ? 'stroke="none"' : strokeAttrs(st)}/>${imageSVG(o,pfx)}${strokes}</g>`;
     const shadow = sh ? `<g ${sh} pointer-events="none">${silhouette}</g>` : '';
     const mainStroke = st && st.type === 'double' ? 'stroke="none"' : strokeAttrs(st);
+    const innerOnly = (!o.fill || o.fill.type === 'none') && !o.image; // no fill: the inner shadow is drawn on its own
     return `<g class="obj" data-id="${o.id}" transform="${xf}">` +
       `<defs>${fillDefs(o, pfx)}${shadowDefs(o, pfx)}</defs>` +
-      (o.shadow?.type !== 'front' ? shadow : '') + `<g${innerShadowOn(o) ? ` class="inner-shadow" filter="url(#${pfx}is-${o.id})"` : ''}><g ${flip}><path class="hit" d="${d}" fill="${fillAttr(o, pfx)}"${fillOpacityAttr(o)} ${mainStroke}/>` +
+      (o.shadow?.type !== 'front' ? shadow : '') +
+      (innerShadowOn(o) && innerOnly ? `<g class="inner-shadow" filter="url(#${pfx}is-${o.id})" pointer-events="none"><g ${flip}><path d="${d}" fill="#fff" stroke="none"/></g></g>` : '') +
+      `<g${innerShadowOn(o) && !innerOnly ? ` class="inner-shadow" filter="url(#${pfx}is-${o.id})"` : ''}><g ${flip}><path class="hit" d="${d}" fill="${fillAttr(o, pfx)}"${fillOpacityAttr(o)} ${mainStroke}/>` +
       `${imageSVG(o, pfx)}${strokes}</g></g>` + (o.shadow?.type === 'front' ? shadow : '') +
       (o.fill && o.fill.type === 'none' && !ctx.clean ? `<path d="${d}" fill="transparent" stroke="none" class="hitfill"/>` : '') +
       ganttProgress(o, d, pfx) +

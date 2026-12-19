@@ -32,11 +32,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       }
       return null;
     },
+    // A line from a shape to the same shape: a loop outside its right side (Model.loopSide); the Path box picks another side.
+    // (Before, two fixed points were added on the right while the ends stayed on their magnets: the route crossed the shape.)
     ensureSelfLoop(line) {
-      if(!line.from||line.from!==line.to||line.points.length!==2)return;
-      const shape=this.find(line.from);if(!shape)return;
-      const box=M.bbox([shape],this.find),x=box.x+box.w+50;
-      line.points.splice(1,0,{x,y:box.y-40},{x,y:box.y+box.h+40});
+      if (!line.from || line.from !== line.to || line.points.length !== 2 || line.loop) return;
+      const shape = this.find(line.from); if (!shape || shape.type === 'line') return;
+      line.loop = 'right';
     },
     detachEnd(line, which) {
       if (this.laidOut(line)) return; // an automatic layout keeps its arrows attached

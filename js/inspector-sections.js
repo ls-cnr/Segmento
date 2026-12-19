@@ -30,12 +30,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const g = ctx.group && M().groupById(A().canvas(), ctx.group), d = g && g.sagoma && window.ShapeLib?.find(g.sagoma);
     return d ? tr('shp.refNoteGroup', { name: d.name }) : '';
   };
-  const showsOps = (ctx) => { const App = A(), sel = App.selectedObjects(); return sel.length >= 2 && sel.some(o => Kinds.can(o, 'operand')) && !sel.some(o => Kinds.is(o, 'sagomaPart')); };
-  const opsHint = () => {
-    const st = A().shapeOpState();
-    return !st ? tr('group.opsOnlyShapes') : !st.union.ok ? tr('group.opsUnavailable', { reason: st.union.reason })
-      : !st.intersection.ok ? tr('group.intersectionUnavailable', { reason: st.intersection.reason.toLowerCase() }) : tr('group.opsResult');
-  };
+  // the operations with shapes are commands of the bar: why one is off is in the tooltip of its tile (js/app/shapeops.js)
   // a readout of the selection: its text from read(ctx), hidden when there is nothing to show
   const said = (property, read, params = {}, visible = ctx => !!read(ctx)) => ({ type: 'readout', bare: true, property, visible,
     params: { tag: 'p', className: 'hint', binding: 'model', bind: { read }, ...params } });
@@ -48,9 +43,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       fields: [
         said('groupHint', groupHint, { attrs: { 'data-group-hint': '' } }),
         said('sagomaNote', sagomaNote, { className: 'hint sagoma-ref', attrs: { 'data-sagoma-ref': '' } }),
-        { type: 'subgroup', bare: true, property: 'shapeOps', visible: 'shapeOps', params: { title: 'group.shapeOps', className: 'shape-ops', fields: [
-          said('opsHint', opsHint, { attrs: { 'data-shape-ops-hint': '' } }, () => true),
-        ] } },
       ],
     })
     // ---- a shape combined from others: which operation, and the way back --------------------------------------
@@ -60,7 +52,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         said('combined', o => tr('compound.info', { op: opName(o.combined), n: o.combined.originals.length }), { className: 'compound-info', attrs: { 'data-compound-info': '' } }),
       ],
     });
-  Inspector.condition('shapeOps', () => showsOps()); // the operations with shapes: two or more shapes that can be combined
 
   // ---- the layouts of these kinds of selection -------------------------------------------------------------------
   Kinds

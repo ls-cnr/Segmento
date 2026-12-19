@@ -30,9 +30,8 @@ test.describe('15 Inspector con solo proprietà', () => {
   test('15.2 forme, gruppi, forma combinata, linea collegata: l\'inspector mostra proprietà e note, la barra i comandi', async ({ omni, page }) => {
     const a = await omni.drawShape(60, 60, 100, 60), b = await omni.drawShape(120, 90, 100, 60);
     await omni.clickObj(a.id); await omni.clickObj(b.id, { mods: ['Shift'] });
-    await omni.openPane('group');
     expect(await inspectorActions(page)).toEqual([]);
-    await expect(omni.pane('group').locator('[data-shape-ops-hint]')).toContainText('una sola forma');   // la nota resta: dice cosa si può fare
+    expect(await omni.panes()).not.toContain('group');   // più oggetti: il riquadro Gruppo è uscito, i comandi sono nella barra
     for (const id of ['arrange.group', 'shape.union', 'shape.intersection', 'shape.difference', 'multipart.join']) expect((await omni.barState(id)).offered, id).toBe(true);
     await omni.barRun('shape.union');
     expect(await inspectorActions(page)).toEqual([]);

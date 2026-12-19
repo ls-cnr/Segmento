@@ -46,7 +46,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
    * shadow (outer: behind or in front of the object) and innerShadow (inside the shape, multiplied over it):
    * { type, color, opacity (0–1), blur (the radius, pt), distance (pt), angle (where the light comes from, in degrees
    * clockwise from the right, like every angle of the app: 270 = from above, so the shadow falls below), spread (0–1:
-   * the part of the radius that stays solid before fading) }. The light is the page's: it does not turn with the object. */
+   * the part of the radius that stays solid before fading) }. The light is the page's: it does not turn with the object.
+   * The inspector shows where the shadow falls instead, the opposite side (its dial: 0 up, 180 down): see shadowFields in js/inspector-schema.js. */
   const SHADOW = { type: 'none', color: '#000000', opacity: 0.45, blur: 4, distance: 2, angle: 270, spread: 0 };
   const INNER_SHADOW = { type: 'none', color: '#000000', opacity: 0.5, blur: 6, distance: 3, angle: 270, spread: 0 };
   // The shadow's offset in the object's own frame (turned back by its rotation). Old shadows with dx/dy still read.
@@ -724,7 +725,34 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     resolving.add(line.id);
     try { return lineGeometryOf(line, findObj); } finally { resolving.delete(line.id); }
   }
+  // A self-loop: a line from a shape to the same shape. Its side (line.loop: right, left, top, bottom) gives a route
+  // computed outside the shape; 'free' keeps the points of the user. A new loop (no points between its ends) is on the right.
+  const LOOP_SIDES = ['right', 'left', 'top', 'bottom'];
+  function loopSide(line, findObj) {
+    if (!line || line.type !== 'line' || !line.from || line.from !== line.to) return null;
+    const o = findObj(line.from); if (!o || o.type === 'line') return null;
+    const side = line.loop || (line.points.length === 2 ? 'right' : 'free');
+    return LOOP_SIDES.includes(side) ? side : null;
+  }
+  function loopGeometry(line, o, side) {
+    const b = { x: o.x, y: o.y, w: o.w, h: o.h };
+    const vertical = side === 'right' || side === 'left', len = vertical ? b.h : b.w;
+    const out = Math.max(20, Math.min(60, len * 0.5)), sgn = side === 'right' || side === 'bottom' ? 1 : -1;
+    const at = t => vertical ? { x: side === 'right' ? b.x + b.w : b.x, y: b.y + t * b.h } : { x: b.x + t * b.w, y: side === 'bottom' ? b.y + b.h : b.y };
+    const push = (p, d) => vertical ? { x: p.x + sgn * d, y: p.y } : { x: p.x, y: p.y + sgn * d };
+    const p0 = at(0.3), p1 = at(0.7), type = line.lineType;
+    const P = [{ ...p0, corner: false }, { ...p1, corner: false }];
+    if (type === 'curved' || type === 'bezier') {
+      const sg = { p0, c1: push(p0, out * 1.6), c2: push(p1, out * 1.6), p3: p1 };
+      const route = [p0]; for (let k = 1; k <= 24; k++) route.push(cubicAt(sg, k / 24));
+      const d = (a, c) => ({ x: c.x - a.x, y: c.y - a.y }), o0 = d(p0, sg.c1), o1 = d(p1, sg.c2);
+      return { type, P, H: [{ ix: 0, iy: 0, ox: o0.x, oy: o0.y }, { ix: o1.x, iy: o1.y, ox: 0, oy: 0 }], segs: [sg], route, loop: side };
+    }
+    return { type, P, route: [p0, push(p0, out), push(p1, out), p1], segs: null, H: null, loop: side };
+  }
   function lineGeometryOf(line, findObj) {
+    const side = loopSide(line, findObj);
+    if (side) return loopGeometry(line, findObj(line.from), side);
     const { pts, from, to, fromShape, toShape } = endpoints(line, findObj);
     const P = line.points.map((p, i) => ({ x: pts[i].x, y: pts[i].y, corner: !!p.corner, h: p.h }));
     const n = P.length, type = line.lineType;
@@ -899,6 +927,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   };
 
   window.Model = {
+    loopSide, LOOP_SIDES,
     uid, clone, PAGE_W, PAGE_H, UNITS, measure, setUnits, SHAPES, SHAPE_NAMES, SHAPE_LABELS, shapeLabel, displayName, stencilName, stencilSection, stencilText,
     defaultShapeStyle, defaultLineStyle, defaultTextStyle, fillOpacity,
     newDocument, newCanvas, newLayer, setDefaults,

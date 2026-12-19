@@ -158,7 +158,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
   // Commands of operations on shapes (js/commands.js).
   const operands = (sel) => sel.length >= 2 && sel.every(o => Kinds.can(o, 'operand'));
-  for (const op of ['union', 'difference', 'intersection']) Commands.define('shape.' + op, { label: 'group.' + op, group: 'structure', applies: operands, enabled: () => !!App.shapeOpState()?.[op]?.ok, run: () => App.combineShapes(op) });
+  // why an operation is off (the note that was in the Group box of the inspector): in the tooltip of its tile
+  const whyOff = (op) => () => { const st = App.shapeOpState(); return !st ? I18n.t('group.opsOnlyShapes') : st[op] && !st[op].ok ? st[op].reason || '' : ''; };
+  for (const op of ['union', 'difference', 'intersection']) Commands.define('shape.' + op, { label: 'group.' + op, group: 'structure', applies: operands, whyOff: whyOff(op), enabled: () => !!App.shapeOpState()?.[op]?.ok, run: () => App.combineShapes(op) });
   Commands.define('shape.restore', { label: 'compound.restore', group: 'structure', applies: (sel) => sel.length === 1 && !!sel[0].combined, run: () => App.restoreShapes() });
   Commands.decorate('shape.union', { order: 30, important: true }).decorate('shape.intersection', { order: 31, important: true }).decorate('shape.difference', { order: 32, important: true }).decorate('shape.restore', { order: 33, important: true });
 })();

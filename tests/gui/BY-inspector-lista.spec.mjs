@@ -33,15 +33,17 @@ test.describe('55 Inspector, la lista dopo i tre fronti', () => {
     }
   });
 
-  test('55.3 Connessioni: le due caselle sono un gruppo «Permetti»; il passo di annulla ha il nome della casella', async ({ omni, page }) => {
+  test('55.3 Connessioni: la casella è nel gruppo «Permetti» (niente «Consenti etichette», mai fatta); il passo di annulla ha il nome della casella', async ({ omni, page }) => {
     const a = (await omni.scene()).a.id;
     await omni.clickObj(a);
     await omni.openPane('connections');
     const group = omni.pane('connections').locator('.field-check-group');
-    await expect(group.locator('input[type="checkbox"]')).toHaveCount(2);
-    await group.getByText('Consenti etichette').click();
-    expect(await page.evaluate((id) => App.find(id).labelLines, a)).toBe(true);
-    expect(await page.evaluate(() => App.stepName('undo'))).toBe('Consenti etichette');
+    await expect(group.locator('input[type="checkbox"]')).toHaveCount(1);
+    await expect(omni.pane('connections').getByText('Consenti etichette')).toHaveCount(0);
+    const label = await group.locator('label').first().innerText();
+    await group.locator('label').first().click();
+    expect(await page.evaluate((id) => App.find(id).allowConnections, a)).toBe(false);
+    expect(await page.evaluate(() => App.stepName('undo'))).toBe(label.trim());
   });
 
   test('55.4 Messaggio di sequenza e dipendenza del Gantt: il tipo è un menu con l\'anteprima (select/preview)', async ({ page }) => {

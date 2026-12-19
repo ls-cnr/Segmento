@@ -166,7 +166,7 @@ Identificatori: stringhe opache, uniche **in tutto il documento** (non solo nell
 | `type` | `"shape"` \| `"line"` | Un testo è una `shape` con `isText: true`; una forma combinata è una `shape` con `combined`. |
 | `group` | id | gruppo che contiene direttamente l'oggetto (§5.2) |
 | `locked` | bool | |
-| `shadow` | ombra esterna: `{ type: "none"\|"drop"\|"front", color, opacity, blur, distance, angle, spread }` | `blur` è il raggio (pt), `distance` in pt, `angle` è la direzione da cui viene la luce (gradi in senso orario dalla destra: 270 = dall'alto), `spread` è l'intensità (0–1: la parte del raggio che resta piena). La luce è quella della pagina: non ruota con l'oggetto. |
+| `shadow` | ombra esterna: `{ type: "none"\|"drop"\|"front", color, opacity, blur, distance, angle, spread }` | `blur` è il raggio (pt), `distance` in pt, `angle` è la direzione da cui viene la luce (gradi in senso orario dalla destra: 270 = dall'alto); l'inspector mostra invece dove cade l'ombra, sul lato opposto, `spread` è l'intensità (0–1: la parte del raggio che resta piena). La luce è quella della pagina: non ruota con l'oggetto. |
 | `innerShadow` | ombra interna, solo forme e testi: `{ type: "none"\|"inner", color, opacity, blur, distance, angle, spread }` | come `shadow`; si disegna dentro la forma, in Moltiplica sopra riempimento e tratto |
 | `action` | `{ type: "none"\|"url"\|"canvas"\|"next"\|"prev"\|"layer", url?, canvas?, layer? }` | Link e azioni. Oggi `canvas` e `layer` sono **nomi**: nel formato diventano id (§12). |
 | `data` | `[ { k, v } ]` | dati dell'oggetto, coppie chiave/valore in ordine |
@@ -267,6 +267,7 @@ Un oggetto complesso è un gruppo con un `layout`:
 | `lineType` | `"straight"\|"curved"\|"bezier"\|"orthogonal"` |
 | `head`, `tail`, `headScale`, `tailScale`, `linkEndSizes` | punte; dalla 1.1 anche quelle della notazione ER: `one`, `zeroOrOne`, `oneOrMany`, `zeroOrMany` |
 | `radius`, `hops` | raggio delle curve; salti agli incroci (`"none"`, …) |
+| `loop` | solo per una linea con `from` = `to` (una forma): il lato del cappio, `"right"\|"left"\|"top"\|"bottom"`, con il percorso calcolato fuori dalla forma; `"free"` tiene i `points` dell'utente. Se manca: `"right"` con due soli punti, altrimenti libero. Una versione che non lo conosce disegna i `points`. |
 | `umlRel` | relazione UML: `"association"\|"aggregation"\|"composition"\|"generalization"\|"realization"\|"dependency"`. Punte e tratteggio derivano dal tipo. Il simbolo sta su `to`. `umlInvalid` è derivato e non si salva. |
 | `seqMsg` | messaggio di un diagramma di sequenza: `"sync"\|"async"\|"reply"\|"destroy"\|"create"\|"self"`. Punta, tratteggio e lo stereotipo «create» / «destroy» in testa a `text` derivano dal tipo. `create` (linea verso l'intestazione di una corsia) e `self` (fra due attivazioni della stessa corsia) si ricavano da dove va la linea; un file senza `seqMsg` prende il tipo dalla punta (aperta: asincrono, aperta e tratteggiata: ritorno, altrimenti sincrono). |
 | `umlEnds` | estremità facoltative di associazione, aggregazione e composizione: `{ from?: { mult?, role? }, to?: { mult?, role? } }`, testi liberi (es. `"0..*"`, `"ordini"`). Si conservano anche con gli altri tipi, ma non si disegnano. |

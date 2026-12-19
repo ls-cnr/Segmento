@@ -60,7 +60,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // One tile: the icon above, the short name below; the full name in the tooltip.
   function tile(x) {
     const st = x.checked === null || x.checked === undefined ? '' : ` aria-pressed="${x.checked}"`;
-    return `<button type="button" class="cb-tile${x.checked ? ' mode-on' : ''}" data-bar-cmd="${x.id}"${st}${x.on ? '' : ' disabled'} title="${esc(x.text)}" aria-label="${esc(x.text)}">` +
+    // a disabled command that can say why: the reason after its name in the tooltip
+    const tip = x.why ? `${x.text} — ${x.why}` : x.text;
+    return `<button type="button" class="cb-tile${x.checked ? ' mode-on' : ''}" data-bar-cmd="${x.id}"${st}${x.on ? '' : ' disabled'} title="${esc(tip)}" aria-label="${esc(tip)}">` +
       `<span class="cb-icon" aria-hidden="true">${Icons[x.icon]}</span><span class="cb-label">${esc(x.short)}</span></button>`;
   }
   // A command of the registry as a tile (the «+ Type» of a Script in the layout row, js/modern.js).
@@ -88,8 +90,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (seen.has(id) || !window.Commands.has(id) || !Commands.applies(id, sel)) return;
       seen.add(id);
       const c = Commands.get(id), text = label(c, given);
-      out.push({ id, text, short: shortOf(id, text), icon: iconOf(id, c),
-        on: Commands.enabled(id, sel) && !(ORDER.has(id) && sel.every(o => A().isLocked(o))), checked: c.checked ? !!c.checked(sel) : null,
+      const on = Commands.enabled(id, sel) && !(ORDER.has(id) && sel.every(o => A().isLocked(o)));
+      out.push({ id, text, short: shortOf(id, text), icon: iconOf(id, c), on, why: !on && c.whyOff ? c.whyOff(sel) || '' : '', checked: c.checked ? !!c.checked(sel) : null,
         important: c.important === undefined ? inView : !!c.important, order: c.order === undefined ? 75 + i / 100 : c.order });
     }));
     out.sort((a, b) => a.order - b.order);

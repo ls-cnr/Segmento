@@ -267,7 +267,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         { property: section + '.distance', label: 'ins.distance', min: 0, max: 40, step: 0.5, readout: 'points', ariaLabel: 'ins.aria.shadowDistancePt', labelParams },
         { property: section + '.spread', label: 'ins.intensity', min: 0, max: 1, step: 0.01, readout: 'percent', ariaLabel: 'ins.aria.shadowIntensity', labelParams },
       ] } },
-      field('ins.angle', 'number/angle', section + '.angle', { ariaLabel: 'ins.aria.shadowAngle', labelParams }, layout),
+      { type: 'slot', bare: true, property: section + 'Help', visible, params: { tag: 'p', className: 'hint', text: 'ins.shadowHelp' } },
+      // the file keeps where the light comes from; the inspector shows where the shadow falls (the opposite side)
+      field('ins.angle', 'number/angle', section + '.angle', { ariaLabel: 'ins.aria.shadowAngle', labelParams, bind: {
+        read: o => { const a = o[section]?.angle; return a == null ? undefined : (Math.round(+a) + 180) % 360; },
+        write: (o, value, h) => h.set(section + '.angle', h.relative ? Fields.normalizeAngle((+o[section]?.angle || 0) + value) : Fields.normalizeAngle(+value + 180)),
+      } }, layout),
     ];
   }
 
@@ -332,6 +337,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         field('', 'buttons/one', 'straighten', { text: 'ins.removeAll', active: 'hasMidPoints' }, point),
         field('', 'buttons/one', 'retractHandles', { text: 'ins.retractPointHandles', title: 'ins.selectAPointOfTheLine', active: 'bezierPoint' }, { visible: ['singleLine', 'bezierLine'] }),
         block(() => `<p class="hint" data-visible="singleLine"${I18n.text('ins.clickASelectedLineToAdd')}</p>`),
+        // a line from a shape to the same shape: the side of its loop, or the points of the user
+        field('ins.loop', 'select/text', 'loop', { options: [['right', 'ins.loopRight'], ['left', 'ins.loopLeft'], ['top', 'ins.loopTop'], ['bottom', 'ins.loopBottom'], ['free', 'ins.loopFree']],
+          bind: { read: o => M.loopSide(o, App.find) || (o.from && o.from === o.to ? 'free' : undefined),
+            write: (o, value) => { o.loop = value; if (value !== 'free') o.points = [o.points[0], o.points[o.points.length - 1]]; } } },
+          { visible: 'selfLoop', help: 'ins.loopHelp' }),
         field('hops.crossings', 'select/text', 'hops',
           { options: [['none', 'hops.none'], ['arc', 'hops.arc'], ['gap', 'hops.gap']] }, { help: 'hops.hint' }),
       ], 'line'),
@@ -389,23 +399,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           { icon: 'flipH', name: 'ins.flipHorizontal' }, { icon: 'flipV', name: 'ins.flipVertical' },
         ] }, transform),
       ]),
-      sec('align', 'ins.alignment', 'pAlign', [
-        field('ins.alignTo', 'select/text', 'alignTo', { binding: 'pref', options: [['shape', 'ins.firstSelectedObject'], ['canvas', 'ins.area']] }),
-        ((actions) => field('', 'buttons/grid', actions.map(([property]) => property), { binding: 'align', className: 'align-grid',
-          buttons: actions.map(([, icon, name]) => ({ icon, name })) }, { bare: true }))([
-          ['left', 'alLeft', 'ins.alignLeftEdges'], ['hcenter', 'alHCenter', 'ins.alignHorizontalCenters'],
-          ['right', 'alRight', 'ins.alignRightEdges'], ['spreadH', 'spreadH', 'ins.spreadHorizontally'],
-          ['top', 'alTop', 'ins.alignTopEdges'], ['vcenter', 'alVCenter', 'ins.alignVerticalCenters'],
-          ['bottom', 'alBottom', 'ins.alignBottomEdges'], ['spreadV', 'spreadV', 'ins.spreadVertically'],
-        ]),
-      ], 'selected'),
     ]);
 
     describePage('properties', [
       sec('connections', 'ins.connections', 'pConnect', [
         field('ins.allow', 'checkbox/group', 'connections', { ariaLabel: 'ins.connections', items: [
           { property: 'allowConnections', text: 'ins.allowConnectionsFromLines' },
-          { property: 'labelLines', text: 'ins.allowShapesToBecomeLabels' },
         ] }),
       ], 'shape'),
       sec('action', 'ins.linksAndActions', 'pAction', [
@@ -522,6 +521,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       labelAnchored: c => ['pinned', 'leader'].includes(labelMode(c)),
       // corner rounding only applies to shapes with corners (polygons, rectangles, Custom outlines with corner points)
       corners: c => { const s = shapes(c).filter(o => !String(o.id).startsWith('style-')); return !s.length || s.some(o => M.hasCorners(o)) || tr('ins.noCorners'); },
+      selfLoop: c => c.ts.length > 0 && c.ts.every(o => o.type === 'line' && o.from && o.from === o.to),
       actionUrl: c => action(c) === 'url',
       actionCanvas: c => action(c) === 'canvas',
       actionLayer: c => action(c) === 'layer',
