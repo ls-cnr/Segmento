@@ -62,7 +62,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   function exportBody(c, opts, pfx) {
     const body = R.canvasSVG(c, {
       forPrint: !opts.includeNonPrinting, svgText: true, clean: true, noBackground: true,
-      onlyIds: opts.onlyIds || null, pfx, zoom: 1, showGrid: c.grid.print, printGrid: true,
+      onlyIds: opts.onlyIds || null, pfx, zoom: 1, showGrid: c.grid.print, preview: opts.preview, printGrid: true,
     });
     return body.replace(/<image href="/g, '<image xlink:href="');
   }
@@ -1280,7 +1280,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (window.Computed) await Computed.refresh({ canvases: [c] });
     if (window.MathTeX) await MathTeX.prepare({ canvases: [c] });
     const cc = { ...c, grid: { ...(c.grid || {}), print: false } };
-    const page = { canvas: cc, body: exportBody(cc, { includeNonPrinting: false }, 'pv-'), region: { x: 0, y: 0, w: c.width, h: c.height } };
+    const page = { canvas: cc, body: exportBody(cc, { includeNonPrinting: false, preview: true }, 'pv-'), region: { x: 0, y: 0, w: c.width, h: c.height } };
     const k = 1024 / Math.max(c.width, c.height, 1);
     const W = Math.max(1, Math.round(c.width * k)), H = Math.max(1, Math.round(c.height * k));
     const cv = await rasterize(svgDocument(page, k, false), W, H, c.fill && c.fill.type !== 'none' ? null : '#ffffff');

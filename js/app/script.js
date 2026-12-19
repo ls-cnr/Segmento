@@ -386,6 +386,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           if (f !== undefined) want.fromMagnet = f; if (t !== undefined) want.toMagnet = t;
         }
       }
+      // Source branches have no arrows by design. Do not record that as a manual override.
+      if (o.branch === 'source') { want.head = 'none'; want.tail = 'none'; }
       const own = new Set(o.pown || []), last = o._plook || {};
       for (const [k, v] of Object.entries(want)) {
         if (own.has(k)) continue;

@@ -819,7 +819,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (!l.visible) continue;
       if (ctx.forPrint && !l.printable) continue;
       const objs = (ctx.onlyIds ? l.objects.filter(o => ctx.onlyIds.has(o.id)) : l.objects).filter(o => !o.layoutHidden);
-      const hosts = window.App && App.diagramHosts && c === App.canvas() ? App.diagramHosts(c).filter(h => h.layer === l && window.Layout && Layout.config(h)) : []; // complex objects in this layer
+      const hosts = window.App && App.diagramHosts && (ctx.preview || c === App.canvas()) ? App.diagramHosts(c).filter(h => h.layer === l && window.Layout && Layout.config(h)) : []; // complex objects in this layer
       body += `<g class="layer" data-layer="${l.id}">${hosts.map(h => layoutLanes(h, ctx) + ganttGrid(h)).join('')}${objs.map(o => {const svg=objectSVG(o,{...ctx,underLines});if(o.type==='line'&&o.stroke?.type!=='none'&&o.stroke?.width>0)underLines.push(o);return svg;}).join('')}${hosts.map(h => layoutJunctions(h)).join('')}${hosts.map(h => layoutCrosses(h) + ganttBarLabels(h, ctx)).join('')}${ctx.clean ? '' : hosts.map(h => layoutBadges(h)).join('')}</g>`;
     }
     if (ctx.showGrid && (ctx.printGrid || ctx.forPrint || c.grid.show) && c.grid.front) body += gridSVG(c, ctx.zoom || 1);
