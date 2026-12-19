@@ -3,6 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/png" href="assets/icon.png">
+  <script>
+    (() => {
+      const icon = document.querySelector('link[rel="icon"]');
+      const theme = matchMedia('(prefers-color-scheme: dark)');
+      const syncIcon = () => { icon.href = theme.matches ? 'assets/icon-dark.png' : 'assets/icon.png'; };
+      theme.addEventListener('change', syncIcon);
+      syncIcon();
+    })();
+  </script>
   <title>Untitled — Segmento</title>
   <link rel="stylesheet" href="css/app.css">
   <link rel="stylesheet" href="css/modern.css">
