@@ -841,7 +841,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       });
     Kinds
       // the operations of its layout are the first panel of the bar (js/commandbar.js), Convert to drawing among them
-      .bar('diagram', { shown: ['script.editProfile', '@order'], more: ['script.restyle', 'script.updateProfile', 'script.saveToLibrary', 'script.exportProfile', '@style'] })
+      .bar('diagram', { shown: ['@order'], more: ['script.restyle', 'script.updateProfile', 'script.saveToLibrary', 'script.exportProfile', '@style'] })
       .layout('diagram', {
         // the box of the profile only for a Script: the other complex objects have nothing to show there
         sections: () => [...(A().isScript(A().selectedDiagram()) ? [['diagram', 'open']] : []), ['geometry', 'open'], ['stroke', 'closed'], ['fill', 'closed'], ['text', 'closed'], ['shadow', 'closed']],

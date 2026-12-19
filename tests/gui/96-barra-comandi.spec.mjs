@@ -12,16 +12,16 @@ async function midDrag(page, from, to, fn) {
 }
 
 test.describe('13 Barra dei Comandi', () => {
-  test('13.1 i tasti compaiono solo durante il trascinamento: forma, linea', async ({ omni, page }) => {
+  test('13.1 i tasti: a riposo con «Disegnando, premi:», durante il trascinamento quelli del trascinamento: forma, linea', async ({ omni, page }) => {
     await expect(bar(page)).toBeHidden(); // niente selezione, strumento Seleziona: la barra non c'è
     await omni.useTool('shape');
-    await expect(bar(page)).toBeHidden();   // a riposo niente suggerimenti
+    await expect(hints(page).locator('.cb-lead')).toHaveText('Disegnando, premi:');
     await midDrag(page, await omni.pt(300, 300), await omni.pt(400, 380), async () => {
       await expect(hints(page)).toBeVisible();
       await expect(hints(page)).toContainText('mantieni le proporzioni');
       await expect(hints(page)).toContainText('dal centro');
+      await expect(hints(page).locator('.cb-lead')).toHaveCount(0);
     });
-    await expect(hints(page)).toBeHidden();
     await omni.useTool('line');
     await midDrag(page, await omni.pt(100, 500), await omni.pt(260, 540), async () => {
       await expect(hints(page)).toContainText('retta');
@@ -50,7 +50,7 @@ test.describe('13 Barra dei Comandi', () => {
     // il nome su una riga sola
     const lh = await page.locator('[data-bar-cmd="edit.pointEditor"] .cb-label').evaluate(l => l.getBoundingClientRect().height);
     expect(lh).toBeLessThan(16);
-    await expect(hints(page)).toBeHidden(); // i tasti solo trascinando
+    await expect(hints(page).locator('.cb-lead')).toHaveText('Trascinando la selezione, premi:'); // i tasti sempre, per il trascinamento
     await omni.clickObj(t.id);
     await expect.poll(async () => (await shown(page))[0]).toBe('arrange.sizeToFitText');
     expect(await shown(page)).toEqual(expect.arrayContaining(['arrange.bringToFront', 'arrange.sendToBack', 'edit.delete']));
@@ -135,7 +135,7 @@ test.describe('13 Barra dei Comandi', () => {
     await expect(page.locator('#command-row > :first-child')).toHaveId('layout-bar');
     await expect(page.locator('#layout-bar .cb-panel-title')).toHaveText('Gerarchia');
     await expect(page.locator('#command-bar .lb-title')).toHaveCount(0);
-    await expect(hints(page)).toBeHidden();
+    await expect(hints(page).locator('.cb-lead')).toHaveText('Trascinando la selezione, premi:');
     await page.evaluate(() => Commands.run('diagram.editParts'));
     expect(await page.evaluate(() => !!App.focusGroup)).toBe(true);
     const node = await page.evaluate(() => App.diagramHosts()[0].objects.find(o => o.type !== 'line').id);
@@ -143,7 +143,7 @@ test.describe('13 Barra dei Comandi', () => {
     // niente pulsante Esci e niente suggerimento: Esc esce comunque
     await expect.poll(() => shown(page)).not.toContain('diagram.exitParts');
     await expect(page.locator('[data-bar-cmd="diagram.exitParts"]')).toHaveCount(0);
-    await expect(hints(page)).toBeHidden();
+    await expect(hints(page).locator('.cb-lead')).toHaveText('Trascinando la selezione, premi:');   // niente «Esc esce», i tasti del trascinamento sì
     await omni.key('Escape');
     expect(await page.evaluate(() => !!App.focusGroup)).toBe(false);
   });

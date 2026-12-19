@@ -113,14 +113,18 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   function layoutPanel() {
     const App = A(), layer = App.workingLayoutLayer && App.workingLayoutLayer(), L = layer && window.Layout && Layout.config(layer);
     if (!L || !LAYOUT_OPS[L.type]) return null;
-    let members = LAYOUT_OPS[L.type];
+    let members = LAYOUT_OPS[L.type], name = null;
     if (App.isScript && App.isScript(layer)) {
-      const k6 = [0, 1, 2, 3, 4, 5];
-      members = [...k6.map(k => 'script.grow.' + k), ...k6.map(k => 'script.add.' + k), ...members.filter(id => !GROW.includes(id))];
+      // a Script: the profile's «+ Type», the layout's other operations, then Script and To library before To drawing;
+      // the panel takes the metamodel's name (Goal model, Statechart…)
+      const k6 = [0, 1, 2, 3, 4, 5], ops = members.filter(id => !GROW.includes(id) && id !== 'diagram.convert');
+      members = [...k6.map(k => 'script.grow.' + k), ...k6.map(k => 'script.add.' + k), ...ops, 'script.editProfile', 'script.saveToLibrary', 'diagram.convert'];
+      const P = App.scriptP && App.scriptP(layer), n = P && P.name;
+      name = (n && typeof n === 'object' ? n[I18n.lang] || n.en || Object.values(n)[0] : n) || (P && P.id) || null;
     }
     const title = 'cb.panel.' + (L.type === 'orthogonal' ? (L.kind === 'class' ? 'class' : 'orthogonal')
       : L.type === 'swimlane' ? (L.kind === 'sequence' || L.kind === 'activity' ? L.kind : 'lanes') : L.type);
-    return { id: 'layout', title, members, layout: true };
+    return { id: 'layout', title, name, members, layout: true };
   }
   // At the end of every bar, always in view: Duplicate (with the grid of copies), Lock or Unlock, Delete.
   const END = ['edit.duplicateGrid', 'arrange.lock', 'arrange.unlock', 'edit.delete'];
@@ -185,7 +189,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (!u.panel) { u.widths = [tileWidth(u.tiles[0], TILE)]; u.width = u.widths[0]; continue; }
       u.widths = u.tiles.map(t => (t.sep ? PSEP : tileWidth(t, PTILE)));
       const inner = u.widths.reduce((s, w) => s + w, 0) + (u.tiles.length - 1) * PGAP;
-      const title = Math.ceil(textWidth(tr(u.panel.title), 9.5, true)) + 8;
+      const title = Math.ceil(textWidth(u.panel.name || tr(u.panel.title), 9.5, true)) + 8;
       if (title > inner) u.widths = u.widths.map((w, i) => (u.tiles[i].sep ? w : w + (title - inner) / u.tiles.filter(t => !t.sep).length));
       u.width = Math.max(inner, title) + PEDGE;
     }
@@ -213,7 +217,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   }
   function unitHTML(u) {
     if (!u.panel) return tile(u.tiles[0], u.widths[0]);
-    const title = tr(u.panel.title), id = u.panel.layout ? ' id="layout-bar"' : '';
+    const title = u.panel.name || tr(u.panel.title), id = u.panel.layout ? ' id="layout-bar"' : '';
     return `<div class="cb-panel"${id} role="group" data-cb-panel="${u.panel.id}" aria-label="${esc(title)}"><div class="cb-panel-title">${esc(title)}</div>` +
       `<div class="cb-panel-tiles">${u.tiles.map((t, i) => (t.sep ? '<span class="cb-psep" aria-hidden="true"></span>' : tile(t, Math.round(u.widths[i])))).join('')}</div></div>`;
   }
@@ -244,9 +248,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const busy = !!App.editingId || !!App.gridCopy || !!App.guideMode; // one bar at the top at a time
       const ctx = sel.length ? Inspector.context(sel, ModernUI) : null;
       const B = ctx && Kinds.barOf(ctx.layout);
-      // the keys only while something is dragged: what ⇧ ⌥ ⌘ do to that drag
+      // the keys, always: while something is dragged what ⇧ ⌥ ⌘ do to that drag (lit while held); otherwise, after
+      // «When dragging the selection, press:», what they would do to the drag the selection (or the tool) starts
       const dragging = !!(App.currentDrag && App.currentDrag());
-      const kind = dragging ? dragKind(ctx) : null, H = kind ? Interact.hints(kind) : {};
+      const kind = dragKind(ctx), H = kind ? Interact.hints(kind) : {};
+      const lead = dragging || !kind ? '' : kind === 'create' ? 'hint.dragDrawing' : kind === 'newline' ? 'hint.dragLine' : 'hint.dragSelection';
       const creating = false;
       const picking = App.tool === 'multipart' && !(App.currentDrag && App.currentDrag());
       // the Polyline tool: how to add a vertex, close it, leave it open, cancel (from the start: it is not obvious)
@@ -292,7 +298,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       over.hidden = !more.length || !bar._moreOpen;
       const mb = $('[data-bar-more]', row); if (mb) { mb.setAttribute('aria-expanded', String(!over.hidden)); mb.classList.toggle('mode-on', !over.hidden); }
       // 3. the keys
-      const hrow = $('.cb-hints', bar), hkey = JSON.stringify([I18n.lang, kind, H, creating, picking, choosing, Math.min(tracing, 3)]);
+      const hrow = $('.cb-hints', bar), hkey = JSON.stringify([I18n.lang, kind, H, lead, creating, picking, choosing, Math.min(tracing, 3)]);
       if (hrow._key !== hkey) {
         hrow._key = hkey;
         const hint = (k, t, data) => `<span class="cb-hint"${data ? ` data-hint="${data}"` : ''}>${k ? `<kbd>${esc(k)}</kbd>` : ''}${esc(t)}</span>`;
@@ -300,8 +306,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
             (tracing >= 3 ? hint(tr('hint.click'), tr('hint.polyClose'), 'poly-close') : '') +
             (tracing >= 2 ? hint('↩', tr('hint.polyOpen'), 'poly-open') : '') +
             (tracing ? hint('Esc', tr('hint.polyCancel'), 'poly-cancel') : '')
-          : choosing ? `<span class="cb-hint">${esc(Chooser.hint(choosing))}</span><span class="cb-hint"><kbd>Esc</kbd>${esc(tr('hint.esc'))}</span>` : picking ? `<span class="cb-hint">${esc(tr('hint.multipartTool'))}</span><span class="cb-hint"><kbd>Esc</kbd>${esc(tr('hint.finish'))}</span>` : Object.entries(H).map(([k, t]) => `<span class="cb-hint" data-intent="${k}"><kbd>${window.Keymap ? Keymap.modLabel(k) : KEYS[k]}</kbd>${esc(t)}</span>`).join('') +
+          : choosing ? `<span class="cb-hint">${esc(Chooser.hint(choosing))}</span><span class="cb-hint"><kbd>Esc</kbd>${esc(tr('hint.esc'))}</span>` : picking ? `<span class="cb-hint">${esc(tr('hint.multipartTool'))}</span><span class="cb-hint"><kbd>Esc</kbd>${esc(tr('hint.finish'))}</span>` : (lead && Object.keys(H).length ? `<span class="cb-hint cb-lead">${esc(tr(lead))}</span>` : '') + Object.entries(H).map(([k, t]) => `<span class="cb-hint" data-intent="${k}"><kbd>${window.Keymap ? Keymap.modLabel(k) : KEYS[k]}</kbd>${esc(t)}</span>`).join('') +
           (creating ? `<span class="cb-hint"><kbd>Esc</kbd>${esc(tr('hint.esc'))}</span>` : '');
+        // one line: the lead-in yields its place when the keys need all of it
+        hrow.classList.remove('no-lead');
+        if (!hrow.hidden && hrow.scrollWidth > hrow.clientWidth + 1) hrow.classList.add('no-lead');
       }
       hrow.hidden = !hints;
       this.light();

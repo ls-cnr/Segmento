@@ -2317,5 +2317,11 @@ SegmentoLocales.it = {
   "cb.panel.orthogonal": "Ortogonale",
   "cb.panel.class": "Classi UML",
   "cb.panel.gantt": "Gantt",
-  "cb.panel.lanes": "Corsie"
+  "cb.panel.lanes": "Corsie",
+  "cb.p.script.editProfile": "Script",
+  "cb.p.script.saveToLibrary": "In libreria",
+  "cb.p.diagram.convert": "In disegno",
+  "hint.dragSelection": "Trascinando la selezione, premi:",
+  "hint.dragDrawing": "Disegnando, premi:",
+  "hint.dragLine": "Tracciando la linea, premi:"
 };

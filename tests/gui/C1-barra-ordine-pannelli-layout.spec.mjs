@@ -107,3 +107,46 @@ test.describe('58 Barra dei Comandi: priorità e minipannelli dei layout', () =>
     await page.setViewportSize({ width: 1440, height: 880 });
   });
 });
+
+test.describe('58 Barra dei Comandi: pannello del layout, Script, suggerimenti', () => {
+  test('58.6 il minipannello del layout ha lo stesso aspetto degli altri (titolo, margini, tessere)', async ({ omni, page }) => {
+    await page.evaluate(() => { App.createDiagram('gantt', { x: 200, y: 200 }); App.changed(); });
+    await state(page);
+    const look = (sel) => page.locator(sel).evaluate(p => { const c = getComputedStyle(p), t = p.querySelector('.cb-panel-tiles').getBoundingClientRect(), h = p.querySelector('.cb-panel-title').getBoundingClientRect();
+      return { pad: c.padding, border: c.borderTopWidth, gap: Math.round(t.top - h.bottom), display: c.display, dir: c.flexDirection }; });
+    expect(await look('#layout-bar')).toEqual(await look('[data-cb-panel="order"]'));
+    await expect(page.locator('#command-bar .lb-title')).toHaveCount(0);
+  });
+
+  test('58.7 Script: il minipannello porta il nome del metamodello e ha Script e In libreria prima di In disegno', async ({ omni, page }) => {
+    await page.evaluate(async () => { await Profile.load(); const e = ProfileLib.list().find(x => x.id === 'goal-model'); App.createDiagram('script', { x: 120, y: 120, source: e.source }); App.changed(); });
+    await state(page);
+    await expect(page.locator('#layout-bar .cb-panel-title')).toHaveText('Goal model');
+    const ids = await page.locator('#layout-bar [data-bar-cmd]').evaluateAll(bs => bs.map(b => b.dataset.barCmd));
+    expect(ids.slice(-3)).toEqual(['script.editProfile', 'script.saveToLibrary', 'diagram.convert']);
+    await expect(page.locator('#layout-bar [data-bar-cmd="script.editProfile"] .cb-label')).toHaveText('Script');
+    await expect(page.locator('#layout-bar [data-bar-cmd="script.saveToLibrary"] .cb-label')).toHaveText('In libreria');
+  });
+
+  test('58.8 suggerimenti dei tasti sempre visibili: con la selezione «Trascinando la selezione, premi:», durante un ridimensionamento quelli del ridimensionamento', async ({ omni, page }) => {
+    const { a } = await omni.scene();
+    await omni.clickObj(a.id);
+    const hints = page.locator('#command-hints');
+    await expect(hints).toBeVisible();
+    await expect(hints.locator('.cb-lead')).toHaveText('Trascinando la selezione, premi:');
+    const moveHints = await hints.locator('[data-intent]').allInnerTexts();
+    expect(moveHints.length).toBeGreaterThan(0);
+    // durante il ridimensionamento: i suggerimenti del ridimensionamento, senza la frase iniziale
+    const h = page.locator('#overlay .handle[data-handle="se"]').first();
+    const b = await h.boundingBox();
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down();
+    await page.mouse.move(b.x + 30, b.y + 20, { steps: 3 });
+    await expect(hints.locator('.cb-lead')).toHaveCount(0);
+    expect(await page.evaluate(() => CommandBar.state.drag)).toBe('resize');
+    await page.mouse.up();
+    await expect(hints.locator('.cb-lead')).toHaveText('Trascinando la selezione, premi:');
+    // uno strumento di disegno, senza selezione
+    await omni.clickEmpty(); await omni.useTool('shape');
+    await expect(hints.locator('.cb-lead')).toHaveText('Disegnando, premi:');
+  });
+});

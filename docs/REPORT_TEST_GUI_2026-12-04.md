@@ -3347,3 +3347,20 @@ Dopo la correzione: 3.11.15 e 3.7.3 rilanciati passano in entrambi i browser; la
 |---|---:|---:|---:|---:|
 | chromium | 1129 | 1 | 1 | 1131 |
 | webkit | 1129 | 1 | 1 | 1131 |
+
+## 2026-12-19 — Barra dei Comandi: pannello del layout come gli altri, Script col nome del metamodello, suggerimenti sempre visibili (branch `refactoring`)
+
+**Cosa c'è**
+- **Pannello del layout:** le vecchie regole di `#layout-bar` (bordo viola della barra, stile della vecchia riga del layout) valgono ora solo per il costruttore nascosto dei parametri (`#layout-build`); il minipannello del layout ha lo stesso aspetto degli altri.
+- **Script:** il minipannello porta il nome del metamodello nella lingua dell'interfaccia (es. «Goal model», «Architettura a servizi») e finisce con Script, In libreria, In disegno.
+- **Suggerimenti dei tasti sempre visibili:** con la selezione, dopo «Trascinando la selezione, premi:», i tasti dello spostamento; con uno strumento di disegno «Disegnando, premi:»; con lo strumento Linea «Tracciando la linea, premi:». Durante un trascinamento (spostamento, ridimensionamento, rotazione…) quelli di quel gesto, senza frase iniziale, e il tasto premuto si accende. Su una riga sola: se non c'è posto (barra a 620 px con cinque tasti) la frase iniziale lascia il posto ai tasti.
+- **Barra più compatta:** margini e riga dei tasti più bassi, così con la riga dei tasti sempre presente la barra non copre la didascalia dell'area in cima al foglio.
+
+**Test nuovi:** 58.6–58.8; aggiornati 0.2.6, 13.1, 13.2, 13.5, 16.4 (i tasti sempre visibili) e 11.5 (titolo del pannello di uno Script).
+
+**Suite completa:** al primo giro 2 difetti per browser (11.5, che si aspettava «Gerarchia» invece del nome del profilo; 3.5.14, dove la barra, più alta con i tasti, copriva la didascalia dell'area). Un secondo giro con più spazio sopra il foglio spostava le coordinate di molti test: tolto, e resa più compatta la barra. Terzo giro: un difetto per browser (23.1, icone dei pannelli 3 px più in alto), corretto e rilanciati B3, C0, C1 e 32 (110 su 110).
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1132 | 1 | 1 | 1134 |
+| webkit | 1132 | 1 | 1 | 1134 |

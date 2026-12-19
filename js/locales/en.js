@@ -2317,5 +2317,11 @@ SegmentoLocales.en = {
   "cb.panel.orthogonal": "Orthogonal",
   "cb.panel.class": "UML Classes",
   "cb.panel.gantt": "Gantt",
-  "cb.panel.lanes": "Lanes"
+  "cb.panel.lanes": "Lanes",
+  "cb.p.script.editProfile": "Script",
+  "cb.p.script.saveToLibrary": "To library",
+  "cb.p.diagram.convert": "To drawing",
+  "hint.dragSelection": "When dragging the selection, press:",
+  "hint.dragDrawing": "When drawing, press:",
+  "hint.dragLine": "When drawing the line, press:"
 };

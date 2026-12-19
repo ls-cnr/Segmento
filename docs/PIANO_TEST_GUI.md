@@ -990,5 +990,8 @@ File: `tests/gui/C1-barra-ordine-pannelli-layout.spec.mjs`. Codice: `js/commandb
 | 58.3 | Computed: minipannello «Oggetto Computed» (Script, In libreria, In disegno), poi Ordine nel livello |
 | 58.4 | Nessun nome va a capo né esce dalla sua tessera, in italiano e in inglese (anche nella fila «Altro») |
 | 58.5 | Larghezza fissa secondo la finestra (1000, 820, 620); a 800 px l'inspector resta accanto al disegno, subito sotto la barra in alto |
+| 58.6 | Il minipannello del layout ha lo stesso aspetto degli altri (margini, bordo, titolo, tessere); niente scritta viola |
+| 58.7 | Script: il minipannello porta il nome del metamodello (es. «Goal model») e ha Script e In libreria prima di In disegno |
+| 58.8 | Suggerimenti dei tasti sempre visibili: con la selezione «Trascinando la selezione, premi:» e i tasti dello spostamento; durante un ridimensionamento quelli del ridimensionamento, senza frase iniziale; con uno strumento di disegno «Disegnando, premi:» |
 
-Aggiornati: 2.9.1, 3.11.1, 3.11.15, 14.5 (Collega è ultimo: si usa da «Altro»), 3.12.1, 3.12.6 (radice sempre automatica), 3.12.9, 3.14.1, 3.15.1, 3.15.3, 3.15.11 (niente scritta della corsia), 3.16.1, 11.x (`barRun('diagram.editParts')` entra con il comando), 12.5, 13.2, 13.3, 13.5, 13.8, 15.3, 23.1 (le icone allineate), 57.1, 57.2, 57.4.
+Aggiornati: 0.2.6, 13.1, 16.4 (suggerimenti sempre visibili), 2.9.1, 3.11.1, 3.11.15, 14.5 (Collega è ultimo: si usa da «Altro»), 3.12.1, 3.12.6 (radice sempre automatica), 3.12.9, 3.14.1, 3.15.1, 3.15.3, 3.15.11 (niente scritta della corsia), 3.16.1, 11.x (`barRun('diagram.editParts')` entra con il comando), 12.5, 13.2, 13.3, 13.5, 13.8, 15.3, 23.1 (le icone allineate), 57.1, 57.2, 57.4.
