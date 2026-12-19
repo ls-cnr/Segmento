@@ -96,12 +96,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       // the command bar at the top (js/commandbar.js): the commands of the selection, the complex object, the keys
       const cbar=document.createElement('div');cbar.id='command-bar';cbar.hidden=true;cbar.setAttribute('role','toolbar');cbar.dataset.i18nAriaLabel='cb.aria';
       cbar.innerHTML='<div class="cb-commands" id="command-row"></div><div class="cb-hints" id="command-hints" aria-live="polite"></div>';$('.editor').append(cbar);
-      const lbar=document.createElement('div');lbar.id='layout-bar';lbar.hidden=true;lbar.setAttribute('role','group');lbar.dataset.i18nAriaLabel='layoutBar.aria';$('#command-hints',cbar).before(lbar);
+      const lbar=document.createElement('div');lbar.id='layout-build';lbar.hidden=true;lbar.setAttribute('role','group');lbar.dataset.i18nAriaLabel='layoutBar.aria';$('#command-hints',cbar).before(lbar);
       window.CommandBar?.init();
       // the layout's parameters live in the inspector (a section at the top), its operations in the command bar
       const lpar=document.createElement('section');lpar.id='layout-params';lpar.className='ins-section layout-params';lpar.hidden=true;lpar.setAttribute('role','group');
       Fields.bindDates(lpar, (input, value) => A.setLayoutParam(A.workingLayoutLayer(), input.dataset.layoutK, value));
-      for(const lbar of [cbar.querySelector('#layout-bar'),lpar]){
+      for(const lbar of [cbar.querySelector('#layout-build'),lpar]){
       lbar.addEventListener('change', e => {
         const el = e.target, key = el.dataset.layoutK ?? el.dataset.layoutRange;
         if (!key || el.hasAttribute('data-date-input')) return;
@@ -463,7 +463,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     },
     // Bar of the automatic layout: parameters and operations of the layer being worked on.
     layoutBar(){
-      const bar=$('#layout-bar');if(!bar)return;const params=$('#layout-params'),layer=A.workingLayoutLayer(),L=layer&&Layout.config(layer);
+      const bar=$('#layout-build');if(!bar)return;const params=$('#layout-params'),layer=A.workingLayoutLayer(),L=layer&&Layout.config(layer);
       if (params) params.dataset.layoutType = L?.type ?? '';
       bar.hidden=!L||!!A.editingId||!!A.gridCopy||!!A.guideMode;/* one bar at the top at a time */if(params)params.hidden=!L;if(bar.hidden){bar._key='';if(!L&&params)params.innerHTML='';return;}
       const radial=L.type==='radial',n=A.layoutNode(),kids=n?Layout.children(layer,n.id).length:0;
@@ -574,7 +574,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
             seg('span', 'lb.label.span', [[360,tr('lb.span.360'),tr('lb.span.360.t')],[180,tr('lb.span.180'),tr('lb.span.180.t')],[90,tr('lb.span.90'),tr('lb.span.90.t')]])+
             seg('text', 'lb.label.text', [['horizontal',tr('lb.text.horizontal'),tr('lb.text.horizontal.t')],['radial',tr('lb.text.radial'),tr('lb.text.radial.t')]])+
             sliderGroup('lb.spacing', ['radius','gap'])+`</div>`+
-            `<div class="lb-row lb-ops"><label class="lb-item">${esc(tr('lb.label.root'))} <span class="seg" role="group"><button data-layout-op="root-auto" class="${L.root?'':'on'}" aria-pressed="${!L.root}" title="${esc(tr('lb.root.auto.t'))}">${esc(tr('lb.root.auto'))}</button><button data-layout-op="focus" class="${L.root?'on':''}" aria-pressed="${!!L.root}" title="${esc(tr('lb.root.focus.t'))}">${esc(tr('lb.root.focus'))}</button></span></label>`+
+            `<div class="lb-row lb-ops">`+
             parameter('lb.slider.rotation', 'lb.slider.rotation.t', 'number/angle', 'rotation')+op('branch-axis',tr('lb.op.branch-axis'),tr('lb.op.branch-axis.t'))+sep+grow+sep+collapse+`</div>`
           : `<div class="lb-row">${title('lb.title.hierarchical')}`+
             seg('direction', 'lb.label.direction', [['TB',tr('lb.direction.TB'),tr('lb.direction.TB.t')],['BT',tr('lb.direction.BT'),tr('lb.direction.BT.t')],['LR',tr('lb.direction.LR'),tr('lb.direction.LR.t')],['RL',tr('lb.direction.RL'),tr('lb.direction.RL.t')]])+
@@ -593,13 +593,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           for(const r of $$('.lb-row',bar))if(!r.children.length)r.remove();
         }
       }
-      // a Script: the profile's «+ Type» take the place of the generic + Node, + Child, + Sibling (ANALISI_BARRA_COMANDI §4, A)
-      if(A.isScript(layer))this.scriptGrowRow(bar,layer);
-      // «Mermaid»: the object as a .mmd file, for the seven objects with a Mermaid form (docs/ANALISI_MERMAID.md)
-      if(window.MermaidIO&&MermaidIO.exportKind&&MermaidIO.exportKind(layer)&&!$('[data-layout-op="mermaid"]',bar)){
-        let row=$('.lb-ops',bar);if(!row){row=document.createElement('div');row.className='lb-row lb-ops';bar.append(row);}
-        if(row.children.length){const sp=document.createElement('span');sp.className='lb-sep';row.append(sp);}
-        row.insertAdjacentHTML('beforeend',`<button class="cb-tile" data-layout-op="mermaid" title="${esc(tr('mermaid.export.t'))}"><span class="cb-icon" aria-hidden="true">${window.Icons.mermaid}</span><span class="cb-label">${esc(tr('mermaid.export.short'))}</span></button>`);}
       const pr=params||bar;
       if (L.type === 'gantt') Fields.syncDate($('[data-date-input][data-layout-k="startDate"]', pr), L.startDate || '');
       for (const range of $$('input:is([data-layout-k], [data-layout-range])[type="range"]', pr)) {
@@ -630,29 +623,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         }
         if (input !== document.activeElement) input.value = input.dataset.validMin != null && !value ? '' : displayLayoutNumber(value || 0, input);
       }
-      const root=radial&&Layout.rootOf(layer);
-      const dis=(o,v)=>{const b=$(`[data-layout-op="${o}"]`,bar);if(b)b.disabled=!v||layer.locked;};
-      dis('add-node',true);dis('add-child',!!n);dis('add-sibling',!!n&&(L.type!=='hierarchical'&&L.type!=='radial'||Layout.parents(layer,n.id).length>0));dis('collapse',!!n&&kids>0);
-      dis('focus',!!n&&n!==root);
-dis('branch-axis',!!n&&n!==root);
-      if(L.type==='swimlane'){const lane=A.laneOfSelection(layer),sel=A.selectedObjects();dis('lane-add',true);dis('pool-add',Layout.laneList(layer).top.some(x=>x.layoutLane==='lane'));dis('pool-remove',!!A.poolOfSelection(layer));if(L.kind==='sequence'){const ln=lane&&lane.layoutLane==='lane'?lane:null;dis('lane-detach',!!ln);$('[data-detach-label]',bar).textContent=opText(tr(ln?.layoutLaneInset?'lb.op.lane-reattach':'lb.op.lane-detach'));}
-        const node=sel.length===1&&!Layout.isHeader(sel[0])&&sel[0].layoutLaneId&&lane;$('[data-lane-of]',bar).textContent=node?tr('lb.laneOf',{name:String(lane.text||'—').split('\n')[0]}):'';return;}
-      const cl=$('[data-collapse-label]',bar);if(cl)cl.textContent=opText(tr(n?.layoutCollapsed?'lb.op.expand':'lb.op.collapse'));
-      if(L.type==='gantt'){const s=A.selectedObjects(),o=s.length===1&&s[0].gantt&&s[0].type!=='line'?s[0]:null,sum=o&&Gantt.kindOf(o)==='summary'?o:null;
-        dis('gantt-task',true);dis('gantt-excel',true);dis('gantt-summary',true);dis('gantt-milestone',true);dis('gantt-collapse',!!sum&&layer.objects.some(x=>x.gantt&&x.gantt.parent===sum.id));
-        const gl=$('[data-gantt-collapse-label]',bar);if(gl)gl.textContent=opText(tr(sum&&sum.gantt.collapsed?'gantt.expand':'gantt.collapse'));}
-    },
-    // The «+ Type» of a Script in the layout row: what the selected node can grow (script.grow.k) or, with no single node,
-    // a node of each concrete type (script.add.k). Commands of the registry, run by the command bar's own click handler.
-    scriptGrowRow(bar,layer){
-      if(!bar._script){bar._script=true;for(const b of $$('[data-layout-op="add-node"],[data-layout-op="add-child"],[data-layout-op="add-sibling"]',bar))b.remove();
-        for(const s of $$('.lb-sep',bar))if(!s.previousElementSibling||!s.nextElementSibling||s.previousElementSibling.classList.contains('lb-sep')||s.nextElementSibling.classList.contains('lb-sep'))s.remove();
-        let row=$('.lb-ops',bar);if(!row){row=document.createElement('div');row.className='lb-row lb-ops';bar.append(row);}
-        const g=document.createElement('span');g.className='lb-grow';g.dataset.lbGrow='';row.prepend(g);if(row.children.length>1){const sp=document.createElement('span');sp.className='lb-sep';g.after(sp);}}
-      const g=$('[data-lb-grow]',bar);if(!g)return;
-      const sel=A.selectedObjects(),ids=[0,1,2,3,4,5].map(k=>'script.grow.'+k).concat([0,1,2,3,4,5].map(k=>'script.add.'+k)).filter(id=>Commands.applies(id,sel));
-      const html=ids.map(id=>CommandBar.commandTile(id,sel)).join('');if(g._key===html)return;g._key=html;g.innerHTML=html;g.hidden=!ids.length;
-      const sep=g.nextElementSibling;if(sep&&sep.classList.contains('lb-sep'))sep.hidden=!ids.length;
+      // the operations are commands of the bar's first panel (js/commandbar.js, app/diagrams.js): nothing left here
+      for(const b of $$('[data-layout-op],.lb-title,[data-lane-of],.lb-sep',bar))b.remove();
     },
     // The bar at the top: the complex object being worked on, then the commands and the keys (js/commandbar.js).
     context(){

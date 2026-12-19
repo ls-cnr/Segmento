@@ -11,10 +11,10 @@ test.describe('57 Barra dei Comandi a minipannelli', () => {
     const { a, b } = await omni.scene();
     await omni.clickObj(a.id); await omni.clickObj(b.id, { mods: ['Shift'] });
     const st = await state(page);
-    expect(st.panels).toEqual(expect.arrayContaining(['combine', 'bring', 'align', 'spread', 'make']));
+    expect(st.panels).toEqual(expect.arrayContaining(['combine', 'order', 'align', 'spread', 'make', 'style']));
     const members = {
       combine: ['shape.union', 'shape.intersection', 'shape.difference'],
-      bring: ['arrange.bringToFront', 'arrange.bringForward', 'arrange.sendBackward', 'arrange.sendToBack'],
+      order: ['arrange.bringToFront', 'arrange.bringForward', 'arrange.sendBackward', 'arrange.sendToBack'],
       align: ['arrange.leftEdges', 'arrange.horizontalCenters', 'arrange.rightEdges', 'arrange.topEdges', 'arrange.verticalCenters', 'arrange.bottomEdges'],
       spread: ['arrange.distributeVertically', 'arrange.distributeHorizontally'],
       make: ['arrange.makeSameWidth', 'arrange.makeSameHeight'],
@@ -36,16 +36,18 @@ test.describe('57 Barra dei Comandi a minipannelli', () => {
     expect(os.find(o => o.id === b.id).y).toBeCloseTo(os.find(o => o.id === a.id).y, 0);
   });
 
-  test('57.2 una forma: Seleziona (Simili, Collegati) e Porta (Davanti, Avanti, Indietro, Dietro)', async ({ omni, page }) => {
+  test('57.2 una forma: Seleziona (Simili, Collegati), Ordine nel livello (Davanti, Avanti, Indietro, Dietro), Stile (Copia, Incolla)', async ({ omni, page }) => {
     const { a } = await omni.scene();
     await omni.clickObj(a.id);
     await state(page);
     await expect(panel(page, 'select').locator('.cb-panel-title')).toHaveText('Seleziona');
     await expect(panel(page, 'select').locator('.cb-label')).toHaveText(['Simili', 'Collegati']);
-    await expect(panel(page, 'bring').locator('.cb-panel-title')).toHaveText('Porta');
-    await expect(panel(page, 'bring').locator('.cb-label')).toHaveText(['Davanti', 'Avanti', 'Indietro', 'Dietro']);
+    await expect(panel(page, 'order').locator('.cb-panel-title')).toHaveText('Ordine nel livello');
+    await expect(panel(page, 'order').locator('.cb-label')).toHaveText(['Davanti', 'Avanti', 'Indietro', 'Dietro']);
+    await expect(panel(page, 'style').locator('.cb-panel-title')).toHaveText('Stile');
+    await expect(panel(page, 'style').locator('.cb-label')).toHaveText(['Copia', 'Incolla']);
     // il nome intero resta nel suggerimento
-    await expect(panel(page, 'bring').locator('[data-bar-cmd="arrange.bringForward"]')).toHaveAttribute('title', /Porta avanti/);
+    await expect(panel(page, 'order').locator('[data-bar-cmd="arrange.bringForward"]')).toHaveAttribute('title', /Porta avanti/);
   });
 
   test('57.3 Blocca e Sblocca, Raggruppa e Separa: uno solo alla volta, quello che può agire', async ({ omni, page }) => {
@@ -62,11 +64,11 @@ test.describe('57 Barra dei Comandi a minipannelli', () => {
     expect(all).toContain('arrange.group'); expect(all).not.toContain('arrange.ungroup');
   });
 
-  test('57.4 Duplica penultimo, Elimina ultimo; Duplica apre le copie in griglia (un passo di annulla)', async ({ omni, page }) => {
+  test('57.4 in fondo Duplica, Blocca, Elimina; Duplica apre le copie in griglia (un passo di annulla)', async ({ omni, page }) => {
     const { a } = await omni.scene();
     await omni.clickObj(a.id);
     const st = await state(page);
-    expect(st.shown.slice(-2)).toEqual(['edit.duplicateGrid', 'edit.delete']);
+    expect(st.shown.slice(-3)).toEqual(['edit.duplicateGrid', 'arrange.lock', 'edit.delete']);
     const n0 = (await omni.objects()).length;
     await page.locator('[data-bar-cmd="edit.duplicateGrid"]').click();
     await expect(page.locator('#grid-copy')).toBeVisible();

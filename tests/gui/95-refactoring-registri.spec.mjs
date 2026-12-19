@@ -111,7 +111,7 @@ test.describe('12 Refactoring – registri', () => {
         noAction: actions.filter(a => !Commands.has(ModernUI.actions[a])),
         noCmd: cmds.filter(c => !Commands.has(UI.parts.INSPECTOR_COMMANDS[c])),
         ops: ['union', 'difference', 'intersection'].filter(o => !Commands.has('shape.' + o)),
-        layoutOps: ['add-child', 'add-node', 'add-sibling', 'collapse', 'compact', 'focus', 'root-auto', 'lane-add', 'lane-detach', 'pool-add', 'pool-remove'].filter(o => !Commands.has('layout.' + o)),
+        layoutOps: ['add-child', 'add-node', 'add-sibling', 'collapse', 'compact', 'lane-add', 'lane-detach', 'pool-add', 'pool-remove'].filter(o => !Commands.has('layout.' + o)),
       };
     });
     expect(r.actions).toBeGreaterThan(5); expect(r.cmds).toBeGreaterThan(10);   // U3: le azioni della selezione sono uscite dall'inspector

@@ -36,28 +36,28 @@ test.describe('13 Barra dei Comandi', () => {
     const { a, link, t } = await omni.scene();
     await omni.clickObj(a.id);
     await expect(bar(page)).toBeVisible();
-    // tante tessere quante ne tiene la larghezza fissa: prima le importanti (Editor punti, Oggetti simili, Primo piano,
-    // Sfondo, Elimina), poi le altre; ogni riga nell'ordine dei comandi, Elimina in fondo fra quelle in vista
-    await expect.poll(async () => (await shown(page)).slice(0, 4)).toEqual(['edit.pointEditor', 'edit.similarObjects', 'edit.connectedObjects', 'arrange.bringToFront']);
-    expect(await shown(page)).toEqual(expect.arrayContaining(['arrange.sendToBack', 'edit.delete']));
-    expect((await shown(page)).length + 1).toBe(await page.evaluate(() => document.querySelectorAll('#command-row .cb-tile').length));
-    await expect(page.locator('#command-row')).toContainText('Punti');
+    // in ordine di priorità: Modifica punti, Seleziona, Ordine nel livello, Stile; in fondo Duplica, Blocca, Elimina
+    await expect.poll(async () => (await shown(page)).slice(0, 3)).toEqual(['edit.pointEditor', 'edit.similarObjects', 'edit.connectedObjects']);
+    expect((await shown(page)).slice(-3)).toEqual(['edit.duplicateGrid', 'arrange.lock', 'edit.delete']);
+    await expect(page.locator('#command-row')).toContainText('Modifica punti');
     // ogni tessera ha l'icona sopra e il nome sotto; il nome intero nel suggerimento
     for (const id of await shown(page)) await expect(page.locator(`[data-bar-cmd="${id}"] .cb-icon svg`)).toHaveCount(1);
     await expect(page.locator('[data-bar-cmd="edit.pointEditor"]')).toHaveAttribute('title', 'Editor punti');
     const box = async (id) => page.locator(`[data-bar-cmd="${id}"]`).boundingBox();
     const ic = await page.locator('[data-bar-cmd="edit.delete"] .cb-icon').boundingBox(), lb = await page.locator('[data-bar-cmd="edit.delete"] .cb-label').boundingBox();
     expect(lb.y).toBeGreaterThan(ic.y + ic.height - 1);
-    expect((await box('edit.delete')).width).toBeCloseTo(64, 0);
-    await expect.poll(() => more(page)).toEqual(expect.arrayContaining(['arrange.lock']));
-    expect(await shown(page)).toEqual(expect.arrayContaining(['edit.duplicateGrid']));   // Duplica (con le copie in griglia) in vista, prima di Elimina
-    expect((await shown(page)).slice(-2)).toEqual(['edit.duplicateGrid', 'edit.delete']);
+    expect((await box('edit.delete')).width).toBeCloseTo(58, 0);
+    // il nome su una riga sola
+    const lh = await page.locator('[data-bar-cmd="edit.pointEditor"] .cb-label').evaluate(l => l.getBoundingClientRect().height);
+    expect(lh).toBeLessThan(16);
     await expect(hints(page)).toBeHidden(); // i tasti solo trascinando
     await omni.clickObj(t.id);
-    await expect.poll(() => shown(page)).toEqual(expect.arrayContaining(['edit.similarObjects', 'arrange.bringToFront', 'arrange.sendToBack', 'edit.delete']));
+    await expect.poll(async () => (await shown(page))[0]).toBe('arrange.sizeToFitText');
+    expect(await shown(page)).toEqual(expect.arrayContaining(['arrange.bringToFront', 'arrange.sendToBack', 'edit.delete']));
     await page.evaluate((id) => App.select(id), link.id);
     await expect(page.locator('[data-bar-cmd="line.swapEnds"]')).toHaveAttribute('title', 'Inverti coda e punta');
-    await expect.poll(() => shown(page)).toEqual(expect.arrayContaining(['line.detachFrom', 'line.detachTo', 'edit.delete']));
+    await expect.poll(async () => (await shown(page)).slice(0, 2)).toEqual(['line.editLabel', 'line.swapEnds']);
+    expect(await more(page)).toEqual(expect.arrayContaining(['line.detachFrom', 'line.detachTo']));
     // Elimina dalla barra
     await page.locator('[data-bar-cmd="edit.delete"]').click();
     expect(await page.evaluate((id) => !!App.find(id), link.id)).toBe(false);
@@ -66,15 +66,16 @@ test.describe('13 Barra dei Comandi', () => {
   test('13.3 più forme e un gruppo: Raggruppa, operazioni, Separa', async ({ omni, page }) => {
     const { a, b, c } = await omni.scene();
     await omni.clickObj(a.id); await omni.clickObj(b.id, { mods: ['Shift'] });
-    await expect.poll(async () => (await shown(page)).slice(0, 5)).toEqual(['arrange.group', 'shape.union', 'shape.intersection', 'shape.difference', 'multipart.join']);
-    expect((await shown(page)).slice(-2)).toEqual(['edit.duplicateGrid', 'edit.delete']);
-    // Porta (davanti, avanti, indietro, dietro) è un pannello intero: tutto in vista o tutto in «Altro»
+    // in ordine di priorità: Raggruppa, Allinea, Distribuisci, Combina, Ordine nel livello, Rendi uguale, Stile, Collega
+    await expect.poll(async () => (await shown(page))[0]).toBe('arrange.group');
+    expect(await page.evaluate(() => CommandBar.state.panels)).toEqual(['align', 'spread', 'combine', 'order', 'make', 'style']);
+    expect((await shown(page)).slice(-3)).toEqual(['edit.duplicateGrid', 'arrange.lock', 'edit.delete']);
+    // Ordine nel livello (davanti, avanti, indietro, dietro) è un pannello intero: tutto in vista o tutto in «Altro»
     const bring = ['arrange.bringToFront', 'arrange.bringForward', 'arrange.sendBackward', 'arrange.sendToBack'];
     expect([0, 4]).toContain(await page.evaluate((b) => b.filter(id => CommandBar.state.shown.includes(id)).length, bring));
-    await expect.poll(() => more(page)).toEqual(expect.arrayContaining(['arrange.leftEdges', 'arrange.distributeHorizontally']));
     await page.locator('[data-bar-cmd="arrange.group"]').click();
     expect(await page.evaluate(() => App.selectedGroup())).toBeTruthy();
-    await expect.poll(async () => (await shown(page)).slice(0, 2)).toEqual(['arrange.ungroup', 'edit.similarObjects']);
+    await expect.poll(async () => (await shown(page)).slice(0, 3)).toEqual(['arrange.ungroup', 'arrange.bringToFront', 'arrange.bringForward']);
     expect(await shown(page)).toEqual(expect.arrayContaining(['edit.delete']));
     expect(await page.evaluate(() => [...CommandBar.state.shown, ...CommandBar.state.more].includes('arrange.group'))).toBe(false);   // Raggruppa e Separa: uno solo
     await page.locator('[data-bar-cmd="arrange.ungroup"]').click();
@@ -87,8 +88,10 @@ test.describe('13 Barra dei Comandi', () => {
     await expect(page.locator('#command-more')).toBeVisible();
     await expect(page.locator('[data-bar-more]')).toHaveAttribute('aria-expanded', 'true');
     await expect(page.locator('.popup-menu')).toHaveCount(0);
-    await expect(page.locator('#command-more .cb-tile[data-bar-cmd="arrange.leftEdges"] .cb-icon svg')).toHaveCount(1);
-    await page.locator('#command-more [data-bar-cmd="arrange.leftEdges"]').click();
+    // Allinea è in vista (seconda priorità), Rendi uguale in «Altro»
+    await expect(page.locator('#command-row [data-bar-cmd="arrange.leftEdges"]')).toBeVisible();
+    await expect(page.locator('#command-more .cb-tile[data-bar-cmd="arrange.makeSameWidth"] .cb-icon svg')).toHaveCount(1);
+    await page.locator('#command-row [data-bar-cmd="arrange.leftEdges"]').click();
     const after = await page.evaluate(({ a, b }) => [App.find(a).x, App.find(b).x], { a: a.id, b: b.id });
     expect(after[1]).toBeCloseTo(after[0], 0);
     expect(after[1]).not.toBeCloseTo(before, 0);
@@ -122,16 +125,18 @@ test.describe('13 Barra dei Comandi', () => {
     await expect.poll(() => shown(page)).not.toContain('sagoma.unlink');
   });
 
-  test('13.5 oggetto complesso: comandi, poi la sua sezione con parametri e operazioni; Modifica parti ed Esci', async ({ omni, page }) => {
+  test('13.5 oggetto complesso: prima il minipannello del suo tipo con le operazioni e In disegno; niente Modifica parti, si entra con un secondo clic', async ({ omni, page }) => {
     await page.evaluate(() => App.createDiagram('hierarchical', { x: 200, y: 150 }));
     await expect(bar(page)).toBeVisible();
-    await expect.poll(() => shown(page)).toEqual(expect.arrayContaining(['diagram.editParts', 'diagram.convert', 'edit.delete']));
-    expect((await shown(page))[0]).toBe('diagram.editParts'); expect((await shown(page)).at(-1)).toBe('edit.delete');
-    // la barra del layout è una sezione della barra dei Comandi, sotto i comandi
-    await expect(page.locator('#command-bar > #layout-bar')).toBeVisible();
-    await expect(page.locator('#layout-bar')).toContainText('Gerarchico');
+    await expect.poll(async () => (await shown(page)).slice(0, 5)).toEqual(['layout.add-child', 'layout.add-sibling', 'layout.collapse', 'layout.mermaid', 'diagram.convert']);
+    expect(await shown(page)).not.toContain('diagram.editParts'); expect((await shown(page)).at(-1)).toBe('edit.delete');
+    // il minipannello del layout è nella riga della barra dei Comandi, primo, col nome dell'oggetto e senza la scritta viola
+    await expect(page.locator('#command-row > #layout-bar')).toBeVisible();
+    await expect(page.locator('#command-row > :first-child')).toHaveId('layout-bar');
+    await expect(page.locator('#layout-bar .cb-panel-title')).toHaveText('Gerarchia');
+    await expect(page.locator('#command-bar .lb-title')).toHaveCount(0);
     await expect(hints(page)).toBeHidden();
-    await page.locator('[data-bar-cmd="diagram.editParts"]').click();
+    await page.evaluate(() => Commands.run('diagram.editParts'));
     expect(await page.evaluate(() => !!App.focusGroup)).toBe(true);
     const node = await page.evaluate(() => App.diagramHosts()[0].objects.find(o => o.type !== 'line').id);
     await page.evaluate((id) => App.select(id), node);
@@ -181,7 +186,7 @@ test.describe('13 Barra dei Comandi', () => {
     const r = await page.evaluate(() => {
       const layouts = ['shape', 'text', 'line', 'multi', 'group', 'sagoma', 'compound', 'computed', 'hub', 'umlclass', 'umlline', 'diagram', 'pnode', 'pline', 'phub'];
       const missing = layouts.filter(l => !Kinds.barOf(l));
-      const ids = layouts.flatMap(l => { const B = Kinds.barOf(l); return B ? [...B.shown, ...B.more].map(e => (Array.isArray(e) ? e[0] : e)) : []; });
+      const ids = layouts.flatMap(l => { const B = Kinds.barOf(l); return B ? [...B.shown, ...B.more].map(e => (Array.isArray(e) ? e[0] : e)).filter(e => e[0] !== '@') : []; });   // '@nome': un minipannello
       return { missing, unknown: [...new Set(ids)].filter(id => !Commands.has(id)) };
     });
     expect(r.missing).toEqual([]);

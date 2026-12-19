@@ -766,17 +766,43 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   Commands.define('diagram.editParts', { label: 'diagram.editParts', group: 'structure', applies: () => !!App.selectedDiagram(), run: () => App.enterFocus(App.selectedDiagram().id) });
   // in the menus and the Commands panel; not in the command bar, where the hints say «Esc» (docs/ANALISI_BARRA_COMANDI.md §3)
   Commands.define('diagram.exitParts', { label: 'group.exit', group: 'structure', applies: () => !!App.focusGroup, run: () => App.exitFocus() });
-  // The layout bar's operations and parameters.
-  for (const op of ['add-child', 'add-node', 'add-sibling', 'branch-axis', 'collapse', 'compact', 'focus', 'reset', 'root-auto', 'lane-add', 'lane-detach', 'pool-add', 'pool-remove'])
-    Commands.define('layout.' + op, { label: 'lb.op.' + op, group: 'structure', run: () => App.layoutOp(op) });
-  for (const k of ['task', 'summary', 'milestone']) Commands.define('layout.gantt-' + k, { label: 'gantt.add.' + k, group: 'structure', run: () => App.ganttAdd(k) });
-  Commands.define('layout.mermaid', { label: 'mermaid.export', group: 'structure', applies: () => !!(window.MermaidIO && MermaidIO.exportKind && MermaidIO.exportKind(App.workingLayoutLayer && App.workingLayoutLayer())), run: () => App.mermaidExport() });
-  Commands.define('layout.gantt-excel', { label: 'gantt.excel', group: 'structure', run: () => App.ganttExcel() });
-  Commands.define('layout.gantt-collapse', { label: 'gantt.collapse', group: 'structure', run: () => { const o = App.selectedObjects()[0]; if (o) App.ganttToggle(o.id); } });
+  // The operations of the complex object being worked on: a panel of the command bar named after its kind (js/commandbar.js).
+  // Each says when it applies (the kind of layout), when it can act (the selection) and its name now (Collapse/Expand…).
+  const wl = () => App.workingLayoutLayer && App.workingLayoutLayer(), wcfg = () => { const l = wl(); return l && Layout.config(l); };
+  const writable = () => { const l = wl(); return !!l && !l.locked; };
+  const node = () => App.layoutNode(), kidsOf = (n) => (n ? Layout.children(wl(), n.id).length : 0);
+  const isType = (...ts) => () => { const L = wcfg(); return !!L && ts.includes(L.type); };
+  const LOPS = {
+    'add-node': { applies: () => { const L = wcfg(); return !!L && (L.type === 'orthogonal' || L.type === 'swimlane'); },
+      label: () => { const L = wcfg(); return L && L.type === 'swimlane' ? (L.kind === 'sequence' ? 'lb.op.add-activation' : 'lb.op.add-activity') : L && L.kind === 'class' ? 'lb.op.add-node2' : 'lb.op.add-node'; },
+      icon: 'plus' },
+    'add-child': { applies: isType('hierarchical', 'radial'), enabled: () => !!node(), icon: 'addChild' },
+    'add-sibling': { applies: isType('hierarchical', 'radial'), enabled: () => { const n = node(); return !!n && Layout.parents(wl(), n.id).length > 0; }, icon: 'addSibling' },
+    'collapse': { applies: isType('hierarchical', 'radial'), enabled: () => kidsOf(node()) > 0, label: () => (node()?.layoutCollapsed ? 'lb.op.expand' : 'lb.op.collapse'), icon: 'collapse' },
+    'branch-axis': { applies: isType('radial'), enabled: () => { const n = node(); return !!n && n !== Layout.rootOf(wl()); }, icon: 'branchAxis' },
+    'compact': { applies: isType('orthogonal'), icon: 'compact' },
+    'reset': { applies: () => !!wcfg() },
+    'lane-add': { applies: isType('swimlane'), icon: 'lane' },
+    'pool-add': { applies: isType('swimlane'), enabled: () => Layout.laneList(wl()).top.some(x => x.layoutLane === 'lane'), icon: 'lanes' },
+    'pool-remove': { applies: isType('swimlane'), enabled: () => !!App.poolOfSelection(wl()), icon: 'poolOff' },
+    'lane-detach': { applies: () => { const L = wcfg(); return !!L && L.type === 'swimlane' && L.kind === 'sequence'; },
+      enabled: () => { const ln = App.laneOfSelection(wl()); return !!ln && ln.layoutLane === 'lane'; },
+      label: () => { const ln = wl() && App.laneOfSelection(wl()); return ln && ln.layoutLaneInset ? 'lb.op.lane-reattach' : 'lb.op.lane-detach'; }, icon: 'laneDetach' },
+  };
+  for (const [op, d] of Object.entries(LOPS))
+    Commands.define('layout.' + op, { label: d.label || 'lb.op.' + op, group: 'structure', applies: d.applies, icon: d.icon,
+      enabled: () => writable() && (!d.enabled || d.enabled()), run: () => App.layoutOp(op) });
+  const ganttSummary = () => { const s = App.selectedObjects(), o = s.length === 1 && s[0].gantt && s[0].type !== 'line' ? s[0] : null; return o && Gantt.kindOf(o) === 'summary' ? o : null; };
+  for (const k of ['task', 'summary', 'milestone']) Commands.define('layout.gantt-' + k, { label: 'gantt.add.' + k, group: 'structure', icon: 'gantt' + k[0].toUpperCase() + k.slice(1), applies: isType('gantt'), enabled: writable, run: () => App.ganttAdd(k) });
+  Commands.define('layout.mermaid', { label: 'mermaid.export', icon: 'mermaidExport', group: 'structure', applies: () => !!(window.MermaidIO && MermaidIO.exportKind && MermaidIO.exportKind(wl())), run: () => App.mermaidExport() });
+  Commands.define('layout.gantt-excel', { label: 'gantt.excel', icon: 'excelExport', group: 'structure', applies: isType('gantt'), run: () => App.ganttExcel() });
+  Commands.define('layout.gantt-collapse', { label: () => (ganttSummary()?.gantt.collapsed ? 'gantt.expand' : 'gantt.collapse'), icon: 'collapse', group: 'structure', applies: isType('gantt'),
+    enabled: () => { const sum = ganttSummary(); return writable() && !!sum && wl().objects.some(x => x.gantt && x.gantt.parent === sum.id); },
+    run: () => { const o = App.selectedObjects()[0]; if (o) App.ganttToggle(o.id); } });
   Kinds.trait('gantttask', { match: o => !!o.gantt && o.type !== 'line' && Gantt.kindOf(o) === 'task', caps: { resizeAcross: false } })
     .trait('ganttfixed', { match: o => !!o.gantt && o.type !== 'line' && Gantt.kindOf(o) !== 'task', caps: { resize: false } });
   Commands.define('layout.set', { label: 'layout.set', group: 'structure', run: (sel, k, v) => App.setLayoutParam(App.workingLayoutLayer(), k, v) });
-  Commands.define('diagram.convert', { label: 'diagram.convert', group: 'structure', applies: () => !!App.selectedDiagram(), run: () => App.convertDiagram(App.selectedDiagram()) });
+  Commands.define('diagram.convert', { label: 'diagram.convert', group: 'structure', applies: () => !!App.selectedDiagram(), enabled: () => !App.selectedDiagram()?.locked, run: () => App.convertDiagram(App.selectedDiagram()) });
   Commands.decorate('diagram.editParts', { icon: 'pencil', order: 10, important: true }).decorate('diagram.exitParts', { order: 11, important: true }).decorate('diagram.convert', { order: 80, important: true });
 
   // The inspector's sections and layouts of complex objects (js/inspector.js, js/kinds.js); in js/inspector-sections.js until
@@ -814,8 +840,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         update(dp) { const h = A().selectedDiagram(); if (!h) return; window.ProfileUI?.profilePane(dp, h); },
       });
     Kinds
-      // the operations of its layout are in the section below the commands (#layout-bar)
-      .bar('diagram', { shown: ['diagram.editParts', 'script.editProfile', 'script.restyle', 'diagram.convert'], more: ['script.updateProfile', 'script.saveToLibrary', 'script.exportProfile'] })
+      // the operations of its layout are the first panel of the bar (js/commandbar.js), Convert to drawing among them
+      .bar('diagram', { shown: ['script.editProfile', '@order'], more: ['script.restyle', 'script.updateProfile', 'script.saveToLibrary', 'script.exportProfile', '@style'] })
       .layout('diagram', {
         // the box of the profile only for a Script: the other complex objects have nothing to show there
         sections: () => [...(A().isScript(A().selectedDiagram()) ? [['diagram', 'open']] : []), ['geometry', 'open'], ['stroke', 'closed'], ['fill', 'closed'], ['text', 'closed'], ['shadow', 'closed']],

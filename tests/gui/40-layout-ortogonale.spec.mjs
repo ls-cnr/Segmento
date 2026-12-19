@@ -62,7 +62,6 @@ test.describe('3.14 Layout ortogonale (grafo libero)', () => {
     await ortho(page);
     expect(await page.evaluate(() => T()?.layout)).toMatchObject({ type: 'orthogonal', grid: 10, minDist: 10, bendPenalty: 3, jumps: 'arc', ports: 'sides' });
     await expect(bar(page)).toContainText('Ortogonale');
-    await expect(ui(page).locator('.lb-row')).toHaveCount(2);
     for (const k of ['grid', 'minDist', 'bendPenalty']) await expect(ui(page).locator(`input[type="range"][data-layout-k="${k}"]`)).toBeVisible();
     for (const v of ['jumps:none', 'jumps:arc', 'jumps:gap', 'jumps:dot', 'ports:sides', 'ports:flow', 'ports:perimeter']) await expect(ui(page).locator(`[data-layout-set="${v}"]`)).toHaveCount(1);
     for (const o of ['compact', 'add-node']) await expect(ui(page).locator(`[data-layout-op="${o}"]`)).toHaveCount(1);

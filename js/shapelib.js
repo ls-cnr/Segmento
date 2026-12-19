@@ -408,7 +408,7 @@
     const linked = (sel) => sel.some(o => o.sagoma || refGroup(o));
     Commands.define('sagoma.unlink', { label: 'shp.unlink', group: 'structure', applies: linked, enabled: (sel) => sel.some(o => !A().isLocked(o)), run: (sel) => unlink(sel.map(o => o.id)) });
     Commands.decorate('sagoma.unlink', { order: 50, important: true });
-    Kinds.bar('sagoma', { shown: ['sagoma.unlink', 'arrange.ungroup', 'arrange.bringToFront', 'arrange.sendToBack'] });
+    Kinds.bar('sagoma', { shown: ['sagoma.unlink', 'arrange.ungroup', '@order', '@style'] });
   }
   window.ShapeLib = { FORMAT, VERSION, clean, cleanGeometry, cleanStyle, simple, multi, find, defs, users, groupUsers, usedBy, refGroup, rebuildGroup, fromGroup, apply, applySelection, insert, unlink, mode, setMode, closeChoice: close, fromObject, fromSVG, readFile, merge, serialize, icon, slug, uniqueId };
 })();

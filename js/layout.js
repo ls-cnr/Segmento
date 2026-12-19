@@ -429,12 +429,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (h) o.layoutHidden = true; else delete o.layoutHidden;
     });
   }
-  // The centre: the chosen root if it is visible; otherwise, among the nodes no arrow points to (the roots of the tree:
-  // all nodes if every one is in a cycle), the one with most connections (first in sibling order).
+  // The centre, always automatic: among the nodes no arrow points to (the roots of the tree: all nodes if every one is in
+  // a cycle), the one with most connections (first in sibling order). A root chosen in older files is ignored.
   function rootOf(layer, L = config(layer)) {
     const g = graph(layer), hidden = hiddenSet(g), nodes = g.nodes.filter(n => !hidden.has(n.id));
     if (!nodes.length) return null;
-    if (L && L.root && g.byId[L.root] && !hidden.has(L.root)) return g.byId[L.root];
     const deg = (n) => g.out[n.id].filter(i => !hidden.has(i)).length + g.inc[n.id].filter(i => !hidden.has(i)).length;
     const sources = nodes.filter(n => !g.inc[n.id].some(i => !hidden.has(i)));
     return (sources.length ? sources : nodes).slice().sort((a, b) => deg(b) - deg(a) || (a.layoutOrder ?? 0) - (b.layoutOrder ?? 0))[0];

@@ -41,8 +41,7 @@ test.describe('3.15 Layout a corsie', () => {
     expect(hs.map(h => h.text)).toEqual(['Corsia 1', 'Corsia 2', 'Corsia 3']);
     for (let i = 0; i < 3; i++) { expect(hs[i].w).toBe(200); expect(hs[i].h).toBe(40); expect(hs[i].y).toBe(hs[0].y); if (i) expect(hs[i].x).toBe(hs[i - 1].x + 200); }
     await page.evaluate(() => { App.select([]); App.render(); });
-    await expect(bar(page)).toContainText('Corsie');
-    await expect(ui(page).locator('.lb-row')).toHaveCount(2);
+    await expect(bar(page)).toContainText('Attività');   // il minipannello prende il nome del diagramma
     for (const v of ['kind:activity', 'kind:sequence', 'orient:vertical', 'orient:horizontal', 'sizing:fixed', 'sizing:adaptive', 'routing:orthogonal', 'routing:free']) await expect(ui(page).locator(`[data-layout-set="${v}"]`)).toHaveCount(1);
     await expect(ui(page).locator('input[type="range"][data-layout-k="laneSize"]')).toBeVisible();
     for (const o of ['lane-add', 'pool-add', 'pool-remove', 'add-node']) await expect(ui(page).locator(`[data-layout-op="${o}"]`)).toHaveCount(1);
@@ -95,9 +94,8 @@ test.describe('3.15 Layout a corsie', () => {
     expect(b2.lane).toBe(ids.lanes[2]);
     expect(inside(b2, laneBody(await geo(page), ids.lanes[2]))).toBe(true);
     for (const l of [ids.bc, ids.cd]) expect(await orthogonal(page, l)).toBe(true);
-    // la nuova corsia vale come attributo del nodo e si vede nella barra
-    await page.evaluate((id) => { App.select([id]); App.render(); }, ids.Prepara);
-    await expect(ui(page).locator('[data-lane-of]')).toHaveText('Corsia: Logistica');
+    // la nuova corsia vale come attributo del nodo
+    expect(await page.evaluate((id) => App.find(id).layoutLaneId, ids.Prepara)).toBe(ids.lanes[2]);
     // un passo di annullamento per trascinamento
     for (let i = 0; i < 3; i++) await omni.cmd('z');
     expect(await state(page)).toBe(s0);
@@ -269,7 +267,6 @@ test.describe('3.15 Layout a corsie', () => {
     const sp = await box(page, ids.Spedisci), nb = await box(page, made.id);
     expect(nb.y).toBeGreaterThan(sp.y + sp.h);
     expect(await page.evaluate(([a, b]) => App.activeLayer().objects.some(o => o.type === 'line' && o.from === a && o.to === b), [ids.Spedisci, made.id])).toBe(true);
-    await expect(ui(page).locator('[data-lane-of]')).toHaveText('Corsia: Logistica');
   });
 
   test('3.15.12 la cornice sposta tutto e allarga le corsie; tornando a Manuale le intestazioni restano forme normali', async ({ omni, page }) => {

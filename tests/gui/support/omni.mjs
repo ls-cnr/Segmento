@@ -125,6 +125,8 @@ export class Omni {
   }
   /** Runs a command of the selection with a click: on its button, or from «More». */
   async barRun(id) {
+    // «Modifica parti» non è più nella barra (dicembre 2026): si entra nell'oggetto con un secondo clic
+    if (id === 'diagram.editParts') { await this.page.evaluate(() => Commands.run('diagram.editParts')); return; }
     await this.page.evaluate(() => window.CommandBar?.render());
     const b = this.barCmd(id);
     if (await b.count()) { await b.click(); return; }

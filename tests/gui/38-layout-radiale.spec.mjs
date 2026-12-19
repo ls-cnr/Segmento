@@ -41,7 +41,6 @@ test.describe('3.12 Layout radiale', () => {
     expect(await page.evaluate(() => T()?.layout)).toMatchObject({ type: 'radial', radius: 140, span: 360, gap: 6, rotation: 0, text: 'horizontal' });
     await expect(bar(page)).toBeVisible();
     await expect(bar(page)).toContainText('Radiale');
-    await expect(ui(page).locator('.lb-row')).toHaveCount(2);
     await expect(ui(page).locator('input[type="range"][data-layout-k="radius"]')).toBeVisible();
     await expect(ui(page).locator('input[type="range"][data-layout-k="gap"]')).toBeVisible();
     await expect(ui(page).locator('[aria-controls="field-angle-layout-k-rotation"]')).toBeVisible();
@@ -133,21 +132,13 @@ test.describe('3.12 Layout radiale', () => {
     expect(await page.evaluate((ids) => Object.values(ids).map(id => App.find(id).rotation || 0), ids)).toEqual(Object.values(ids).map(() => 0));
   });
 
-  test('3.12.6 radice: porta al centro il nodo selezionato, poi di nuovo automatica', async ({ page }) => {
+  test('3.12.6 radice sempre automatica: niente scelta della radice; una radice scelta nei file vecchi non conta', async ({ page }) => {
     const ids = await radial(page);
-    await expect(ui(page).locator('[data-layout-op="focus"]')).toBeDisabled();
-    await page.evaluate((id) => App.select([id]), ids.B1);
-    await ui(page).locator('[data-layout-op="focus"]').click();
-    expect(await page.evaluate(() => T()?.layout.root)).toBe(ids.B1);
-    let p = await polar(page, ids, 'B1');
-    // anelli attorno a B1: B sul primo, R e B2 sul secondo, A e C sul terzo
-    expect(p.B.r).toBeCloseTo(140, 0);
-    expect(p.R.r).toBeCloseTo(p.B2.r, 0); expect(p.R.r).toBeGreaterThan(p.B.r + 139);
-    expect(p.A.r).toBeCloseTo(p.C.r, 0); expect(p.A.r).toBeGreaterThan(p.R.r + 139);
-    await expect(ui(page).locator('[data-layout-op="focus"]')).toHaveAttribute('aria-pressed', 'true');
-    await ui(page).locator('[data-layout-op="root-auto"]').click();
-    expect(await page.evaluate(() => T()?.layout.root)).toBeUndefined();
-    p = await polar(page, ids, 'R');
+    for (const o of ['focus', 'root-auto']) await expect(page.locator(`[data-layout-op="${o}"]`)).toHaveCount(0);
+    expect(await page.evaluate(() => Commands.has('layout.focus') || Commands.has('layout.root-auto'))).toBe(false);
+    await page.evaluate((id) => { T().layout.root = id; App.changed(); }, ids.B1);
+    expect(await page.evaluate(() => Layout.rootOf(T()).text)).toBe('R');
+    const p = await polar(page, ids, 'R');
     expect(p.A.r).toBeCloseTo(140, 0);
   });
 
@@ -221,9 +212,8 @@ test.describe('3.12 Layout radiale', () => {
     await omni.dragScreen({ x: h.x + h.width / 2, y: h.y + h.height / 2 }, { x: h.x + h.width / 2 + 80 * z, y: h.y + h.height / 2 + 80 * z }, { lateMods: ['Alt'] });
     expect((await omni.obj(ids.A)).w).toBeGreaterThan(70);
     // salvataggio e riapertura
-    await page.evaluate(() => { T().layout.text = 'radial'; T().layout.root = App.activeLayer().objects.find(o => o.text === 'B').id; App.changed(); });
+    await page.evaluate(() => { T().layout.text = 'radial'; App.changed(); });
     expect(await omni.reopen('radiale.oc')).toBe(true);
-    expect(await page.evaluate(() => T()?.layout)).toMatchObject({ type: 'radial', text: 'radial', root: ids.B });
-    expect(await page.evaluate(() => Layout.rootOf(T()).text)).toBe('B');
+    expect(await page.evaluate(() => T()?.layout)).toMatchObject({ type: 'radial', text: 'radial' });
   });
 });

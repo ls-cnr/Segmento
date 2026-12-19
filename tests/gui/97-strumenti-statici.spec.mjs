@@ -85,7 +85,7 @@ test.describe('14 Strumenti statici', () => {
   test('14.5 «Collega (multipart)» resta come comando per le forme già selezionate', async ({ omni, page }) => {
     const ids = await shapes(page);
     await page.evaluate((s) => App.select([s.a, s.b, s.c]), ids);
-    await page.locator('[data-bar-cmd="multipart.join"]').click();
+    await omni.barRun('multipart.join');   // ultimo nella priorità: in «Altro» se non ci sta
     expect(await page.evaluate(() => App.allObjects().filter(o => o.multipart).length)).toBe(1);
   });
 

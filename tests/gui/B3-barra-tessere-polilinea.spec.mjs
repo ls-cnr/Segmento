@@ -21,8 +21,8 @@ test.describe('23 Barra a tessere e Polilinea', () => {
     await omni.clickEmpty(); await omni.clickObj(a.id); await omni.clickObj(b.id, { mods: ['Shift'] });
     const tiles = page.locator('#command-row .cb-tile');
     await expect(tiles.last()).toHaveAttribute('data-bar-more', '');
-    // una riga sola: le tessere e i minipannelli (col loro titolo sopra) partono tutti alla stessa altezza
-    const tops = await page.locator('#command-row > *').evaluateAll(ts => [...new Set(ts.map(t => Math.round(t.getBoundingClientRect().top)))]);
+    // una riga sola: le icone delle tessere, dentro e fuori dai minipannelli, sono alla stessa altezza
+    const tops = await page.locator('#command-row .cb-icon').evaluateAll(ts => [...new Set(ts.map(t => Math.round(t.getBoundingClientRect().top)))]);
     expect(tops).toHaveLength(1);
     // «Altro» apre e chiude la seconda fila; un'altra selezione la chiude
     await page.locator('[data-bar-more]').click();

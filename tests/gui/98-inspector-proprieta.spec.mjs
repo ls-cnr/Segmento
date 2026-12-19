@@ -71,7 +71,7 @@ test.describe('15 Inspector con solo proprietà', () => {
     await expect.poll(() => page.evaluate(() => App.isScript(App.selectedDiagram()))).toBe(true);
     await expect(page.locator('#inspector [data-sp="state"]')).toHaveText('Valido');
     expect(await inspectorActions(page)).toEqual([]);
-    for (const id of ['diagram.editParts', 'script.editProfile', 'diagram.convert', 'script.saveToLibrary', 'script.exportProfile']) expect((await omni.barState(id)).offered, id).toBe(true);
+    for (const id of ['script.editProfile', 'diagram.convert', 'script.saveToLibrary', 'script.exportProfile']) expect((await omni.barState(id)).offered, id).toBe(true);
     expect(await page.evaluate(() => Commands.has('script.importProfile'))).toBe(false);   // uno Script tiene il suo profilo (20.2)
     expect((await omni.barState('script.saveToLibrary')).enabled).toBe(true);
     const gid = await page.evaluate(() => App.selectedDiagram().id);

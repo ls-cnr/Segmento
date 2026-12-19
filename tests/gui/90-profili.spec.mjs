@@ -154,7 +154,7 @@ test.describe('11. Profili di dominio (fasi 0–5)', () => {
     await expect(box.locator('[data-sp="state"]')).toHaveText('Valido');
     await expect(page.locator('#ins-heading')).toContainText('Metamodello');
     // la barra del layout è quella del Gerarchico, con i valori del profilo
-    await expect(page.locator('#layout-bar')).toContainText('Gerarchico');
+    await expect(page.locator('#layout-bar')).toContainText('Gerarchia');
     // le altre cose degli oggetti complessi valgono anche qui: un solo passo di annullamento
     await omni.cmd('z');
     expect(await scriptGroup(page)).toBeNull();

@@ -178,6 +178,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         sections: () => [['multipart', 'open'], ['fill', 'closed'], ['stroke', 'closed'], ...(App.selectedObjects().every(o => App.isHub(o) && App.hubStyle(o) === 'label') ? [['text', 'open']] : []), ['data', 'opt'], ['note', 'opt']],
         heading: ctx => ({ title: tr('pane.multipart'), subtitle: tr('ins.multipartSubtitle', { n: A().hubBranches(ctx.o).length }), glyph: 'hub' }),
       })
-      .bar('hub', { shown: ['multipart.addBranch'] });
+      .bar('hub', { shown: ['multipart.addBranch', '@order', '@style'] });
   }
 })();

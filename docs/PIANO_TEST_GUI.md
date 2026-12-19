@@ -978,3 +978,17 @@ File: `tests/gui/C0-barra-minipannelli.spec.mjs`. Codice: `js/commandbar.js` (mi
 | 57.4 | Duplica penultimo ed Elimina ultimo; Duplica apre le copie in griglia (la barra si nasconde), OK fa le copie, Annulla tiene la sola copia; un passo di annulla per ciascuno |
 
 Aggiornati: 0.9.1 (nomi brevi nel pannello Porta), 17.1 (ordine di Elimina), 13.2 e 13.3 (Duplica in vista prima di Elimina, Porta come pannello intero, Raggruppa e Separa uno solo), 23.1 (una riga: le tessere e i pannelli partono alla stessa altezza).
+
+## 58. Barra dei Comandi: priorità per tipo, minipannelli dei layout, larghezze fisse (branch `refactoring`, 2026-12-19)
+
+File: `tests/gui/C1-barra-ordine-pannelli-layout.spec.mjs`. Codice: `js/commandbar.js` (ogni barra elenca i comandi in ordine di priorità, i minipannelli come `@nome`; in fondo sempre Duplica, Blocca o Sblocca, Elimina, che cedono il posto al primo pannello quando non ci sta; minipannello del layout `#layout-bar` col nome dell'oggetto; larghezze 1000/820/620/480; tessere larghe quanto il nome), `js/app/diagrams.js` (le operazioni dei layout sono comandi con applicabilità, abilitazione, nome e icona), `js/modern.js` (i parametri restano nell'inspector, il costruttore `#layout-build` è nascosto; niente scelta della radice del Radiale), `js/layout.js` (radice sempre automatica), `js/icons.js` (icone `mermaidExport`, `excelExport`), `css/modern.css` (tessere su una riga, icone allineate a quelle dei pannelli, pannelli più bassi, inspector accanto al disegno sotto i 900 px).
+
+| # | Caso |
+|---|---|
+| 58.1 | Ordine di priorità: linea (Etichetta, Inverti, Seleziona, Ordine, Stile), testo (Adatta al testo, Ordine, Seleziona, Stile), più forme (Raggruppa, Allinea, Distribuisci, Combina, Ordine, Rendi uguale, Stile), multipart (+ Ramo, Ordine, Stile); in fondo Duplica, Blocca, Elimina |
+| 58.2 | Oggetti complessi (Gerarchia, Radiale, Ortogonale, Classi UML, Sequenza, Attività, Gantt): primo il minipannello col nome dell'oggetto e le sue operazioni, In disegno compreso; divisore nel Gantt; icone di Mermaid ed Excel con la freccia; niente Modifica parti |
+| 58.3 | Computed: minipannello «Oggetto Computed» (Script, In libreria, In disegno), poi Ordine nel livello |
+| 58.4 | Nessun nome va a capo né esce dalla sua tessera, in italiano e in inglese (anche nella fila «Altro») |
+| 58.5 | Larghezza fissa secondo la finestra (1000, 820, 620); a 800 px l'inspector resta accanto al disegno, subito sotto la barra in alto |
+
+Aggiornati: 2.9.1, 3.11.1, 3.11.15, 14.5 (Collega è ultimo: si usa da «Altro»), 3.12.1, 3.12.6 (radice sempre automatica), 3.12.9, 3.14.1, 3.15.1, 3.15.3, 3.15.11 (niente scritta della corsia), 3.16.1, 11.x (`barRun('diagram.editParts')` entra con il comando), 12.5, 13.2, 13.3, 13.5, 13.8, 15.3, 23.1 (le icone allineate), 57.1, 57.2, 57.4.

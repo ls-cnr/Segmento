@@ -954,3 +954,16 @@ button.sk-shape{cursor:pointer}.sk-shape:hover{border-color:var(--accent);color:
 #command-bar .cb-panel-tiles{display:flex;gap:2px}
 #command-bar .cb-panel .cb-tile{width:52px}
 #command-bar .cb-panel .cb-tile .cb-label{max-width:50px}
+/* the command bar, December 19: tiles as wide as their name on one line (set by js/commandbar.js), single tiles lined up
+   with the tiles of the panels (below the panels' title), panels without a bottom margin; the layout's builder is hidden */
+#command-bar{width:640px}
+#layout-build{display:none!important}
+#command-bar .cb-tile{width:auto;white-space:nowrap}
+#command-bar .cb-tile .cb-label{display:block;white-space:nowrap;max-width:none;overflow:visible;-webkit-line-clamp:unset}
+#command-bar .cb-panel{padding:1px 3px 1px}
+#command-bar .cb-panel .cb-tile{min-height:0;padding:5px 2px 2px}
+#command-bar .cb-panel .cb-tile .cb-label{max-width:none}
+#command-bar .cb-psep{flex:none;width:1px;margin:6px 3px 4px;background:#e1e1e5}
+#command-bar :is(.cb-commands,.cb-overflow):has(> .cb-panel) > .cb-tile{margin-top:14px;min-height:0;padding-bottom:2px}
+/* narrow windows: the inspector stays beside the drawing (not over it, nor lower): the drawing area narrows */
+@media(max-width:900px){.modern .inspector{position:relative;top:auto;bottom:auto;right:auto;z-index:auto;box-shadow:none}}

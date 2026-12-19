@@ -46,7 +46,7 @@ test.describe('3.11 Layout gerarchico', () => {
     await expect(bar(page)).toBeHidden();
     await page.evaluate(() => { App.select(T().objects.map(o => o.id), false, { raw: true }); App.render(); });
     await expect(bar(page)).toBeVisible();
-    await expect(bar(page)).toContainText('Gerarchico');
+    await expect(bar(page)).toContainText('Gerarchia');
     await page.evaluate(() => App.convertDiagram(T()));
     expect(await page.evaluate(() => T())).toBeNull();
     await expect(bar(page)).toBeHidden();
@@ -270,12 +270,11 @@ test.describe('3.11 Layout gerarchico', () => {
     await expect(params.locator('[data-layout-set^="align:"]')).toHaveCount(3);
     await expect(params.locator('[data-layout-k="rankSep"]')).toHaveCount(1);
     await expect(params.locator('[data-layout-op]')).toHaveCount(0);
-    // nella barra in alto restano le operazioni, in ordine
+    // nel minipannello «Gerarchia» della barra dei Comandi le operazioni, in ordine (poi In disegno)
     const order = await bar(page).evaluate(r => [...r.querySelectorAll('[data-layout-set], [data-layout-k], [data-layout-op]')].map(e => e.dataset.layoutOp || 'param'));
     expect(order).toEqual(['add-child', 'add-sibling', 'collapse', 'mermaid']);
     // le spiegazioni restano nei tooltip
     await expect(ui(page).locator('[data-layout-op="add-child"]')).toHaveAttribute('title', /figlio/);
-    await expect(ui(page).locator('.lb-title')).toHaveAttribute('title', /con ⌥ suo fratello/);
     // la barra sta in due righe anche alla larghezza della finestra di prova
     const h = await bar(page).evaluate(b => b.getBoundingClientRect().height);
     expect(h).toBeLessThan(90);

@@ -3326,3 +3326,24 @@ Dopo la correzione: 3.11.15 e 3.7.3 rilanciati passano in entrambi i browser; la
 |---|---:|---:|---:|---:|
 | chromium | 1123 | 2 | 1 | 1126 |
 | webkit | 1123 | 2 | 1 | 1126 |
+
+## 2026-12-19 — Barra dei Comandi: priorità per tipo, minipannelli dei layout, larghezze fisse (branch `refactoring`)
+
+**Cosa c'è**
+- **Ordine di priorità per tipo di selezione:** forma (Modifica punti, Seleziona, Ordine nel livello, Stile), linea (Etichetta, Inverti, Seleziona, Ordine, Stile; Stacca in «Altro»), multipart (+ Ramo, Ordine, Stile), testo (Adatta al testo, Ordine, Seleziona, Stile), più forme (Raggruppa/Separa, Allinea, Distribuisci, Combina, Ordine, Rendi uguale, Stile, Collega). In fondo sempre Duplica, Blocca o Sblocca, Elimina; quando il primo pannello non ci sta cedono il posto Blocca, poi Duplica.
+- **Minipannelli nuovi:** «Ordine nel livello» (era «Porta»), «Stile» (Copia, Incolla), «Oggetto Computed» (Script, In libreria, In disegno).
+- **Oggetti complessi:** le operazioni del layout sono un minipannello col nome dell'oggetto (Gerarchia, Radiale, Ortogonale, Classi UML, Sequenza, Attività, Gantt), primo nella riga, con In disegno; divisore fra le aggiunte e le altre operazioni in Sequenza, Attività e Gantt. Tolti «Modifica parti» (si entra con un secondo clic) e la scritta viola. Negli Script il pannello ha le varianti «+ Tipo» del profilo; poi Modifica profilo. Le operazioni dei layout sono comandi del registro (applicabilità, abilitazione, nome che cambia come Collassa/Espandi, icona).
+- **Radiale:** tolta la scelta della radice; è sempre automatica (una radice scelta nei file vecchi non conta).
+- **Mermaid ed Excel:** l'icona del formato più piccola con la freccia di esportazione.
+- **Stile:** tessere larghe quanto il nome, su una riga sola (in italiano e in inglese); le icone fuori dai pannelli allineate a quelle dentro; pannelli più bassi.
+- **Larghezze fisse:** 1000, 820, 620 o 480 px, la più grande che il disegno contiene.
+- **Finestre strette:** sotto i 900 px l'inspector resta accanto al disegno, subito sotto la barra in alto (prima si sovrapponeva alla barra dei Comandi, 77 px più in basso, per una regola della vecchia interfaccia).
+
+**Test nuovi:** 58.1–58.5 (`C1-barra-ordine-pannelli-layout`); PIANO §58.
+
+**Suite completa:** un difetto per browser, il 14.5, che cliccava Collega nella riga mentre ora, ultimo nella priorità, sta in «Altro»: usa `barRun`. Rilanciati 97 e C1 (22 su 22).
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1129 | 1 | 1 | 1131 |
+| webkit | 1129 | 1 | 1 | 1131 |
