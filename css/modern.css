@@ -264,10 +264,6 @@ button.sk-shape{cursor:pointer}.sk-shape:hover{border-color:var(--accent);color:
 .settings-row label.check { min-width: 0; text-align: left; font-weight: 400; }
 .settings-row input[type="search"] { flex: 1; }
 .settings-page h4 { margin: 4px 0 2px; }
-.keys-table { width: 100%; border-collapse: collapse; }
-.keys-table th { text-align: left; padding: 10px 0 4px; }
-.keys-table td { padding: 2px 0; }
-.keys-table td:last-child { text-align: right; white-space: nowrap; }
 .key-combo { min-width: 64px; font-variant-numeric: tabular-nums; }
 .key-combo.recording { outline: 2px solid var(--accent, #7a4dd8); }
 .key-note:empty { display: none; }
@@ -1024,3 +1020,13 @@ button.sk-shape{cursor:pointer}.sk-shape:hover{border-color:var(--accent);color:
 .color-marks .mark-text.light .field-color-sample b,.color-marks .mark-text .field-palette button.light b{text-shadow:1px 0 #8e8e93,-1px 0 #8e8e93,0 1px #8e8e93,0 -1px #8e8e93}
 .color-marks .mark-stroke.mixed .field-color-sample::before{background:repeating-linear-gradient(90deg,#8e8e93 0 5px,transparent 5px 9px)}
 .color-marks .mark-text.mixed .field-color-sample b{color:#aeaeb2}
+
+/* Settings ▸ Keyboard: tabs by subject, two columns, the same height for every tab */
+.settings-sheet:has([data-settings-page="keys"]:not([hidden])){width:min(700px,calc(100vw - 32px))}
+.keys-tabs{display:flex;gap:2px;padding:3px;margin-bottom:12px;border-radius:8px;background:#0000000d}
+.keys-tabs button{flex:1;min-width:0;padding:5px 4px;border:0;border-radius:6px;background:none;color:inherit;font:inherit;font-size:12px;cursor:pointer}
+.keys-tabs button[aria-selected="true"]{background:#fff;color:var(--accent);box-shadow:0 1px 2px #0002}
+.keys-list{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:30px;column-gap:28px;height:210px;overflow-y:auto}
+.key-row{display:flex;align-items:center;gap:6px;min-width:0;border-bottom:1px solid #0000000d}.key-row>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.key-row .key-combo{min-width:64px;justify-content:center;text-align:center}.keys-empty{grid-column:1/-1;color:var(--text-2)}
+#settings-page-keys .hint{margin:8px 0 0}#settings-page-keys .key-note{min-height:16px;color:var(--accent)}.keys-foot{margin-top:10px}.keys-foot input{max-width:260px;margin-right:auto}

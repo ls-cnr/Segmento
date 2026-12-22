@@ -10,13 +10,19 @@ Segmento is distributed WITHOUT ANY WARRANTY; without even the implied warranty
 of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 */
 
-/* Segmento — Settings ▸ Keyboard: the keys of the four intentions of a drag (Constrain, Variant, Ignore, Special)
- * and the shortcuts of the tools and of the commands, each one changed by pressing the new keys (js/keymap.js). */
+/* Segmento — Settings ▸ Keyboard: the shortcuts of the tools and of the commands, in tabs by subject, each one
+ * changed by pressing the new keys (js/keymap.js). */
 (function () {
   'use strict';
   const tr = (k, p) => I18n.t(k, p);
   const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const INTENTS = ['constrain', 'alternate', 'free', 'special'];
+  const TABS = ['tools', 'file', 'edit', 'format', 'arrange', 'view', 'panels'];
+  // the tab of a command, from its menu; the parts of the window (side panels, inspector) have their own
+  const tabOf = (id) => {
+    const [, menu, name] = /menu\.(\w+)\.(\w+)/.exec(id) || [];
+    if (menu === 'inspectors' || (menu === 'view' && /^(hideSidebar|showSidebar|layers|guides|outline|selection)$/.test(name))) return 'panels';
+    return menu === 'canvas' ? 'view' : TABS.includes(menu) ? menu : 'file';
+  };
   const MODKEYS = new Set(['Shift', 'Alt', 'Meta', 'Control', 'CapsLock', 'Fn']);
 
   // the shortcuts: tools (a single key) and the commands of the menus (with their modifiers)
@@ -32,34 +38,31 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const SettingsKeys = window.SettingsKeys = {
     fill(page, back) {
       if (!page || !window.Keymap) return;
+      let tab = 'tools';
       const draw = (note = '') => {
-        const { tools, menus } = items(), m = Keymap.mods(), q = (page.querySelector('[data-keys-search]')?.value || '').trim().toLowerCase();
-        const row = (x) => `<tr data-key-row="${esc(x.id)}"${q && !x.name.toLowerCase().includes(q) ? ' hidden' : ''}><td>${esc(x.name)}</td>` +
-          `<td><button type="button" class="push key-combo" data-key-id="${esc(x.id)}"${x.tool ? ' data-key-tool' : ''}>${esc(label(Keymap.combo(x.id, x.def)))}</button>` +
-          `${Keymap.custom(x.id) ? ` <button type="button" class="push key-reset" data-key-reset="${esc(x.id)}" title="${esc(tr('keys.reset'))}">↺</button>` : ''}</td></tr>`;
+        const { tools, menus } = items(), typed = page.querySelector('[data-keys-search]')?.value || '', q = typed.trim().toLowerCase();
+        // a search looks in every tab
+        const list = [...tools, ...menus].filter(x => q ? x.name.toLowerCase().includes(q) : (x.tool ? 'tools' : tabOf(x.id)) === tab);
+        const row = (x) => `<div class="key-row" data-key-row="${esc(x.id)}"><span title="${esc(x.name)}">${esc(x.name)}</span>` +
+          `${Keymap.custom(x.id) ? `<button type="button" class="push key-reset" data-key-reset="${esc(x.id)}" title="${esc(tr('keys.reset'))}" aria-label="${esc(tr('keys.reset'))}">↺</button>` : ''}` +
+          `<button type="button" class="push key-combo" data-key-id="${esc(x.id)}"${x.tool ? ' data-key-tool' : ''}>${esc(label(Keymap.combo(x.id, x.def)))}</button></div>`;
         page.innerHTML =
-          `<h4 data-i18n="keys.modsTitle">${esc(tr('keys.modsTitle'))}</h4><p class="hint">${esc(tr('keys.modsHint'))}</p>` +
-          INTENTS.map(k => `<div class="settings-row"><label for="keys-mod-${k}">${esc(tr('keys.intent.' + k))}</label><select class="popup" id="keys-mod-${k}" data-key-mod="${k}">` +
-            Keymap.MOD_CHOICES.map(v => `<option value="${v}"${m[k] === v ? ' selected' : ''}>${esc(Keymap.choiceLabel(v))}</option>`).join('') + `</select></div>`).join('') +
+          `<div class="keys-tabs" role="tablist">${TABS.map(t => `<button type="button" role="tab" data-keys-tab="${t}" aria-selected="${!q && t === tab}">${esc(tr('keys.tab.' + t))}</button>`).join('')}</div>` +
+          `<div class="keys-list" role="tabpanel">${list.map(row).join('') || `<p class="keys-empty">${esc(tr('keys.noMatch'))}</p>`}</div>` +
           `<p class="hint key-note" data-key-note role="status">${esc(note)}</p>` +
           `<p class="hint">${esc(tr('keys.recordHint'))}</p>` +
-          `<div class="settings-row"><input class="field" type="search" data-keys-search placeholder="${esc(tr('keys.search'))}" value="${esc(q)}"></div>` +
-          `<table class="keys-table"><tr><th colspan="2">${esc(tr('keys.toolsTitle'))}</th></tr>${tools.map(row).join('')}` +
-          `<tr><th colspan="2">${esc(tr('keys.menusTitle'))}</th></tr>${menus.map(row).join('')}</table>` +
-          `<div class="settings-row"><button type="button" class="push" data-keys-reset-all>${esc(tr('keys.resetAll'))}</button></div>`;
-        const s = page.querySelector('[data-keys-search]'); if (q && s) { s.focus(); s.setSelectionRange(q.length, q.length); }
+          `<div class="settings-row keys-foot"><input class="field" type="search" data-keys-search placeholder="${esc(tr('keys.search'))}" aria-label="${esc(tr('keys.search'))}" value="${esc(typed)}"><button type="button" class="push" data-keys-reset-all>${esc(tr('keys.resetAll'))}</button></div>`;
       };
       const nameOf = (id) => { const { tools, menus } = items(); return ([...tools, ...menus].find(x => x.id === id) || {}).name || id; };
       const stop = () => { back._recording = null; page.querySelector('.key-combo.recording')?.classList.remove('recording'); };
-      page.addEventListener('change', (e) => {
-        const sel = e.target.closest('[data-key-mod]'); if (!sel) return;
-        const k = sel.dataset.keyMod;
-        if (Keymap.setMod(k, sel.value)) { draw(); return; }
-        const other = INTENTS.find(x => x !== k && Keymap.mods()[x] === sel.value);
-        draw(tr('keys.modTaken', { other: tr('keys.intent.' + other) }));
+      page.addEventListener('input', (e) => {
+        if (!e.target.closest('[data-keys-search]')) return;
+        const at = e.target.selectionStart; stop(); draw();
+        const f = page.querySelector('[data-keys-search]'); f.focus(); f.setSelectionRange(at, at);
       });
-      page.addEventListener('input', (e) => { if (e.target.closest('[data-keys-search]')) draw(); });
       page.addEventListener('click', (e) => {
+        const t = e.target.closest('[data-keys-tab]');
+        if (t) { stop(); tab = t.dataset.keysTab; page.querySelector('[data-keys-search]').value = ''; draw(); page.querySelector(`[data-keys-tab="${tab}"]`).focus(); return; }
         const reset = e.target.closest('[data-key-reset]');
         if (reset) { Keymap.setCombo(reset.dataset.keyReset, null); draw(); return; }
         if (e.target.closest('[data-keys-reset-all]')) { if (confirm(tr('keys.resetAllConfirm'))) { Keymap.reset(); draw(); } return; }

@@ -57,4 +57,19 @@ test.describe('63 Segni dei campi colore', () => {
     await page.reload(); await page.waitForFunction(() => window.ModernUI?.ready && window.App?.doc);
     expect(await page.evaluate(() => [ViewPrefs.colorMarks(), document.body.classList.contains('color-marks')])).toEqual([false, false]);
   });
+
+  test('63.4 il secondo clic sul campo chiude il pannello, il terzo lo riapre: colori, forma, carattere, tratteggio', async ({ omni, page }) => {
+    const a = await omni.drawShape(100, 100, 140, 90);
+    await page.evaluate((id) => { const o = App.find(id); o.text = 'Nota'; o.fill = { ...o.fill, type: 'solid' }; App.select([id]); App.changed(); }, a.id);
+    const open = page.locator('#inspector .field-popover:popover-open');
+    for (const [id, sel] of [['fill', 'button.field-color'], ['stroke', 'button.field-color'], ['stroke', 'button.field-preview'], ['shape', 'button.field-shape'], ['text', 'button.field-color'], ['text', 'button.field-font']]) {
+      const b = (await omni.openPane(id)).locator(sel).first(); await b.scrollIntoViewIfNeeded();
+      for (const n of [1, 0, 1, 0]) { await b.click(); await expect(open, `${id} ${sel}`).toHaveCount(n); await expect(b).toHaveAttribute('aria-expanded', String(!!n)); }
+    }
+    // dopo una scelta un clic riapre subito; da un campo all'altro basta un clic
+    const f = (await omni.openPane('fill')).locator('button.field-color').first(), s = (await omni.openPane('stroke')).locator('button.field-color');
+    await f.click(); await open.locator('[data-palette-color]').first().click(); await expect(open).toHaveCount(0);
+    await f.click(); await expect(open).toHaveCount(1); await page.keyboard.press('Escape');
+    await s.click(); await expect(s).toHaveAttribute('aria-expanded', 'true');
+  });
 });

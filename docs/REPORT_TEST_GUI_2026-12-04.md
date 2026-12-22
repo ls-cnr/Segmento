@@ -3481,3 +3481,18 @@ Dopo la correzione: 3.11.15 e 3.7.3 rilanciati passano in entrambi i browser; la
 
 - Chromium 34.8–34.10 e 52.2–52.5, WebKit 3.17.7–3.17.10 e 6.4–6.7: 30 secondi scaduti, quasi sempre già all'apertura della pagina, in gruppi vicini. Probabile rallentamento del computer.
 - Rilanciate per intero le sezioni toccate (chromium 34 e 52, webkit 3.17 e 6): 42 test, tutti passati. La suite completa non è stata ripetuta.
+
+## 2026-12-22 — Pannelli dei campi che si richiudono, Tastiera a schede (branch `refactoring`)
+
+- **Campi con pannello** (colori, forma, carattere, tratteggio): il secondo clic chiude il pannello; prima lo chiudeva e lo riapriva subito.
+- **Impostazioni ▸ Tastiera:** sette schede per concetto, due colonne, senza scorrimento; la ricerca guarda in tutte.
+- **Tasti del trascinamento:** tolta la sezione e la possibilità di cambiarli; valgono sempre quelli di partenza, anche per chi li aveva cambiati.
+
+**Test:** nuovo 63.4; riscritto 49.3, aggiornato 49.4.
+
+**Suite completa:** nessun difetto.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1163 | 0 | 1 | 1164 |
+| webkit | 1163 | 0 | 1 | 1164 |

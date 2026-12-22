@@ -844,7 +844,7 @@ File: `tests/gui/BS-impostazioni-tasti.spec.mjs`. Codice: `js/keymap.js`, `js/se
 |---|---|
 | 49.1 | «Salva in libreria» di una forma Computed: compare nell'elenco di Computed con anteprima e icona script, si inserisce con le proprietà salvate, lo stesso nome sostituisce, resta fra le sessioni, «Rimuovi» la toglie |
 | 49.2 | Impostazioni ▸ Generale ▸ «Righelli nei documenti nuovi»: i documenti nuovi si aprono con i righelli; resta fra le sessioni |
-| 49.3 | Impostazioni ▸ Tastiera: i tasti di Vincola, Variante, Ignora, Speciale si scelgono; due intenzioni non possono avere gli stessi; i nuovi tasti valgono nel trascinamento e restano |
+| 49.3 | Tastiera: comandi in sette schede per concetto (Strumenti, File, Modifica, Formato, Disponi, Vista, Pannelli), ognuno una volta sola, senza scorrimento e con la stessa altezza; la ricerca guarda in tutte. I tasti del trascinamento non si cambiano più (2026-12-22) |
 | 49.4 | Scorciatoia di un comando cambiata premendo i nuovi tasti; vale subito; chi l'aveva la perde («Tolto da…»); ↺ e «Ripristina tutti» |
 | 49.5 | Tasto di uno strumento: solo una lettera o una cifra senza modificatori; vale subito, il vecchio no |
 
@@ -1081,3 +1081,4 @@ File: `tests/gui/C6-segni-colore.spec.mjs`. Codice: `js/fields.js` (`colorPopove
 | 63.1 | Rettangolo per il riempimento, linea per il tratto, «Aa» per il testo, nel campo e nella palette, che dice nel titolo cosa si colora |
 | 63.2 | Un colore chiaro di linea o testo ha un contorno sottile, senza fondo; colori diversi nella selezione multipla |
 | 63.3 | L'interruttore in Impostazioni ▸ Generale riporta i campi di prima, e la scelta resta fra le sessioni |
+| 63.4 | Il secondo clic sul campo chiude il pannello, il terzo lo riapre: colori, forma, carattere, tratteggio; dopo una scelta un clic lo riapre subito |

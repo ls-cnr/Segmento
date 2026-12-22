@@ -9,6 +9,8 @@ async function openKeys(page) {
   await expect(sheet(page).locator('[data-settings-page="keys"]')).toBeVisible();
 }
 
+const keysTab = async (page, t) => { await sheet(page).locator(`[data-keys-tab="${t}"]`).click(); await expect(sheet(page).locator(`[data-keys-tab="${t}"]`)).toHaveAttribute('aria-selected', 'true'); };
+
 test.describe('49 Libreria Computed e impostazioni della tastiera', () => {
   test('49.1 una forma Computed si salva in libreria: compare nell\'elenco di Computed con l\'anteprima, si inserisce com\'era, si toglie', async ({ omni, page }) => {
     const id = await page.evaluate(async () => {
@@ -55,25 +57,33 @@ test.describe('49 Libreria Computed e impostazioni della tastiera', () => {
     expect(await page.evaluate(() => App.showRulers)).toBe(false);
   });
 
-  test('49.3 i tasti di Vincola, Variante, Ignora e Speciale si scelgono; due intenzioni non possono avere gli stessi', async ({ omni, page }) => {
+  test('49.3 comandi in schede per concetto: tutti e una volta sola, senza scorrimento, stessa altezza; la ricerca guarda in tutte; niente tasti del trascinamento', async ({ omni, page }) => {
+    // una scelta fatta quando i tasti del trascinamento si potevano cambiare non vale più
+    await page.evaluate(() => localStorage.setItem('segmento.modKeys', JSON.stringify({ constrain: 'shift+primary' })));
+    expect(await page.evaluate(() => [Interact.intents({ shiftKey: true }).constrain, Keymap.modLabel('constrain')])).toEqual([true, '⇧']);
     await openKeys(page);
-    await sheet(page).locator('[data-key-mod="constrain"]').selectOption('alt');
-    await expect(sheet(page).locator('[data-key-note]')).toContainText('Variante');
-    expect(await page.evaluate(() => Keymap.mods().constrain)).toBe('shift');
-    await sheet(page).locator('[data-key-mod="constrain"]').selectOption('shift+primary');
-    const I = await page.evaluate((mk) => ({ shift: Interact.intents({ shiftKey: true }).constrain, both: Interact.intents({ shiftKey: true, [mk]: true }).constrain }), process.platform === 'darwin' ? 'metaKey' : 'ctrlKey');
-    expect(I).toEqual({ shift: false, both: true });
-    await page.reload(); await page.waitForFunction(() => window.ModernUI?.ready);
-    expect(await page.evaluate(() => Keymap.mods().constrain)).toBe('shift+primary');
-    // con i nuovi tasti il trascinamento vincolato va su un asse solo
-    const a = await omni.drawShape(100, 100, 80, 60);
-    await omni.dragObj(a.id, 120, 30, { mods: ['Shift', MODK] });
-    const o = await omni.obj(a.id);
-    expect(o.y).toBe(100);
+    await expect(sheet(page).locator('[data-key-mod]')).toHaveCount(0);
+    const tabs = sheet(page).locator('[data-keys-tab]');
+    await expect(tabs).toHaveText(['Strumenti', 'File', 'Modifica', 'Formato', 'Disponi', 'Vista', 'Pannelli']);
+    const seen = [], heights = new Set();
+    for (const t of ['tools', 'file', 'edit', 'format', 'arrange', 'view', 'panels']) {
+      await keysTab(page, t);
+      const r = await sheet(page).locator('.keys-list').evaluate(l => ({ ids: [...l.querySelectorAll('[data-key-row]')].map(x => x.dataset.keyRow), scroll: l.scrollHeight > l.clientHeight, page: (p => p.scrollHeight > p.clientHeight + 1)(l.closest('.settings-page')), h: l.closest('.settings-sheet').offsetHeight }));
+      expect(r.ids.length, t).toBeGreaterThan(0); expect([r.scroll, r.page], t).toEqual([false, false]);
+      seen.push(...r.ids); heights.add(r.h);
+    }
+    expect(heights.size).toBe(1);
+    const all = await page.evaluate(() => [...TOOLS_LIST.filter(t => t.key).map(t => 'tool:' + t.id), 'tool:guides', ...UI.ALL_SHORTCUTS.map(i => 'menu:' + i.label)]);
+    expect([...seen].sort()).toEqual([...all].sort());
+    const q = sheet(page).locator('[data-keys-search]'); await q.pressSequentially('righelli');
+    await expect(sheet(page).locator('[data-key-row]')).toHaveCount(1); await expect(q).toBeFocused();
+    await expect(sheet(page).locator('[data-key-row="menu:menu.view.rulers"]')).toBeVisible();
+    await q.fill('zzz'); await expect(sheet(page).locator('.keys-empty')).toBeVisible();
+    await keysTab(page, 'file'); await expect(q).toHaveValue('');
   });
 
   test('49.4 una scorciatoia di un comando si cambia premendo i nuovi tasti; chi l\'aveva la perde; Ripristina la riporta', async ({ omni, page }) => {
-    await openKeys(page);
+    await openKeys(page); await keysTab(page, 'view');
     const btn = sheet(page).locator('[data-key-id="menu:menu.view.rulers"]');
     await btn.click();
     await expect(btn).toHaveText('Premi i tasti…');
@@ -86,7 +96,7 @@ test.describe('49 Libreria Computed e impostazioni della tastiera', () => {
     // ⌘R non è più dei righelli
     expect(await page.evaluate(() => UI.ALL_SHORTCUTS.some(i => i.label === 'menu.view.rulers' && UI.normalize(UI.shortcutOf(i)) === 'cmd+r'))).toBe(false);
     // una scorciatoia già usata passa al nuovo comando
-    await openKeys(page);
+    await openKeys(page); await keysTab(page, 'view');
     const grid = await page.evaluate(() => UI.ALL_SHORTCUTS.find(i => i.label !== 'menu.view.rulers' && /^cmd\+[a-z]$/.test(i.sc)).label);
     const other = await page.evaluate((l) => UI.ALL_SHORTCUTS.find(i => i.label === l).sc, grid);
     await sheet(page).locator('[data-key-id="menu:menu.view.rulers"]').click();
@@ -96,7 +106,7 @@ test.describe('49 Libreria Computed e impostazioni della tastiera', () => {
     await page.reload(); await page.waitForFunction(() => window.ModernUI?.ready);
     expect(await page.evaluate(() => Keymap.combo('menu:menu.view.rulers'))).toBe(await page.evaluate((o) => o, other));
     // ↺ e «Ripristina tutti»
-    await openKeys(page);
+    await openKeys(page); await keysTab(page, 'view');
     await sheet(page).locator('[data-key-reset="menu:menu.view.rulers"]').click();
     expect(await page.evaluate(() => Keymap.combo('menu:menu.view.rulers'))).toBe('cmd+r');
     page.removeAllListeners('dialog'); page.once('dialog', d => d.accept());

@@ -330,7 +330,7 @@
   }
   function bindPopovers(root, { colors, colorLabel, choose, step, editAngle, shapes, chooseShape, fonts, hasFont }) {
     const scroll = root.querySelector('.ins-scroll');
-    let scrollAtOpen, angleEdit, drag, skipClick, optionSearch = '', lastOptionKey = 0, cancelAngle = false;
+    let scrollAtOpen, angleEdit, drag, skipClick, pressedAt = 0, optionSearch = '', lastOptionKey = 0, cancelAngle = false;
     const triggerFor = (panel) => panel.previousElementSibling;
     const groupFor = (panel) => panel.closest('[data-angle-key]');
     const open = (trigger, panel) => {
@@ -355,6 +355,7 @@
       if (!panel.matches('.field-popover')) return;
       const opened = ev.newState === 'open';
       triggerFor(panel).setAttribute('aria-expanded', String(opened));
+      if (!opened) panel._closedAt = performance.now();
       if (!opened && groupFor(panel)) {
         const edit = angleEdit;
         angleEdit = null;
@@ -368,6 +369,8 @@
       angleEdit ??= editAngle(group.dataset.angleKey, group);
       angleEdit?.preview(value);
     };
+    // some browsers close an open panel just before they report the press that closes it: a short margin
+    root.addEventListener('pointerdown', () => { pressedAt = performance.now() - 50; }, true);
     root.addEventListener('pointerdown', (ev) => {
       skipClick = null;
       const surface = ev.target.closest('.field-angle-face, button.field-angle');
@@ -411,6 +414,7 @@
         if (trigger === skipClick) { skipClick = null; return; }
         const panel = trigger.nextElementSibling;
         if (panel.matches(':popover-open')) { panel.hidePopover(); return; }
+        if (ev.detail && panel._closedAt >= pressedAt) { panel._closedAt = 0; return; } // this same click has just closed it, as a click outside the panel
         const palette = panel.querySelector('[data-palette-role]');
         if (palette) {
           const current = palette.dataset.value || '';
@@ -546,6 +550,8 @@
       if (scroll.scrollTop !== scrollAtOpen) closePopover(root);
     });
     window.addEventListener('resize', () => closePopover(root));
+    // closed by a choice made in it, not by a press outside: the next click on its field opens it again
+    root.addEventListener('click', ev => { const panel = ev.target.closest('.field-popover'); if (panel) panel._closedAt = 0; });
   }
 
   /* ---------- values typed by people ---------- */
