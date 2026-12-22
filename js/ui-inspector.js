@@ -813,6 +813,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       palette.dataset.value = mixed ? '' : color || '';
       colorTrigger.classList.toggle('mixed', mixed);
       colorTrigger.style.setProperty('--sample', mixed || !color ? '#000000' : color);
+      colorTrigger.classList.toggle('light', !mixed && Fields.lightColor(color));
       colorTrigger.setAttribute('aria-label', `${tr(colorTrigger.dataset.i18nAriaLabel)}: ${mixed ? tr('common.mixed') : color || '—'}`);
     }
     const fontTrigger = $('button.field-font', ins);

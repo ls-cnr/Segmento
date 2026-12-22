@@ -1710,6 +1710,8 @@ SegmentoLocales.it = {
   "settings.language": "Lingua",
   "settings.languageHint": "La lingua di menu, pannelli e messaggi, e dei nomi dati ai nuovi oggetti. Cambia subito in tutte le finestre; i documenti esistenti conservano i loro nomi.",
   "settings.newRulers": "Righelli nei documenti nuovi",
+  "settings.colorMarks": "Segni diversi per i colori di riempimento, tratto e testo",
+  "settings.colorMarksHint": "Nell'inspector il campo del colore mostra un rettangolo per il riempimento, una linea per il tratto e «Aa» per il testo.",
   "settings.newRulersHint": "Un documento nuovo si apre con i righelli visibili; ⌘R li mostra o li nasconde quando serve.",
   "settings.tab.keys": "Tastiera",
   "keys.modsTitle": "Tasti durante il trascinamento",

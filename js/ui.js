@@ -998,6 +998,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           <p class="hint" data-i18n="settings.startZoomHint"></p>
           <div class="settings-row"><label class="check"><input type="checkbox" id="settings-rulers"><span data-i18n="settings.newRulers"></span></label></div>
           <p class="hint" data-i18n="settings.newRulersHint"></p>
+          <div class="settings-row"><label class="check"><input type="checkbox" id="settings-color-marks"><span data-i18n="settings.colorMarks"></span></label></div>
+          <p class="hint" data-i18n="settings.colorMarksHint"></p>
         </div>
         <div class="modal-body settings-page" id="settings-page-keys" data-settings-page="keys" role="tabpanel" aria-labelledby="settings-tab-keys" hidden></div>
         <div class="modal-btns"><button type="button" class="push primary" data-settings-close data-i18n="common.done"></button></div></div>`;
@@ -1010,6 +1012,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       zoom.addEventListener('change', () => { StartZoom.mode = zoom.value; });
       const rulers = $('#settings-rulers', back); rulers.checked = ViewPrefs.rulers();
       rulers.addEventListener('change', () => { ViewPrefs.rulers(rulers.checked); });
+      const marks = $('#settings-color-marks', back); marks.checked = ViewPrefs.colorMarks();
+      marks.addEventListener('change', () => { ViewPrefs.colorMarks(marks.checked); });
       window.Updater?.fillSettings($('#settings-page-general', back)); // js/updater.js
       window.SettingsKeys?.fill($('[data-settings-page="keys"]', back), back); // js/settings-keys.js
       const show = (t) => $$('[data-settings-tab]', back).forEach(b => { const on = b.dataset.settingsTab === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); $(`[data-settings-page="${b.dataset.settingsTab}"]`, back).hidden = !on; });
@@ -1046,13 +1050,19 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     },
   };
   // Whether a new document opens with the rulers shown (Settings ▸ General); without a choice, the saved defaults say.
-  const NEW_RULERS = 'segmento.newRulers';
+  const NEW_RULERS = 'segmento.newRulers', COLOR_MARKS = 'segmento.colorMarks';
   const ViewPrefs = window.ViewPrefs = {
     rulers(v) {
       if (v !== undefined) { kept.set(NEW_RULERS, v ? '1' : '0'); return !!v; }
       const s = kept.get(NEW_RULERS); return s === '1' ? true : s === '0' ? false : !!App.defaults?.view?.showRulers;
     },
+    // whether the colour fields of the inspector show what they colour (fill, stroke, text): on unless turned off
+    colorMarks(v) {
+      if (v !== undefined) { kept.set(COLOR_MARKS, v ? '1' : '0'); document.body.classList.toggle('color-marks', !!v); }
+      return kept.get(COLOR_MARKS) !== '0';
+    },
   };
+  document.body.classList.toggle('color-marks', ViewPrefs.colorMarks());
   App.listeners.push((e) => { if (e && e.zoom) kept.set(LAST_ZOOM, String(Math.round(App.zoom * 1000) / 1000)); });
 
   /* =================== defaults =================== */

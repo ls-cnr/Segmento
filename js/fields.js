@@ -265,9 +265,14 @@
     </span>`;
   };
 
+  // What the colour is for shows in the field and in its palette (body.color-marks, Settings ▸ General): a full
+  // rectangle for the fill, a line for the stroke, «Aa» for the text (css/modern.css, «colour marks»).
+  const COLOR_ROLES = { fill: 'pane.fill', stroke: 'pane.stroke', text: 'pane.text' };
+  const lightColor = (hex) => { const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || ''); return !!m && 0.299 * parseInt(m[1], 16) + 0.587 * parseInt(m[2], 16) + 0.114 * parseInt(m[3], 16) > 205; };
+  const colorMark = '<b aria-hidden="true">Aa</b>';
   const colorPopover = (k, label, role, binding = 'k') =>
-    fieldPopover('field-color-' + (binding === 'k' ? '' : binding + '-') + k, label, `<div class="field-palette-heading"><span data-i18n="ins.documentPalette"></span><output></output></div><div class="field-palette" data-palette-role="${role}" data-palette-key="${k}" data-palette-binding="${esc(binding)}"></div>`,
-      `<span class="field-color-sample"></span>${fieldIcon('expand_more')}`, 'field-color');
+    fieldPopover('field-color-' + (binding === 'k' ? '' : binding + '-') + k, label, `${COLOR_ROLES[role] ? `<div class="field-color-title"><span class="field-color-sample">${colorMark}</span><strong data-i18n="${COLOR_ROLES[role]}"></strong></div>` : ''}<div class="field-palette-heading"><span data-i18n="ins.documentPalette"></span><output></output></div><div class="field-palette" data-palette-role="${role}" data-palette-key="${k}" data-palette-binding="${esc(binding)}"></div>`,
+      `<span class="field-color-sample">${colorMark}</span>${fieldIcon('expand_more')}`, 'field-color' + (COLOR_ROLES[role] ? ' mark-' + role : ''));
   const shapePicker = (label, key = 'shape') =>
     fieldPopover('field-' + key, label, '<div class="shape-picker"></div>', '<span class="field-shape-preview"></span>', 'field-shape');
   const menuArrows = '<span class="field-menu-arrows" aria-hidden="true"></span>';
@@ -412,8 +417,9 @@
           const mixed = trigger.classList.contains('mixed');
           palette.innerHTML = colors(palette.dataset.paletteRole).map(c => {
             const label = esc(colorLabel(c));
-            return `<button type="button" data-palette-color="${esc(c)}" aria-label="${label}" title="${label}" aria-pressed="${!mixed && c.toLowerCase() === current.toLowerCase()}" style="--sample:${esc(c)}"></button>`;
+            return `<button type="button" data-palette-color="${esc(c)}"${lightColor(c) ? ' class="light"' : ''} aria-label="${label}" title="${label}" aria-pressed="${!mixed && c.toLowerCase() === current.toLowerCase()}" style="--sample:${esc(c)}">${colorMark}</button>`;
           }).join('');
+          panel.style.setProperty('--sample', current || '#000000'); panel.classList.toggle('light', !mixed && lightColor(current)); panel.classList.toggle('mixed', mixed);
           panel.querySelector('output').textContent = mixed ? tr('common.mixed') : current.toUpperCase();
         }
         const grid = panel.querySelector('.shape-picker');
@@ -1259,5 +1265,5 @@
   // the catalogue: type name → markup; read-only from outside (the tests check the names against the specification)
   const controlTypes = () => Object.keys(inspectorControls);
   // the catalogue (the factory and its bindings); the builders of single parts (num, range, check, …) stay inside
-  window.Fields = { controlTypes, bindText, setText, PALETTE, CANVAS_PALETTE, colorInput, miniWell, lab, indexedValues, setPairLink, setSegmentedValue, bindNumberPairs, normalizeAngle, toDialAngle, fromDialAngle, fontPreview, cssFontName, updateSelectPreview, bindPopovers, closePopover, inspectorControl, inspectorRows, setListItems, setTags, bindTags, bindInspectorHelp, bindDates, syncDate, arrowPreview, parseNum, showNum, form, table, esc };
+  window.Fields = { lightColor, controlTypes, bindText, setText, PALETTE, CANVAS_PALETTE, colorInput, miniWell, lab, indexedValues, setPairLink, setSegmentedValue, bindNumberPairs, normalizeAngle, toDialAngle, fromDialAngle, fontPreview, cssFontName, updateSelectPreview, bindPopovers, closePopover, inspectorControl, inspectorRows, setListItems, setTags, bindTags, bindInspectorHelp, bindDates, syncDate, arrowPreview, parseNum, showNum, form, table, esc };
 })();

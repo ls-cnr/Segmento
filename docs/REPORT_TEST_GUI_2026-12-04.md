@@ -3464,3 +3464,20 @@ Dopo la correzione: 3.11.15 e 3.7.3 rilanciati passano in entrambi i browser; la
 | webkit | 1158 | 1 | 1 | 1160 |
 
 - 3.7.1c si aspettava i box di prima nella selezione multipla: aggiornato, la sezione 33 passa nei due browser.
+
+## 2026-12-22 — Segni diversi per i colori di riempimento, tratto e testo (branch `refactoring`)
+
+- **Campo e palette:** rettangolo pieno per il riempimento, linea per il tratto, «Aa» per il testo; la palette ha nel titolo il segno e il nome. I colori molto chiari di linee e testi hanno un contorno sottile.
+- **Interruttore:** Impostazioni ▸ Generale, acceso in partenza; spento, i campi tornano come prima.
+
+**Test:** nuovi 63.1–63.3.
+
+**Suite completa:** 15 test oltre il tempo massimo, nessun controllo fallito.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1155 | 7 | 1 | 1163 |
+| webkit | 1154 | 8 | 1 | 1163 |
+
+- Chromium 34.8–34.10 e 52.2–52.5, WebKit 3.17.7–3.17.10 e 6.4–6.7: 30 secondi scaduti, quasi sempre già all'apertura della pagina, in gruppi vicini. Probabile rallentamento del computer.
+- Rilanciate per intero le sezioni toccate (chromium 34 e 52, webkit 3.17 e 6): 42 test, tutti passati. La suite completa non è stata ripetuta.

@@ -1710,6 +1710,8 @@ SegmentoLocales.en = {
   "settings.language": "Language",
   "settings.languageHint": "The language of menus, panels and messages, and of the names given to new objects. It changes at once in every window; existing documents keep their names.",
   "settings.newRulers": "Rulers in new documents",
+  "settings.colorMarks": "Different marks for fill, stroke and text colors",
+  "settings.colorMarksHint": "In the inspector the color field shows a rectangle for the fill, a line for the stroke and «Aa» for the text.",
   "settings.newRulersHint": "A new document opens with the rulers shown; ⌘R shows or hides them when needed.",
   "settings.tab.keys": "Keyboard",
   "keys.modsTitle": "Keys while dragging",

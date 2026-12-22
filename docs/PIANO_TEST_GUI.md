@@ -1071,3 +1071,13 @@ Aggiornati ai box nuovi: 2.1.x, 2.10.1, 2.11.15, 3.2.x, 3.4.4, 3.7.x, 3.9.1, 3.1
 - **59.6:** Coolors ha descrizione e link al sito, e niente «Importa:».
 - **59.9:** nel browser una pagina di Typespiration si incolla nella scheda Design Tokens.
 - **59.11** (nuovo): importare in uno stile nuovo, o al posto dei colori o dei font dello stile in uso, che tiene nome e sagome; un passo di annulla; nella scheda Coolors un testo senza colori non si importa.
+
+## 63. Segni dei campi colore (branch `refactoring`, 2026-12-22)
+
+File: `tests/gui/C6-segni-colore.spec.mjs`. Codice: `js/fields.js` (`colorPopover`), `css/modern.css` («colour marks»), `ViewPrefs.colorMarks` in `js/ui.js`.
+
+| # | Caso |
+|---|---|
+| 63.1 | Rettangolo per il riempimento, linea per il tratto, «Aa» per il testo, nel campo e nella palette, che dice nel titolo cosa si colora |
+| 63.2 | Un colore chiaro di linea o testo ha un contorno sottile, senza fondo; colori diversi nella selezione multipla |
+| 63.3 | L'interruttore in Impostazioni ▸ Generale riporta i campi di prima, e la scelta resta fra le sessioni |

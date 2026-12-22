@@ -1007,3 +1007,20 @@ button.sk-shape{cursor:pointer}.sk-shape:hover{border-color:var(--accent);color:
 /* the computer's colour picker: the real input lies, invisible, over its link */
 .sk-system{position:relative;overflow:hidden}.sk-system input{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;opacity:0;cursor:pointer}.sk-system:focus-within{text-decoration:underline}
 .si-about{margin:2px 0 10px;font-size:11.5px;line-height:1.45;color:var(--text-2)}.si-about a{color:var(--accent)}.style-import-sheet .ex-row[hidden]{display:none}
+
+/* colour marks: the colour fields and their palettes show what they colour (Settings, body.color-marks) */
+.field-color-sample b,.field-palette button b,.field-color-title{display:none}
+.color-marks .field-color-title{display:flex;align-items:center;gap:8px;padding:0 0 8px;margin-bottom:6px;border-bottom:1px solid #0000001a;font-size:12.5px}
+.color-marks .field-color-title .field-color-sample{flex:none;width:44px;height:26px}
+.color-marks .mark-fill .field-palette button{border-radius:5px}
+.color-marks .mark-stroke .field-color-sample,.color-marks .mark-text .field-color-sample{display:flex;align-items:center;justify-content:center;background:transparent;box-shadow:none}
+.color-marks .mark-stroke .field-color-sample::before{content:"";flex:1;margin:0 5px;height:4px;border-radius:2px;background:var(--sample)}
+.color-marks .mark-text .field-color-sample b{display:block;font-size:17px;line-height:1;font-weight:700;color:var(--sample)}
+.modern.color-marks #inspector :is(.mark-stroke,.mark-text) .field-palette button{display:flex;align-items:center;justify-content:center;border-radius:5px;border-color:transparent;background:transparent}
+.color-marks .mark-stroke .field-palette button::before{content:"";width:18px;height:4px;border-radius:2px;background:var(--sample)}
+.color-marks .mark-text .field-palette button b{display:block;font-size:14px;line-height:1;font-weight:700;color:var(--sample)}
+/* a light line or text would vanish on white: a thin outline, no ground of its own */
+.color-marks .mark-stroke.light .field-color-sample::before,.color-marks .mark-stroke .field-palette button.light::before{box-shadow:0 0 0 1px #8e8e93}
+.color-marks .mark-text.light .field-color-sample b,.color-marks .mark-text .field-palette button.light b{text-shadow:1px 0 #8e8e93,-1px 0 #8e8e93,0 1px #8e8e93,0 -1px #8e8e93}
+.color-marks .mark-stroke.mixed .field-color-sample::before{background:repeating-linear-gradient(90deg,#8e8e93 0 5px,transparent 5px 9px)}
+.color-marks .mark-text.mixed .field-color-sample b{color:#aeaeb2}
