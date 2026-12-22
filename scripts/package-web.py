@@ -4,12 +4,13 @@
 """Build a standalone static web ZIP, including local startup instructions."""
 from pathlib import Path
 import json
+import re
 import shutil
 import zipfile
 
 root = Path(__file__).resolve().parent.parent
 version = json.loads((root / 'package.json').read_text())['version']
-assert all(c.isdigit() or c == '.' for c in version), 'Invalid release version'
+assert re.fullmatch(r'\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?', version), 'Invalid release version'
 name = 'Segmento-' + version + '-web'
 target = root / 'dist/web' / name
 if target.exists():
