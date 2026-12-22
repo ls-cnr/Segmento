@@ -266,6 +266,7 @@ test.describe('0 Interfaccia generale', () => {
       await expect(m.locator('.modal-title')).toHaveText('Crediti');
       await expect(m).toContainText('Luca Sabatucci'); await expect(m).toContainText('Claude, ChatGPT');
       await expect(m).toContainText(await page.evaluate(() => APP_VERSION));
+      await expect(m.locator('.credits-icon')).toHaveAttribute('src', 'assets/icon.png');
       expect(await m.locator('.credits-icon').evaluate(async i => { await i.decode(); return i.naturalWidth; })).toBe(256);
       await expect(m.locator('[data-credits-repo]')).toHaveAttribute('href', 'https://github.com/ls-cnr/Segmento');
       await expect(m.locator('a[href="LICENSE"]')).toContainText('GNU GPL v3.0');

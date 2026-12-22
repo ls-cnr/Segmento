@@ -3513,3 +3513,15 @@ Dopo la correzione: 3.11.15 e 3.7.3 rilanciati passano in entrambi i browser; la
 |---|---:|---:|---:|---:|
 | chromium | 1163 | 0 | 1 | 1164 |
 | webkit | 1163 | 0 | 1 | 1164 |
+
+## 2026-12-22 — Icona scura per app, favicon e Crediti (branch `refactoring`)
+
+- La versione scura della nuova icona sostituisce quella chiara ovunque: a 16 pixel è la sola in cui le barre si distinguono.
+- App ricompilata (2.0.0): il pacchetto contiene la nuova icona e si avvia.
+
+**Suite completa:** nessun difetto.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1163 | 0 | 1 | 1164 |
+| webkit | 1163 | 0 | 1 | 1164 |
