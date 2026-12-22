@@ -19,13 +19,11 @@ xdotool mousemove 600 700 click 1; sleep 1; xdotool key ctrl+a; sleep 1; shot 2-
 xdotool key ctrl+comma; sleep 1; shot 3-settings
 xdotool key Escape; sleep 1; xdotool key alt+F4; sleep 4; shot 4-close
 if kill -0 $pid 2>/dev/null; then echo "the app is still running after closing its window"; kill $pid; bad=1; fi
+same() { cmp -s "$out/$1.png" "$out/$2.png" && { echo "$3 changed nothing on the screen"; bad=1; }; }
+same 1-open 2-ctrl-a-before-click 'Ctrl+A'; same 2-ctrl-a 3-settings 'Ctrl+,'
 # the AppImage starts too
 chmod +x dist/ci/packages/*.AppImage
 APPIMAGE_EXTRACT_AND_RUN=1 ./dist/ci/packages/*.AppImage /tmp/prova.oc > "$out/appimage.txt" 2>&1 & pid=$!
 waitwin || bad=1
 sleep 4; shot 5-appimage; pkill -f /tmp/appimage_extracted || kill $pid
-if [ $bad = 1 ]; then # what the web view needs here
-  WEBKIT_DISABLE_DMABUF_RENDERER=1 segmento /tmp/prova.oc > "$out/no-dmabuf.txt" 2>&1 & pid=$!
-  waitwin; sleep 3; shot 6-no-dmabuf; kill $pid
-fi
 exit $bad

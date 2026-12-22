@@ -82,8 +82,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     return I18n.keys(mods + (names[key] || key.toUpperCase()));
   }
   function eventCombo(e) {
-    let k = e.code;
-    if (k.startsWith('Key')) k = k.slice(3).toLowerCase();
+    let k = e.code || '';
+    if (!k) k = { ' ': 'space' }[e.key] || String(e.key || '').toLowerCase(); // on-screen keyboards and remote desktops send no code
+    else if (k.startsWith('Key')) k = k.slice(3).toLowerCase();
     else if (k.startsWith('Digit')) k = k.slice(5);
     else k = { Equal: '=', Minus: '-', Quote: "'", Semicolon: ';', BracketLeft: '[', BracketRight: ']', Backslash: '\\', Comma: ',', Period: '.', Slash: '/', Backspace: 'backspace', F2: 'f2', F3: 'f3', F4: 'f4' }[k] || k.toLowerCase();
     const mods = [];

@@ -58,6 +58,15 @@ base.describe('64 Windows e Linux', () => {
     expect(await page.evaluate(() => window.__calls.find(c => c[0] === 'open_recent')[1])).toEqual({ index: 1 });
   });
 
+  base('64.6 una scorciatoia senza la posizione del tasto (tastiera su schermo, desktop remoto) si riconosce dal carattere', async ({ page }) => {
+    const n = await page.evaluate(() => {
+      App.addObject(App.makeShape(80, 80, 120, 80)); App.select([]); App.changed();
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', code: '', ctrlKey: true, bubbles: true, cancelable: true }));
+      return App.selection.length;
+    });
+    expect(n).toBe(1);
+  });
+
   base('64.5 pacchetti: icona per Windows, macOS 12, obiettivi degli aggiornamenti', async () => {
     const file = (p) => readFileSync(new URL('../../' + p, import.meta.url));
     const conf = JSON.parse(file('src-tauri/tauri.conf.json'));

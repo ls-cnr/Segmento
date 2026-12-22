@@ -28,3 +28,6 @@ Add-Type -Namespace W -Name M -MemberDefinition '[DllImport("user32.dll")] publi
 [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep 1
 $p.CloseMainWindow() | Out-Null; Start-Sleep 4; Shot '4-close'
 if (Get-Process segmento -ErrorAction SilentlyContinue) { throw 'the app is still running after closing its window' }
+foreach ($t in @(@('1-open', '2-ctrl-a-before-click', 'Ctrl+A'), @('2-ctrl-a', '3-settings', 'Ctrl+,'))) {
+  if ((Get-FileHash "$out/$($t[0]).png").Hash -eq (Get-FileHash "$out/$($t[1]).png").Hash) { throw "$($t[2]) changed nothing on the screen" }
+}

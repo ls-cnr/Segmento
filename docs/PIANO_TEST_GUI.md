@@ -1095,3 +1095,4 @@ File: `tests/gui/C7-windows-linux.spec.mjs`. Il sistema è simulato nella pagina
 | 64.3 | App per Windows: niente menu nativo né spazio per i pulsanti del Mac; le scorciatoie funzionano nella pagina, Ctrl+S anche da un campo di testo |
 | 64.4 | App per Windows: «Apri recente» e «Salva col nome» nei Comandi |
 | 64.5 | Pacchetti: icona `.ico`, macOS 12, i quattro obiettivi in `latest.json` |
+| 64.6 | Una scorciatoia senza la posizione del tasto (tastiera su schermo, desktop remoto) si riconosce dal carattere |
