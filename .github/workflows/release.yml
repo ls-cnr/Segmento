@@ -1,5 +1,5 @@
 # Builds Segmento for macOS (Apple silicon and Intel), Windows and Linux.
-# By hand (Actions ▸ Release ▸ Run workflow): builds and tries the packages, publishes nothing.
+# By hand (Actions ▸ Release ▸ Run workflow): builds and tries the packages and puts the release together, publishes nothing.
 # On a tag v<version>: also prepares a DRAFT release with the packages; publishing it stays a manual step.
 # With the secret TAURI_SIGNING_PRIVATE_KEY the update packages are signed and latest.json is attached.
 name: Release
@@ -27,9 +27,9 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, package-manager-cache: false }
       - name: Linux libraries
         if: runner.os == 'Linux'
         run: |
@@ -59,34 +59,38 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./scripts/ci/try-windows.ps1
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: 'packages-${{ matrix.id }}', path: dist/ci/packages, if-no-files-found: warn }
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - uses: actions/upload-artifact@v7
+        if: ${{ always() && !matrix.target }}
         with: { name: 'trial-${{ matrix.id }}', path: dist/ci/trial, if-no-files-found: warn }
 
   release:
-    if: github.ref_type == 'tag'
     needs: build
     runs-on: ubuntu-22.04
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, package-manager-cache: false }
+      - uses: actions/download-artifact@v8
         with: { pattern: 'packages-*', path: in, merge-multiple: true }
-      - name: Draft release
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Put the release together
         run: |
-          v="${GITHUB_REF_NAME#v}"; d="dist/release-v$v"
+          v="$(node -p "require('./package.json').version")"; d="dist/release-v$v"
           mkdir -p "$d"; cp in/* "$d/"
           python3 scripts/package-web.py
           if ls "$d"/*.sig >/dev/null 2>&1; then node scripts/latest-json.mjs "$d/latest.json"; fi
           (cd "$d" && rm -f SHA256SUMS && sha256sum * > ../SHA256SUMS && mv ../SHA256SUMS .)
-          notes="docs/release-notes/$v.md"; test -f "$notes" || { echo "missing $notes"; exit 1; }
+          test -f "docs/release-notes/$v.md" || { echo "missing docs/release-notes/$v.md"; exit 1; }
+          (cd "$d" && sha256sum -c SHA256SUMS)
+      - name: Draft release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="${GITHUB_REF_NAME#v}"; d="dist/release-v$v"; notes="docs/release-notes/$v.md"
           pre=""; case "$v" in *-*) pre="--prerelease --latest=false";; esac
           gh release create "$GITHUB_REF_NAME" "$d"/* --draft $pre --title "Segmento $v" --notes-file "$notes"
