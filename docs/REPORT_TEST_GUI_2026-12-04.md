@@ -3539,3 +3539,5 @@ Dopo la correzione: 3.11.15 e 3.7.3 rilanciati passano in entrambi i browser; la
 |---|---:|---:|---:|---:|
 | chromium | 1168 | 0 | 1 | 1169 |
 | webkit | 1168 | 0 | 1 | 1169 |
+
+**Dopo le prove su GitHub:** scorciatoie riconosciute anche quando il sistema non dà la posizione del tasto (64.6). Suite completa: 1169 OK e nessun difetto in Chromium e in WebKit. Quarta prova dei pacchetti riuscita su macOS (Apple e Intel), Windows e Linux; il pacchetto per Apple silicon, compilato su Intel, è stato avviato sul Mac di sviluppo.
