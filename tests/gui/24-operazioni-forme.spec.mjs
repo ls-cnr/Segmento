@@ -186,10 +186,10 @@ test.describe('2.11 Operazioni con le forme', () => {
     await omni.barRun(OPS['Unione']);
     await expect(page.locator('[data-bar-cmd="edit.pointEditor"]')).toBeVisible();
     // dopo il refactoring: come le altre forme (prima mancavano Testo, Ombra, Magneti…)
-    expect(await omni.panes()).toEqual(expect.arrayContaining(['compound', 'geometry', 'fill', 'stroke', 'connections']));
-    await expect(page.locator('[data-add-property="text-group"]')).toBeVisible();
-    await page.locator('[data-add-property="text-group"]').click();
-    expect(await omni.panes()).toEqual(expect.arrayContaining(['text', 'textPosition']));
+    expect(await omni.panes()).toEqual(expect.arrayContaining(['compound', 'geometry', 'stroke', 'fill']));
+    await expect(page.locator('[data-add-property="text"]')).toBeVisible();
+    await page.locator('[data-add-property="text"]').click();
+    expect(await omni.panes()).toEqual(expect.arrayContaining(['text', 'textLayout']));
   });
 
   test('2.11.16 in Livelli la forma combinata mostra le forme originali sotto di sé', async ({ omni, page }) => {

@@ -45,7 +45,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const o = this.makeShape(x - 6, y - 6, 12, 12, 'shape', { shape: 'Circle', multipart: {}, text: '' });
       o.fill = { ...o.fill, type: 'solid', color: '#1d1d1f' }; o.stroke = { ...o.stroke, color: '#1d1d1f', width: 1, pattern: 'solid' };
       o.font = { ...o.font, size: 10, bold: true, color: '#1d1d1f' }; o.shadow = null; o.magnets = null;
-      if (label) { o.text = label; this.fitHub(o); }
+      if (label) o.text = label;
+      this.fitHub(o);
       return o;
     },
     // The style of the centre (multipart.style): a small dot, a circle, a square, a triangle, or a label (a pill around
@@ -55,7 +56,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     fitHub(o) {
       const c = M.center(o), t = String(o.text || '').trim(), st = this.hubStyle(o), dark = '#1d1d1f';
       if (st !== 'label') {
-        const [shape, w, h] = { point: ['Circle', 10, 10], circle: ['Circle', 16, 16], square: ['Rectangle', 12, 12], triangle: ['Triangle', 14, 13] }[st];
+        const [shape, w, h] = { point: ['Circle', 7, 7], circle: ['Circle', 16, 16], square: ['Rectangle', 12, 12], triangle: ['Triangle', 14, 13] }[st];
         Object.assign(o, { shape, radius: 0, w, h, text: '' });
         if (o.stroke.type === 'none') o.stroke = { ...o.stroke, type: 'single', color: dark };
         o.x = c.x - o.w / 2; o.y = c.y - o.h / 2;
@@ -172,11 +173,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
             bind: { read: o => tr('multipart.branches', { n: A().hubBranches(o).length }) } } },
         ],
       });
+    // the centre with its fill and stroke, and the text of a label; in a Script the profile gives fill and text
+    const free = ctx => !(ctx.o?.ptype && A().scriptOf(ctx.o));
+    Inspector.box('multipartBox', ['multipart', ['fill', free], 'stroke', ['text', ctx => free(ctx) && ctx.sel.every(o => A().isHub(o) && A().hubStyle(o) === 'label')]], { title: 'pane.multipart', main: 'multipart' });
     Kinds
       // the centre node of a multipart connection
       .layout('hub', {
-        sections: () => [['multipart', 'open'], ['fill', 'closed'], ['stroke', 'closed'], ...(App.selectedObjects().every(o => App.isHub(o) && App.hubStyle(o) === 'label') ? [['text', 'open']] : []), ['data', 'opt'], ['note', 'opt']],
-        heading: ctx => ({ title: tr('pane.multipart'), subtitle: tr('ins.multipartSubtitle', { n: A().hubBranches(ctx.o).length }), glyph: 'hub' }),
+        sections: [['multipartBox', 'open'], ['data', 'opt'], ['note', 'opt']],
+        heading: ctx => ({ title: tr('pane.multipart'), subtitle: tr('ins.multipartSubtitle', { n: A().hubBranches(ctx.o).length }), glyph: 'multipart' }),
       })
       .bar('hub', { shown: ['multipart.addBranch', '@order', '@style'] });
   }

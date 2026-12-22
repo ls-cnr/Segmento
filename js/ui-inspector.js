@@ -108,7 +108,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const isStyle = editable[0].id.startsWith('style-');
     if (!isStyle) App.checkpoint(Inspector.undoName(path)); // «Annulla Spessore»
     editable.forEach(o => {
-      if (getPath(o, path.split('.')[0]) === undefined && path.includes('.') && !['action', 'image', 'font', 'innerShadow'].includes(path.split('.')[0])) return;
+      if (getPath(o, path.split('.')[0]) === undefined && path.includes('.') && !['action', 'image', 'font', 'innerShadow', 'textShadow'].includes(path.split('.')[0])) return;
       if (path === 'fill.color' && o.fill?.type === 'none') o.fill.type = 'solid';
       if (path.startsWith('font') && !o.font) o.font = M.clone(M.defaultShapeStyle().font);
       if (path === 'lineType' && value !== o.lineType && o.type === 'line') M.leaveOrtho(o, App.find);

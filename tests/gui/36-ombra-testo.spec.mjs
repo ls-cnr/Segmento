@@ -15,22 +15,22 @@ test.describe('3.10 Ombra del testo', () => {
   test('3.10.1 il riquadro si aggiunge dal chip, per forme e testi, non per le linee', async ({ omni, page }) => {
     const id = await shapeWithText(page);
     await expect(omni.pane('textShadow')).toHaveCount(0);
-    await expect(page.locator('[data-add-property="textShadow"]')).toBeVisible();
+    await expect(page.locator('[data-add-property="shadows"]')).toBeVisible();
     await omni.addProperty('textShadow');
     await expect(omni.pane('textShadow')).toBeVisible();
     await expect(omni.pane('textShadow')).toContainText('Ombra del testo');
     expect((await omni.obj(id)).textShadow).toMatchObject({ type: 'drop', color: '#000000', blur: 3, dx: 1, dy: 2 });
-    // l'ombra della sagoma resta spenta: sono due cose diverse
-    expect((await omni.obj(id)).shadow.type).toBe('none');
-    await expect(omni.pane('shadow')).toHaveCount(0);
+    // l'ombra della sagoma è un'altra cosa: si spegne da sola
+    await omni.setField('shadow.type', 'none', 'shadow');
+    expect((await omni.obj(id)).shadow.type).toBe('none'); expect((await omni.obj(id)).textShadow.type).toBe('drop');
     // testo indipendente
     const t = await omni.addText(400, 420, 'Testo'); await omni.key('Escape');
     await page.evaluate((id) => App.select([id]), t.id);
-    await expect(page.locator('[data-add-property="textShadow"]')).toBeVisible();
+    await expect(page.locator('[data-add-property="shadows"]')).toBeVisible();
     // linea
     const l = await omni.drawLine({ x: 100, y: 400 }, { x: 300, y: 400 });
     await page.evaluate((id) => App.select([id]), l.id);
-    await expect(page.locator('[data-add-property="textShadow"]')).toHaveCount(0);
+    await expect(page.locator('[data-add-property="shadows"]')).toHaveCount(0);
   });
 
   test('3.10.2 l\'ombra è delle lettere, non della sagoma', async ({ omni, page }) => {
@@ -39,6 +39,7 @@ test.describe('3.10 Ombra del testo', () => {
     await omni.addProperty('textShadow');
     const css = await textShadowCSS(omni, id);
     expect(css).toContain('1px 2px 3px');
+    await omni.setField('shadow.type', 'none', 'shadow');
     // nessun filtro sulla sagoma
     expect(await omni.svg(id).locator('[filter]').count()).toBe(0);
   });

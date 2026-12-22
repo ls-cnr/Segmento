@@ -29,16 +29,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const degrees = Fields.normalizeAngle(angle);
     return degrees > 180 ? degrees - 360 : degrees;
   };
-  // Optional properties made of several sections: "+ Testo" on a shape, "+ Sagoma" (outline, fill, stroke) on a text.
-  const paneGroups={'text-group':{panes:['text','textPosition'],after:'stroke'},'outline-group':{panes:['shape','fill','stroke'],after:'geometry'}};
   // The sections each kind of selection shows, in order, are its layout in the registry of kinds (Kinds.layout,
   // phase C4); the sections themselves are descriptions in js/inspector.js.
   // Inspector section titles: js/locales, keys pane.<section id>.
-  const paneKey=id=>'pane.'+(id==='layer-props'?'layer':id),paneName=id=>I18n.has(paneKey(id))?tr(paneKey(id)):id;
+  const paneKey=id=>'pane.'+(id==='layer-props'?'layer':id==='multipartBox'?'multipart':id),paneName=id=>I18n.has(paneKey(id))?tr(paneKey(id)):id;
   /* Open/closed inspector sections, remembered across sessions for each kind of selection:
    * shape, line, text, group (groups and combined shapes), multi (multiple selection). All open by default except
    * Geometria and Connessioni. */
-  const PANE_MEMORY='omniclone.inspectorPanes',CLOSED_BY_DEFAULT=['geometry','connections','line-connections'];
+  const PANE_MEMORY='segmento.inspectorPanes.2',CLOSED_BY_DEFAULT=['geometry','connections','line-connections'];
   const paneMemory=(()=>{try{const v=JSON.parse(localStorage.getItem(PANE_MEMORY));return v&&typeof v==='object'?v:{};}catch(e){return {};}})();
   const savePaneMemory=()=>{try{localStorage.setItem(PANE_MEMORY,JSON.stringify(paneMemory));}catch(e){}};
   const paneOpen=(cat,id,def)=>paneMemory[cat]?.[id]??def??!CLOSED_BY_DEFAULT.includes(id);
@@ -61,6 +59,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       $$('[data-cmd="combine"]',ins).forEach(b=>{b.disabled=true;b.title=tr('group.combineSoon');});
       // the sections of the modern inspector only, built from their descriptions (js/inspector.js, phase C4)
       for(const s of Inspector.list({page:null}))if(!paneMap.has(s.id)){const el=Inspector.build(s.id);pool.append(el);paneMap.set(s.id,el);}
+      for(const b of Inspector.boxes()){const el=Inspector.build(b.id);pool.append(el);paneMap.set(b.id,el);}
       stencil.classList.remove('ins-page');$('#sidebar').append(stencil);stencil.hidden=true;
       const rail=document.createElement('nav');rail.id='tool-rail';rail.dataset.i18nAriaLabel='rail.aria';$('.main').prepend(rail);
       rail.innerHTML=`<div class="rail-tools">${[['select','near_me'],['shape','shapes'],['line','conversion_path'],['pen',''],['multipart',''],['text','title']].map(([id,ic])=>`<button class="rail-item" data-tool="${id}" data-rail-tool="${id}"${ta('title','rail.'+id+'Title')}>${id==='multipart'?window.Icons.multipart:id==='pen'?window.Icons.polyline:id==='line'?window.Icons.arrowLine:icon(ic)}<span${tx('rail.'+id)}</span></button>`).join('')}<button class="rail-item" data-rail-object aria-haspopup="true"${ta('title','rail.objectTitle')}>${icon('schema')}<span${tx('rail.object')}</span></button><button class="rail-item" data-rail-model aria-haspopup="true"${ta('title','rail.modelTitle')}>${window.Icons.model}<span${tx('rail.model')}</span></button><button class="rail-item" data-tool="computed" data-rail-tool="computed" aria-haspopup="true"${ta('title','rail.computedTitle')}>${window.Icons.computed}<span${tx('rail.computed')}</span></button></div><div class="rail-panels"><span class="rail-caption"${tx('rail.panels')}</span>${[['layers','layers'],['stencil','category'],['styles','palette'],['commands','menu']].map(([id,ic])=>`<button class="rail-item" data-rail-panel="${id}">${icon(ic)}<span${tx('panel.'+id)}</span></button>`).join('')}</div>`;
@@ -89,7 +88,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         const row=e.target.closest('.canvas-row');if(row&&!e.target.closest('[data-toggle-canvas]')){e.stopImmediatePropagation();A.switchCanvas(+row.dataset.ci);this.selectEntity('area');}
       },true);
       const select=A.select.bind(A);A.select=(...args)=>{this.resetSelectionView();select(...args);};
-      const beginTextEdit=A.beginTextEdit.bind(A);A.beginTextEdit=(o,field)=>{if(o?.type==='line'&&!A.isLocked(o))extraPanes.add(o.id+':label');const result=beginTextEdit(o,field);if(o?.type==='line'&&A.editingId===o.id){this.inspector();paneMap.get('label').classList.remove('collapsed');paneMap.get('text').classList.remove('collapsed');}return result;};
+      const beginTextEdit=A.beginTextEdit.bind(A);A.beginTextEdit=(o,field)=>{if(o?.type==='line'&&!A.isLocked(o))extraPanes.add(o.id+':label').add(o.id+':text');const result=beginTextEdit(o,field);if(o?.type==='line'&&A.editingId===o.id){this.inspector();paneMap.get('label').classList.remove('collapsed');paneMap.get('text').classList.remove('collapsed');}return result;};
       const setTool=A.setTool.bind(A);A.setTool=(...args)=>{this.inspectorOverride=null;this.stencilSelection=null;this.entity=null;if(['shape','line','multipart','text','pen','object','computed'].includes(args[0])&&args[0]!==A.tool)A.select([]);if(args[0]!=='object')$('#object-flyout')?.remove();$('#chooser-flyout')?.remove();setTool(...args);this.inspector();};
       const scroller=$('#scroller');scroller.addEventListener('scroll',()=>this.context(),{passive:true});
       const label=document.createElement('button');label.id='area-caption';label.className='area-caption';label.onclick=()=>this.selectEntity('area');$('#stage').prepend(label);
@@ -145,7 +144,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const add=document.createElement('div');add.id='add-properties';scroll.after(add);
       ins.addEventListener('click',e=>{
         if(e.target.closest('.pane > header')&&this.paneCategory){for(const p of $$('.ins-scroll > .pane',ins))rememberPane(this.paneCategory,p.dataset.pane,!p.classList.contains('collapsed'));savePaneMemory();}
-        const chip=e.target.closest('[data-add-property]');if(chip){const id=chip.dataset.addProperty;for(const o of A.selectedObjects())extraPanes.add(o.id+':'+id);if(!A.selection.length)extraPanes.add('tool:'+id);for(const pid of paneGroups[id]?.panes||[id]){paneMap.get(pid)?.classList.remove('collapsed');rememberPane(this.paneCategory,pid,true);}savePaneMemory();if(id==='text-group'&&A.selection.length===1&&!A.isLocked(A.selectedObjects()[0])){this.inspector();A.beginTextEdit(A.selectedObjects()[0]);return;}if(id==='shadow')P().applyAll('shadow.type','drop');if(id==='fill'||id==='arrowheads'){const ts=A.selectedObjects().filter(o=>!A.isLocked(o)&&(id==='fill'?o.type!=='line'&&(!o.fill||o.fill.type==='none'):o.type==='line'&&!this.paneApplied(o,'arrows')));if(ts.length){A.checkpoint();ts.forEach(o=>{if(id==='fill')o.fill={type:'solid',color:'#ffffff',color2:'#b8c8dc',angle:90,...(o.fill||{}),type:'solid'};else o.head='filledArrow';});A.changed();}}if(id==='textShadow'){const ts=A.selectedObjects().filter(o=>o.type!=='line'&&!A.isLocked(o));if(ts.length){A.checkpoint();ts.forEach(o=>{o.textShadow={type:'drop',color:'#000000',opacity:.5,blur:3,dx:1,dy:2,...(o.textShadow||{}),type:'drop'};});A.changed();}}this.inspector();if(id==='label')A.beginTextEdit(A.selectedLine());}
+        const chip=e.target.closest('[data-add-property]');if(chip){const id=chip.dataset.addProperty;for(const o of A.selectedObjects())extraPanes.add(o.id+':'+id);if(!A.selection.length)extraPanes.add('tool:'+id);paneMap.get(id)?.classList.remove('collapsed');rememberPane(this.paneCategory,id,true);savePaneMemory();const only=A.selectedObjects()[0];if(id==='text'&&A.selection.length===1&&only.type!=='line'&&!A.isLocked(only)){this.inspector();A.beginTextEdit(only);return;}const letters=id==='shadows'&&A.selection.length>0&&A.selectedObjects().every(o=>o.isText);if(id==='shadow'||id==='shadows'&&!letters)P().applyAll('shadow.type','drop');if(id==='fill'||id==='arrowheads'){const ts=A.selectedObjects().filter(o=>!A.isLocked(o)&&(id==='fill'?o.type!=='line'&&(!o.fill||o.fill.type==='none'):o.type==='line'&&!this.paneApplied(o,'arrows')));if(ts.length){A.checkpoint();ts.forEach(o=>{if(id==='fill')o.fill={type:'solid',color:'#ffffff',color2:'#b8c8dc',angle:90,...(o.fill||{}),type:'solid'};else o.head='filledArrow';});A.changed();}}if(id==='textShadow'||letters){const ts=A.selectedObjects().filter(o=>o.type!=='line'&&!A.isLocked(o));if(ts.length){A.checkpoint();ts.forEach(o=>{o.textShadow={...R.TEXT_SHADOW,...(o.textShadow||{}),type:'drop'};});A.changed();}}this.inspector();if(id==='label')A.beginTextEdit(A.selectedLine());}
         const action=e.target.closest('[data-modern-action]')?.dataset.modernAction;if(action&&MODERN_ACTIONS[action])Commands.run(MODERN_ACTIONS[action]);if(action?.startsWith('op-'))Commands.run('shape.'+action.slice(3));
         Inspector.dispatch('click',e);
       });
@@ -272,10 +271,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       case 'data':return !!o.data?.length;
       case 'action':return !!o.action?.type&&o.action.type!=='none';
       case 'note':return !!o.notes;
-      case 'text-group':return !!o.text;
-      case 'outline-group':return this.hasOutline(o);
-    }return false;},
-    paneShown:(id,base)=>paneGroups[id]?paneGroups[id].panes.every(p=>base.includes(p)):base.includes(id),
+      case 'text':return !!o.text;
+      case 'connections':return o.allowConnections===false;
+      case 'outline':return this.hasOutline(o);
+      case 'textPosition':return !!o.isText&&(!!o.textEnvelope||(o.textAlign||'left')!=='left'||(o.vAlign||'middle')!=='middle'||(o.textFit||'resize')!=='resize'||o.wrap===false);
+    }return !!Inspector.boxOf(id)?.parts.some(p=>this.paneApplied(o,p.id));},
     hasOutline:o=>!!o.isText&&((o.fill?.type&&o.fill.type!=='none')||(o.stroke?.type&&o.stroke.type!=='none')||(!!o.shape&&o.shape!=='Rectangle')),
     inspector(){
       if(!this.ready)return;
@@ -291,11 +291,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         title=M.displayName(A.canvas().name);subtitle=tr('ins.areaSubtitle',{n:A.canvas().layers.length});glyph='description';base=['csize','units','grid','cfill','bgimage','cdata','inheritance'];
       }else if(this.stencilSelection&&sel.length&&!(sel.length===1&&Kinds.is(sel[0],'computed')&&sel[0].computed)){
         title=M.stencilName(this.stencilSelection.name);subtitle=tr('ins.stencilSubtitle',{section:M.stencilSection(this.stencilSelection.sec)});glyph='category';
-        base=['geometry','fill','stroke','text','connections'];optional=['shadow','image','magnets','data'];
+        if(sel.length===1)layout=ctx.layout;else{base=['geometry','stroke','fill','text','connections'];optional=['image','shadow','magnets','data'];}
       }else if(!sel.length&&!creating){
         heading.innerHTML=`<div class="empty-inspector">${icon('near_me')}<strong>${esc(tr('ins.noSelection'))}</strong><p>${tr('ins.noSelectionHint')}</p></div>`;
       }else if(creating){
-        const lineTool=A.tool==='line'||A.tool==='multipart';title=tr(A.tool==='multipart'?'rail.multipart':lineTool?'ins.newLine':A.tool==='text'?'ins.newText':'ins.newShape');subtitle=tr('ins.initialStyle');glyph=lineTool?'conversion_path':A.tool==='text'?'title':'shapes';base=lineTool?['stroke','arrowheads','path']:['shape','fill','stroke','text','typography','textPosition'];optional=['shadow','image'];
+        const lineTool=A.tool==='line'||A.tool==='multipart';title=tr(A.tool==='multipart'?'rail.multipart':lineTool?'ins.newLine':A.tool==='text'?'ins.newText':'ins.newShape');subtitle=tr('ins.initialStyle');glyph=lineTool?'conversion_path':A.tool==='text'?'title':'shapes';base=lineTool?['stroke','path','arrowheads']:A.tool==='text'?['text','textLayout','outline']:['shape','stroke','fill','text','textLayout'];optional=lineTool?['shadow']:A.tool==='text'?['shadows']:['image','shadows'];
       }else{
         // one object, several, a group, a reference to a custom shape, a complex object: the layout of its kind
         ({title,subtitle,glyph}=Inspector.heading(ctx));layout=ctx.layout;
@@ -308,28 +308,30 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         // the sections of this kind of selection, in order: open, closed, or optional (added with a "+" button)
         const applied=(id)=>sel.some(o=>extraPanes.has(o.id+':'+id))||sel.some(o=>this.paneApplied(o,id));
         const nonLine=sel.some(o=>o.type!=='line'),anyLine=sel.some(o=>o.type==='line');
-        const when={text:()=>applied('text-group'),outline:()=>applied('outline-group'),anyText:()=>sel.some(o=>o.isText||!!o.text),anyLine:()=>anyLine,nonLine:()=>nonLine,allLines:()=>!nonLine,tableData:()=>sel.length>0&&sel.every(o=>window.DataSheet?.hasData(o))};
+        const when={text:()=>applied('text'),anyText:()=>sel.some(o=>o.isText||!!o.text),anyLine:()=>anyLine,nonLine:()=>nonLine,allLines:()=>!nonLine,tableData:()=>sel.length>0&&sel.every(o=>window.DataSheet?.hasData(o))};
         for(const [id,mode,req] of Kinds.layoutOf(layout)?.sections||[]){
           if(req&&!when[req]())continue;
           if(id==='align'&&sel.every(o=>A.laidOut(o)))continue; // the automatic layout places them
           if(id==='typography'&&sel.some(o=>o.type!=='line'&&A.textModeOf(o)!=='simple'))continue; // Markdown and LaTeX have no typography: not even offered
           if(mode==='opt'){optional.push(id);if(!applied(id))continue;}
-          for(const pid of paneGroups[id]?.panes||[id])if(!base.includes(pid)){base.push(pid);paneDefaults[pid]=mode!=='closed';}
+          if(!base.includes(id)){base.push(id);paneDefaults[id]=mode!=='closed';}
         }
       }
-      if(this.inspectorOverride==='properties'&&sel.length){base=[...new Set([...base,'connections','action','note','data'])];}
+      if(this.inspectorOverride==='properties'&&sel.length){base=[...new Set([...base,base.includes('connections')?'connections':'magnetsConnections','action','note','data'])];}
       this.paneCategory=layout||null;
       const key=[I18n.lang,title,subtitle,creating,this.entity,types.join(),base.join()].join('|');
-      if(title){heading.innerHTML=`<span class="inspector-symbol">${icon(glyph)}</span><div><strong>${esc(title)}</strong><small>${esc(subtitle)}</small></div>`;}
+      if(title){heading.innerHTML=`<span class="inspector-symbol">${glyph==='multipart'?window.Icons.multipart:icon(glyph)}</span><div><strong>${esc(title)}</strong><small>${esc(subtitle)}</small></div>`;}
       const chips=$('#selection-chips');chips.innerHTML=sel.length>1&&!selDiagram?types.map(type=>{const n=sel.filter(o=>this.kind(o)===type).length;return `<button data-selection-kind="${type}">${esc(tr('ins.chip.'+type,{n}))}<span data-exclude-kind title="${esc(tr('ins.excludeKind'))}">×</span></button>`;}).join(''):'';
       if(key!==inspectorKey){
-        for(const [id,pane] of paneMap){if(!base.includes(id)&&pane.parentElement!==pool)pool.append(pane);pane.classList.remove('hidden','dummy-section');pane.querySelectorAll('[data-inherited-badge]').forEach(b=>b.remove());}
-        base.forEach((id,index)=>{const pane=paneMap.get(id),position=scroll.children[index+1];if(pane&&position!==pane)scroll.insertBefore(pane,position||null);});
-        const nextKind=[this.entity||'',creating?'creating':types.join(),sel.length>1?'multi':'single'].join();
+        for(const [id,pane] of paneMap){if(!base.includes(id)&&pane.parentElement!==pool)pool.append(pane);pane.classList.remove('hidden','dummy-section','sub-pane','main');pane.hidden=false;pane.querySelectorAll('[data-inherited-badge]').forEach(b=>b.remove());}
+        base.forEach((id,index)=>{const pane=paneMap.get(id),position=scroll.children[index+1];if(pane&&position!==pane)scroll.insertBefore(pane,position||null);
+          const box=Inspector.boxOf(id);if(box)for(const part of box.parts){const el=paneMap.get(part.id);el.classList.add('sub-pane');el.classList.toggle('main',part.id===box.main);el.classList.remove('collapsed');$('.pane-body',pane).append(el);}});
+        const nextKind=[this.entity||'',creating?'creating '+A.tool:types.join(),sel.length>1?'multi':'single'].join();
         if(this.paneCategory){for(const id of base)paneMap.get(id)?.classList.toggle('collapsed',!paneOpen(this.paneCategory,id,paneDefaults[id]));initialKind=nextKind;}
-        else if(initialKind!==nextKind){for(const id of base)paneMap.get(id)?.classList.toggle('collapsed',!(id==='fill'&&types[0]==='shape'||id==='text'&&types[0]==='text'||id==='stroke'&&types[0]==='line'||id==='align'||creating&&['shape','fill'].includes(id)||this.entity&&id==='csize'));initialKind=nextKind;}
+        else if(initialKind!==nextKind){for(const id of base)paneMap.get(id)?.classList.toggle('collapsed',!(id==='fill'&&types[0]==='shape'||id==='text'&&types[0]==='text'||id==='stroke'&&types[0]==='line'||id==='align'||creating&&['shape','stroke',...(A.tool==='text'?['text']:[]),...(A.tool==='line'?['path']:[])].includes(id)||this.entity&&id==='csize'));initialKind=nextKind;}
         inspectorKey=key;
       }
+      for(const id of base)for(const part of Inspector.boxOf(id)?.parts||[])paneMap.get(part.id).hidden=!!part.shown&&!part.shown(ctx); // the parts that make sense for this selection
       Inspector.update(ctx,id=>paneMap.get(id));
       P().refreshInspectorValues();
       for(const pane of paneMap.values()){
@@ -360,7 +362,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         if(element.tagName==='SELECT'){let option=element.querySelector('[data-mixed-option]');if(mixed){if(!option){option=new Option(tr('common.mixed'),'__mixed__');option.disabled=true;option.dataset.mixedOption='1';element.add(option);}element.value='__mixed__';}else option?.remove();}else if(element.type==='number'||element.type==='text')element.placeholder=mixed?tr('common.mixed'):'';
       }
       for (const select of $$('select.field-binding', ins)) Fields.updateSelectPreview(select);
-      $('#add-properties').innerHTML=title&&optional.some(id=>!this.paneShown(id,base))?`<small>${esc(tr('ins.addProperty'))}</small><div>${optional.filter(id=>!this.paneShown(id,base)).map(id=>`<button data-add-property="${id}">+ ${esc(paneName(id))}</button>`).join('')}</div>`:'';
+      $('#add-properties').innerHTML=title&&optional.some(id=>!base.includes(id))?`<small>${esc(tr('ins.addProperty'))}</small><div>${optional.filter(id=>!base.includes(id)).map(id=>`<button data-add-property="${id}">+ ${esc(paneName(id))}</button>`).join('')}</div>`:'';
       this.context();
     },
     // value of a bar slider: distances (stored in points) in the area's unit, angles and weights as they are

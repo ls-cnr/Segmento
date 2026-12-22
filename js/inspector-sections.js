@@ -56,7 +56,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     })
     .layout('compound', {
       // a combined shape is a shape: text, shadow, magnets and the rest, like the others (they were missing)
-      sections: [['compound', 'open'], ['geometry', 'closed'], ['fill', 'open'], ['stroke', 'open'], ['text-group', 'opt'], ['typography', 'opt', 'text'], ['textShadow', 'opt', 'text'], ['shadow', 'opt'], ['magnets', 'opt'], ['connections', 'closed'], ['action', 'opt'], ['data', 'opt'], ['note', 'opt']],
+      sections: [['compound', 'open'], ['geometry', 'closed'], ['stroke', 'open'], ['fill', 'open'], ['text', 'opt'], ['textLayout', 'closed', 'text'], ['shadows', 'opt'], ['magnetsConnections', 'opt'], ['action', 'opt'], ['data', 'opt'], ['note', 'opt']],
       heading: ctx => { const c = ctx.o.combined; return { title: tr('pane.compound'), subtitle: tr('ins.compoundSubtitle', { op: opName(c), n: c.originals.length }), glyph: 'shape_line' }; },
     });
 })();

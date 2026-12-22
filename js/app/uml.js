@@ -326,7 +326,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     });
     Kinds.bar('ganttel', { shown: ['edit.connectedObjects'], more: ['edit.similarObjects'] });
     Kinds.layout('ganttel', {
-      sections: [['ganttel', 'open'], ['fill', 'closed'], ['stroke', 'closed'], ['text-group', 'closed'], ['data', 'opt'], ['note', 'opt']],
+      sections: [['ganttel', 'open'], ['fill', 'closed'], ['stroke', 'closed'], ['text', 'closed'], ['textLayout', 'closed'], ['data', 'opt'], ['note', 'opt']],
       heading: ctx => ({ title: String(ctx.o.text || '').split('\n')[0] || tr('gantt.kinds.' + Gantt.kindOf(ctx.o)), subtitle: tr('gantt.kinds.' + Gantt.kindOf(ctx.o)), glyph: 'schema' }),
     });
   }

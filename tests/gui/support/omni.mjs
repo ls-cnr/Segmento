@@ -115,7 +115,7 @@ export class Omni {
   /* ---------- inspector ---------- */
   get ins() { return this.page.locator('#inspector'); }
   heading() { return this.page.locator('#ins-heading'); }
-  pane(id) { return this.page.locator(`#inspector .ins-scroll > [data-pane="${id}"]`); }
+  pane(id) { return this.page.locator(`#inspector .ins-scroll [data-pane="${id}"]:not([hidden])`); } // un box, o una sezione dentro un box
   /** A command of the selection, in the command bar (U3: the actions are no longer in the inspector). */
   barCmd(id) { return this.page.locator(`#command-bar [data-bar-cmd="${id}"]:visible`); }
   /** Whether the command is offered for the selection, in sight or in «More», and whether it can be run. */
@@ -137,7 +137,18 @@ export class Omni {
     await this.barCmd(id).click();
   }
   async panes() { return this.page.$$eval('#inspector .ins-scroll > .pane', ps => ps.map(p => p.dataset.pane)); }
+  // Il box che contiene una sezione, se questa selezione la mostra dentro un box di più sezioni (Inspector.box)
+  async boxOfPart(id) {
+    return this.page.evaluate(async id => {
+      // l'inspector si aggiorna al fotogramma dopo la selezione
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const q = i => document.querySelector(`#inspector .ins-scroll > [data-pane="${i}"], #add-properties [data-add-property="${i}"]`);
+      return Inspector.boxes().filter(b => b.parts.some(p => p.id === id)).map(b => b.id).find(q) || null;
+    }, id);
+  }
   async openPane(id) {
+    const box = await this.boxOfPart(id);
+    if (box) { await this.openPane(box); await expect(this.pane(id), `Sezione "${id}" nel box "${box}"`).toBeVisible(); return this.pane(id); }
     const p = this.pane(id);
     // una sezione opzionale non ancora aggiunta (Riempimento, Punte, Tipografia…) si aggiunge con il suo "+"
     const chip = this.page.locator(`#add-properties [data-add-property="${id}"]`);
@@ -207,7 +218,13 @@ export class Omni {
   async openDoc(doc, name = 'documento.oc') { return this.page.evaluate(async ([d, n]) => App.openBytes(await OgClone.write(d), null, null, n), [doc, name]); }
   // I byte di un file .oc scritto dalla pagina, come Buffer.
   async fileBytes(doc) { return Buffer.from(await this.page.evaluate(async (d) => { const b = d ? await OgClone.write(d) : await App.documentBytes(); let s = ''; b.forEach(x => s += String.fromCharCode(x)); return btoa(s); }, doc || null), 'base64'); }
-  async addProperty(id) { await this.page.locator(`[data-add-property="${id}"]`).click(); }
+  async addProperty(id) {
+    const box = await this.boxOfPart(id);
+    if (box && await this.pane(box).count()) await this.openPane(box); // il box c'è già
+    else await this.page.locator(`[data-add-property="${box || id}"]`).click();
+    // «+ Ombra e ombra del testo» accende l'ombra della forma: quella del testo si sceglie nel box
+    if (box && id === 'textShadow' && await this.field('textShadow.type', 'textShadow').inputValue() === 'none') await this.setField('textShadow.type', 'drop', 'textShadow');
+  }
   async cmdButton(cmd) { await this.page.locator(`#inspector .ins-scroll [data-cmd="${cmd}"]:visible`).first().click(); }
 
   /* ---------- menu contestuale ---------- */

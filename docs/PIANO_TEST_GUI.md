@@ -1048,3 +1048,18 @@ File: `tests/gui/C4-punti-orientamento.spec.mjs` e `C2-pannelli-stili-importa.sp
 | 61.8 | Maniglie Bézier: ⌥ separa quelle di un punto liscio e riallinea quelle di un punto ad angolo; il suggerimento dice quale delle due; un'estremità non ne risente |
 
 Aggiornati 59.5–59.9: «Importa da…» è un pannello con le schede Design Tokens, Adobe ASE, Coolors e (solo nell'app) Typespiration, con anteprima, nome e scelta fra tutto, solo i colori, solo i font. Nuovo 59.10: l'alone del riquadro di testo non è tagliato e non tocca il pulsante sopra, qui e in Importa.
+
+## 62. Ordine dei box dell'inspector e box uniti (branch `refactoring`, 2026-12-22)
+
+File: `tests/gui/C5-ordine-box.spec.mjs`. Codice: `js/inspector.js` (`Inspector.box`, disposizioni `shape`, `line`, `text`), `js/app/multipart.js` (`multipartBox`, `fitHub`), `js/modern.js`.
+
+| # | Caso |
+|---|---|
+| 62.1 | Forma: ordine, aperti, chiusi e da aggiungere; «Posizione del testo e tipografia» compare chiuso con Testo; l'ombra del testo si accende dal suo menu, con i valori di partenza |
+| 62.2 | Connettore: Tratto e Percorso aperti, il resto da aggiungere; con l'etichetta compaiono Etichetta e Testo |
+| 62.3 | Testo: Geometria chiuso, Testo aperto, gli altri si aggiungono aperti; senza sagoma c'è solo l'ombra delle lettere |
+| 62.4 | Multipart: un box solo con Riempimento e Tratto (e il testo di un'etichetta); punto piccolo di 7 pt, stesso centro |
+| 62.5 | Le parti di un box restano aperte e il box si chiude intero; nella selezione multipla la sezione torna da sola |
+| 62.6 | Strumenti Forma, Linea e Testo: lo stile iniziale segue lo stesso ordine |
+
+Aggiornati ai box nuovi: 2.1.x, 2.10.1, 2.11.15, 3.2.x, 3.4.4, 3.7.x, 3.9.1, 3.10.x, 3.19.1–2, 12.7, 48.1–2, 52.2, 55.3. `omni.openPane` e `omni.addProperty` trovano da soli il box che contiene una sezione.

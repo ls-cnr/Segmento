@@ -626,7 +626,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const shapeRows = () => Kinds.layoutOf('shape').sections, lineRows = () => Kinds.layoutOf('line').sections;
     const scriptHeading = (ctx) => {
       const App = A(), o = ctx.o, rel = App.isRel(o), P = App.scriptP(App.scriptOf(o)), T = P && o.ptype && (rel ? P.edges[o.ptype] : P.nodes[o.ptype]);
-      return { title: T ? (rel ? T.name : Profile.typeLabel(T)) : tr(o.ptype ? 'ptype.unknownShort' : 'ptype.untyped'), subtitle: tr(rel ? 'ptype.relationOf' : 'ptype.nodeOf', { name: P ? Profile.text(P.name) : 'Script' }), glyph: App.isHub(o) ? 'hub' : 'schema' };
+      return { title: T ? (rel ? T.name : Profile.typeLabel(T)) : tr(o.ptype ? 'ptype.unknownShort' : 'ptype.untyped'), subtitle: tr(rel ? 'ptype.relationOf' : 'ptype.nodeOf', { name: P ? Profile.text(P.name) : 'Script' }), glyph: App.isHub(o) ? 'multipart' : 'schema' };
     };
     Kinds
       // a node and a relation of a Script complex object: its type and attributes from the profile first
@@ -636,6 +636,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       .bar('pnode', { shown: ['script.restyle'], more: ['edit.connectedObjects'] })
       .bar('pline', { shown: ['line.reverse', 'script.restyle'], more: ['edit.connectedObjects'] })
       .bar('phub', { shown: ['multipart.addBranch'] })
-      .layout('phub', { sections: [['ptype', 'open'], ['multipart', 'open'], ['stroke', 'closed'], ['data', 'opt'], ['note', 'opt']], heading: scriptHeading });
+      .layout('phub', { sections: [['ptype', 'open'], ['multipartBox', 'open'], ['data', 'opt'], ['note', 'opt']], heading: scriptHeading });
   }
 })();

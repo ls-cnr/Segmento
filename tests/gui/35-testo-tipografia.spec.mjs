@@ -32,9 +32,8 @@ const tspanXs = (svg) => [...svg.matchAll(/<tspan x="([-\d.]+)"/g)].map(m => +m[
 test.describe('3.9 Proprietà del testo', () => {
   test('3.9.1 riquadro Tipografia per forme e testi; margini e distorsione (Comportamento) in Posizione del testo', async ({ omni, page }) => {
     await shapeWithText(omni, page);
-    // Tipografia è facoltativa: si aggiunge con il suo "+"
-    await expect(omni.pane('typography')).toHaveCount(0);
-    await expect(page.locator('[data-add-property="typography"]')).toBeVisible();
+    // sta con Posizione del testo, in un box chiuso che compare insieme a Testo
+    await expect(omni.pane('textLayout')).toHaveClass(/collapsed/);
     await omni.openPane('typography');
     await expect(omni.pane('typography')).toContainText('Spaziatura (tracking)');
     await expect(omni.pane('typography')).toContainText('Crenatura delle coppie');
@@ -45,12 +44,12 @@ test.describe('3.9 Proprietà del testo', () => {
     await expect(omni.pane('text')).not.toContainText('Distorsione con involucro');
     const t = await omni.addText(400, 420, 'Testo'); await omni.key('Escape');
     await page.evaluate((id) => App.select([id]), t.id);
-    await expect(page.locator('[data-add-property="typography"]')).toBeVisible();
+    await expect(page.locator('[data-add-property="textLayout"]')).toBeVisible();
     // le linee non hanno Tipografia
     const l = await omni.drawLine({ x: 100, y: 400 }, { x: 300, y: 400 });
     await page.evaluate((id) => App.select([id]), l.id);
     await expect(omni.pane('typography')).toHaveCount(0);
-    await expect(page.locator('[data-add-property="typography"]')).toHaveCount(0);
+    await expect(page.locator('[data-add-property="textLayout"]')).toHaveCount(0);
     await expect(omni.pane('text').getByText('Distorsione con involucro')).toBeHidden();
   });
 

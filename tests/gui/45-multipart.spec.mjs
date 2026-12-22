@@ -22,7 +22,7 @@ test.describe('3.19 Connessione multipart', () => {
     const ids = await joined(omni, page);
     const hub = await omni.obj(ids.hub);
     expect(hub.multipart).toEqual({});
-    expect([hub.shape, hub.w, hub.h, hub.fill.color]).toEqual(['Circle', 12, 12, '#1d1d1f']);
+    expect([hub.shape, hub.w, hub.h, hub.fill.color]).toEqual(['Circle', 7, 7, '#1d1d1f']);
     // tra l'origine e le altre
     const ca = await page.evaluate((id) => Model.center(App.find(id)), ids.a);
     expect(hub.y + 6).toBeGreaterThan(ca.y);
@@ -68,7 +68,7 @@ test.describe('3.19 Connessione multipart', () => {
     const c0 = await page.evaluate((id) => Model.center(App.find(id)), ids.hub);
     await label.fill(''); await label.press('Enter');
     hub = await omni.obj(ids.hub);
-    expect([hub.shape, hub.w, hub.fill.color]).toEqual(['Circle', 10, '#1d1d1f']);
+    expect([hub.shape, hub.w, hub.fill.color]).toEqual(['Circle', 7, '#1d1d1f']);
     expect(await page.evaluate((id) => Model.center(App.find(id)), ids.hub)).toEqual(c0);
   });
 

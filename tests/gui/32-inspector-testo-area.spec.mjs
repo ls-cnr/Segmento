@@ -30,11 +30,11 @@ test.describe('3.4 Inspector testo libero', () => {
   test('3.4.4 + Sagoma aggiunge al testo Sagoma, Riempimento e Tratto', async ({ omni, page }) => {
     const t = await omni.addText(200, 200, 'Etichetta');
     await omni.clickObj(t.id);
-    await expect(page.locator('#add-properties [data-add-property]')).toHaveText(['+ Tipografia', '+ Sagoma', '+ Ombra del testo', '+ Link e azioni', '+ Dati oggetto', '+ Note']);
-    await omni.addProperty('outline-group');
-    expect(await omni.panes()).toEqual(['geometry', 'text', 'textPosition', 'shape', 'fill', 'stroke']);
-    // l'Ombra (della sagoma) si può aggiungere solo ora che il testo ha una sagoma
-    await expect(page.locator('#add-properties [data-add-property]')).toHaveText(['+ Tipografia', '+ Ombra', '+ Ombra del testo', '+ Link e azioni', '+ Dati oggetto', '+ Note']);
+    await expect(page.locator('#add-properties [data-add-property]')).toHaveText(['+ Posizione del testo e tipografia', '+ Sagoma, riempimento e tratto', '+ Ombra e ombra del testo', '+ Magneti e connessioni', '+ Link e azioni', '+ Dati oggetto', '+ Note']);
+    await omni.addProperty('outline');
+    expect(await omni.panes()).toEqual(['geometry', 'text', 'outline']);
+    for (const id of ['shape', 'fill', 'stroke']) await expect(omni.pane(id)).toBeVisible();
+    await expect(page.locator('#add-properties [data-add-property]')).toHaveText(['+ Posizione del testo e tipografia', '+ Ombra e ombra del testo', '+ Magneti e connessioni', '+ Link e azioni', '+ Dati oggetto', '+ Note']);
     await expect(omni.pane('fill')).toBeVisible();
     await omni.setField('fill.type', 'solid', 'fill');
     await omni.choosePaletteColor('fill.color', '#ffcc00');
@@ -43,7 +43,7 @@ test.describe('3.4 Inspector testo libero', () => {
     expect(o.fill).toMatchObject({ type: 'solid', color: '#ffcc00' });
     expect(o.stroke.type).toBe('single');
     await omni.clickEmpty(); await omni.clickObj(t.id);
-    await expect.poll(() => omni.panes(), { message: 'un testo con riempimento mostra la Sagoma anche dopo' }).toContain('fill');
+    await expect.poll(() => omni.panes(), { message: 'un testo con riempimento mostra la Sagoma anche dopo' }).toContain('outline');
   });
   test('3.4.4b Posizione del testo su un Testo: Fuori, Ritaglia e Adatta si comportano in modo diverso', async ({ omni, page }) => {
     const t = await omni.addText(200, 200, 'Un testo abbastanza lungo per uscire dal riquadro');

@@ -48,6 +48,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     lineHeight: { read: lineSpacing,
       write: (o, value, h) => h.set('font.lineHeight', Math.max(.5, Math.min(4, (h.relative ? lineSpacing(o) + value : value) / 100))) },
     angle: { clamp: (value, relative) => relative ? value : Fields.normalizeAngle(value) },
+    // turned on from its menu, the shadow of the letters starts from its own values (as with the «+» button)
+    textShadowType: { read: o => o.textShadow?.type || 'none', write: (o, value, h) => {
+      if (o.type === 'line') return;
+      if (value !== 'none') for (const [k, v] of Object.entries(R.TEXT_SHADOW)) if (h.get('textShadow.' + k) == null) h.set('textShadow.' + k, v);
+      h.set('textShadow.type', value);
+    } },
     // − and + go through the standard sizes
     fontSize: { write: (o, value, h) => h.set('font.size', h.relative ? stepFontSize(+o.font?.size || 12, value) : value) },
     // «Envelope distortion» is the fifth behaviour of the text (kept as textEnvelope in the file); the others end it
@@ -302,7 +308,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         field('ins.strokePattern', 'select/preview', 'stroke.pattern', { options: PATTERNS, preview: strokePreview }),
       ], 'shape line'),
       sec('textShadow', 'ins.textShadow', 'pShadow', [
-        field('ins.type', 'select/text', 'textShadow.type', { options: [['none', 'ins.none'], ['drop', 'ins.underTheText']] }),
+        field('ins.type', 'select/text', 'textShadow.type', { options: [['none', 'ins.none'], ['drop', 'ins.underTheText']], bind: BIND.textShadowType }),
         field('ins.color', 'color', 'textShadow.color', { palette: 'document' }, shadow),
         field('ins.opacity', 'number/range', 'textShadow.opacity',
           { min: 0, max: 1, step: 0.05, ariaLabel: 'ins.aria.textShadowOpacity', readout: 'percent' }, shadow),

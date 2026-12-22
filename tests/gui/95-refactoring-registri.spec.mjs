@@ -204,7 +204,7 @@ test.describe('12 Refactoring – registri', () => {
 
   test('12.7 inspector descritto: ogni sezione è una descrizione, ogni tipo ha la sua disposizione, le sezioni speciali stanno nei loro moduli', async ({ omni, page }) => {
     const r = await page.evaluate(async () => {
-      const L = Kinds.list(), composite = ['text-group', 'outline-group'];
+      const L = Kinds.list(), composite = Inspector.boxes().map(b => b.id);
       const layouts = Object.fromEntries(L.layouts.map(l => [l.name, l.sections]));
       const missing = L.layouts.flatMap(l => l.sections.filter(id => !Inspector.has(id) && !composite.includes(id)).map(id => l.name + ':' + id));
       const noLayout = L.kinds.filter(k => !Kinds.layoutOf(k.layout)).map(k => k.name);

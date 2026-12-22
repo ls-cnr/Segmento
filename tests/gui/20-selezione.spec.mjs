@@ -19,7 +19,7 @@ test.describe('2 Selezione', () => {
       await omni.clickObj(a.id);
       expect(await omni.selection()).toEqual([a.id]);
       await expect(omni.heading()).toContainText('Forma · Rettangolo');
-      expect(await omni.panes(), 'una forma senza testo non mostra Testo e Posizione').toEqual(['geometry', 'shape', 'stroke', 'connections']);
+      expect(await omni.panes(), 'una forma senza testo non mostra Testo e Posizione').toEqual(['geometry', 'shape', 'stroke']);
       await expect(handles(page)).toHaveCount(8);
     });
     test('2.1.1b forma con testo: compaiono Testo e Posizione del testo', async ({ omni }) => {
@@ -28,20 +28,19 @@ test.describe('2 Selezione', () => {
       await omni.kb.type('Avvio'); await omni.key('Escape');
       await omni.clickObj(a.id);
       expect((await omni.obj(a.id)).text).toBe('Avvio');
-      expect(await omni.panes()).toEqual(['geometry', 'shape', 'stroke', 'text', 'textPosition', 'connections']);
+      expect(await omni.panes()).toEqual(['geometry', 'shape', 'stroke', 'text', 'textLayout']);
     });
     test('2.1.1c "+ Testo" su una forma apre la scrittura e mostra le sezioni del testo', async ({ omni, page }) => {
       const { a } = await omni.scene();
       await omni.clickObj(a.id);
-      await omni.addProperty('text-group');
+      await omni.addProperty('text');
       await expect(page.locator('#text-editor')).toBeFocused();
       await omni.kb.type('Nota'); await omni.key('Escape');
       expect((await omni.obj(a.id)).text).toBe('Nota');
       await omni.clickObj(a.id);
-      for (const p of ['text', 'textPosition']) expect(await omni.panes()).toContain(p);
-      // Tipografia e Ombra del testo si possono aggiungere solo ora che c'è il testo
-      await expect(page.locator('[data-add-property="typography"]')).toBeVisible();
-      await expect(page.locator('[data-add-property="textShadow"]')).toBeVisible();
+      for (const p of ['text', 'textLayout']) expect(await omni.panes()).toContain(p);
+      // Tipografia e Ombra del testo ci sono solo ora che c'è il testo
+      await omni.openPane('typography'); await omni.openPane('textShadow');
     });
     test('2.1.1d doppio clic senza scrivere non aggiunge il testo', async ({ omni }) => {
       const { a } = await omni.scene();
@@ -54,7 +53,7 @@ test.describe('2 Selezione', () => {
       const { t } = await omni.scene();
       await omni.clickObj(t.id);
       await expect(omni.heading()).toContainText('Testo · libero');
-      expect(await omni.panes()).toEqual(['geometry', 'text', 'textPosition']);
+      expect(await omni.panes()).toEqual(['geometry', 'text']);
       await expect(omni.pane('text')).not.toHaveClass(/collapsed/);
     });
     test('2.1.3 clic su una linea collegata: inspector Connettore con Tratto, Punte, Percorso, Connessioni', async ({ omni, page }) => {
@@ -62,7 +61,7 @@ test.describe('2 Selezione', () => {
       const p = await omni.linePoint(link.id, 0.5); await omni.mouse.click(p.x, p.y);
       expect(await omni.selection()).toEqual([link.id]);
       await expect(omni.heading()).toContainText('Linea · collegata → collegata');
-      expect(await omni.panes()).toEqual(['stroke', 'path', 'text', 'line-connections']);
+      expect(await omni.panes()).toEqual(['stroke', 'path']);
       await expect(page.locator('#overlay .handle[data-handle="pt"]')).toHaveCount(2);
     });
     test('2.1.4 clic su una linea libera: sottotitolo "libera → libera"', async ({ omni }) => {
@@ -94,7 +93,7 @@ test.describe('2 Selezione', () => {
     test('2.1.9 aggiunte proprietà disponibili per la forma', async ({ omni, page }) => {
       const { a } = await omni.scene();
       await omni.clickObj(a.id);
-      await expect(page.locator('#add-properties [data-add-property]')).toHaveText(['+ Riempimento', '+ Testo', '+ Ombra', '+ Immagine', '+ Magneti', '+ Link e azioni', '+ Dati oggetto', '+ Note']);
+      await expect(page.locator('#add-properties [data-add-property]')).toHaveText(['+ Riempimento', '+ Testo', '+ Immagine', '+ Ombra e ombra del testo', '+ Magneti e connessioni', '+ Link e azioni', '+ Dati oggetto', '+ Note']);
     });
   });
 

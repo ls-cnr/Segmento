@@ -180,7 +180,7 @@ test.describe('3.16 Oggetti complessi', () => {
   test('3.16.8 inspector dell\'oggetto: geometria dell\'oggetto intero, tratto per tutte le parti, riempimento e ombra per le forme; niente immagine né magneti', async ({ omni, page }) => {
     const gid = await place(omni, page, 'hierarchical', 200, 150);
     expect(await omni.panes()).toEqual(['geometry', 'stroke', 'fill', 'text', 'shadow']);   // il box del profilo solo per uno Script
-    await expect(page.locator('#add-properties [data-add-property="image"], #add-properties [data-add-property="magnets"]')).toHaveCount(0);
+    await expect(page.locator('#add-properties [data-add-property="image"], #add-properties [data-add-property="magnetsConnections"]')).toHaveCount(0);
     // geometria: X e Y dell'oggetto intero, rotazione e capovolgimento nascosti
     const b0 = (await diagram(page, gid)).bounds;
     const geo = omni.pane('geometry');

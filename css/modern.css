@@ -991,3 +991,15 @@ button.sk-shape{cursor:pointer}.sk-shape:hover{border-color:var(--accent);color:
 .si-color span{display:block;margin-top:3px;font-size:10px;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .si-fonts{margin-top:14px}.si-fonts:first-child{margin-top:0}.si-font{display:flex;align-items:baseline;gap:8px;padding:5px 0;border-top:1px solid var(--sep)}
 .si-font b{font-size:19px;font-weight:400;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.si-font span{font-size:10.5px;color:var(--text-2);flex:none}
+
+/* a box made of several sections: each part keeps its fields under a small title, always open */
+.modern #inspector .pane-body:has(> .sub-pane) { padding: 0 0 4px; }
+.sub-pane { border-bottom: 0; }
+.sub-pane + .sub-pane { border-top: 1px solid var(--sep); }
+.sub-pane[hidden], .sub-pane.main > header { display: none; }
+.sub-pane > header { position: static; height: 24px; padding: 4px 14px 0; background: none; pointer-events: none; }
+.sub-pane > header .disc, .sub-pane > header .pane-summary { display: none; }
+.sub-pane > header .pane-title { font-size: 11px; color: #6e6e73; }
+.pane.sub-pane > .pane-body { display: block; padding: 0 14px 8px; }
+.modern #inspector .sub-pane .irow { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 8px; margin: 8px 0; }
+.modern #inspector .sub-pane .ilabel { width: auto; font-size: 11px; }

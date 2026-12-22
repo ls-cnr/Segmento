@@ -870,7 +870,7 @@ test.describe('3.2 Proprietà aggiuntive della forma', () => {
   test('3.2.12 una proprietà aggiunta sparisce dai chip "Aggiungi"', async ({ omni, page }) => {
     await box(omni);
     await omni.addProperty('shadow');
-    await expect(page.locator('[data-add-property="shadow"]')).toHaveCount(0);
+    await expect(page.locator('[data-add-property="shadows"]')).toHaveCount(0);
   });
   test('3.2.13 le proprietà aggiunte restano dopo aver deselezionato e riselezionato', async ({ omni }) => {
     const id = await box(omni);

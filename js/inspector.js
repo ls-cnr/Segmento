@@ -31,13 +31,17 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
  *       Kinds.layout('computed', { sections: [['computed','open'], ['geometry','closed'], …],
  *                                  heading: ctx => ({ title, subtitle, glyph }) })
  *
+ *   - BOXES (here): several sections shown as one, each with its small title. A layout names a box like a section:
+ *       Inspector.box('shadows', [['shadow', ctx => …], 'textShadow'])   // title: pane.shadows; a condition hides a part
+ *     The sections stay what they are (fields, events, values): a layout may still name one by itself.
+ *
  * Who writes here: js/inspector.js the basic sections and layouts; js/inspector-schema.js the standard panes; js/computed-ui.js the
  * Computed shape; js/profile-ui.js the parts of a Script; js/inspector-sections.js groups; js/app/uml.js,
  * multipart.js, diagrams.js and script.js the sections of their domains.
  */
 (function () {
   'use strict';
-  const sections = new Map();
+  const sections = new Map(), boxes = new Map();
   const tr = (...a) => I18n.t(...a), tx = (...a) => I18n.text(...a), ta = (...a) => I18n.attr(...a);
   const esc = (s) => Fields.esc(s);
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -58,6 +62,13 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
     // A section. Describing it again replaces it, in its place.
     section(id, spec) { sections.set(id, { id, title: 'pane.' + id, ...spec }); learn(spec.fields || [], '', id); return Inspector; },
+    // A box: sections shown together. parts: [section | [section, ctx → shown]]; main: the part without its own title.
+    box(id, parts, { title = 'pane.' + id, main = null } = {}) {
+      boxes.set(id, { id, title, main, parts: parts.map(p => Array.isArray(p) ? { id: p[0], shown: p[1] } : { id: p, shown: null }) });
+      return Inspector;
+    },
+    boxOf(id) { return boxes.get(id) || null; },
+    boxes() { return [...boxes.values()]; },
     // The rules a declaration gives to a property (§1.5): read(o) and write(o, value, how) replace the path when the
     // value is not one property; clamp(value, relative) keeps a written value valid. Null: the plain path.
     binding(path) { return bindings.get(path) || null; },
@@ -125,7 +136,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
     // A section of the modern inspector, as an element (closed until the inspector opens it).
     build(id) {
-      const s = sections.get(id); if (!s) return null;
+      const s = sections.get(id) || boxes.get(id); if (!s) return null;
       const el = document.createElement('section'); el.className = 'pane collapsed'; el.dataset.pane = id;
       el.innerHTML = `<header><span class="disc">▸</span><span class="pane-title"${tx(s.title)}</span><span class="pane-summary"></span></header><div class="pane-body">${sectionBody(s)}</div>`;
       Fields.bindInspectorHelp(el);
@@ -319,6 +330,16 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       },
     });
 
+  // The boxes made of several sections.
+  const everySimple = ctx => ctx.sel.every(o => o.type === 'line' || window.App.textModeOf(o) === 'simple'); // Rich and Math texts have no typography
+  Inspector
+    .box('textLayout', ['textPosition', ['typography', everySimple]])
+    // a text without an outline casts only the shadow of its letters, a shape without a text only its own
+    .box('shadows', [['shadow', ctx => !ctx.sel.length || ctx.sel.some(o => !o.isText || window.ModernUI.hasOutline(o))],
+      ['textShadow', ctx => !ctx.sel.length || ctx.sel.some(o => o.isText || !!o.text)]])
+    .box('magnetsConnections', ['magnets', 'connections'])
+    .box('outline', ['shape', 'fill', 'stroke']);
+
   // ---------------------------------------------------------------------------------------------------------------
   // The basic layouts: a shape, a line, a text, several objects. Each row: [section, 'open' | 'closed' | 'opt',
   // condition]; open/closed: shown, open or closed the first time (then each layout remembers its own choice);
@@ -332,9 +353,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     };
   };
   Kinds
-    .layout('shape', { heading: single, sections: [['geometry', 'closed'], ['shape', 'open'], ['fill', 'opt'], ['stroke', 'open'], ['text-group', 'opt'], ['typography', 'opt', 'text'], ['textShadow', 'opt', 'text'], ['shadow', 'opt'], ['image', 'opt'], ['magnets', 'opt'], ['connections', 'closed'], ['action', 'opt'], ['data', 'opt'], ['note', 'opt']] })
-    .layout('line', { heading: single, sections: [['stroke', 'open'], ['path', 'open'], ['arrowheads', 'opt'], ['label', 'opt'], ['text', 'closed'], ['shadow', 'opt'], ['line-connections', 'closed'], ['data', 'opt'], ['note', 'opt']] })
-    .layout('text', { heading: single, sections: [['geometry', 'closed'], ['text', 'open'], ['typography', 'opt'], ['textPosition', 'open'], ['outline-group', 'opt'], ['shadow', 'opt', 'outline'], ['textShadow', 'opt'], ['action', 'opt'], ['data', 'opt'], ['note', 'opt']] })
+    .layout('shape', { heading: single, sections: [['geometry', 'closed'], ['shape', 'open'], ['stroke', 'open'], ['fill', 'opt'], ['text', 'opt'], ['textLayout', 'closed', 'text'], ['image', 'opt'], ['shadows', 'opt'], ['magnetsConnections', 'opt'], ['action', 'opt'], ['data', 'opt'], ['note', 'opt']] })
+    .layout('line', { heading: single, sections: [['stroke', 'open'], ['path', 'open'], ['arrowheads', 'opt'], ['label', 'opt'], ['text', 'opt'], ['shadow', 'opt'], ['line-connections', 'opt'], ['data', 'opt'], ['note', 'opt']] })
+    .layout('text', { heading: single, sections: [['geometry', 'closed'], ['text', 'open'], ['textLayout', 'opt'], ['outline', 'opt'], ['shadows', 'opt'], ['magnetsConnections', 'opt'], ['action', 'opt'], ['data', 'opt'], ['note', 'opt']] })
     .layout('multi', {
       heading: ctx => ({ title: tr('ins.nObjects', { n: ctx.sel.length }), subtitle: tr('ins.commonProperties'), glyph: 'select_all' }),
       sections: [['geometry', 'closed', 'nonLine'], ['fill', 'closed', 'nonLine'], ['shadow', 'closed'], ['stroke', 'closed'], ['text', 'closed', 'nonLine'], ['textPosition', 'closed', 'nonLine'], ['typography', 'closed', 'nonLine'], ['textShadow', 'closed', 'anyText'], ['arrowheads', 'closed', 'allLines'], ['path', 'closed', 'anyLine'], ['label', 'closed', 'anyLine'], ['text', 'closed', 'allLines'], ['line-connections', 'closed', 'allLines']],

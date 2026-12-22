@@ -3428,3 +3428,22 @@ Dopo la correzione: 3.11.15 e 3.7.3 rilanciati passano in entrambi i browser; la
 |---|---:|---:|---:|---:|
 | chromium | 1152 | 0 | 1 | 1153 |
 | webkit | 1152 | 0 | 1 | 1153 |
+
+## 2026-12-22 — Ordine dei box dell'inspector, box uniti, punto piccolo del Multipart (branch `refactoring`)
+
+- **Ordine e stato iniziale** dei box per forma, connettore, Multipart e testo, come richiesti. La memoria di aperti e chiusi riparte una volta da zero.
+- **Box uniti** (`Inspector.box`): Posizione del testo e tipografia, Ombra e ombra del testo, Magneti e connessioni, Sagoma riempimento e tratto (testo), Multipart con riempimento e tratto.
+- **Punto piccolo:** 7 pt per quelli nuovi.
+- **Difetti trovati:** il menu «Tipo» dell'ombra del testo non faceva niente se l'ombra non c'era mai stata; l'icona del Multipart nell'intestazione era la scritta «hub» tagliata.
+
+**Test:** nuovi 62.1–62.6; aggiornati quelli che usavano i box di prima.
+
+**Suite completa:** un difetto per browser, tutti e due nei test.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1157 | 1 | 1 | 1159 |
+| webkit | 1157 | 1 | 1 | 1159 |
+
+- 6.5 (chromium): oltre il tempo massimo, instabile da prima; rilanciato passa 4 volte su 4.
+- 62.5 (webkit): il test leggeva l'inspector prima che si ridisegnasse. Corretto: la sezione 62 ripetuta 5 volte passa sempre.

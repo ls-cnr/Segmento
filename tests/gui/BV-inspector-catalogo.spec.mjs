@@ -27,18 +27,18 @@ test.describe('52 Inspector secondo il catalogo', () => {
     expect(err).not.toBe('');
   });
 
-  test('52.2 id dei riquadri come nella specifica; la linea ha il riquadro Testo, dopo Etichetta quando c\'è', async ({ omni, page }) => {
+  test('52.2 id dei riquadri come nella specifica; la linea ha il riquadro Testo, dopo Etichetta, quando ha un\'etichetta', async ({ omni, page }) => {
     const { link, a } = await omni.scene();
     await page.evaluate((id) => { App.find(id).text = 'Testo'; App.select([id]); App.changed(); }, a.id);
-    await expect.poll(() => omni.panes()).toContain('textPosition');
+    await expect.poll(() => omni.panes()).toContain('textLayout');
     let panes = await omni.panes();
-    for (const id of ['geometry', 'shape', 'stroke', 'text', 'textPosition']) expect(panes).toContain(id);
+    for (const id of ['geometry', 'shape', 'stroke', 'text', 'textLayout']) expect(panes).toContain(id);
     for (const id of ['font', 'textpos', 'typo', 'textshadow', 'line', 'arrows']) expect(panes).not.toContain(id);
-    await expect(page.locator('[data-add-property="typography"]')).toHaveText(/Tipografia/);
+    for (const id of ['textPosition', 'typography']) await expect(omni.pane(id)).toHaveCount(1);
     await page.evaluate((id) => App.select([id]), link.id);
     await expect.poll(() => omni.panes()).toContain('path');
     panes = await omni.panes();
-    expect(panes).toEqual(['stroke', 'path', 'text', 'line-connections']);   // la linea ha sempre il riquadro Testo
+    expect(panes).toEqual(['stroke', 'path']);   // Testo compare con l'etichetta
     await page.evaluate((id) => { App.find(id).text = 'etichetta'; App.changed(); }, link.id);
     await expect.poll(() => omni.panes()).toContain('label');
     panes = await omni.panes();

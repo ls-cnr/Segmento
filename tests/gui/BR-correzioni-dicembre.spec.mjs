@@ -9,7 +9,7 @@ const ui = (page) => page.locator('#inspector .ins-scroll');
 test.describe('48 Correzioni di dicembre', () => {
   test('48.1 magneti: una forma nuova mostra «Quattro lati» (non «Nessuno»); «Fitti» li mette su tutti i lati; niente «Misti»', async ({ omni, page }) => {
     const r = await omni.drawShape(100, 100, 120, 80);
-    await page.locator('#add-properties [data-add-property="magnets"]').click();
+    await page.locator('#add-properties [data-add-property="magnetsConnections"]').click();
     const sel = ui(page).locator('[data-k="magnets"]');
     await expect(sel).toHaveValue('4');
     expect(await sel.locator('option').evaluateAll(os => os.map(o => o.value))).not.toContain('');
@@ -23,9 +23,10 @@ test.describe('48 Correzioni di dicembre', () => {
   test('48.2 Tipografia: offerta per il testo semplice, non per Ricco o Formula', async ({ omni, page }) => {
     const r = await omni.drawShape(100, 100, 160, 80);
     await page.evaluate((id) => { const o = App.find(id); o.text = 'Ciao'; App.changed(); App.select([id]); }, r.id);
-    await expect(page.locator('#add-properties [data-add-property="typography"]')).toHaveCount(1);
+    await expect(omni.pane('typography')).toHaveCount(1);
     await page.evaluate((id) => { App.find(id).textMode = 'markdown'; App.changed(); App.select([id]); }, r.id);
-    await expect(page.locator('#add-properties [data-add-property="typography"]')).toHaveCount(0);
+    await expect(omni.pane('textPosition')).toHaveCount(1);
+    await expect(omni.pane('typography')).toHaveCount(0);
   });
 
   test('48.3 una linea con le estremità sovrapposte diventa una sagoma chiusa con «Trasforma in sagoma»; le linee attaccate la seguono', async ({ omni, page }) => {
