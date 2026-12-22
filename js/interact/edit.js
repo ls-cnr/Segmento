@@ -238,6 +238,24 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       },
       end: end_label,
     })
+    .handler('stretch', {
+      hints: { free: 'hint.noSnap' },
+      move(drag, p, e, I, K) {
+        const q = K.snapPt(p), raw = drag.horiz ? p.y : p.x;
+        let v = drag.horiz ? q.y : q.x;
+        if (I.free) v = raw;
+        else { const n = drag.near.reduce((m, x) => Math.abs(x - raw) < Math.abs(m - raw) ? x : m, Infinity); if (Math.abs(n - raw) * App.zoom < 6) v = n; }
+        if (v === drag.v) return;
+        drag.moved = true; drag.v = v;
+        M.setOrthoStretch(drag.o, drag.parts, drag.k, v);
+        App.render();
+      },
+      end(d, p, e, I, K) {
+        if (!d.moved) { M.History.undo.pop(); App.renderOverlay(); return; }
+        M.setOrthoStretch(d.o, d.parts, d.k, d.v, true); // stretches lined up again become one
+        App.changed();
+      },
+    })
     .handler('bz', {
       hints: { alternate: 'hint.corner' },
       move(drag, p, e, I, K) {

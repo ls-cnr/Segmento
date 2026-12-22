@@ -19,7 +19,7 @@ test.describe('58 Barra dei Comandi: priorità e minipannelli dei layout', () =>
     expect(st.panels).toEqual(['order', 'select', 'style']);
     await omni.clickObj(a.id); await omni.clickObj(b.id, { mods: ['Shift'] });
     st = await state(page);
-    expect(st.panels).toEqual(['align', 'spread', 'combine', 'order', 'make', 'style']);
+    expect(st.panels).toEqual(['align', 'spread', 'combine', 'order', 'make', 'style', 'flip']);
     // multipart: + Ramo, poi Ordine nel livello e Stile
     const hub = await page.evaluate(() => {
       const x = App.makeShape(80, 420, 80, 40), y = App.makeShape(260, 380, 80, 40), z = App.makeShape(260, 480, 80, 40);

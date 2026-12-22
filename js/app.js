@@ -582,7 +582,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       objs.forEach(o => {
         if (o.type === 'line') {
           // Moving a connector reshapes its free portions; attachment is explicit state.
-          if(o.from&&o.to&&!ids.has(o.from)&&!ids.has(o.to)&&o.points.length===2){
+          if(o.from&&o.to&&!ids.has(o.from)&&!ids.has(o.to)&&o.points.length===2&&!o.ortho){
             const g=M.lineGeometry(o,this.find),route=g.route;
             const along=f=>{if(g.segs?.length===1)return M.cubicAt(g.segs[0],f);let total=0;for(let i=1;i<route.length;i++)total+=Math.hypot(route[i].x-route[i-1].x,route[i].y-route[i-1].y);let remaining=total*f;for(let i=1;i<route.length;i++){const a=route[i-1],b=route[i],len=Math.hypot(b.x-a.x,b.y-a.y);if(remaining<=len&&len)return{x:a.x+(b.x-a.x)*remaining/len,y:a.y+(b.y-a.y)*remaining/len};remaining-=len;}return route.at(-1);};
             const p1=along(1/3),p2=along(2/3);M.insertPoint(o,p1,this.find);M.insertPoint(o,p2,this.find);
@@ -726,7 +726,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         if (pts.length < 2) { this.renderOverlay(); return; }
         this.checkpoint();
         const l = this.makeLine(pts[0], pts[pts.length - 1]);
-        l.points = pts.map(p => ({ x: p.x, y: p.y })); l.lineType = 'straight';
+        l.points = pts.map(p => ({ x: p.x, y: p.y })); l.lineType = 'straight'; delete l.ortho;
         this.addObject(l);
         this.selection = [l.id];
         this.changed();
@@ -956,6 +956,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     }
     if (target.dataset.handle === 'lseg') { // orthogonal layout: a middle segment of a line moves across, the others stay orthogonal
       const o = App.find(target.dataset.id), layer = o && App.autoLayer(o);
+      if (o && !App.laidOut(o)) { if (!App.isLocked(o)) { App.checkpoint(); drag = App.stretchDrag(o, +target.dataset.index); } return; }
       if (!o || !layer || layer.locked) return;
       const k = +target.dataset.index, a = o.points[k], b = o.points[k + 1];
       App.checkpoint(); drag = { kind: 'layout-seg', o, k, horiz: Math.abs(a.y - b.y) < .01, grid: Math.max(1, +Layout.config(layer).grid || 1), moved: false };

@@ -118,20 +118,18 @@ test.describe('3.11 Layout gerarchico', () => {
     expect(len(r)).toBe(5);   // ogni freccia lunga un solo livello
   });
 
-  test('3.11.6 allineamento nel livello: centro, sinistra, destra', async ({ page }) => {
+  test('3.11.6 allineamento nel livello di un file: centro, sinistra, destra (non più nell\'inspector)', async ({ page }) => {
     const ids = await diagram(page, ['A', 'B', 'C'], [['A', 'B'], ['A', 'C']]);
     await page.evaluate((id) => { App.find(id).w = 240; App.changed(); }, ids.A);
-    for (const v of ['left', 'center', 'right']) {   // icone, non scritte
-      const b = ui(page).locator(`[data-layout-set="align:${v}"]`);
-      await expect(b.locator('svg')).toHaveCount(1); await expect(b).toHaveText(''); await expect(b).toHaveAttribute('title', /Genitore/);
-    }
-    await ui(page).locator('[data-layout-set="align:left"]').click();
+    await expect(ui(page).locator('[data-layout-set^="align:"]')).toHaveCount(0);
+    const align = (v) => page.evaluate((v) => App.setLayoutParam(App.workingLayoutLayer(), 'align', v), v);
+    await align('left');
     let b = await boxes(page, ids);
     expect(Math.min(b.B.x, b.C.x)).toBeCloseTo(b.A.x, 0);
-    await ui(page).locator('[data-layout-set="align:right"]').click();
+    await align('right');
     b = await boxes(page, ids);
     expect(Math.max(b.B.x + b.B.w, b.C.x + b.C.w)).toBeCloseTo(b.A.x + b.A.w, 0);
-    await ui(page).locator('[data-layout-set="align:center"]').click();
+    await align('center');
     b = await boxes(page, ids);
     expect((Math.min(b.B.x, b.C.x) + Math.max(b.B.x + b.B.w, b.C.x + b.C.w)) / 2).toBeCloseTo(b.A.cx, 0);
   });
@@ -267,7 +265,7 @@ test.describe('3.11 Layout gerarchico', () => {
     await expect(params).toBeVisible();
     await expect(params).toContainText('Parametri del layout');
     await expect(params.locator('[data-layout-set^="direction:"]')).toHaveCount(4);
-    await expect(params.locator('[data-layout-set^="align:"]')).toHaveCount(3);
+    await expect(params.locator('[data-layout-set^="align:"]')).toHaveCount(0); // Allinea non è più nell'inspector
     await expect(params.locator('[data-layout-k="rankSep"]')).toHaveCount(1);
     await expect(params.locator('[data-layout-op]')).toHaveCount(0);
     // nel minipannello «Gerarchia» della barra dei Comandi le operazioni, in ordine (poi In disegno)

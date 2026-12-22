@@ -86,7 +86,7 @@ una linea libera, un testo).
 
 ### 3. Inspector — `30-inspector-forma.spec.mjs`, `31-inspector-linea.spec.mjs`, `32-inspector-testo-area.spec.mjs`
 Ogni campo viene modificato dall'inspector e verificato sul modello **e** sul disegno SVG.
-- 3.1 **Forma**: Geometria (X, Y, W, H, Mantieni proporzioni, Rotazione, Specchia), Sagoma (selettore, raggio), Riempimento (tipi, colore, campioni, secondo colore con la stessa palette del primo e lo scambio sotto il colore, angolo, opacità), Tratto (tipo, colore, spessore cursore/numero, pattern, giunzioni, estremità), Testo (font, dimensione, colore, B/I/U, interlinea), Posizione testo (allineamento, verticale, adattamento, a capo), Connessioni (consenti collegamenti, magneti).
+- 3.1 **Forma**: Geometria (X, Y, W, H, Mantieni proporzioni, Rotazione), Sagoma (selettore, raggio), Riempimento (tipi, colore, campioni, secondo colore con la stessa palette del primo e lo scambio sotto il colore, angolo, opacità), Tratto (tipo, colore, spessore cursore/numero, pattern, giunzioni, estremità), Testo (font, dimensione, colore, B/I/U, interlinea), Posizione testo (allineamento, verticale, adattamento, a capo), Connessioni (consenti collegamenti, magneti).
   - 3.1.fill-7 Opacità del riempimento: cursore a 100 % su una forma che non ne ha; a 40 % il disegno ha `fill-opacity` 0,4 solo sul riempimento (tratto pieno), anche con un gradiente; senza riempimento il cursore è nascosto; ⌘Z la toglie.
   - 3.1.fill-8 Una forma rossa al 50 % sopra una blu: dove si sovrappongono il colore è metà e metà; l'ombra la proietta una sagoma con la stessa opacità.
 - 3.1 **Unità nei campi** (3.1.units): Geometria con lettera dell'asse e unità dell'area; Ombra in pt; opacità e scala in %; nomi delle sagome in italiano.
@@ -889,7 +889,7 @@ File: `tests/gui/BV-inspector-catalogo.spec.mjs`. Codice: `js/fields.js` (catalo
 |---|---|
 | 52.1 | Il catalogo ha i tipi con i nomi della specifica (`color`, `number/single+slider`, `number/range+group`, `number/pair+link`, `buttons/one`, `toggles`, `tags`…); i vecchi nomi (`select`, `color/palette`, `color/well`, `number/slider`, `number`, `number/value`, `segmented`, `button`, `button/group`) non ci sono; `number/pair+link` senza etichetta del collegamento è un errore |
 | 52.2 | Id dei riquadri della specifica (`text`, `textPosition`, `typography`, `textShadow`, `path`, `arrowheads`) e nomi dei chip; la linea con etichetta ha il riquadro Testo subito dopo Etichetta |
-| 52.3 | `toggles`: B/I/U e Specchia con `aria-pressed`; valori diversi nella selezione multipla = misto (punto e `aria-pressed="mixed"`), un clic li rende tutti attivi |
+| 52.3 | `toggles`: B/I/U con `aria-pressed`; valori diversi nella selezione multipla = misto (punto e `aria-pressed="mixed"`), un clic li rende tutti attivi |
 | 52.4 | Interlinea in % a passi di 5 (salvata come rapporto); Esc in un campo numerico riporta il valore che aveva |
 | 52.5 | Punte 0–400 %, cursore della spaziatura −100…300 (il campo arriva a 500), tratto a passi di 0,5, colore dell'ombra con la palette del documento |
 | 52.6 | Gantt: Colonna, Riga e Nomi in un `number/range+group`; Durata progetto vuota = automatica, 0 rifiutato con «Serve un numero maggiore di 0.» |
@@ -1013,3 +1013,21 @@ File: `tests/gui/C2-pannelli-stili-importa.spec.mjs`. Codice: `js/commandbar.js`
 | 59.9 | Typespiration: dal link nell'app, dal testo incollato nel browser; altri siti rifiutati |
 
 Sagome personali (`51-sagome-personali.spec.mjs`): 5.20–5.26 aggiornati (si salva dalla barra, nessun collegamento), 5.27–5.30 riscritti (niente trascinamento né doppio clic dal pannello; «Salva sagoma» nella barra; file con riferimenti; SVG esportato da Segmento e reimportato senza cornice). Tolti i casi su riferimenti, gruppi a più parti ed esportazione .ocshapes. Aggiornati anche 4.13.9, 12.1, 12.6, 13.4, 57.4; tolto 15.4.
+
+## 60. Linee ortogonali con le maniglie, parametri del layout, «Incroci» e «Specchia» (branch `refactoring`, 2026-12-22)
+
+File: `tests/gui/C3-ortogonali-maniglie.spec.mjs`. Codice: `js/model.js` (`line.ortho`, `orthoStretches`, `setOrthoStretch`, `splitOrtho`), `js/render.js` (maniglie `lseg`), `js/interact/edit.js` (gesto `stretch`), `js/modern.js` (parametri del layout, menu «Incroci»), `js/commandbar.js` (pannello `flip`), `js/inspector-schema.js` (Percorso, Geometria).
+
+| # | Caso |
+|---|---|
+| 60.1 | Una maniglia per ogni tratto di una linea ortogonale libera, tranne il tratto che arriva a una forma (lì decide il magnete); una linea dritta non ne ha |
+| 60.2 | Il tratto in mezzo si sposta, le estremità restano attaccate, un solo annulla |
+| 60.3 | Spostando una forma la linea regolata resta ortogonale e attaccata; se la forma copre un tratto, la linea esce dal contorno |
+| 60.4 | Un'estremità libera segue il suo tratto; da un magnete la linea parte sempre da lì |
+| 60.5 | Doppio clic divide un tratto in due; due tratti riallineati tornano uno; passando a Dritta gli angoli diventano punti |
+| 60.6 | Il cappio ortogonale si regola (diventa Libero); JSON e ritorno identici; invertire la direzione non cambia il disegno |
+| 60.7 | Percorso: «Angoli» solo per le linee ortogonali, 1 pt per una linea nuova; niente Elimina punto, Punto ad angolo, Rimuovi tutti |
+| 60.8 | Parametri del layout (gerarchico, radiale, ortogonale, classi): etichette e controlli sulla stessa griglia, niente testi tagliati; «Incroci» è un menu con quattro disegni; niente Allinea |
+| 60.9 | «Specchia» è nella barra fra Seleziona e Ordine nel livello, acceso quando la forma è specchiata; non più in Geometria |
+
+Aggiornati: 3.1.geo-10, 3.3.path-radius, 3.3.path-points (1–4), 3.11.6 (l'allineamento di un file vale ancora), 3.11.15, 3.14.1, 3.14.9, 13.3, 52.3, 58.x (pannello `flip`).

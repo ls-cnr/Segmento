@@ -167,19 +167,19 @@ test.describe('3.3 Inspector linea', () => {
         if (t === 'curved' || t === 'bezier') expect(d).toMatch(/[CQS]/);
       });
     }
-    test('3.3.path-radius il Percorso ortogonale conserva il raggio senza un campo dedicato', async ({ omni }) => {
+    test('3.3.path-radius il Percorso ortogonale ha il campo degli angoli e conserva il raggio', async ({ omni }) => {
       const { l } = await connected(omni);
       const radius = (await omni.obj(l)).radius;
       await omni.setField('lineType', 'orthogonal', 'path');
-      await expect(omni.pane('path').locator('[data-k="radius"]')).toHaveCount(0);
+      await expect(omni.pane('path').locator('input[type="number"][data-k="radius"]')).toHaveValue(String(radius));
       expect((await omni.obj(l)).radius).toBe(radius);
     });
-    test('3.3.path-points i pulsanti dei punti sono disabilitati senza punto selezionato', async ({ omni }) => {
+    test('3.3.path-points i pulsanti dei punti non sono più nell\'inspector', async ({ omni }) => {
       await free(omni);
       await omni.openPane('path');
-      await expect(omni.pane('path').locator('[data-cmd="removePoint"]')).toBeDisabled();
+      await expect(omni.pane('path').locator('[data-cmd="removePoint"], [data-cmd="pointCorner"], [data-cmd="straighten"]')).toHaveCount(0);
     });
-    test('3.3.path-points-2 aggiungere un punto (doppio clic) e rimuoverlo dall\'inspector', async ({ omni }) => {
+    test('3.3.path-points-2 aggiungere un punto (doppio clic) e rimuoverlo con Canc', async ({ omni }) => {
       const id = await free(omni);
       const p = await omni.linePoint(id, 0.5);
       await omni.mouse.dblclick(p.x, p.y);
@@ -187,8 +187,7 @@ test.describe('3.3 Inspector linea', () => {
       await omni.openPane('path');
       const handle = omni.page.locator(`#overlay .handle[data-handle="pt"][data-id="${id}"][data-index="1"]`);
       await handle.click();
-      await expect(omni.pane('path').locator('[data-cmd="removePoint"]')).toBeEnabled();
-      await omni.cmdButton('removePoint');
+      await omni.key('Backspace');
       expect((await omni.obj(id)).points.length).toBe(2);
     });
     test('3.3.path-points-3 "Rimuovi tutti" raddrizza la linea', async ({ omni }) => {
@@ -197,7 +196,7 @@ test.describe('3.3 Inspector linea', () => {
       expect((await omni.obj(id)).points.length).toBe(4);
       await omni.openPane('path');
       await omni.page.locator(`#overlay .handle[data-handle="pt"][data-id="${id}"][data-index="1"]`).click();
-      await omni.cmdButton('straighten');
+      await omni.page.evaluate(() => App.straightenLine());
       expect((await omni.obj(id)).points.length).toBe(2);
     });
     test('3.3.path-points-4 curvo: punto "ad angolo"', async ({ omni }) => {
@@ -206,7 +205,7 @@ test.describe('3.3 Inspector linea', () => {
       const p = await omni.linePoint(id, 0.5); await omni.mouse.dblclick(p.x, p.y);
       await omni.page.locator(`#overlay .handle[data-handle="pt"][data-id="${id}"][data-index="1"]`).click();
       await omni.openPane('path');
-      await omni.cmdButton('pointCorner');
+      await omni.page.evaluate(() => App.setLinePointCorner(true));
       const pt = (await omni.obj(id)).points[1];
       expect(pt.sharp ?? pt.corner ?? pt.type, 'il punto diventa ad angolo').toBeTruthy();
     });

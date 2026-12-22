@@ -68,7 +68,7 @@ test.describe('13 Barra dei Comandi', () => {
     await omni.clickObj(a.id); await omni.clickObj(b.id, { mods: ['Shift'] });
     // in ordine di priorità: Raggruppa, Allinea, Distribuisci, Combina, Ordine nel livello, Rendi uguale, Stile, Collega
     await expect.poll(async () => (await shown(page))[0]).toBe('arrange.group');
-    expect(await page.evaluate(() => CommandBar.state.panels)).toEqual(['align', 'spread', 'combine', 'order', 'make', 'style']);
+    expect(await page.evaluate(() => CommandBar.state.panels)).toEqual(['align', 'spread', 'combine', 'order', 'make', 'style', 'flip']);
     expect((await shown(page)).slice(-3)).toEqual(['edit.duplicateGrid', 'arrange.lock', 'edit.delete']);
     // Ordine nel livello (davanti, avanti, indietro, dietro) è un pannello intero: tutto in vista o tutto in «Altro»
     const bring = ['arrange.bringToFront', 'arrange.bringForward', 'arrange.sendBackward', 'arrange.sendToBack'];

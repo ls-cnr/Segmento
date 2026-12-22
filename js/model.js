@@ -89,7 +89,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const defaultLineStyle = () => ({
     stroke: { type: 'single', color: '#000000', width: 1, pattern: 'solid' },
     shadow: { ...SHADOW },
-    lineType: 'straight', head: 'none', tail: 'none', headScale: 1, tailScale: 1, linkEndSizes: false, radius: 8, hops: 'none',
+    lineType: 'straight', head: 'none', tail: 'none', headScale: 1, tailScale: 1, linkEndSizes: false, radius: 1, hops: 'none',
   });
 
   const defaultTextStyle = () => Object.assign(defaultShapeStyle(), {
@@ -707,6 +707,134 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     return { x: c.x, y: p.y >= c.y ? o.y + o.h : o.y };
   }
 
+  /* An orthogonal line whose stretches were moved by hand: line.ortho is the direction of the first stretch ('h' or 'v')
+     and the line has one point on each stretch, the two ends included. The stretches alternate; each takes its fixed
+     coordinate (y of a horizontal one, x of a vertical one) from its point, so moving or scaling the points is enough. */
+  const orthoOn = (line) => line.lineType === 'orthogonal' && (line.ortho === 'h' || line.ortho === 'v');
+  const horizAt = (dir, k) => (dir === 'h') === (k % 2 === 0);
+  // The stretches with their two extremes, before the ends are cut on the outline of their shapes.
+  function orthoLegs(P, dir) {
+    const n = P.length, r = [{ x: P[0].x, y: P[0].y }];
+    for (let i = 0; i < n - 1; i++) r.push(horizAt(dir, i) ? { x: P[i + 1].x, y: P[i].y } : { x: P[i].x, y: P[i + 1].y });
+    r.push({ x: P[n - 1].x, y: P[n - 1].y });
+    return r.slice(1).map((b, k) => ({ k, a: r[k], b }));
+  }
+  // Where an axis-parallel stretch a → b leaves the outline of a shape: the crossing farthest from a, or null.
+  function outlineExit(o, a, b) {
+    const hz = Math.abs(a.y - b.y) <= Math.abs(a.x - b.x), v = hz ? a.y : a.x, s = hz ? a.x : a.y, e = hz ? b.x : b.y;
+    let pts = outline(o); if (!pts || pts.length < 3) pts = [{ x: 0, y: 0 }, { x: o.w, y: 0 }, { x: o.w, y: o.h }, { x: 0, y: o.h }];
+    const ang = (o.rotation || 0) * Math.PI / 180, co = Math.cos(ang), si = Math.sin(ang), c = center(o);
+    const page = pts.map(p => {
+      const x = (o.flipH ? o.w - p.x : p.x) - o.w / 2, y = (o.flipV ? o.h - p.y : p.y) - o.h / 2;
+      return { x: c.x + co * x - si * y, y: c.y + si * x + co * y };
+    });
+    let best = null;
+    for (let i = 0; i < page.length; i++) {
+      const p = page[i], q = page[(i + 1) % page.length], pv = hz ? p.y : p.x, qv = hz ? q.y : q.x;
+      if ((pv < v) === (qv < v)) continue;
+      const t = (v - pv) / (qv - pv), at = hz ? p.x + (q.x - p.x) * t : p.y + (q.y - p.y) * t;
+      if (at < Math.min(s, e) - .01 || at > Math.max(s, e) + .01) continue;
+      if (best === null || Math.abs(at - s) > Math.abs(best - s)) best = at;
+    }
+    return best === null ? null : hz ? { x: best, y: v } : { x: v, y: best };
+  }
+  // The stretches as drawn: an attached end starts where the line comes out of its shape.
+  function orthoShown(P, dir, from, to) {
+    let legs = orthoLegs(P, dir);
+    if (from) for (const [i, l] of legs.entries()) { const q = outlineExit(from, l.a, l.b); if (q) { legs = [{ ...l, a: q }, ...legs.slice(i + 1)]; break; } }
+    if (to) for (let i = legs.length - 1; i >= 0; i--) { const q = outlineExit(to, legs[i].b, legs[i].a); if (q) { legs = [...legs.slice(0, i), { ...legs[i], b: q }]; break; } }
+    return legs;
+  }
+  // A route without zero-length stretches and without points in the middle of a straight one.
+  function orthoClean(r) {
+    const out = [];
+    for (const p of dedupe(r)) {
+      const a = out[out.length - 2], b = out[out.length - 1];
+      if (a && ((Math.abs(a.x - b.x) < .01 && Math.abs(b.x - p.x) < .01) || (Math.abs(a.y - b.y) < .01 && Math.abs(b.y - p.y) < .01))) out.pop();
+      out.push({ x: p.x, y: p.y });
+    }
+    return out;
+  }
+  // The stretches of an orthogonal line: { k, a, b, held }, k = the index setOrthoStretch takes. The stretch that reaches
+  // a shape (or a line) is held: its place is decided by the magnet or the side it is attached to, not by a handle.
+  function orthoStretches(line, findObj) {
+    if (line.type !== 'line' || line.lineType !== 'orthogonal') return [];
+    let legs;
+    if (orthoOn(line) && !loopSide(line, findObj)) {
+      const e = endpoints(line, findObj);
+      legs = orthoShown(line.points.map((p, i) => e.pts[i]), line.ortho, e.from, e.to);
+    } else {
+      const r = orthoClean(routePoints(line, findObj));
+      legs = r.slice(1).map((b, k) => ({ k, a: r[k], b }));
+    }
+    const last = legs.length - 1;
+    return legs.map((l, i) => ({ ...l, held: (i === 0 && !!line.from) || (i === last && !!line.to) }))
+      .filter(l => Math.hypot(l.a.x - l.b.x, l.a.y - l.b.y) > .5);
+  }
+  // The line as a list of stretches: the direction of the first, the coordinate of each, and its two ends
+  // (kind: 'free', 'shape', 'fixed' = a magnet, a port, a line).
+  function orthoParts(line, findObj) {
+    const explicit = orthoOn(line) && !loopSide(line, findObj), e = endpoints(line, findObj), last = line.points.length - 1;
+    const end = (id, obj, p) => ({ kind: !id ? 'free' : obj ? 'shape' : 'fixed', x: p.x, y: p.y });
+    const a = end(line.from, e.from, e.pts[0]), b = end(line.to, e.to, e.pts[last]);
+    if (explicit) return { dir: line.ortho, c: e.pts.map((p, i) => horizAt(line.ortho, i) ? p.y : p.x), a, b };
+    const r = orthoClean(routePoints(line, findObj));
+    let dir = r.length > 1 ? axisOf(r[0], r[1]) : 'h', shift = 0; // shift: stretches added before the first one drawn
+    const c = r.slice(1).map((q, k) => horizAt(dir, k) ? r[k].y : r[k].x);
+    if (!c.length) c.push(a.y);
+    // an end that does not leave from the middle of its shape: one more stretch, inside the shape
+    if (b.kind === 'shape') { const hz = horizAt(dir, c.length - 1); if (Math.abs(c[c.length - 1] - (hz ? b.y : b.x)) > .5) c.push(hz ? b.x : b.y); }
+    if (a.kind === 'shape') { const hz = dir === 'h'; if (Math.abs(c[0] - (hz ? a.y : a.x)) > .5) { c.unshift(hz ? a.x : a.y); dir = hz ? 'v' : 'h'; shift = 1; } }
+    return { dir, c, a, b, shift };
+  }
+  function writeOrtho(line, { dir, c, a, b }, tidy) {
+    c = c.slice(); a = { ...a }; b = { ...b };
+    if (tidy) for (let again = true; again && c.length > 1;) {
+      again = false;
+      const n = c.length, other = (p, k) => horizAt(dir, k) ? p.x : p.y; // the coordinate of an end along stretch k
+      if (Math.abs(c[1] - other(a, 0)) < .5) { c.shift(); dir = dir === 'h' ? 'v' : 'h'; again = true; }
+      else if (Math.abs(c[n - 2] - other(b, n - 1)) < .5) { c.pop(); again = true; }
+      else for (let i = 1; i < n - 1; i++) if (Math.abs(c[i - 1] - c[i + 1]) < .5) { c.splice(i + 1 === n - 1 ? i - 1 : i, 2); again = true; break; }
+    }
+    const n = c.length;
+    line.points = [{ x: a.x, y: a.y }];
+    if (n === 1) { line.points.push({ x: b.x, y: b.y }); delete line.ortho; return; }
+    for (let i = 1; i < n - 1; i++) { const m = (c[i - 1] + c[i + 1]) / 2; line.points.push(horizAt(dir, i) ? { x: m, y: c[i] } : { x: c[i], y: m }); }
+    line.points.push({ x: b.x, y: b.y });
+    line.ortho = dir;
+    if (line.loop || (line.from && line.from === line.to)) line.loop = 'free';
+  }
+  // Stretch k moved across, to the coordinate v. A free end goes with its stretch (the ones that reach a shape do not move).
+  function setOrthoStretch(line, parts, k, v, tidy) {
+    const c = parts.c.slice(), a = { ...parts.a }, b = { ...parts.b }, across = horizAt(parts.dir, k) ? 'y' : 'x';
+    if ((k === 0 && a.kind !== 'free') || (k === c.length - 1 && b.kind !== 'free')) return;
+    c[k] = v;
+    if (k === 0) a[across] = v;
+    if (k === c.length - 1) b[across] = v;
+    writeOrtho(line, { dir: parts.dir, c, a, b }, tidy);
+  }
+  // A stretch split in two at p, so that each half can be moved.
+  function splitOrtho(line, p, findObj) {
+    let best = { d: Infinity };
+    for (const l of orthoStretches(line, findObj)) { const t = distToSeg(p, l.a, l.b); if (t.d < best.d) best = { d: t.d, k: l.k, q: t.q }; }
+    if (best.k === undefined) return false;
+    const parts = orthoParts(line, findObj), k = best.k + (parts.shift || 0), hz = horizAt(parts.dir, k);
+    parts.c.splice(k + 1, 0, hz ? best.q.x : best.q.y, parts.c[k]);
+    writeOrtho(line, parts);
+    return true;
+  }
+  // The line becomes one with its own stretches, as it is drawn now.
+  function ownOrtho(line, findObj) { if (!orthoOn(line)) writeOrtho(line, orthoParts(line, findObj)); }
+  // Before another type of line: its corners become its points.
+  function leaveOrtho(line, findObj) {
+    if (line.type !== 'line' || !line.ortho) return;
+    if (orthoOn(line)) {
+      const r = lineGeometry(line, findObj).route, P = line.points;
+      line.points = [{ x: P[0].x, y: P[0].y }, ...r.slice(1, -1).map(q => ({ x: q.x, y: q.y })), { x: P[P.length - 1].x, y: P[P.length - 1].y }];
+    }
+    delete line.ortho;
+  }
+
   function cubicAt(s, t) {
     const u = 1 - t;
     return {
@@ -755,6 +883,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const P = line.points.map((p, i) => ({ x: pts[i].x, y: pts[i].y, corner: !!p.corner, h: p.h }));
     const n = P.length, type = line.lineType;
     if (n < 2) return { type, P, route: P, segs: null, H: null };
+    if (orthoOn(line)) {
+      const legs = orthoShown(P, line.ortho, from, to);
+      return { type, P, route: orthoClean([legs[0].a, ...legs.map(l => l.b)]), segs: null, H: null };
+    }
     if (type === 'orthogonal') return { type, P, route: orthoRoute(P, from, to), segs: null, H: null };
     if (type === 'curved' || type === 'bezier') {
       const bz = type === 'bezier';
@@ -930,7 +1062,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     defaultShapeStyle, defaultLineStyle, defaultTextStyle, fillOpacity,
     newDocument, newCanvas, newLayer, setDefaults,
     center, boundaryPoint, outlineNormal, bbox, endpoints, routePoints, lineGeometry, cubicAt, autoHandles,
-    ensureHandles, insertPoint, removePoint, setPointCorner, History,
+    ensureHandles, insertPoint, removePoint, setPointCorner, orthoStretches, orthoParts, setOrthoStretch, splitOrtho, ownOrtho, leaveOrtho, History,
     INHERITED, SECTIONS, sectionOf, ensureInheritance, applyMaster, inheritAll, resetSection, pushSection,
     // A free text object grows with its content only with "Adatta"; with "Fuori"/"Ritaglia" it keeps its box.
     autoText: (o) => !!o.isText && (o.textFit || 'resize') === 'resize',

@@ -945,6 +945,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const A = labelAnchor(o, app.find), d = 5.5 / z;
       return `<path class="handle label-anchor" data-handle="label-anchor" data-id="${o.id}" d="M${A.x} ${A.y - d} L${A.x + d} ${A.y} L${A.x} ${A.y + d} L${A.x - d} ${A.y} Z" fill="#ff8a00" stroke="#fff" stroke-width="${1.2 / z}"><title>${esc(tr('render.labelAnchor'))}</title></path>`;
     }).join('');
+    // the handle in the middle of a stretch of an orthogonal line: it moves the stretch across
+    const stretchHandle = (o, k, a, b) => {
+      const hz = Math.abs(a.y - b.y) < .01, m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, T = 6 / z;
+      const L2 = Math.max(T, Math.min(14 / z, Math.hypot(a.x - b.x, a.y - b.y)));
+      return `<rect class="handle" data-handle="lseg" data-index="${k}" data-id="${o.id}" x="${m.x - (hz ? L2 : T) / 2}" y="${m.y - (hz ? T : L2) / 2}" width="${hz ? L2 : T}" height="${hz ? T : L2}" rx="${T / 2}" fill="#fff" stroke="#7a4dd8" stroke-width="${1.5 * sw}" style="cursor:${hz ? 'ns-resize' : 'ew-resize'}"><title>${esc(tr('render.dragSegment'))}</title></rect>`;
+    };
     // a complex object selected as a whole: only the frame of its layout (drawn below), no handles of its parts
     const diagSel = app.selectedDiagram && app.selectedDiagram();
     (diagSel ? [] : app.selectedObjects()).forEach(o => {
@@ -962,12 +968,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           // a free orthogonal graph: the ends can be dragged onto another shape; otherwise they stay attached
           [r[0], r[r.length - 1]].forEach((q, i) => { if (!i && !Kinds.can(o, 'detachFrom')) return; s += free ? `<circle class="handle" data-handle="pt" data-index="${i ? o.points.length - 1 : 0}" data-id="${o.id}" cx="${q.x}" cy="${q.y}" r="${4.5 / z}" fill="#36c25b" stroke="#2f7cf6" stroke-width="${sw}" style="cursor:move"><title>${esc(tr('render.dragEnd'))}</title></circle>` : `<circle cx="${q.x}" cy="${q.y}" r="${4.5 / z}" fill="#36c25b" stroke="#2f7cf6" stroke-width="${sw}" pointer-events="none"/>`; });
           // orthogonal layout: the middle segments can be moved across (the end stubs stay with their ports)
-          if (ll && Layout.config(ll).type === 'orthogonal' && !ll.locked) for (let k = 1; k < r.length - 2; k++) {
-            const a = r[k], b = r[k + 1], hz = Math.abs(a.y - b.y) < .01, m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, L2 = 14 / z, T = 6 / z;
-            s += `<rect class="handle" data-handle="lseg" data-index="${k}" data-id="${o.id}" x="${m.x - (hz ? L2 : T) / 2}" y="${m.y - (hz ? T : L2) / 2}" width="${hz ? L2 : T}" height="${hz ? T : L2}" rx="${T / 2}" fill="#fff" stroke="#7a4dd8" stroke-width="${1.5 * sw}" style="cursor:${hz ? 'ns-resize' : 'ew-resize'}"><title>${esc(tr('render.dragSegment'))}</title></rect>`;
-          }
+          if (ll && Layout.config(ll).type === 'orthogonal' && !ll.locked) for (let k = 1; k < r.length - 2; k++) s += stretchHandle(o, k, r[k], r[k + 1]);
           return;
         }
+        // an orthogonal line on its own: every stretch can be moved across, except the ones that reach a shape (the magnet decides there)
+        const ortho = o.lineType === 'orthogonal';
+        if (ortho) for (const l of M.orthoStretches(o, app.find)) if (!l.held) s += stretchHandle(o, l.k, l.a, l.b);
         const pts = o.points.map((p, i) => i === 0 ? r[0] : i === o.points.length - 1 ? r[r.length - 1] : g.P[i]);
         const selPt = app.selPoint && app.selPoint.id === o.id ? app.selPoint.index : -1;
         // Bézier handles: a thin line from the point to a round knob
@@ -985,6 +991,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         pts.forEach((p, i) => {
           if (i === 0 && !Kinds.can(o, 'detachFrom')) return; // a multipart branch: its end at the centre stays there
           const end = i === 0 || i === pts.length - 1;
+          if (ortho && !end) return; // its stretches have the handles
           const attached = (i === 0 && o.from) || (i === pts.length - 1 && o.to);
           const sel = i === selPt, k = sel ? 1.5 : 1;
           const fill = sel ? '#ff8a00' : attached ? '#36c25b' : end ? '#fff' : '#2f7cf6';

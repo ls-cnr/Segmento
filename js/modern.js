@@ -479,9 +479,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         const focusedCheckbox = params?.contains(focus) && focus.matches('input[type="checkbox"][data-layout-k]')
           ? focus.dataset.layoutK : null;
         const focusedSegment = params?.contains(focus) ? focus.dataset.layoutSet : null;
+        const focusedMenu = params?.contains(focus) ? focus.previousElementSibling?.dataset?.layoutK : null; // the button of a menu
         bar._key=key;bar._script=false;
         const seg = (key, label, options, value = L[key]) => Fields.inspectorRows([{
-          label, className: 'lb-item', type: key === 'align' ? 'segmented/icons' : 'segmented/text', property: key,
+          label, className: 'lb-item', type: 'segmented/text', property: key,
           params: { options, value, binding: 'layout-k', action: 'layout-set' },
         }]);
         const layoutField = (label, tooltip, type, property, params) => ({
@@ -497,18 +498,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
             min, max, step, popupLabel: 'ins.adjustWithSlider', rangeBinding: 'layout-range',
             attrs: measured ? { 'data-layout-length': '' } : {},
           });
-        };
-        const slider = key => {
-          const [label, min, max, step, unit, tooltip] = SLIDERS[key];
-          const controls = [
-            { type: 'number/range', property: key, params: { binding: 'layout-k', ariaLabel: label,
-              min, max, step, attrs: { value: L[key], 'data-unit': unit },
-            } },
-            { type: 'readout', property: key, params: { binding: 'layout-out', tag: 'output', value: this.sliderText(L[key], unit) } },
-          ];
-          return Fields.inspectorRows([{
-            label, tooltip, className: 'lb-item', controlClass: 'layout-range', controls,
-          }]);
         };
         // sliders that belong together: one group (number/range+group), 24 px apart
         const sliderGroup = (name, keys) => Fields.inspectorRows([{ type: 'number/range+group', bare: true, params: {
@@ -536,8 +525,16 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
             return [period, periods.length === 4 && I18n.has(short) ? short : title, title, title];
           });
         };
-        // parent bar above two children: the parent's position says how it lines up with them
-        const alignIcon=(px)=>`<svg class="lb-align-icon" viewBox="0 0 22 16" width="22" height="16" aria-hidden="true"><rect x="${px}" y="1.5" width="8" height="5" rx="1" fill="currentColor"/><rect x="2" y="9.5" width="8" height="5" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="12" y="9.5" width="8" height="5" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>`;
+        // how two lines that meet are drawn: a menu with a drawing for each choice
+        const JUMPS = {
+          none: '<path d="M3 9h22M14 2v14"/>',
+          arc: '<path d="M3 9h7a4 4 0 0 1 8 0h7M14 2v14"/>',
+          gap: '<path d="M3 9h22M14 2v3.5M14 12.5V16"/>',
+          dot: '<path d="M3 9h22M14 9v7"/><circle cx="14" cy="9" r="2.6" fill="currentColor" stroke="none"/>',
+        };
+        const jumps = () => parameter('lb.label.jumps', 'lb.jumps.t', 'select/preview', 'jumps', { popupId: 'field-choice-layout-jumps',
+          options: Object.keys(JUMPS).map(k => [k, 'lb.jumps.' + k]),
+          preview: k => `<svg viewBox="0 0 28 18" width="28" height="18" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">${JUMPS[k]}</svg>` });
         // the operations are tiles like the commands above: an icon, the name without its leading sign (＋ ⇲ ⤒ ⇹)
         const op=(o,label,title,data='')=>`<button class="cb-tile" data-layout-op="${o}" title="${esc(title)}"><span class="cb-icon" aria-hidden="true">${window.Icons[LB_ICON[o]||'dot']}</span><span class="cb-label"${data}>${esc(opText(label))}</span></button>`,sep='<span class="lb-sep"></span>';
         const grow=op('add-child',tr('lb.op.add-child'),tr('lb.op.add-child.t'))+op('add-sibling',tr('lb.op.add-sibling'),tr('lb.op.add-sibling.t'));
@@ -558,14 +555,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
             (L.kind==='script'?'':seg('kind', 'lb.label.diagram', [['activity',tr('lb.kind.activity'),tr('lb.kind.activity.t')],['sequence',tr('lb.kind.sequence'),tr('lb.kind.sequence.t')]]))+
             seg('orient', 'lb.label.lanes', [['vertical',tr('lb.orient.vertical'),tr('lb.orient.vertical.t')],['horizontal',tr('lb.orient.horizontal'),tr('lb.orient.horizontal.t')]])+
             seg('sizing', 'lb.label.width', [['fixed',tr('lb.sizing.fixed'),tr('lb.sizing.fixed.t')],['constant',tr('lb.sizing.constant'),tr('lb.sizing.constant.t')],['adaptive',tr('lb.sizing.adaptive'),tr('lb.sizing.adaptive.t')]])+
-            slider('laneSize')+`</div>`+
+            sliderGroup('lb.slider.laneSize', ['laneSize'])+`</div>`+
             `<div class="lb-row lb-ops">`+
             (L.kind==='sequence'?'':seg('routing', 'lb.label.lines', [['orthogonal',tr('lb.routing.orthogonal'),tr('lb.routing.orthogonal.t')],['free',tr('lb.routing.free'),tr('lb.routing.free.t')]]))+
             sep+op('lane-add',tr('lb.op.lane-add'),tr('lb.op.lane-add.t'))+op('pool-add',tr('lb.op.pool-add'),tr('lb.op.pool-add.t'))+op('pool-remove',tr('lb.op.pool-remove'),tr('lb.op.pool-remove.t'))+(L.kind==='sequence'?op('lane-detach',tr('lb.op.lane-detach'),tr('lb.op.lane-detach.t'),' data-detach-label'):'')+
             sep+op('add-node',tr(L.kind==='sequence'?'lb.op.add-activation':'lb.op.add-activity'),tr(L.kind==='sequence'?'lb.op.add-activation.t':'lb.op.add-activity.t'))+`<span class="lb-lane" data-lane-of></span></div>`
           : L.type==='orthogonal'
           ? `<div class="lb-row">${title(L.kind==='class'?'lb.title.class':'lb.title.orthogonal')}`+sliderGroup('lb.routingGroup', ['grid','minDist','bendPenalty'])+`</div>`+
-            `<div class="lb-row lb-ops">`+seg('jumps', 'lb.label.jumps', [['none',tr('lb.jumps.none'),tr('lb.jumps.none.t')],['arc',tr('lb.jumps.arc'),tr('lb.jumps.arc.t')],['gap',tr('lb.jumps.gap'),tr('lb.jumps.gap.t')],['dot',tr('lb.jumps.dot'),tr('lb.jumps.dot.t')]])+
+            `<div class="lb-row lb-ops">`+jumps()+
             seg('ports', 'lb.label.ports', [['sides',tr('lb.ports.sides'),tr('lb.ports.sides.t')],['flow',tr('lb.ports.flow'),tr('lb.ports.flow.t')],['perimeter',tr('lb.ports.perimeter'),tr('lb.ports.perimeter.t')]])+
             sep+op('compact',tr('lb.op.compact'),tr('lb.op.compact.t'))+(L.kind==='class'?op('add-node',tr('lb.op.add-node2'),tr('lb.op.add-node2.t')):op('add-node',tr('lb.op.add-node'),tr('lb.op.add-node3.t')))+`</div>`
           : radial
@@ -578,8 +575,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           : `<div class="lb-row">${title('lb.title.hierarchical')}`+
             seg('direction', 'lb.label.direction', [['TB',tr('lb.direction.TB'),tr('lb.direction.TB.t')],['BT',tr('lb.direction.BT'),tr('lb.direction.BT.t')],['LR',tr('lb.direction.LR'),tr('lb.direction.LR.t')],['RL',tr('lb.direction.RL'),tr('lb.direction.RL.t')]])+
             sliderGroup('lb.spacing', ['rankSep','nodeSep'])+`</div>`+
-            `<div class="lb-row lb-ops">`+seg('align', 'lb.label.align', [['left',alignIcon(2),tr('lb.align.left.t')],['center',alignIcon(7),tr('lb.align.center.t')],['right',alignIcon(12),tr('lb.align.right.t')]])+
-            sep+grow+sep+collapse+`</div>`;
+            `<div class="lb-row lb-ops">`+
+            grow+sep+collapse+`</div>`;
         // the parameters (the items with a choice or a slider) go to the inspector, under a title; the operations stay
         if(params){
           const items=$$('.lb-item',bar).filter(it=>!it.parentElement.closest('.lb-item') && it.querySelector('[data-layout-set],[data-layout-k]'));
@@ -587,6 +584,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           const body=$('.lp-body',params);for(const it of items){it.classList.add('lp-row');body.append(it);}
           Fields.bindInspectorHelp(params);
           if (focusedCheckbox) $(`[data-layout-k="${CSS.escape(focusedCheckbox)}"]`, params)?.focus({ preventScroll: true });
+          for (const select of $$('select[data-layout-k]', params)) { select.value = L[select.dataset.layoutK]; Fields.updateSelectPreview(select); }
+          if (focusedMenu) $(`select[data-layout-k="${CSS.escape(focusedMenu)}"]`, params)?.nextElementSibling.focus({ preventScroll: true });
           if (focusedSegment) $(`[data-layout-set="${CSS.escape(focusedSegment)}"]`, params)?.focus({ preventScroll: true });
           for(const s of $$('.lb-sep',bar))if(!s.previousElementSibling||!s.nextElementSibling||s.previousElementSibling.classList.contains('lb-sep'))s.remove();
           for(const r of $$('.lb-row',bar))if(!r.children.length)r.remove();

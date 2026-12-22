@@ -722,7 +722,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       }
       record(r, net);
       if (!('layoutOrig' in e)) e.layoutOrig = { hops: e.hops, lineType: e.lineType };
-      e.points = r; e.lineType = 'straight'; e.hops = L.jumps === 'arc' || L.jumps === 'gap' ? L.jumps : 'none';
+      e.points = r; e.lineType = 'straight'; delete e.ortho; e.hops = L.jumps === 'arc' || L.jumps === 'gap' ? L.jumps : 'none';
       delete e.fromMagnet; delete e.toMagnet;
       e.fromPort = { fx: q.a.fx, fy: q.a.fy }; e.toPort = { fx: q.b.fx, fy: q.b.fy };
       bends += Math.max(0, r.length - 2);
@@ -929,7 +929,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         e.layoutMsgAt = Math.round((m - F(p).s) * 100) / 100;
         take(p, m); take(q, m); place.set(e.id, m);
       });
-      const keep = (e) => { if (!('layoutOrig' in e)) e.layoutOrig = { hops: e.hops, lineType: e.lineType }; e.lineType = 'straight'; delete e.fromMagnet; delete e.toMagnet; };
+      const keep = (e) => { if (!('layoutOrig' in e)) e.layoutOrig = { hops: e.hops, lineType: e.lineType }; e.lineType = 'straight'; delete e.ortho; delete e.fromMagnet; delete e.toMagnet; };
       const at2 = (n, port) => ({ x: n.x + port.fx * n.w, y: n.y + port.fy * n.h });
       g.edges.forEach(e => {
         const p = g.byId[e.from], q = g.byId[e.to];

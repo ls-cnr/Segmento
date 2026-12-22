@@ -55,11 +55,6 @@ test.describe('52 Inspector secondo il catalogo', () => {
     await bold.click();
     await expect(bold).toHaveAttribute('aria-pressed', 'true');
     expect((await omni.obj(b.id)).font.bold).toBe(true);
-    await omni.clickObj(a.id);
-    await omni.openPane('geometry');
-    const flip = ui(page).locator('[data-toggle="flipH"]');
-    await expect(flip).toHaveAttribute('aria-pressed', 'false');
-    await expect(flip).toHaveAttribute('title', /Specchia orizzontalmente|orizzontal/i);
   });
 
   test('52.4 interlinea in % a passi di 5; Esc riporta il valore che il campo aveva', async ({ omni, page }) => {

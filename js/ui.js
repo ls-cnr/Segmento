@@ -280,10 +280,15 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const INSPECTOR_COMMANDS = {
     swapFill: 'fill.swapColors', swapLineEnds: 'line.swapEnds', reverseLine: 'line.reverse', flipH: 'shape.flipH', flipV: 'shape.flipV',
     setImage: 'image.set', removeImage: 'image.remove', setBg: 'canvas.setBackground', removeBg: 'canvas.removeBackground',
-    setDefaults: 'style.setDefaults', restoreDefaults: 'style.restoreDefaults', removePoint: 'points.remove', editLabel: 'line.editLabel',
-    retractHandles: 'points.retractHandles', fitImage: 'image.fit', panImage: 'image.panToggle', pointCorner: 'points.corner', straighten: 'points.straighten', addData: 'data.add', combine: 'shape.combine',
+    setDefaults: 'style.setDefaults', restoreDefaults: 'style.restoreDefaults', editLabel: 'line.editLabel',
+    retractHandles: 'points.retractHandles', fitImage: 'image.fit', panImage: 'image.panToggle', addData: 'data.add', combine: 'shape.combine',
   };
   for (const [name, id] of Object.entries(INSPECTOR_COMMANDS)) Commands.define(id, { group: 'inspector', run: () => runCmd(name) });
+  // Mirror a shape: tiles of the command bar, lit while the shape is mirrored.
+  for (const [id, key, label] of [['shape.flipH', 'flipH', 'ins.flipHorizontal'], ['shape.flipV', 'flipV', 'ins.flipVertical']]) {
+    const shapes = () => App.selectedObjects().filter(o => o.type !== 'line' && !o.isText);
+    Commands.decorate(id, { label, icon: key, applies: () => shapes().length > 0 && !App.selectedDiagram?.(), enabled: () => shapes().some(o => !App.isLocked(o)), checked: () => shapes().every(o => !!o[key]) });
+  }
   // The rail's modes.
   Commands.define('edit.pointEditor', { label: 'rail.points', icon: 'pointEditor', order: 10, important: true, group: 'edit', applies: () => !!App.pointTarget(), checked: () => !!App.pointEdit, run: () => App.togglePointEdit() });
   Commands.define('view.guideMode', { label: 'rail.guides', icon: 'straighten', group: 'view', run: () => App.toggleGuideMode() });

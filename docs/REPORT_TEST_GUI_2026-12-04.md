@@ -3382,3 +3382,20 @@ Dopo la correzione: 3.11.15 e 3.7.3 rilanciati passano in entrambi i browser; la
 |---|---:|---:|---:|---:|
 | chromium | 1134 | 0 | 1 | 1135 |
 | webkit | 1134 | 0 | 1 | 1135 |
+
+## 2026-12-22 — Linee ortogonali con le maniglie, «Angoli», «Incroci», «Specchia», parametri del layout (branch `refactoring`)
+
+**Cosa c'è**
+- **Linee ortogonali libere:** una maniglia per ogni tratto, tranne quello che arriva a una forma, dove decide il magnete. Il tratto si sposta di traverso, con l'aggancio alla griglia, alle guide e ai tratti vicini; doppio clic lo divide in due. La linea regolata a mano resta ortogonale quando le forme si spostano (campo `ortho`).
+- **Percorso:** «Angoli» (0–40 pt) per le linee ortogonali, 1 pt in una linea nuova (prima 8). Tolti Elimina punto, Punto ad angolo e Rimuovi tutti: i punti si tolgono con ⌫ e dal menu contestuale.
+- **Parametri del layout:** stessa griglia di etichette e controlli dell'inspector, etichette allineate a sinistra come dice la specifica, «Livelli» e «Nodi» al posto di «Tra livelli» e «Tra nodi», che si tagliavano. «Incroci» è un menu con quattro disegni. Tolto Allinea dal Gerarchico; nei file che lo usano vale ancora.
+- **Specchia:** dalla Geometria alla barra dei Comandi, fra Seleziona e Ordine nel livello; con più forme o una Computed è in «Altro».
+
+**Test nuovi:** 60.1–60.9; aggiornati i casi elencati nel PIANO §60.
+
+**Suite completa:** 0 difetti.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1143 | 0 | 1 | 1144 |
+| webkit | 1143 | 0 | 1 | 1144 |

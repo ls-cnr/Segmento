@@ -106,12 +106,9 @@ test.describe('3.1 Inspector forma', () => {
       await page.evaluate(() => App.undo());
       expect((await omni.obj(id)).x).toBe(initial);
     });
-    test('3.1.geo-10 Specchia orizzontale e verticale', async ({ omni }) => {
+    test('3.1.geo-10 Specchia orizzontale e verticale, dalla barra dei Comandi', async ({ omni }) => {
       const id = await box(omni);
-      await omni.openPane('geometry');
-      const flipH = omni.pane('geometry').locator('[data-toggle="flipH"]'), flipV = omni.pane('geometry').locator('[data-toggle="flipV"]');
-      await flipH.click(); await flipV.click();
-      await expect(flipH).toHaveAttribute('aria-pressed', 'true'); await expect(flipV).toHaveAttribute('aria-pressed', 'true');
+      await omni.barRun('shape.flipH'); await omni.barRun('shape.flipV');
       const o = await omni.obj(id);
       expect(o.flipH).toBe(true); expect(o.flipV).toBe(true);
       expect(o.text, 'il testo resta').toBe('Box');

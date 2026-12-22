@@ -214,7 +214,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     }
     l.points = [pa, ...pts, pb];
     l.fromPort = { fx: outR ? 1 : 0, fy: .5 }; l.toPort = { fx: inL ? 0 : 1, fy: .5 };
-    l.lineType = 'straight'; l.head = 'filledArrow'; l.tail = 'none';
+    l.lineType = 'straight'; delete l.ortho; l.head = 'filledArrow'; l.tail = 'none';
   }
 
   // What is drawn around the bars: the header, the column of the names, the grid. Rows: [{ o, depth, kind, y, collapsed, summary }].

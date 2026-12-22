@@ -63,7 +63,8 @@ test.describe('3.14 Layout ortogonale (grafo libero)', () => {
     expect(await page.evaluate(() => T()?.layout)).toMatchObject({ type: 'orthogonal', grid: 10, minDist: 10, bendPenalty: 3, jumps: 'arc', ports: 'sides' });
     await expect(bar(page)).toContainText('Ortogonale');
     for (const k of ['grid', 'minDist', 'bendPenalty']) await expect(ui(page).locator(`input[type="range"][data-layout-k="${k}"]`)).toBeVisible();
-    for (const v of ['jumps:none', 'jumps:arc', 'jumps:gap', 'jumps:dot', 'ports:sides', 'ports:flow', 'ports:perimeter']) await expect(ui(page).locator(`[data-layout-set="${v}"]`)).toHaveCount(1);
+    await expect(ui(page).locator('#field-choice-layout-jumps [data-field-choice]')).toHaveCount(4);
+    for (const v of ['ports:sides', 'ports:flow', 'ports:perimeter']) await expect(ui(page).locator(`[data-layout-set="${v}"]`)).toHaveCount(1);
     for (const o of ['compact', 'add-node']) await expect(ui(page).locator(`[data-layout-op="${o}"]`)).toHaveCount(1);
     for (const o of ['add-child', 'add-sibling', 'collapse', 'promote']) await expect(ui(page).locator(`[data-layout-op="${o}"]`)).toHaveCount(0);
     await expect(ui(page).locator('[data-layout-set^="direction:"]')).toHaveCount(0);
@@ -204,16 +205,17 @@ test.describe('3.14 Layout ortogonale (grafo libero)', () => {
 
   test('3.14.9 stile degli incroci: ponte, interruzione, nessuno, giunzione con i pallini', async ({ page }) => {
     await ortho(page);
+    const jumps = async (v) => { await ui(page).locator('[aria-controls="field-choice-layout-jumps"]').click(); await page.locator(`#field-choice-layout-jumps [data-field-choice="${v}"]`).click(); };
     const hops = async () => [...new Set(Object.values((await geo(page)).lines).map(l => l.hops))];
     expect(await hops()).toEqual(['arc']);
     await expect(page.locator('.layout-junctions circle')).toHaveCount(0);
-    await ui(page).locator('[data-layout-set="jumps:gap"]').click();
+    await jumps('gap');
     expect(await hops()).toEqual(['gap']);
-    await ui(page).locator('[data-layout-set="jumps:none"]').click();
+    await jumps('none');
     expect(await hops()).toEqual(['none']);
     // con le uscite sullo stesso lato (Flusso) le linee di una forma condividono il tronco
     await ui(page).locator('[data-layout-set="ports:flow"]').click();
-    await ui(page).locator('[data-layout-set="jumps:dot"]').click();
+    await jumps('dot');
     expect(await hops()).toEqual(['none']);
     const dots = page.locator('.layout-junctions circle');
     expect(await dots.count()).toBeGreaterThan(0);
@@ -224,7 +226,7 @@ test.describe('3.14 Layout ortogonale (grafo libero)', () => {
       expect(new Set(through.map(l => l.from)).size).toBe(1);
     }
     expect(await page.evaluate(() => Render.canvasSVG(App.canvas(), { svgText: true, clean: true, noBackground: true, zoom: 1 }).includes('layout-junctions'))).toBe(true);
-    await ui(page).locator('[data-layout-set="jumps:arc"]').click();
+    await jumps('arc');
     await expect(dots).toHaveCount(0);
   });
 

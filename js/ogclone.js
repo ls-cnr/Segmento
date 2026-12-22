@@ -373,6 +373,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
             o.points = o.points.filter(p => p && isNum(p.x) && isNum(p.y));
             if (o.points.length !== before) tally('value');
             if (o.points.length < 2) { tally('object'); return false; }
+            if (o.ortho !== undefined && !['h', 'v'].includes(o.ortho)) { delete o.ortho; tally('value'); }
           } else {
             for (const k of ['x', 'y']) num(o, k, 0);
             for (const k of ['w', 'h']) { if (o[k] === undefined) { o[k] = 1; tally('value'); } num(o, k, 1, 0); }

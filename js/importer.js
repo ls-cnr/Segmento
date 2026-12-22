@@ -909,7 +909,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         for (const o of objs) if (o.type === 'line') {
           const r = M.routePoints(o, find);
           o.points = simplify(r.map(p => [p.x, p.y]), false).map(p => ({ x: round(p[0], 3), y: round(p[1], 3) }));
-          o.from = o.to = null; o.lineType = 'straight'; delete o.fromPort; delete o.toPort;
+          o.from = o.to = null; o.lineType = 'straight'; delete o.ortho; delete o.fromPort; delete o.toPort;
         }
       }
     } else frag.groups.push(group);

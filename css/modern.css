@@ -206,7 +206,7 @@ button.sk-shape{cursor:pointer}.sk-shape:hover{border-color:var(--accent);color:
 .compound-info{font-size:11px;color:#55555a;margin:0 0 8px;line-height:1.4}
 #command-bar{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:16;display:flex;flex-direction:column;gap:5px;padding:6px 10px;width:max-content;background:#fff;border:1px solid #e1e1e5;border-radius:12px;box-shadow:0 6px 18px #0002;font-size:11.5px;max-width:calc(100% - 40px)}#command-bar[hidden]{display:none}.cb-commands{display:flex;flex-wrap:wrap;align-items:center;gap:4px}.cb-commands[hidden],.cb-hints[hidden]{display:none}.cb-commands button{display:inline-flex;align-items:center;height:24px;padding:0 8px;border:1px solid #e1e1e5;border-radius:7px;background:#fafafb;font:inherit;color:#2c2c30;cursor:pointer;white-space:nowrap}.cb-commands button:hover:not(:disabled){background:var(--accent-soft)}.cb-commands button:disabled{opacity:.4;cursor:default}.cb-commands .cb-more{border-style:dashed}.cb-commands button.mode-on{background:#e3ecfd;border-color:var(--accent);color:var(--accent)}.cb-hints{display:flex;flex-wrap:wrap;gap:4px 14px;padding-top:4px;border-top:1px solid #efeff2;color:#8a8a8f;font-size:11px}.cb-commands[hidden]+#layout-build[hidden]+.cb-hints,.cb-commands[hidden]+.cb-hints{border-top:0;padding-top:0}.cb-hint{display:inline-flex;align-items:center;gap:5px;border-radius:5px;padding:0 3px}.cb-hint kbd{min-width:16px;padding:0 4px;border:1px solid #dcdce2;border-radius:4px;background:#fff;color:#55555c;font:11px var(--font);text-align:center}.cb-hint.on{background:#ede6fb;color:#5b34b8}.cb-hint.on kbd{border-color:#5b34b8;background:#5b34b8;color:#fff}#layout-build{display:flex;flex-direction:column;gap:5px}#layout-build[hidden]{display:none}#layout-build .lb-row{display:flex;flex-wrap:nowrap;white-space:nowrap;align-items:center;gap:6px 12px}#layout-build .lb-title{display:inline-flex;align-items:center;gap:4px;color:#5b34b8;font-size:12px}#layout-build .lb-title small{color:#8a8a93;font-weight:400}#layout-build .lb-item{display:inline-flex;align-items:center;gap:5px;color:#55555c}#layout-build input[type=number]{width:52px;height:24px;border:1px solid #dcdce2;border-radius:6px;padding:0 4px;font:inherit}#layout-build select{height:24px;font:inherit}#layout-build .seg button{min-width:26px;height:24px}#layout-build .seg button.on{background:#ede6fb;color:#5b34b8}#layout-build .lb-ops button{display:inline-flex;align-items:center;gap:3px;height:24px;padding:0 7px;border:1px solid #e1e1e5;border-radius:7px;background:#fafafb;font:inherit;cursor:pointer}#layout-build .lb-ops button:disabled{opacity:.4;cursor:default}#layout-build .lb-ops .ms,#layout-build .lb-title .ms{font-size:16px}#layout-build .lb-sep{width:1px;height:18px;background:#e1e1e5}
 #layout-build input[type=range]{width:90px}#layout-build output{min-width:38px;color:#5b34b8;font-variant-numeric:tabular-nums}#layout-build .seg{flex:none;max-width:none}#layout-build .seg button{flex:none;white-space:nowrap;width:auto}#layout-build .seg button{padding:0 7px}
-#layout-build .seg button .lb-align-icon{display:block;margin:1px 0}#layout-build .seg button.on .lb-align-icon{color:#5b34b8}
+
 
 /* complex objects: the kinds, in a row next to the Oggetto button of the rail */
 .object-flyout{position:fixed;z-index:1000;display:flex;gap:2px;padding:4px;background:#fff;border:1px solid #dcdce2;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.14)}
@@ -367,11 +367,9 @@ button.sk-shape{cursor:pointer}.sk-shape:hover{border-color:var(--accent);color:
 .modern .stage{padding-top:108px}
 
 .cb-commands button{display:inline-flex;align-items:center;gap:5px}.cb-commands .cb-icon{display:inline-flex;width:15px;height:15px}.cb-commands .cb-icon svg{width:15px;height:15px}
-#layout-params{padding:10px 14px;border-bottom:1px solid #ececef}#layout-params .ins-section-head h3{margin:0 0 8px;font-size:12px;font-weight:600}#layout-params .lp-body{display:flex;flex-direction:column;gap:8px}#layout-params .lp-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:#55555c}#layout-params input[type=range]{width:110px}#layout-params output{min-width:38px;color:#5b34b8;font-variant-numeric:tabular-nums}#layout-params .seg{flex:none}#layout-params .seg button .lb-align-icon{display:block;margin:1px 0}#layout-params .seg button.on .lb-align-icon{color:#5b34b8}
+#layout-params{padding:10px 14px;border-bottom:1px solid #ececef}#layout-params .ins-section-head h3{margin:0 0 8px;font-size:12px;font-weight:600}#layout-params .lp-body{display:flex;flex-direction:column;gap:8px}
 .area-switch .area-add{font-size:15px;font-weight:500;line-height:1}.area-tab .area-rename{width:110px;font:inherit;padding:1px 4px;border:1px solid #5b34b8;border-radius:5px;outline:none}
 .area-switch .area-arrow.area-add{display:inline-flex}
-#layout-params .lp-row{flex-wrap:wrap}#layout-params .seg{max-width:100%;flex-wrap:wrap}#layout-params .seg button{flex:none}
-#layout-params .lp-row{flex-direction:column;align-items:stretch;gap:4px}#layout-params .lp-row .seg{display:flex;flex-wrap:nowrap}#layout-params .lp-row .seg button{flex:1 1 auto;width:auto;min-width:0;padding:0 6px;white-space:nowrap;font:inherit;font-size:11px}#layout-params .lp-row:has(input[type=range]){flex-direction:row;align-items:center}
 .cb-chooser{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.cb-chooser[hidden]{display:none}.cb-choose{display:inline-flex;align-items:center;gap:6px;color:#3a3a3f;white-space:nowrap}.cb-choose select{min-width:180px}
 /* the list of the Model and Computed tools: a picture of each choice, «Empty» last without one */
 .chooser-flyout{position:fixed;z-index:1000;display:grid;grid-template-columns:repeat(2,176px);gap:4px;padding:6px;max-height:calc(100vh - 16px);overflow:auto;background:#fff;border:1px solid #dcdce2;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.14)}
@@ -438,7 +436,6 @@ button.sk-shape{cursor:pointer}.sk-shape:hover{border-color:var(--accent);color:
 .chooser-flyout .cf-frame{position:relative;display:block}
 .chooser-flyout .cf-script{position:absolute;left:5px;top:5px;display:flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:5px;background:#fff;color:#5b4bd6;border:1px solid #dcd8f5;box-shadow:0 1px 2px rgba(0,0,0,.08)}
 /* a check among the layout's parameters: the box and its name on one line */
-#layout-params .lp-row.lp-check{flex-direction:row;align-items:center;justify-content:flex-start;gap:6px}#layout-params .lp-row.lp-check input{margin:0}
 /* updates (js/updater.js): a quiet pill beside Settings, and the sheet it opens */
 .update-pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;margin-right:4px;border:1px solid #cfe0fb;border-radius:12px;background:#eef5ff;color:#0a5bd3;font:inherit;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer}
 .update-pill[hidden]{display:none}
@@ -773,15 +770,17 @@ button.sk-shape{cursor:pointer}.sk-shape:hover{border-color:var(--accent);color:
   display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 8px; margin: 8px 0;
 }
 .modern #inspector .irow:has(> .ictl .field-text-menu) .ilabel { width: auto; }
-.modern #layout-params .layout-range { display: flex; flex: 1; align-items: center; gap: 6px; min-width: 0; }
-.modern #layout-params .layout-range .field-range { flex: 1; min-width: 65px; width: auto; margin: 0; }
-.modern #layout-params .layout-range output { min-width: 36px; text-align: right; }
 .modern #inspector :is(#layout-params, [data-pane="umlclass"], [data-pane="umlrel"], [data-pane="ganttel"]) .irow {
   display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 8px; margin: 4px 0;
 }
 .modern #inspector :is(#layout-params, [data-pane="umlclass"], [data-pane="umlrel"], [data-pane="ganttel"]) .ilabel { width: auto; }
-.modern #inspector #layout-params[data-layout-type="gantt"] .irow { align-items: center; }
-.modern #inspector :is(#layout-params[data-layout-type="gantt"], [data-pane="ganttel"]) .irow > .ilabel { text-align: left; }
+/* the layout's parameters follow the inspector's row grid: label 72, gap 8, control 184, 28 high, 8 apart */
+.modern #inspector .ilabel { text-align: left; }
+.modern #inspector #layout-params .irow { margin: 0; min-height: 28px; align-items: center; }
+.modern #inspector #layout-params .ilabel { font-size: 11px; color: #6e6e73; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.modern #inspector #layout-params .ictl { min-width: 0; }
+.modern #inspector #layout-params .seg { display: flex; width: 100%; }
+.modern #inspector #layout-params .seg button { flex: 1 1 auto; min-width: 0; padding: 0 5px; white-space: nowrap; font-size: 11px; }
 .modern #inspector #layout-params [data-seg-layout-k="major"] > button { flex: 1 1 0; padding-inline: 1px; }
 .modern #inspector #layout-params [data-seg-layout-k="major"] > button > span {
   min-width: 0; overflow: hidden; text-overflow: ellipsis;
@@ -864,7 +863,7 @@ button.sk-shape{cursor:pointer}.sk-shape:hover{border-color:var(--accent);color:
 .modern .field-tags-error, .modern .field-number-error { flex-basis: 100%; color: #b42318; font-size: 11px; }
 .modern #inspector input[aria-invalid] { box-shadow: 0 0 0 2px #b42318; background: #fff; }
 .modern #layout-params .field-range-group.lp-row, .modern #layout-params .field-range-group, .modern #inspector .field-range-group { display: flex; flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 0; width: 100%; }
-.modern .field-range-row > .field-range { min-width: 0; width: 100%; }
+.modern #inspector .field-range-row > .field-range { min-width: 0; width: 100%; margin: 0; }
 
 /* Testo (§4.18): una riga, con formato e conteggio; più righe che crescono; larghe, monospaziate, con la sintassi */
 .modern #inspector .field-text { position: relative; display: flex; width: 100%; min-width: 0; }

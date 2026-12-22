@@ -92,6 +92,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // panel as '@name'; inside a panel each command can have its own short name (cb.p.<id>). '|' is a divider.
   const PANELS = {
     select: { title: 'cb.panel.select', members: ['edit.similarObjects', 'edit.connectedObjects'] },
+    flip: { title: 'cb.panel.flip', members: ['shape.flipH', 'shape.flipV'] },
     order: { title: 'cb.panel.order', members: ['arrange.bringToFront', 'arrange.bringForward', 'arrange.sendBackward', 'arrange.sendToBack'] },
     combine: { title: 'cb.panel.combine', members: ['shape.union', 'shape.intersection', 'shape.difference'] },
     align: { title: 'cb.panel.align', members: ['arrange.leftEdges', 'arrange.horizontalCenters', 'arrange.rightEdges', 'arrange.topEdges', 'arrange.verticalCenters', 'arrange.bottomEdges'] },
@@ -363,10 +364,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // their inspector layouts (computed-ui.js, app/multipart.js, app/uml.js, app/diagrams.js, app/script.js, shapelib.js).
   // Every bar ends with Duplicate, Lock or Unlock, Delete; Order and Style go to «More» when a bar does not place them.
   Kinds
-    .bar('shape', { shown: ['edit.pointEditor', 'image.pan', '@select', '@order', '@style', 'shape.saveAs'] })
+    .bar('shape', { shown: ['edit.pointEditor', 'image.pan', '@select', '@flip', '@order', '@style', 'shape.saveAs'] })
     .bar('text', { shown: ['arrange.sizeToFitText', '@order', '@select', '@style'] })
     .bar('line', { shown: ['line.editLabel', ['line.swapEnds', 'arrow.swapEnds'], 'line.toShape', '@select', '@order', '@style'], more: ['line.detachFrom', 'line.detachTo'] })
-    .bar('multi', { shown: ['arrange.group', 'arrange.ungroup', '@align', '@spread', '@combine', '@order', '@make', '@style', 'multipart.join'] })
+    .bar('multi', { shown: ['arrange.group', 'arrange.ungroup', '@align', '@spread', '@combine', '@order', '@make', '@style', 'multipart.join'], more: ['@flip'] })
     .bar('group', { shown: ['arrange.ungroup', '@order', '@select', '@style'] })
-    .bar('compound', { shown: ['edit.pointEditor', 'shape.restore', '@order', '@style', 'shape.saveAs'] });
+    .bar('compound', { shown: ['edit.pointEditor', 'shape.restore', '@flip', '@order', '@style', 'shape.saveAs'] });
 })();

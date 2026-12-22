@@ -293,7 +293,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       heading: ctx => ({ title: Computed.presetName(ctx.o), subtitle: I18n.t('ins.computedSubtitle'), glyph: 'dashboard' }),
     });
   }
-  window.Kinds?.bar('computed', { shown: ['@computed', '@order'], more: ['@style'] });
+  window.Kinds?.bar('computed', { shown: ['@computed', '@order'], more: ['@flip', '@style'] });
   // «Save in library»: the shape (script, properties, data and look) goes to the Computed tool's list, under a name
   Commands.define('computed.saveToLibrary', { label: 'clib.save', icon: 'library', order: 85, group: 'domain', applies: oneComputed,
     run: (sel, opts) => { const o = sel[0], name = (opts && opts.name) || prompt(I18n.t('clib.namePrompt'), Computed.presetName(o)); if (!name) return; const r = window.ComputedLib.save(o, name); if (r.ok) App.toast(r.message); } });

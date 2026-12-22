@@ -331,15 +331,15 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         field('ins.type', 'select/text', 'lineType',
           { options: [['straight', 'ins.straight'], ['curved', 'ins.curved'], ['orthogonal', 'ins.orthogonal'], ['bezier', 'ins.bezier']] },
           { visible: 'onlyLines' }),
-        field('ins.points', 'readout', null, { className: 'point-info muted' }, point),
-        field('', 'buttons/two', ['removePoint', 'pointCorner'], { buttons: [{ text: 'ins.removePoint', active: 'midPoint' }, { text: 'ins.makeSharp', active: 'cornerPoint' }] }, point),
-        field('', 'buttons/one', 'straighten', { text: 'ins.removeAll', active: 'hasMidPoints' }, point),
+        field('ins.lineCorners', 'number/single+slider', 'radius', { unit: 'length', min: 0, max: 40, step: 0.5,
+          ariaLabel: 'ins.cornerRounding2', popupLabel: 'ins.cornerSlider' }, { visible: 'orthogonalLines', help: 'ins.lineCornersHelp' }),
+        field('ins.points', 'readout', null, { className: 'point-info muted' }, { visible: ['singleLine', '!orthogonalLines'] }),
         field('', 'buttons/one', 'retractHandles', { text: 'ins.retractPointHandles', title: 'ins.selectAPointOfTheLine', active: 'bezierPoint' }, { visible: ['singleLine', 'bezierLine'] }),
-        block(() => `<p class="hint" data-visible="singleLine"${I18n.text('ins.clickASelectedLineToAdd')}</p>`),
+        block(() => `<div data-visible="singleLine"><p class="hint" data-visible="!orthogonalLines"${I18n.text('ins.clickASelectedLineToAdd')}</p><p class="hint" data-visible="orthogonalLines"${I18n.text('ins.orthogonalHint')}</p></div>`),
         // a line from a shape to the same shape: the side of its loop, or the points of the user
         field('ins.loop', 'select/text', 'loop', { options: [['right', 'ins.loopRight'], ['left', 'ins.loopLeft'], ['top', 'ins.loopTop'], ['bottom', 'ins.loopBottom'], ['free', 'ins.loopFree']],
           bind: { read: o => M.loopSide(o, App.find) || (o.from && o.from === o.to ? 'free' : undefined),
-            write: (o, value) => { o.loop = value; if (value !== 'free') o.points = [o.points[0], o.points[o.points.length - 1]]; } } },
+            write: (o, value) => { if (value === 'free' && o.lineType === 'orthogonal') M.ownOrtho(o, App.find); o.loop = value; if (value !== 'free') { delete o.ortho; o.points = [o.points[0], o.points[o.points.length - 1]]; } } } },
           { visible: 'selfLoop', help: 'ins.loopHelp' }),
         field('hops.crossings', 'select/text', 'hops',
           { options: [['none', 'hops.none'], ['arc', 'hops.arc'], ['gap', 'hops.gap']] }, { help: 'hops.hint' }),
@@ -394,9 +394,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           first: ['ins.geometryWidthShort', 'ins.geometryWidth'], second: ['ins.geometryHeightShort', 'ins.geometryHeight'],
           linkLabel: 'ins.maintainAspectRatio', linkVariant: 'lock' }, { ...shape, tooltip: 'ins.dimensionsHelp' }),
         field('ins.rotation', 'number/angle', 'rotation', {}, { ...transform, help: 'ins.rotationHelp' }),
-        field('ins.flip', 'toggles', ['flipH', 'flipV'], { buttons: [
-          { icon: 'flipH', name: 'ins.flipHorizontal' }, { icon: 'flipV', name: 'ins.flipVertical' },
-        ] }, transform),
       ]),
     ]);
 
@@ -529,10 +526,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       hasImage: c => images(c).length > 0,
       imageZoomable: c => images(c).some(image => ['natural', 'tile'].includes(image.placement)),
       singleLine: () => !!line(),
+      orthogonalLines: c => c.ts.length > 0 && c.ts.every(o => o.type === 'line' && o.lineType === 'orthogonal'),
       bezierLine: () => line()?.lineType === 'bezier',
-      midPoint: () => { const l = line(), p = point(); return !!p && p.index > 0 && p.index < l.points.length - 1; },
-      cornerPoint: () => !!point() && !['straight', 'orthogonal'].includes(line().lineType),
-      hasMidPoints: () => !!line() && line().points.length > 2,
       bezierPoint: () => !!point() && line().lineType === 'bezier' && !App.isLocked(line()),
     };
     for (const [name, fn] of Object.entries(conditions)) Inspector.condition(name, fn);

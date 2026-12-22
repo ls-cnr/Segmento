@@ -111,6 +111,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (getPath(o, path.split('.')[0]) === undefined && path.includes('.') && !['action', 'image', 'font', 'innerShadow'].includes(path.split('.')[0])) return;
       if (path === 'fill.color' && o.fill?.type === 'none') o.fill.type = 'solid';
       if (path.startsWith('font') && !o.font) o.font = M.clone(M.defaultShapeStyle().font);
+      if (path === 'lineType' && value !== o.lineType && o.type === 'line') M.leaveOrtho(o, App.find);
       if (path === 'lineType' && value === 'bezier' && o.type === 'line' && o.points && o.points.length > 1 && o.lineType !== 'bezier') { o.lineType = 'curved'; M.ensureHandles(o, App.find); }
       if (path === 'shape' && o.type !== 'line') delete o.outlineMagnets; // a built-in shape: not the magnets of a custom one
       if (bind?.write) bind.write(o, value, { relative, isStyle, set: (p, v) => setObjectValue(o, p, v), get: p => getPath(o, p) });
@@ -619,6 +620,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       case 'reverseLine': {
         App.checkpoint();
         editable.filter(o => o.type === 'line').forEach(o => {
+          if (o.ortho && o.points.length % 2 === 0) o.ortho = o.ortho === 'h' ? 'v' : 'h'; // the first stretch is now the last
           if (o.points) { o.points.reverse(); o.points.forEach(p => { if (p.h) [p.h.ix, p.h.iy, p.h.ox, p.h.oy] = [p.h.ox, p.h.oy, p.h.ix, p.h.iy]; }); }
           [o.from, o.to] = [o.to, o.from];
           [o.head, o.tail] = [o.tail, o.head];
@@ -628,7 +630,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         App.changed(); refreshAll(); break;
       }
       case 'flipH': case 'flipV': {
-        App.checkpoint(); const k = cmd; sel.forEach(o => { if (o.type !== 'line') o[k] = !o[k]; }); App.changed(); break;
+        App.checkpoint(); const k = cmd, to = !sel.filter(o => o.type !== 'line').every(o => o[k]);
+        sel.forEach(o => { if (o.type !== 'line' && !App.isLocked(o)) o[k] = to; }); App.changed(); break;
       }
       case 'setImage': chooseImageFile($('#inspector [data-file-property="image"]')); break;
       case 'fitImage': { // the largest zoom at which the whole image stays inside the shape
@@ -652,11 +655,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       case 'removeBg': App.checkpoint(I18n.t('ins.backgroundImage')); delete App.canvas().background; App.changed(); break;
       case 'setDefaults': setAsDefaults(); break;
       case 'restoreDefaults': restoreDefaults(); break;
-      case 'removePoint': App.removeLinePoint(); break;
       case 'editLabel': App.beginTextEdit(App.selectedLine()); break;
       case 'retractHandles': { App.retractLineHandles(); break; }
-      case 'pointCorner': { const l = App.selectedLine(); if (l && App.selPoint) App.setLinePointCorner(!l.points[App.selPoint.index].corner); break; }
-      case 'straighten': App.straightenLine(); break;
       case 'addData': Inspector.get('data').addPair(); break;
       case 'combine': {
         App.combineShapes('union');
@@ -1073,7 +1073,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     }
     const sl = App.selectedLine(), sp = sl && App.selPoint;
     const midSel = sp && sp.index > 0 && sp.index < sl.points.length - 1;
-    $$('[data-cmd="pointCorner"]', ins).forEach(b => { b.textContent = sp && sl && sl.points[sp.index] && sl.points[sp.index].corner ? tr('ins.makeSmooth') : tr('ins.makeSharp'); });
     $$('.point-info', ins).forEach(el => { el.textContent = sl ? tr(sl.points.length === 3 ? 'ins.midPoint1' : 'ins.midPoints', { n: sl.points.length - 2 }) + (sp ? tr('ins.pointSelected', { n: sp.index + 1 }) : '') : ''; });
 
     // pane summaries (shown in the header, like .graffle's collapsed panes)

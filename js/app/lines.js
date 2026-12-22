@@ -53,6 +53,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     addLinePoint(line, p) {
       if (this.isLocked(line)) return null;
       this.checkpoint();
+      if (line.lineType === 'orthogonal') { M.splitOrtho(line, p, this.find); this.selPoint = null; this.changed(); return null; } // a stretch in two halves
       const i = M.insertPoint(line, p, this.find);
       this.selPoint = { id: line.id, index: i };
       this.changed();
@@ -80,9 +81,17 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       line.points[i].corner = true;
       this.changed();
     },
+    // The drag of a stretch of an orthogonal line on its own (js/interact/edit.js).
+    stretchDrag(o, k) {
+      const parts = M.orthoParts(o, this.find); k += parts.shift || 0;
+      const horiz = (parts.dir === 'h') === (k % 2 === 0);
+      // it lines up with the stretches and the ends beside it
+      const near = [...parts.c.filter((v, i) => i !== k && (i - k) % 2 === 0), ...[parts.a, parts.b].map(p => horiz ? p.y : p.x)];
+      return { kind: 'stretch', o, k, horiz, parts, near, v: parts.c[k], moved: false };
+    },
     straightenLine(line = this.selectedLine()) {
-      if (!line || this.isLocked(line) || line.points.length < 3) return;
-      this.checkpoint();
+      if (!line || this.isLocked(line) || (line.points.length < 3 && !line.ortho)) return;
+      this.checkpoint(); delete line.ortho;
       line.points = [line.points[0], line.points[line.points.length - 1]];
       line.points.forEach(p => { delete p.h; delete p.corner; });
       this.selPoint = null;
@@ -92,7 +101,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       lines = lines.filter(o => !this.isLocked(o));
       if (!lines.length) return;
       this.checkpoint();
-      lines.forEach(l => { if (type === 'bezier' && l.lineType !== 'bezier') M.ensureHandles(Object.assign(l, { lineType: 'curved' }), this.find); l.lineType = type; });
+      lines.forEach(l => { if (type !== l.lineType) M.leaveOrtho(l, this.find); if (type === 'bezier' && l.lineType !== 'bezier') M.ensureHandles(Object.assign(l, { lineType: 'curved' }), this.find); l.lineType = type; });
       this.changed();
     },
 
