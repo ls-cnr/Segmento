@@ -232,6 +232,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (CREATE.has(tool)) return 'create';
     if (tool !== 'select' || !ctx || !ctx.sel.length) return null;
     if (ctx.layout === 'line' || ctx.layout === 'umlline' || ctx.layout === 'pline') return 'point';
+    if (A().pointEdit && A().pointTarget()) return 'vertex';
     const o = ctx.sel[0];
     if (ctx.sel.length === 1 && A().laidOut && A().laidOut(o)) return 'layout-reparent';
     if (ctx.layout === 'diagram') return 'layout-move';
@@ -260,8 +261,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       // the keys, always: while something is dragged what ⇧ ⌥ ⌘ do to that drag (lit while held); otherwise, after
       // «When dragging the selection, press:», what they would do to the drag the selection (or the tool) starts
       const dragging = !!(App.currentDrag && App.currentDrag());
-      const kind = dragKind(ctx), H = kind ? Interact.hints(kind) : {};
-      const lead = dragging || !kind ? '' : kind === 'create' ? 'hint.dragDrawing' : kind === 'newline' ? 'hint.dragLine' : 'hint.dragSelection';
+      const kind = dragKind(ctx), H = kind ? Interact.hints(kind, dragging ? App.currentDrag() : null) : {};
+      const lead = dragging || !kind ? '' : kind === 'create' ? 'hint.dragDrawing' : kind === 'newline' ? 'hint.dragLine' : kind === 'vertex' ? 'hint.dragPoint' : 'hint.dragSelection';
       const creating = false;
       const picking = App.tool === 'multipart' && !(App.currentDrag && App.currentDrag());
       // the Polyline tool: how to add a vertex, close it, leave it open, cancel (from the start: it is not obvious)

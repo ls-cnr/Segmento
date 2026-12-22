@@ -587,6 +587,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (path === 'units') { M.setUnits(canvasTarget(), v); inheritanceAfterEdit(path); App.changed(); return; }
     // the background image belongs to the area (as «Set Image…» does): its options go to the area too
     if (path.startsWith('background.')) { const c = App.canvas(); if (!c.background) { if (path !== 'background.repeat') return; c.background = {}; } setPath(c, path, v); App.changed(); return; }
+    if (path === 'orientation') { const t = canvasTarget(); M.setOrientation(t, v); if (!editingMaster() && t.mode === 'fixed') M.sizePages(t); inheritanceAfterEdit(path); App.changed(); return; }
     if (path === 'scale') { const t = canvasTarget(); if (!(v > 0)) return; const real = M.UNITS[t.units]?.f || 1; if (Math.abs(v - real) < 1e-9) delete t.scale; else t.scale = v; inheritanceAfterEdit(path); App.changed(); return; }
     if (editingMaster()) {
       const m = canvasTarget();
@@ -599,7 +600,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (path === 'pagesX' || path === 'pagesY') {
       v = Math.max(1, Math.round(v));
       if (path === 'pagesX') c.minPagesX = v; else c.minPagesY = v;
-      if (c.mode === 'fixed') { c[path] = v; c.width = c.pagesX * M.PAGE_W; c.height = c.pagesY * M.PAGE_H; }
+      if (c.mode === 'fixed') { c[path] = v; M.sizePages(c); }
     } else setPath(c, path, v);
     if (path === 'mode' && v === 'fixed') { c.minPagesX = c.pagesX; c.minPagesY = c.pagesY; }
     if (path === 'mode' && v === 'flexible') { c.minPagesX = 1; c.minPagesY = 1; }
@@ -901,6 +902,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const ct = canvasTarget();
     $$('[data-ck]', ins).forEach(el => setCtl(el, getPath(ct, el.dataset.ck)));
     $$('[data-dk]', ins).forEach(el => setCtl(el, getPath(App.doc, el.dataset.dk)));
+    $$('[data-ck="orientation"]', ins).forEach(el => setCtl(el, ct.orientation || 'portrait'));
     $$('[data-ck="scale"]', ins).forEach(el => setCtl(el, M.measure(ct).f));
     for (const slider of $$('.field-range input:is([data-k], [data-ck])', ins)) {
       const mixed = !!slider.dataset.k && common(ts, slider.dataset.k) === '__mixed__';
@@ -1031,7 +1033,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const di = $('.defaults-info', ins);
     if (di) di.textContent = App.defaults ? tr('ins.defaultsSaved', { date: new Date(App.defaults.saved || Date.now()).toLocaleString(I18n.locale) }) : tr('ins.defaultsFactory');
     $$('[data-cmd="restoreDefaults"]', ins).forEach(b => { b.disabled = !App.defaults; });
-    if (editingMaster()) { const mu = M.measure(ct); $('#canvas-size-readout').textContent = `${fmt(ct.pagesX * M.PAGE_W / mu.f)} × ${fmt(ct.pagesY * M.PAGE_H / mu.f)} ${mu.abbr}`; }
+    if (editingMaster()) { const mu = M.measure(ct), pg = M.pageSize(ct); $('#canvas-size-readout').textContent = `${fmt(ct.pagesX * pg.w / mu.f)} × ${fmt(ct.pagesY * pg.h / mu.f)} ${mu.abbr}`; }
     else $('#canvas-size-readout').textContent = `${fmt(c.width / u.f)} × ${fmt(c.height / u.f)} ${u.abbr}`;
 
     // the declared rules: visible and active of every row and button (conditions in describeConditions)

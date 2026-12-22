@@ -419,6 +419,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     describePage('canvas', [
       sec('csize', 'ins.size', 'pCanvasSize', [
         field('ins.mode', 'select/text', 'mode', { ...canvas, options: [['flexible', 'ins.flexible'], ['fixed', 'ins.fixed']] }),
+        field('ins.orientation', 'select/text', 'orientation', { ...canvas, options: [['portrait', 'ins.portrait'], ['landscape', 'ins.landscape']] }),
         field('ins.pagesAcross', 'number/single', 'pagesX', { ...canvas, min: 1, step: 1 }, fixed),
         field('ins.pagesDown', 'number/single', 'pagesY', { ...canvas, min: 1, step: 1 }, fixed),
         field('ins.size', 'readout', null, { className: 'readout', id: 'canvas-size-readout' }),

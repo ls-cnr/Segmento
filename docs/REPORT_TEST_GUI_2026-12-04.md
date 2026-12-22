@@ -3399,3 +3399,20 @@ Dopo la correzione: 3.11.15 e 3.7.3 rilanciati passano in entrambi i browser; la
 |---|---:|---:|---:|---:|
 | chromium | 1143 | 0 | 1 | 1144 |
 | webkit | 1143 | 0 | 1 | 1144 |
+
+## 2026-12-22 — Pannello «Importa da…», orientamento della pagina, agganci nell'editor punti, maniglie Bézier (branch `refactoring`)
+
+**Cosa c'è**
+- **Importa da… (Stili):** un pannello come quello di Importa, con le schede Design Tokens, Adobe ASE, Coolors e, solo nell'app, Typespiration. Anteprima di colori e font, nome dello stile, scelta fra tutto, solo i colori, solo i font.
+- **Orientamento:** verticale o orizzontale nel box Dimensioni di Documento e Area (campo `orientation`). Nei `.graffle` diventa `Orientation` 1: verificato nel giro di andata e ritorno di Segmento, non in OmniGraffle.
+- **Editor punti:** ⇧ in linea retta da dove il punto era; guide intelligenti con le altre forme e gli altri punti della sagoma, griglia e linee guida; ⌘ le ignora; suggerimenti dei tasti propri.
+- **Maniglie Bézier:** ⌥ separa le maniglie di un punto liscio e riallinea quelle di un punto ad angolo. Prima separava soltanto, e dal secondo trascinamento in poi non cambiava più niente.
+
+**Test nuovi:** 61.1–61.8; aggiornati 59.5–59.9.
+
+**Suite completa:** 0 difetti.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1151 | 0 | 1 | 1152 |
+| webkit | 1151 | 0 | 1 | 1152 |

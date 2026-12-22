@@ -56,9 +56,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // The pointer is released: the handler ends the drag; without one, the overlay is drawn again.
     end(d, p, e, I, K) { const h = handlers.get(d.kind); if (h?.end) h.end(d, p, e, I, K); else window.App.renderOverlay(); },
     // What the modifier keys do in a drag: { constrain: text, … } (texts from the language tables).
-    hints(kind) {
-      const h = handlers.get(kind), out = {};
-      for (const k of INTENTS) if (h?.hints[k]) out[k] = I18n.t(h.hints[k]);
+    // With the drag in progress, a handler may answer for that drag (hintsFor).
+    hints(kind, drag = null) {
+      const h = handlers.get(kind), H = (drag && h?.hintsFor?.(drag)) || h?.hints || {}, out = {};
+      for (const k of INTENTS) if (H[k]) out[k] = I18n.t(H[k]);
       return out;
     },
   };

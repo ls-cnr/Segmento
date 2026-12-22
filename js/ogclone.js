@@ -356,6 +356,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (!c.layers.length) { c.layers = [M.newLayer(tr('layer.defaultName', { n: 1 }))]; tally('layer'); }
       color(c.fill, 'color', '#ffffff');
       if (c.view && (typeof c.view !== 'object' || !(isNum(c.view.zoom) && c.view.zoom >= 0.1 && c.view.zoom <= 8) || !isNum(c.view.scrollX) || !isNum(c.view.scrollY))) delete c.view;
+      for (const x of [c, c === d.canvases[0] ? d.master : null]) if (x && x.orientation !== undefined && x.orientation !== 'landscape') { if (x.orientation !== 'portrait') tally('value'); delete x.orientation; }
       if (!Array.isArray(c.groups)) delete c.groups;
       // what an area needs and the file left out takes the default (a file written by hand may be minimal)
       const blank = M.newCanvas(c.name || 'Area');

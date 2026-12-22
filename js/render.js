@@ -790,8 +790,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   function pageBreaksSVG(c, zoom) {
     if (!c.showPageBreaks || c.mode !== 'fixed') return '';
     let s = '';
-    for (let i = 1; i < c.pagesX; i++) s += `<line x1="${i * M.PAGE_W}" y1="0" x2="${i * M.PAGE_W}" y2="${c.height}"/>`;
-    for (let j = 1; j < c.pagesY; j++) s += `<line x1="0" y1="${j * M.PAGE_H}" x2="${c.width}" y2="${j * M.PAGE_H}"/>`;
+    for (let i = 1; i < c.pagesX; i++) s += `<line x1="${i * M.pageSize(c).w}" y1="0" x2="${i * M.pageSize(c).w}" y2="${c.height}"/>`;
+    for (let j = 1; j < c.pagesY; j++) s += `<line x1="0" y1="${j * M.pageSize(c).h}" x2="${c.width}" y2="${j * M.pageSize(c).h}"/>`;
     return s ? `<g class="pagebreaks" stroke="#9aa7b8" stroke-width="${1 / zoom}" stroke-dasharray="${4 / zoom} ${4 / zoom}" pointer-events="none">${s}</g>` : '';
   }
 
@@ -807,7 +807,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       // a fixed area of several pages may repeat the image on every page (background.repeat 'page'); otherwise one image over the area
       const b = c.background, img = (x, y, w, h) => `<image href="${b.src}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="${b.mode === 'stretch' ? 'none' : 'xMidYMid meet'}" opacity="${b.opacity ?? 1}" pointer-events="none"/>`;
       if (b.repeat === 'page' && c.mode === 'fixed' && (c.pagesX > 1 || c.pagesY > 1)) {
-        for (let j = 0; j < c.pagesY; j++) for (let i = 0; i < c.pagesX; i++) body += img(i * M.PAGE_W, j * M.PAGE_H, M.PAGE_W, M.PAGE_H);
+        const pg = M.pageSize(c);
+        for (let j = 0; j < c.pagesY; j++) for (let i = 0; i < c.pagesX; i++) body += img(i * pg.w, j * pg.h, pg.w, pg.h);
       } else body += img(0, 0, c.width, c.height);
     }
     if (ctx.showGrid && (ctx.printGrid || ctx.forPrint || c.grid.show) && !c.grid.front) body += gridSVG(c, ctx.zoom || 1);

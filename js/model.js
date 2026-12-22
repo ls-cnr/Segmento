@@ -18,6 +18,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
   // One Letter page worth of canvas, measured in points.
   const PAGE_W = 576, PAGE_H = 733;
+  // The size of one page of an area (or of the Document's master): upright, or lying when orientation is 'landscape'.
+  const pageSize = (c) => (c && c.orientation === 'landscape' ? { w: PAGE_H, h: PAGE_W } : { w: PAGE_W, h: PAGE_H });
 
   // the name of a unit in the interface language
   const unitName = (k) => (window.I18n && I18n.has('unit.' + k) ? I18n.t('unit.' + k) : k);
@@ -123,7 +125,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
      per section, whether it inherits them (canvas.inherit[section] === true) or keeps its own values.
      Inherited values are copied into the area, so rendering and export read the area as before. */
   const INHERITED = {
-    csize: ['mode', 'minPagesX', 'minPagesY', 'showPageBreaks'],
+    csize: ['mode', 'orientation', 'minPagesX', 'minPagesY', 'showPageBreaks'],
     units: ['units', 'scale'],
     grid: ['grid'],
     cfill: ['fill'],
@@ -137,16 +139,18 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   function masterFrom(c) {
     const fixed = c.mode === 'fixed';
     const px = Math.max(1, fixed ? c.pagesX : (c.minPagesX || 1)), py = Math.max(1, fixed ? c.pagesY : (c.minPagesY || 1));
-    return { mode: c.mode, minPagesX: px, minPagesY: py, pagesX: px, pagesY: py, showPageBreaks: c.showPageBreaks !== false, units: c.units, scale: c.scale, grid: clone(c.grid), fill: clone(c.fill) };
+    return { mode: c.mode, ...(c.orientation === 'landscape' ? { orientation: 'landscape' } : {}), minPagesX: px, minPagesY: py, pagesX: px, pagesY: py, showPageBreaks: c.showPageBreaks !== false, units: c.units, scale: c.scale, grid: clone(c.grid), fill: clone(c.fill) };
   }
   const sectionValue = (c, s) => JSON.stringify(s === 'csize'
-    ? [c.mode, c.showPageBreaks !== false, Math.max(1, c.mode === 'fixed' ? c.pagesX : (c.minPagesX || 1)), Math.max(1, c.mode === 'fixed' ? c.pagesY : (c.minPagesY || 1))]
+    ? [c.mode, c.orientation === 'landscape', c.showPageBreaks !== false, Math.max(1, c.mode === 'fixed' ? c.pagesX : (c.minPagesX || 1)), Math.max(1, c.mode === 'fixed' ? c.pagesY : (c.minPagesY || 1))]
     : INHERITED[s].map(k => c[k]));
+  function setOrientation(c, v) { if (v === 'landscape') c.orientation = v; else delete c.orientation; } // upright is not written
+  function sizePages(c) { const pg = pageSize(c); c.width = c.pagesX * pg.w; c.height = c.pagesY * pg.h; }
   function applySection(c, master, s) {
     if (s === 'csize') {
-      c.mode = master.mode; c.showPageBreaks = master.showPageBreaks;
+      c.mode = master.mode; c.showPageBreaks = master.showPageBreaks; setOrientation(c, master.orientation);
       c.minPagesX = master.minPagesX; c.minPagesY = master.minPagesY;
-      if (c.mode === 'fixed') { c.pagesX = master.minPagesX; c.pagesY = master.minPagesY; c.width = c.pagesX * PAGE_W; c.height = c.pagesY * PAGE_H; }
+      if (c.mode === 'fixed') { c.pagesX = master.minPagesX; c.pagesY = master.minPagesY; sizePages(c); }
       return;
     }
     for (const k of INHERITED[s]) { if (master[k] === undefined) delete c[k]; else c[k] = clone(master[k]); }
@@ -181,7 +185,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const m = doc.master;
     if (s === 'csize') {
       const fixed = c.mode === 'fixed';
-      m.mode = c.mode; m.showPageBreaks = c.showPageBreaks !== false;
+      m.mode = c.mode; m.showPageBreaks = c.showPageBreaks !== false; setOrientation(m, c.orientation);
       m.minPagesX = m.pagesX = Math.max(1, fixed ? c.pagesX : (c.minPagesX || 1));
       m.minPagesY = m.pagesY = Math.max(1, fixed ? c.pagesY : (c.minPagesY || 1));
     } else for (const k of INHERITED[s]) { if (c[k] === undefined) delete m[k]; else m[k] = clone(c[k]); }
@@ -1058,7 +1062,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
   window.Model = {
     loopSide, LOOP_SIDES,
-    uid, clone, PAGE_W, PAGE_H, UNITS, measure, setUnits, SHAPES, SHAPE_NAMES, SHAPE_LABELS, shapeLabel, displayName, stencilName, stencilSection, stencilText,
+    uid, clone, PAGE_W, PAGE_H, pageSize, sizePages, setOrientation, UNITS, measure, setUnits, SHAPES, SHAPE_NAMES, SHAPE_LABELS, shapeLabel, displayName, stencilName, stencilSection, stencilText,
     defaultShapeStyle, defaultLineStyle, defaultTextStyle, fillOpacity,
     newDocument, newCanvas, newLayer, setDefaults,
     center, boundaryPoint, outlineNormal, bbox, endpoints, routePoints, lineGeometry, cubicAt, autoHandles,

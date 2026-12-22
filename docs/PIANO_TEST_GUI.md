@@ -1031,3 +1031,20 @@ File: `tests/gui/C3-ortogonali-maniglie.spec.mjs`. Codice: `js/model.js` (`line.
 | 60.9 | «Specchia» è nella barra fra Seleziona e Ordine nel livello, acceso quando la forma è specchiata; non più in Geometria |
 
 Aggiornati: 3.1.geo-10, 3.3.path-radius, 3.3.path-points (1–4), 3.11.6 (l'allineamento di un file vale ancora), 3.11.15, 3.14.1, 3.14.9, 13.3, 52.3, 58.x (pannello `flip`).
+
+## 61. Editor punti con agganci, orientamento della pagina, pannello «Importa da…» (branch `refactoring`, 2026-12-22)
+
+File: `tests/gui/C4-punti-orientamento.spec.mjs` e `C2-pannelli-stili-importa.spec.mjs`. Codice: `js/interact/edit.js` (`snapVertex`), `js/model.js` (`pageSize`, `setOrientation`), `js/style-import-ui.js` (il pannello), `js/stylekit.js` (`applyImport`).
+
+| # | Caso |
+|---|---|
+| 61.1 | Editor punti, ⇧: il punto si sposta in linea retta da dove era (0°, 45°, 90°) |
+| 61.2 | Guide intelligenti: il punto si allinea alle altre forme e agli altri punti della sagoma; ⌘ le ignora |
+| 61.3 | Griglia e linee guida; con ⇧ l'aggancio vale solo lungo la direzione |
+| 61.4 | I suggerimenti della barra dei Comandi sono quelli dei punti |
+| 61.5 | Orientamento dell'Area: scambia i lati di ogni pagina, un passo di annulla, resta nel file |
+| 61.6 | Orientamento del Documento: vale per le aree che lo ereditano |
+| 61.7 | `.graffle`: la pagina orizzontale resta tale nel giro di andata e ritorno |
+| 61.8 | Maniglie Bézier: ⌥ separa quelle di un punto liscio e riallinea quelle di un punto ad angolo; il suggerimento dice quale delle due; un'estremità non ne risente |
+
+Aggiornati 59.5–59.9: «Importa da…» è un pannello con le schede Design Tokens, Adobe ASE, Coolors e (solo nell'app) Typespiration, con anteprima, nome e scelta fra tutto, solo i colori, solo i font.

@@ -110,7 +110,7 @@ Identificatori: stringhe opache, uniche **in tutto il documento** (non solo nell
 | `margins` | `{ usePrinter, top, right, bottom, left }` | margini di stampa |
 | `settings.navigation`, `settings.defaults` | oggetti | come nel pannello Documento |
 | `info` | `{ subject, copyright, version, description, authors }` | dati del documento |
-| `master` | oggetto | valori del Documento ereditati dalle aree: `mode`, `minPagesX`, `minPagesY`, `pagesX`, `pagesY`, `showPageBreaks`, `units`, `scale`, `grid`, `fill` |
+| `master` | oggetto | valori del Documento ereditati dalle aree: `mode`, `orientation`, `minPagesX`, `minPagesY`, `pagesX`, `pagesY`, `showPageBreaks`, `units`, `scale`, `grid`, `fill` |
 | `view` | oggetto, facoltativo | dove si era rimasti: `{ canvas: "c…" }`, l'area attiva (D2). Se manca o l'id non esiste si apre la prima area. |
 | `styleKit` | oggetto | stile del documento (§8) |
 | `canvases` | array, almeno 1 | aree di disegno, nell'ordine delle schede |
@@ -136,6 +136,8 @@ Identificatori: stringhe opache, uniche **in tutto il documento** (non solo nell
   "layers": [ … ]
 }
 ```
+
+`orientation`: `"landscape"` quando le pagine sono orizzontali (733 × 576 pt invece di 576 × 733); se manca sono verticali. `width` e `height` ne tengono già conto. Un valore diverso si toglie in apertura.
 
 - `mode`: `"flexible"` (il foglio cresce col disegno; `minPages*` è il minimo) oppure `"fixed"` (`pagesX` × `pagesY` pagine).
 - `width` e `height` sono **derivati** da pagine e modo. Si scrivono per comodità di chi legge e si ricalcolano in apertura.
@@ -473,7 +475,7 @@ Corrispondenze principali:
 - gli oggetti selezionati: un foglio, con le linee tra di essi; una linea attaccata a un oggetto non selezionato resta libera a quell'estremo.
 
 Ogni foglio è a pagine (`CanvasSizingMode` 1, oppure 0 per un'area a dimensione fissa), come quelli che scrive .graffle:
-- `HPages` × `VPages` pagine da 576 × 733 pt;
+- `HPages` × `VPages` pagine da 576 × 733 pt (733 × 576 con `Orientation` 1, se l'area è orizzontale);
 - sfondo (`BackgroundGraphic`) dalle 0, 0 su tutte le pagine;
 - niente `CanvasSize`.
 

@@ -634,11 +634,13 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     }
     // The area: .graffle's canvas rectangle, grown to hold the drawing, moved to start at 0, 0
     frame(c, sheet) {
-      let r = null;
+      let r = null; const lying = num(sheet.Orientation, 2) === 1; // 0 upright, 1 lying, 2 as the printer's page
+      if (lying) c.orientation = 'landscape';
       if (sheet.CanvasSize) { const s = point(sheet.CanvasSize), o = sheet.CanvasDimensionsOrigin ? point(sheet.CanvasDimensionsOrigin) : { x: 0, y: 0 }; r = { x: o.x, y: o.y, w: s.x, h: s.y }; }
       else if (sheet.BackgroundGraphic && sheet.BackgroundGraphic.Bounds) r = rect(sheet.BackgroundGraphic.Bounds);
       else {
         const pi = this.root.PrintInfo || {}, paper = pi.NSPaperSize ? point(pi.NSPaperSize[1] || pi.NSPaperSize) : { x: 612, y: 792 };
+        if (lying && paper.x < paper.y) [paper.x, paper.y] = [paper.y, paper.x];
         const m = (k, d) => num(pi[k] && (pi[k][1] ?? pi[k]), d);
         r = { x: 0, y: 0, w: (paper.x - m('NSLeftMargin', 18) - m('NSRightMargin', 18)) * num(sheet.HPages, 1), h: (paper.y - m('NSTopMargin', 18) - m('NSBottomMargin', 18)) * num(sheet.VPages, 1) };
       }
@@ -1176,9 +1178,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         const unwrap = (arr) => arr.map(g => { if (g.Graphics) { g.Graphics = unwrap(g.Graphics); if (g.Graphics.length === 1) return g.Graphics[0]; } return g; });
         list.push(...flip(unwrap(top)));
       }
-      // whole pages (576 × 733 pt, as a letter page with .graffle's margins)
-      const HP = Math.max(1, +c.pagesX || 1, Math.ceil((+c.width || 576) / 576 - 0.01)), VP = Math.max(1, +c.pagesY || 1, Math.ceil((+c.height || 733) / 733 - 0.01));
-      const W = Math.max(+c.width || 0, HP * 576), H = Math.max(+c.height || 0, VP * 733);
+      // whole pages (576 × 733 pt, as a letter page with .graffle's margins; the other way round when it lies)
+      const pg = M.pageSize(c), HP = Math.max(1, +c.pagesX || 1, Math.ceil((+c.width || pg.w) / pg.w - 0.01)), VP = Math.max(1, +c.pagesY || 1, Math.ceil((+c.height || pg.h) / pg.h - 0.01));
+      const W = Math.max(+c.width || 0, HP * pg.w), H = Math.max(+c.height || 0, VP * pg.h);
       if (c.background && c.background.src) this.warn(tr('og.w.bgImages'));
       // a canvas of pages (.graffle's sizing modes 0 and 1), as in the files it writes: the background covers
       // the pages from 0, 0 and there is no CanvasSize. Mode 2 (the endless canvas) places the background on its own
@@ -1193,7 +1195,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         HPages: HP, VPages: VP, KeepToScale: false,
         Layers: c.layers.map(l => ({ Artboards: false, Lock: !!l.locked, Name: String(l.name || 'Livello'), Print: l.printable !== false, View: l.visible !== false })),
         LayoutInfo: { Animate: 'NO', circoMinDist: 18, circoSeparation: 0, layoutEngine: 'dot', neatoLineLength: 0.2, neatoSeparation: 0, twopiSeparation: 0 },
-        Orientation: 2, PrintOnePage: false, RowAlign: 1, RowSpacing: 36, SheetTitle: String(M.displayName(c.name) || tr('canvas.defaultName', { n: index + 1 })), UniqueID: index + 1, VisibleVoidKey: 1,
+        Orientation: c.orientation === 'landscape' ? 1 : 2, PrintOnePage: false, RowAlign: 1, RowSpacing: 36, SheetTitle: String(M.displayName(c.name) || tr('canvas.defaultName', { n: index + 1 })), UniqueID: index + 1, VisibleVoidKey: 1,
       };
       const gv = (c.guides || []).filter(g => g.axis === 'v').map(g => r4(g.pos)), gh = (c.guides || []).filter(g => g.axis === 'h').map(g => r4(g.pos));
       if (gv.length) sh.VerticalGuides = gv;

@@ -4,6 +4,7 @@ import { test, expect } from './support/omni.mjs';
 
 const slot = (page) => page.locator('#command-bar #command-slot');
 const panel = (page) => page.locator('#style-panel');
+const sheet = (page) => page.locator('.style-import-sheet');
 const kit = (page) => page.evaluate(() => JSON.parse(JSON.stringify(StyleKit.kit)));
 const menu = async (page, action) => { await panel(page).locator('[data-sk-action="menu"]').click(); if (action) await panel(page).locator(`.sk-menu [data-sk-action="${action}"]`).click(); };
 /** Il pannello sta fra le icone e i suggerimenti, dentro la barra. */
@@ -63,7 +64,8 @@ test.describe('59 Pannelli nella barra dei Comandi, stili dell\'app, Importa da‚
 
   test('59.5 lo stile scelto si salva nel documento .oc; gli altri restano nell\'app, per ogni documento e dopo un riavvio', async ({ omni, page }) => {
     await omni.openPanel('styles');
-    await panel(page).locator('[data-sk-import-file]').setInputFiles({ name: 'uno.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ c: { $type: 'color', a: { $value: '#112233' } } })) });
+    await menu(page, 'import'); await sheet(page).locator('[data-si-file]').setInputFiles({ name: 'uno.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ c: { $type: 'color', a: { $value: '#112233' } } })) });
+    await expect(sheet(page).locator('.ex-name')).toHaveText('uno'); await sheet(page).locator('[data-si-go]').click();
     await expect(panel(page).locator('[data-sk-title]')).toHaveText('uno');
     await omni.reopen();
     expect((await kit(page)).colors.shared).toEqual(['#112233']); expect((await kit(page)).name).toBe('uno');
@@ -89,18 +91,25 @@ test.describe('59 Pannelli nella barra dei Comandi, stili dell\'app, Importa da‚
     expect(await panel(page).locator('.sk-menu [data-sk-action]').evaluateAll(l => l.map(b => b.dataset.skAction))).toEqual(['rename', 'to-library', 'save', 'load', 'import', 'reset']);
     const fonts = (await kit(page)).fonts;
     await panel(page).locator('.sk-menu [data-sk-action="import"]').click();
-    const go = panel(page).locator('[data-sk-action="import-text"]'), txt = panel(page).locator('[data-sk-import-text]');
+    await expect(sheet(page).locator('[data-si-tab]')).toHaveText([/Design Tokens/, /Adobe ASE/, /Coolors/]); // Typespiration solo nell'app
+    await sheet(page).locator('[data-si-tab="coolors"]').click();
+    const go = sheet(page).locator('[data-si-go]'), txt = sheet(page).locator('[data-si-text]');
     await expect(go).toBeDisabled();
-    await txt.fill('https://coolors.co/palettes/font'); await go.click();
-    await expect(page.locator('#flash')).toContainText('apri una palette');
-    await txt.fill('https://coolors.co/cdb4db-ffc8dd-ffafcc-bde0fe-a2d2ff'); await go.click();
+    await txt.fill('https://coolors.co/palettes/font');
+    await expect(sheet(page).locator('.ex-error')).toContainText('apri una palette'); await expect(go).toBeDisabled();
+    await txt.fill('https://coolors.co/cdb4db-ffc8dd-ffafcc-bde0fe-a2d2ff');
+    await expect(sheet(page).locator('.si-color')).toHaveCount(5); await expect(sheet(page).locator('.ex-meta')).toHaveText('5 colori');
+    await expect(sheet(page).locator('[data-si-what] option[value="fonts"]')).toBeDisabled();
+    expect(await page.evaluate(() => App.doc.styleKit), 'l\'anteprima non tocca il documento').toBeUndefined();
+    await go.click(); await expect(sheet(page)).toHaveCount(0);
     await expect(page.locator('#flash')).toContainText('Stile ¬´Coolors¬ª importato: 5 colori');
     const k = await kit(page);
     expect(k.colors.shared).toEqual(['#cdb4db', '#ffc8dd', '#ffafcc', '#bde0fe', '#a2d2ff']); expect(k.fonts).toEqual(fonts);
     await page.locator('#modern-undo').click();
     expect(await page.evaluate(() => App.doc.styleKit)).toBeUndefined();
     // un'altra palette con lo stesso nome non sostituisce la prima
-    await menu(page, 'import'); await txt.fill('coolors.co/palette/264653-2a9d8f'); await go.click();
+    await menu(page, 'import'); await expect(sheet(page).locator('[data-si-tab="coolors"]'), 'si riapre sull\'ultima scheda usata').toHaveClass(/on/);
+    await txt.fill('coolors.co/palette/264653-2a9d8f'); await expect(go).toBeEnabled(); await go.click();
     expect((await kit(page)).name).toBe('Coolors 2');
     expect(await page.evaluate(() => StyleKit.styles().map(x => x.name))).toEqual(['Coolors', 'Coolors 2']);
   });
@@ -116,9 +125,21 @@ test.describe('59 Pannelli nella barra dei Comandi, stili dell\'app, Importa da‚
     expect(r[0].colors[0].name).toBe('brand primary'); expect(r[0].fonts).toEqual(['Georgia']); expect(r[0].other).toBe(true);
     expect(r[1].colors.map(c => c.hex)).toEqual(['#ff0000']); expect(r[1].fonts).toEqual(['Helvetica Neue']); expect(r[1].other).toBe(false);
     expect(r[2]).toBeNull();
-    await omni.openPanel('styles');
-    await panel(page).locator('[data-sk-import-file]').setInputFiles({ name: 'vuoto.json', mimeType: 'application/json', buffer: Buffer.from('{"a":1}') });
-    await expect(page.locator('#flash')).toContainText('non contiene colori n√© font');
+    await omni.openPanel('styles'); await menu(page, 'import');
+    const file = sheet(page).locator('[data-si-file]');
+    await file.setInputFiles({ name: 'vuoto.json', mimeType: 'application/json', buffer: Buffer.from('{"a":1}') });
+    await expect(sheet(page).locator('.ex-error')).toContainText('non contiene colori n√© font');
+    // anteprima, nome e scelta di che cosa importare
+    await file.setInputFiles({ name: 'marca.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ c: { $type: 'color', blu: { $value: '#0a7cff' } }, f: { $type: 'fontFamily', testo: { $value: 'Font Che Non Esiste' } }, s: { $type: 'dimension', $value: '4px' } })) });
+    await expect(sheet(page).locator('.im-filename')).toHaveText('marca.json');
+    await expect(sheet(page).locator('.ex-meta')).toHaveText('1 colore, 1 font');
+    await expect(sheet(page).locator('.si-font.missing')).toContainText('non installato'); await expect(sheet(page).locator('.im-warnings')).toContainText('spaziature');
+    const before = await kit(page);
+    await sheet(page).locator('[data-si-what]').selectOption('fonts');
+    await expect(sheet(page).locator('.si-color')).toHaveCount(0);
+    await sheet(page).locator('[data-si-name]').fill('La marca'); await sheet(page).locator('[data-si-go]').click();
+    const k = await kit(page);
+    expect(k.name).toBe('La marca'); expect(k.fonts[0]).toBe('Font Che Non Esiste'); expect(k.colors).toEqual(before.colors);
   });
 
   test('59.8 Adobe Swatch Exchange: RGB, CMYK, grigio e LAB con i nomi; un file rotto non cambia niente', async ({ omni, page }) => {
@@ -127,25 +148,32 @@ test.describe('59 Pannelli nella barra dei Comandi, stili dell\'app, Importa da‚
     const block = (type, body) => Buffer.concat([u16(type), u32(body.length), body]);
     const color = (name, model, v) => block(1, Buffer.concat([str(name), Buffer.from(model), ...v.map(f32), u16(2)]));
     const ase = Buffer.concat([Buffer.from('ASEF'), u16(1), u16(0), u32(6), block(0xC001, str('Mare')), color('Blu', 'RGB ', [0, 0.4, 1]), color('Rosso', 'CMYK', [0, 1, 1, 0]), color('Grigio', 'Gray', [0.5]), color('Bianco', 'LAB ', [1, 0, 0]), block(0xC002, Buffer.alloc(0))]);
-    await omni.openPanel('styles');
-    const file = panel(page).locator('[data-sk-import-file]');
+    await omni.openPanel('styles'); await menu(page, 'import');
+    const file = sheet(page).locator('[data-si-file]');
     await file.setInputFiles({ name: 'x.ase', mimeType: 'application/octet-stream', buffer: ase });
+    await expect(sheet(page).locator('[data-si-tab="ase"]')).toHaveClass(/on/); // il file decide la scheda
+    await expect(sheet(page).locator('.si-color')).toHaveText(['Blu', 'Rosso', 'Grigio', 'LAB'].map((n, i) => (i < 3 ? n : /./)));
+    await sheet(page).locator('[data-si-go]').click();
     await expect(page.locator('#flash')).toContainText('Stile ¬´Mare¬ª importato: 4 colori');
     const k = await kit(page);
     expect(k.colors.shared.slice(0, 3)).toEqual(['#0066ff', '#ff0000', '#808080']);
     expect(k.colors.shared[3]).toMatch(/^#f[c-f]f[c-f]f[c-f]$/);
     expect(k.names['#0066ff']).toBe('Blu');
+    await menu(page, 'import');
     await file.setInputFiles({ name: 'rotto.ase', mimeType: 'application/octet-stream', buffer: ase.subarray(0, 40) });
-    await expect(page.locator('#flash')).toContainText('non √® un file .ase leggibile');
+    await expect(sheet(page).locator('.ex-error')).toContainText('non √® un file .ase leggibile'); await expect(sheet(page).locator('[data-si-go]')).toBeDisabled();
+    await page.keyboard.press('Escape'); await expect(sheet(page)).toHaveCount(0);
     expect(await kit(page)).toEqual(k);
   });
 
-  test('59.9 Typespiration: nell\'app dal link, nel browser incollando il testo della pagina; font non installati segnalati', async ({ omni, page }) => {
+  test('59.9 Typespiration: scheda solo nell\'app; nel browser vale il testo della pagina incollato; font non installati segnalati', async ({ omni, page }) => {
     await omni.openPanel('styles'); await menu(page, 'import');
-    const go = panel(page).locator('[data-sk-action="import-text"]'), txt = panel(page).locator('[data-sk-import-text]');
-    await txt.fill('https://typespiration.com/design/the-getaway/'); await go.click();
-    await expect(page.locator('#flash')).toContainText('incollali qui');
-    await txt.fill('Fonts\nSix Caps (Google Fonts)\nMerriweather (Google Fonts)\nColors\n#111111 Click to copy\n#6016AE Click to copy\n#DD7700'); await go.click();
+    await sheet(page).locator('[data-si-tab="coolors"]').click();
+    const go = sheet(page).locator('[data-si-go]'), txt = sheet(page).locator('[data-si-text]');
+    await txt.fill('https://typespiration.com/design/the-getaway/');
+    await expect(sheet(page).locator('.ex-error')).toContainText('incollali qui');
+    await txt.fill('Fonts\nSix Caps (Google Fonts)\nMerriweather (Google Fonts)\nColors\n#111111 Click to copy\n#6016AE Click to copy\n#DD7700');
+    await expect(sheet(page).locator('.ex-meta')).toHaveText('3 colori, 2 font'); await go.click();
     await expect(page.locator('#flash')).toContainText('3 colori, 2 font');
     let k = await kit(page);
     expect(k.colors.shared).toEqual(['#111111', '#6016ae', '#dd7700']); expect(k.fonts.slice(0, 2)).toEqual(['Six Caps', 'Merriweather']);
@@ -155,5 +183,8 @@ test.describe('59 Pannelli nella barra dei Comandi, stili dell\'app, Importa da‚
     expect(r).toMatchObject({ name: 'The Getaway', fonts: ['Six Caps'] }); expect(r.colors.map(c => c.hex)).toEqual(['#111111', '#dd7700']);
     expect(await page.evaluate(() => [window.__url, window.__bad])).toEqual(['https://typespiration.com/design/the-getaway/', undefined]);
     await expect(page.evaluate(() => StyleImport.fromText('https://example.com/x').catch(e => e.message))).resolves.toContain('non si pu√≤ importare');
+    await menu(page, 'import'); await sheet(page).locator('[data-si-tab="typespiration"]').click();
+    await txt.fill('https://typespiration.com/design/the-getaway/');
+    await expect(sheet(page).locator('.ex-name')).toHaveText('The Getaway'); await expect(sheet(page).locator('.ex-meta')).toHaveText('2 colori, 1 font');
   });
 });

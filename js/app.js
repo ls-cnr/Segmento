@@ -150,7 +150,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       ['shape', 'line', 'text'].forEach(k => { const st = M.clone(this.styles[k]); delete st.id; delete st.points; delete st.text; styles[k] = st; });
       const d = {
         styles,
-        canvas: pick(c, ['mode', 'pagesX', 'pagesY', 'minPagesX', 'minPagesY', 'showPageBreaks', 'fill', 'background', 'units', 'scale', 'grid']),
+        canvas: pick(c, ['mode', 'orientation', 'pagesX', 'pagesY', 'minPagesX', 'minPagesY', 'showPageBreaks', 'fill', 'background', 'units', 'scale', 'grid']),
         document: pick(this.doc, ['margins']),
         view: { zoom: this.zoom, showRulers: this.showRulers, showPageBreaks: this.showPageBreaks, smartGuidesOn: this.smartGuidesOn },
         saved: new Date().toISOString(),
@@ -170,15 +170,15 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       // while a drag lays the diagram out at every move, the sheet keeps its size: it would shift under the pointer
       if (this._freezeCanvas) return shift;
       this.doc.canvases.forEach(c => {
-        if (c.mode === 'fixed') { c.width = c.pagesX * M.PAGE_W; c.height = c.pagesY * M.PAGE_H; return; }
-        const find = (id) => { for (const l of c.layers) { const o = l.objects.find(x => x.id === id); if (o) return o; } return null; };
+        if (c.mode === 'fixed') { M.sizePages(c); return; }
+        const pg = M.pageSize(c), find = (id) => { for (const l of c.layers) { const o = l.objects.find(x => x.id === id); if (o) return o; } return null; };
         const objs = this.allObjects(c);
         // the lanes of a swimlane layout and the grid of a Gantt are drawn past their objects
         const withLanes = (box) => { if (!window.Layout) return box; for (const l of this.diagramHosts(c)) { const g = l.layout?.type === 'swimlane' ? Layout.lanes(l) : l.layout?.type === 'gantt' && window.Gantt ? { bounds: Gantt.bounds(l) } : null; if (!g) continue; const q = g.bounds; box = box ? (() => { const x = Math.min(box.x, q.x), y = Math.min(box.y, q.y); return { x, y, w: Math.max(box.x + box.w, q.x + q.w) - x, h: Math.max(box.y + box.h, q.y + q.h) - y }; })() : q; } return box; };
         let bb = withLanes(M.bbox(objs, find));
         if (bb && c === this.canvas() && (bb.x < 0 || bb.y < 0) && !this._dragging) {
-          const dx = bb.x < 0 ? Math.ceil(-bb.x / M.PAGE_W) * M.PAGE_W : 0;
-          const dy = bb.y < 0 ? Math.ceil(-bb.y / M.PAGE_H) * M.PAGE_H : 0;
+          const dx = bb.x < 0 ? Math.ceil(-bb.x / pg.w) * pg.w : 0;
+          const dy = bb.y < 0 ? Math.ceil(-bb.y / pg.h) * pg.h : 0;
           this.moveObjects(objs, dx, dy);
           c.guides.forEach(g => { g.pos += g.axis === 'h' ? dy : dx; });
           // automatic layouts move with their objects (origin, centre, the boxes they last laid out)
@@ -190,11 +190,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           shift = { dx, dy };
           bb = withLanes(M.bbox(objs, find));
         }
-        const px = bb ? Math.ceil((bb.x + bb.w + 1) / M.PAGE_W) : 1;
-        const py = bb ? Math.ceil((bb.y + bb.h + 1) / M.PAGE_H) : 1;
+        const px = bb ? Math.ceil((bb.x + bb.w + 1) / pg.w) : 1;
+        const py = bb ? Math.ceil((bb.y + bb.h + 1) / pg.h) : 1;
         c.pagesX = Math.max(isFinite(px) ? px : 1, c.minPagesX || 1, 1);
         c.pagesY = Math.max(isFinite(py) ? py : 1, c.minPagesY || 1, 1);
-        c.width = c.pagesX * M.PAGE_W; c.height = c.pagesY * M.PAGE_H;
+        M.sizePages(c);
       });
       return shift;
     },
@@ -1189,9 +1189,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   }
 
   // Smart alignment guides: snap the moving bbox to edges / centres of other shapes.
-  function smartSnap(b, exclude) {
+  // points: more places to line up with (the other points of an outline)
+  function smartSnap(b, exclude, points = []) {
     const T = 5 / App.zoom;
-    const others = App.allObjects().filter(o => o.type !== 'line' && !exclude.has(o.id));
+    const others = [...App.allObjects().filter(o => o.type !== 'line' && !exclude.has(o.id)), ...points.map(p => ({ x: p.x, y: p.y, w: 0, h: 0 }))];
     const c = App.canvas();
     const xs = [{ v: c.width / 2, o: null }], ys = [{ v: c.height / 2, o: null }];
     others.forEach(o => { [o.x, o.x + o.w / 2, o.x + o.w].forEach(v => xs.push({ v, o })); [o.y, o.y + o.h / 2, o.y + o.h].forEach(v => ys.push({ v, o })); });

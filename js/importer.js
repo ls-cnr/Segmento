@@ -923,7 +923,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   function targetPage(dest) {
     const c = dest === 'current' && window.App ? App.canvas() : null;
     if (c && c.mode === 'fixed') return { w: c.width, h: c.height };
-    return { w: M.PAGE_W, h: M.PAGE_H };
+    return M.pageSize(c);
   }
   function insert(prep, st) {
     const A = window.App;

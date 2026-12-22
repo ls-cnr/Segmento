@@ -194,7 +194,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       return el;
     },
     // What the panel shows that is not the style: open sections, the colour picked, menus and pop-ups.
-    ui: { open: null, sel: null, tab: 'fill', menu: false, pop: null, renaming: false, nc: null, fontQ: '', fontI: 0, impText: '' },
+    ui: { open: null, sel: null, tab: 'fill', menu: false, pop: null, renaming: false, nc: null, fontQ: '', fontI: 0 },
     openSections() {
       if (!this.ui.open) { try { this.ui.open = JSON.parse(localStorage.getItem(OPEN_KEY)) || { colors: true }; } catch (e) { this.ui.open = { colors: true }; } }
       return this.ui.open;
@@ -258,9 +258,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       el.innerHTML = `<div class="sk">
         <p class="sk-sub">${esc(tr('sk.subtitle'))}</p>
         <div class="sk-card-wrap"><div class="sk-card${u.menu ? ' on' : ''}" data-sk-action="menu" role="button" tabindex="0" aria-haspopup="menu" aria-expanded="${u.menu}"><span class="sk-aa">Aa</span><span class="sk-card-t">${u.renaming ? `<input class="field" type="text" data-sk-name value="${esc(k.name)}" aria-label="${esc(tr('sk.name'))}">` : `<strong data-sk-title>${esc(k.name)}</strong>`}<small>${esc(sub)}</small></span>${icon('expand_more')}</div>
-        ${u.menu ? this.menu() : ''}${u.pop === 'import' ? this.importPop() : ''}</div>
+        ${u.menu ? this.menu() : ''}</div>
         ${colors}${fonts}${shapes}
-        <input type="file" data-sk-file hidden><input type="file" data-sk-import-file hidden></div>`;
+        <input type="file" data-sk-file hidden></div>`;
       if (u.renaming) { const i = $('[data-sk-name]', el); i.focus(); i.select(); }
       if (u.pop === 'font') { const i = $('[data-sk-font-search]', el); if (i && document.activeElement !== i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
       if (u.pop === 'color') this.paintPicker();
@@ -329,36 +329,24 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       this.adopt(k); this.flash(tr('sk.loaded', { name: k.name }));
     },
 
-    /* «Import from…»: Design Tokens, Adobe Swatch Exchange, Coolors, Typespiration (js/style-import.js) */
-    importPop() {
-      const v = this.ui.impText;
-      return `<div class="sk-pop sk-import-pop" role="dialog" aria-label="${esc(tr('sk.importFrom'))}">
-        <div class="sk-pop-head"><strong>${esc(tr('sk.importTitle'))}</strong></div>
-        <button type="button" class="push" data-sk-action="import-file">${icon('folder_open')} ${esc(tr('sk.imp.file'))}</button>
-        <p class="hint">${esc(tr('sk.imp.fileHint'))}</p>
-        <div class="sk-pop-label">${esc(tr('sk.imp.text'))}</div>
-        <textarea class="field" rows="3" data-sk-import-text spellcheck="false" aria-label="${esc(tr('sk.imp.text'))}" placeholder="https://coolors.co/…">${esc(v)}</textarea>
-        <p class="hint">${esc(tr(window.native?.fetchStylePage ? 'sk.imp.textHintApp' : 'sk.imp.textHint'))}</p>
-        <div class="sk-pop-foot"><button type="button" class="push" data-sk-action="cancel-import">${esc(tr('common.cancel'))}</button><button type="button" class="push default" data-sk-action="import-text"${v.trim() ? '' : ' disabled'}>${esc(tr('sk.imp.go'))}</button></div></div>`;
-    },
-    // What was read becomes the document's style and joins the library. Colours only: the fonts and the shapes stay.
-    async importStyle(reading) {
-      try {
-        const r = await reading, app = A(), k = JSON.parse(JSON.stringify(this.kit));
-        if (!this.isDefault()) this.remember(this.kit);
-        if (r.colors.length) {
-          k.colors = { mode: 'shared', shared: r.colors.map(c => c.hex) };
-          k.names = Object.fromEntries(r.colors.filter(c => c.name).map(c => [c.hex, c.name]));
-        }
-        const missing = r.fonts.filter(f => !hasFont(f));
-        // none of its fonts is on this computer: the present ones stay after them
-        if (r.fonts.length) k.fonts = missing.length === r.fonts.length ? [...new Set([...r.fonts, ...k.fonts])] : r.fonts;
-        k.name = r.name.slice(0, 56); const kit = sanitize(k); kit.name = this.freeName(kit.name, kit);
-        app.checkpoint(); app.doc.styleKit = kit; app.changed(); this.remember(kit);
-        this.ui.pop = null; this.ui.impText = ''; this.render();
-        const what = [r.colors.length && tr(r.colors.length === 1 ? 'sk.imp.color1' : 'sk.imp.colors', { n: r.colors.length }), r.fonts.length && tr(r.fonts.length === 1 ? 'sk.imp.font1' : 'sk.imp.fonts', { n: r.fonts.length })].filter(Boolean).join(', ');
-        this.flash([tr('sk.imp.done', { name: kit.name, what }), missing.length && tr('sk.imp.missing', { fonts: missing.join(', ') }), r.other && tr('sk.imp.other')].filter(Boolean).join(' · '));
-      } catch (err) { this.flash(err.message); }
+    /* «Import from…» (js/style-import-ui.js): what was read becomes the document's style and joins the library.
+       what: 'all', 'colors' or 'fonts'; the parts not imported stay as they are, and so do the shapes. */
+    importCount: (colors, fonts) => [colors.length && tr(colors.length === 1 ? 'sk.imp.color1' : 'sk.imp.colors', { n: colors.length }), fonts.length && tr(fonts.length === 1 ? 'sk.imp.font1' : 'sk.imp.fonts', { n: fonts.length })].filter(Boolean).join(', '),
+    applyImport(r, { what = 'all', name } = {}) {
+      const colors = what === 'fonts' ? [] : r.colors, fonts = what === 'colors' ? [] : r.fonts;
+      if (!colors.length && !fonts.length) return;
+      const app = A(), k = JSON.parse(JSON.stringify(this.kit));
+      if (!this.isDefault()) this.remember(this.kit);
+      if (colors.length) {
+        k.colors = { mode: 'shared', shared: colors.map(c => c.hex) };
+        k.names = Object.fromEntries(colors.filter(c => c.name).map(c => [c.hex, c.name]));
+      }
+      const missing = fonts.filter(f => !hasFont(f));
+      // none of its fonts is on this computer: the present ones stay after them
+      if (fonts.length) k.fonts = missing.length === fonts.length ? [...new Set([...fonts, ...k.fonts])] : fonts;
+      k.name = (name || r.name).slice(0, 56); const kit = sanitize(k); kit.name = this.freeName(kit.name, kit);
+      app.checkpoint(); app.doc.styleKit = kit; app.changed(); this.remember(kit); this.render();
+      this.flash([tr('sk.imp.done', { name: kit.name, what: this.importCount(colors, fonts) }), missing.length && tr('sk.imp.missing', { fonts: missing.join(', ') }), r.other && tr('sk.imp.other')].filter(Boolean).join(' · '));
     },
 
     /* the new-colour pop-up: standard colours, a picker (saturation and value, hue), the hex code */
@@ -438,10 +426,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (action === 'save') { u.menu = false; this.render(); this.saveFile(); return; }
       if (action === 'load') { u.menu = false; this.render(); $('[data-sk-file]', this.host()).click(); return; }
       if (action === 'to-library') { u.menu = false; if (this.remember(this.kit)) this.flash(tr('sk.inLibrary', { name: this.kit.name })); this.render(); return; }
-      if (action === 'import') { u.menu = false; u.pop = 'import'; this.render(); $('[data-sk-import-text]', this.host())?.focus(); return; }
-      if (action === 'import-file') { $('[data-sk-import-file]', this.host()).click(); return; }
-      if (action === 'cancel-import') { u.pop = null; this.render(); return; }
-      if (action === 'import-text') { this.importStyle(window.StyleImport.fromText(u.impText)); return; }
+      if (action === 'import') { u.menu = false; this.render(); window.StyleImportUI.open(); return; }
       if (action === 'reset') { u.menu = false; if (!this.isDefault()) this.remember(this.kit); this.reset(); this.flash(tr('sk.resetDone')); this.render(); return; }
       if (action === 'new-color') { u.pop = u.pop === 'color' ? null : 'color'; u.nc = u.sel ? hexHsv(u.sel.hex) : u.nc; u.ncExact = u.sel?.hex || null; this.render(); return; }
       if (action === 'cancel-color') { u.pop = null; this.render(); return; }
@@ -477,13 +462,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (t.matches('[data-sk-nc-hex]')) { const v = t.value.trim().toLowerCase().replace(/^([0-9a-f]{6})$/, '#$1'); if (HEX.test(v)) { u.nc = hexHsv(v); u.ncExact = v; this.paintPicker(); } else t.value = this.ncHex().toUpperCase(); return; }
       if (t.matches('[data-sk-name]')) { this.commitName(t.value); return; }
       if (t.matches('[data-sk-file]') && t.files[0]) { this.loadFile(t.files[0]); t.value = ''; return; }
-      if (t.matches('[data-sk-import-file]') && t.files[0]) { this.importStyle(window.StyleImport.fromFile(t.files[0])); t.value = ''; return; }
       if (t.matches('[data-sk-shapes-file]') && t.files[0]) { this.importShapes(t.files[0]); t.value = ''; }
     },
     commitName(v) { const u = this.ui; if (!u.renaming) return; u.renaming = false; v = String(v || '').trim(); if (v && v !== this.kit.name) this.update(k => { k.name = v; }); else this.render(); },
     onInput(e) {
       const t = e.target, u = this.ui;
-      if (t.matches('[data-sk-import-text]')) { u.impText = t.value; $('[data-sk-action="import-text"]', this.host()).disabled = !t.value.trim(); return; }
       if (t.matches('[data-sk-hue]')) { u.nc.h = +t.value; u.ncExact = null; this.paintPicker(); return; }
       if (t.matches('[data-sk-font-search]')) { u.fontQ = t.value; u.fontI = 0; const pop = $('.sk-font-pop', this.host()); if (pop) { pop.outerHTML = this.fontPop(); const i = $('[data-sk-font-search]', this.host()); i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
     },

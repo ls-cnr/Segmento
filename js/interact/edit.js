@@ -34,6 +34,25 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (d.kind === 'move' && !d.moved && d.pivot) App.setPivot(d.pivot); // a click on a selected object: it becomes the pivot
     if (d.kind === 'move' && d.moved && d.dup && d.origIds && (d.multi || (I.special))) App.openGridCopy(d.origIds, d.objs.map(o => o.id), d.applied.x, d.applied.y);
   }
+  const isLineEnd = (drag) => drag.index === 0 || drag.index === drag.o.points.length - 1;
+  // A point of an outline being dragged. Shift: in a straight line from where it was. Unless ⌘ is held it snaps to the
+  // guides, or else, on each axis, to the smart guides (the other shapes and the other points of its own outline) or the grid.
+  function snapVertex(drag, p, I, K, own) {
+    const c = I.constrain ? App.constrainFrom(drag.from, p) : null, q = c ? c.q : p;
+    App.smartGuides = null;
+    if (I.free) return q;
+    // with Shift only the snaps along the direction count: the others would take the point off the line
+    const along = (t) => !c || Math.abs((t.x - q.x) * c.u.y - (t.y - q.y) * c.u.x) < 0.01;
+    const g = App.guideSnapPoint(q);
+    if (g && along(g)) return g;
+    App.activeGuides = null;
+    const sg = App.smartGuidesOn ? K.smartSnap({ x: q.x, y: q.y, w: 0, h: 0 }, new Set([drag.o.id]), own) : { lines: [] };
+    const vert = sg.lines.find(l => l.x1 === l.x2), horz = sg.lines.find(l => l.y1 === l.y2);
+    const x = vert ? sg.x : K.snap(q.x), y = horz ? sg.y : K.snap(q.y);
+    const useX = !c || c.u.y === 0, useY = !c || c.u.x === 0;
+    App.smartGuides = [useX && vert, useY && horz].filter(Boolean);
+    return { x: useX ? x : q.x, y: useY ? y : q.y };
+  }
   Interact
     .handler('move', {
       hints: { constrain: 'hint.oneAxis', alternate: 'hint.duplicate', free: 'hint.noSnap', special: 'hint.gridCopies' },
@@ -182,13 +201,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       },
     })
     .handler('vertex', {
-      hints: { free: 'hint.noSnap' },
+      hints: { constrain: 'hint.fromStart', free: 'hint.noSnap' },
       move(drag, p, e, I, K) {
-        const { snapPt } = K;
-        const o = drag.o;
+        const o = drag.o, onPage = (v) => App.shapeToPage(o, v.x, v.y);
+        if (!drag.from) drag.from = onPage(App.pointRings(o)[drag.ring].pts[drag.index]);
         if (!drag.converted) { App.ensureCustom(o); drag.converted = true; }
         drag.moved = true;
-        const q = I.free ? p : snapPt(p);
+        const own = App.pointRings(o).flatMap((r, k) => r.pts.filter((v, i) => k !== drag.ring || i !== drag.index).map(onPage));
+        const q = snapVertex(drag, p, I, K, own);
         const pts = App.pointRings(o)[drag.ring].pts, l = App.pageToShape(o, q);
         pts[drag.index] = { ...pts[drag.index], x: l.x, y: l.y };
         App.setRingPoints(o, drag.ring, pts);
@@ -258,16 +278,24 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     })
     .handler('bz', {
       hints: { alternate: 'hint.corner' },
+      // the point as it was when the drag began says what Option does; an end point has a single handle, nothing to break
+      hintsFor(drag) { return isLineEnd(drag) ? {} : { alternate: (drag.was ? drag.was.corner : drag.o.points[drag.index].corner) ? 'hint.smooth' : 'hint.corner' }; },
       move(drag, p, e, I, K) {
         drag.moved = true;
         const o = drag.o, i = drag.index;
+        if (!drag.was) drag.was = { corner: !!o.points[i].corner, h: { ...o.points[i].h } };
         const P = M.lineGeometry(o, App.find).P[i];
         const h = o.points[i].h || (o.points[i].h = { ix: 0, iy: 0, ox: 0, oy: 0 });
         const dx = p.x - P.x, dy = p.y - P.y;
         const [mx, my, ox, oy] = drag.side === 'out' ? ['ox', 'oy', 'ix', 'iy'] : ['ix', 'iy', 'ox', 'oy'];
         h[mx] = dx; h[my] = dy;
-        if (I.alternate) o.points[i].corner = true; // Option breaks the tangent
-        else if (!o.points[i].corner) { // smooth point: opposite handle stays collinear, keeps its length
+        // Option, held at any moment of the drag, turns the point over: a smooth one breaks (the other handle stays, or
+        // goes back, where it was), a corner becomes smooth again
+        if (I.alternate && !drag.flipped && !isLineEnd(drag)) {
+          drag.flipped = true; o.points[i].corner = !drag.was.corner;
+          h[ox] = drag.was.h[ox] || 0; h[oy] = drag.was.h[oy] || 0;
+        }
+        if (!o.points[i].corner) { // smooth point: opposite handle stays collinear, keeps its length
           const len = Math.hypot(h[ox], h[oy]) || Math.hypot(dx, dy), l = Math.hypot(dx, dy) || 1;
           h[ox] = -dx / l * len; h[oy] = -dy / l * len;
         }
