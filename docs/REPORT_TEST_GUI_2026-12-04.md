@@ -3525,3 +3525,17 @@ Dopo la correzione: 3.11.15 e 3.7.3 rilanciati passano in entrambi i browser; la
 |---|---:|---:|---:|---:|
 | chromium | 1163 | 0 | 1 | 1164 |
 | webkit | 1163 | 0 | 1 | 1164 |
+
+## 2026-12-22 — Windows e Linux, versione 2.0.0-beta.1 (branch `refactoring`)
+
+- Tasti scritti Ctrl/Alt/Shift fuori dal Mac; su Windows e Linux niente menu nativo: comandi e scorciatoie nella pagina, con «Apri recente» e «Salva col nome» nei Comandi.
+- App: niente console su Windows, chiusura con l'ultima finestra, aggiornamento dopo le domande sui documenti, icona `.ico`, macOS 12 come minimo.
+- Pacchetti compilati e provati su GitHub Actions (`.github/workflows/release.yml`). La prima prova su Windows ha mostrato una finestra più grande di uno schermo piccolo: corretta.
+- Nuovi test: 64.1–64.5. Nella 51 la versione attesa viene da `package.json`.
+
+**Suite completa:** nessun difetto.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1168 | 0 | 1 | 1169 |
+| webkit | 1168 | 0 | 1 | 1169 |
