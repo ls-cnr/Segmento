@@ -26,6 +26,8 @@ use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind, Me
 
 mod update;
 use update::{open_external, update_cancel, update_install, update_target, UpdateState};
+mod style_page;
+use style_page::fetch_style_page;
 
 // documents are saved as .oc; .ogclone (the first name of the format) still opens
 const DOC_EXTS: &[&str] = &["oc", "ogclone", "graffle"];
@@ -892,7 +894,8 @@ fn main() {
       open_dialog, pick_image, save_document, write_document, export_file, export_files_begin, write_bytes,
       window_ready, set_menu, set_strings, set_state, close_ok, cancel_close, close_window, new_window, reveal,
       selftest_log, selftest_info, selftest_open, selftest_raw, selftest_exit,
-      update_target, update_install, update_cancel, update_restart, open_external
+      update_target, update_install, update_cancel, update_restart, open_external,
+      fetch_style_page
     ])
     .on_menu_event(|app, ev| on_menu_event(app, ev.id().as_ref()))
     .on_window_event(|win, ev| match ev {

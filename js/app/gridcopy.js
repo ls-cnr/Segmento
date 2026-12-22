@@ -44,8 +44,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       this.moveObjects(copies, dx, 0);
       this.selection = copies.map(c => c.id);
       this.openGridCopy(ids, this.selection.slice(), dx, 0);
-      const bar = document.getElementById('command-bar'); if (bar) bar._moreOpen = false; // one bar at the top at a time
-      window.CommandBar?.render();
     },
     // Cells of the grid other than the original, as offsets.
     gridCells(g = this.gridCopy) {
@@ -71,9 +69,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           <label data-i18n-title="gridCopy.stepX">↔ <input type="number" step="any" data-grid="sx"><i data-grid-unit></i></label>
           <label data-i18n-title="gridCopy.stepY">↕ <input type="number" step="any" data-grid="sy"><i data-grid-unit></i></label>
           <span class="grid-count" data-grid-count></span>
-          <button type="button" class="push" data-grid-cancel data-i18n="common.cancel"></button><button type="button" class="push primary" data-grid-ok data-i18n="common.ok"></button>`;
+          <span class="cb-foot"><button type="button" class="push" data-grid-cancel data-i18n="common.cancel"></button><button type="button" class="push primary" data-grid-ok data-i18n="common.ok"></button></span>`;
         I18n.apply(bar);
-        (document.querySelector('.editor') || document.body).appendChild(bar);
+        window.CommandBar.slot().append(bar);
         bar.addEventListener('input', (e) => {
           const k = e.target.dataset.grid, g = this.gridCopy; if (!k || !g) return;
           let v = +e.target.value; if (!Number.isFinite(v) || e.target.value === '') return;
@@ -91,19 +89,21 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         });
         bar.addEventListener('pointerdown', (e) => e.stopPropagation());
       }
+      window.PasteStyle?.close(); window.SelectMore?.close(); window.SaveShape?.close();
       bar.hidden = false;
       const u = M.measure(this.canvas());
       for (const k of ['rows', 'cols']) $(`[data-grid="${k}"]`, bar).value = this.gridCopy[k];
       for (const k of ['sx', 'sy']) $(`[data-grid="${k}"]`, bar).value = Math.round(this.gridCopy[k] / u.f * 100) / 100;
       bar.querySelectorAll('[data-grid-unit]').forEach(el => { el.textContent = u.abbr; });
       this.updateGridCopyBar();
+      window.CommandBar.render();
     },
     updateGridCopyBar() {
       const g = this.gridCopy, bar = $('#grid-copy'); if (!g || !bar) return;
       const n = g.rows * g.cols - 1;
-      $('[data-grid-count]', bar).textContent = n === 1 ? '1 copia' : `${n} copie`;
+      $('[data-grid-count]', bar).textContent = tr(n === 1 ? 'gridCopy.count1' : 'gridCopy.count', { n });
     },
-    closeGridCopyBar() { const bar = $('#grid-copy'); if (bar) bar.hidden = true; this.gridCopy = null; },
+    closeGridCopyBar() { const bar = $('#grid-copy'); if (bar) bar.hidden = true; this.gridCopy = null; window.CommandBar?.render(); },
     // Keeps only the first copy, where it was released.
     cancelGridCopy() {
       const g = this.gridCopy; if (!g) return;

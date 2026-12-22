@@ -13,8 +13,8 @@ const MOVED = {
 };
 const SOURCES = ['js/inspector.js', 'js/inspector-sections.js', 'js/computed-ui.js', 'js/profile-ui.js', 'js/stylekit.js', 'js/app/uml.js', 'js/app/multipart.js', 'js/app/diagrams.js', 'js/app/script.js'];
 /** I pulsanti d'azione presenti nell'inspector. */
-const inspectorActions = (page) => page.evaluate((moved) => [...document.querySelectorAll('#inspector [data-modern-action], #inspector [data-sagoma-unlink]')]
-  .map(b => b.dataset.modernAction || 'sagoma-unlink').filter(a => a === 'sagoma-unlink' || a in moved), MOVED);
+const inspectorActions = (page) => page.evaluate((moved) => [...document.querySelectorAll('#inspector [data-modern-action]')]
+  .map(b => b.dataset.modernAction).filter(a => a in moved), MOVED);
 
 test.describe('15 Inspector con solo proprietà', () => {
   test('15.1 nei sorgenti delle sezioni non c\'è più nessuno dei pulsanti d\'azione spostati nella barra', async () => {
@@ -22,7 +22,6 @@ test.describe('15 Inspector con solo proprietà', () => {
     for (const f of SOURCES) {
       const s = fs.readFileSync(f, 'utf8');
       for (const a of Object.keys(MOVED)) if (s.includes(`data-modern-action="${a}"`)) left.push(`${f}: ${a}`);
-      if (/<button[^>]*data-sagoma-unlink/.test(s)) left.push(`${f}: Rendi copia`);
     }
     expect(left).toEqual([]);
   });
@@ -88,24 +87,5 @@ test.describe('15 Inspector con solo proprietà', () => {
     const before = await page.evaluate(() => App.hubBranches(App.selectedObjects().find(o => App.isHub(o))).length);
     await omni.barRun('multipart.addBranch');
     await expect.poll(() => page.evaluate(() => { const h = App.allObjects().find(o => App.isHub(o)); return App.hubBranches(h).length; })).toBe(before + 1);
-  });
-
-  test('15.4 riferimento a una sagoma personale: la nota resta nell\'inspector, «Rendi copia» è nella barra', async ({ omni, page }) => {
-    const s = await omni.drawShape(100, 100, 80, 50);
-    await omni.clickObj(s.id); await omni.openPane('shape');
-    await omni.chooseShape('Star');
-    await omni.openPanel('styles');
-    const h = page.locator('[data-sk-toggle="shapes"]'); if ((await h.getAttribute('aria-expanded')) !== 'true') await h.click();
-    await page.locator('[data-sk-action="save-shape"]').click();
-    const f = page.locator('[data-sk-shape-name]'); await f.fill('Stellina'); await f.press('Enter');
-    await page.locator('[data-sk-shape="sagoma:stellina"]').dblclick();
-    const id = await page.evaluate(() => App.selectedObjects()[0].id);
-    await omni.openPane('shape');
-    const box = page.locator('#inspector [data-inspector-shape-reference]');
-    await expect(box).toContainText('Riferimento a «Stellina»');
-    expect(await inspectorActions(page)).toEqual([]);
-    await expect(box.locator('button')).toHaveCount(0);
-    await omni.barRun('sagoma.unlink');
-    expect((await omni.obj(id)).sagoma).toBeUndefined();
   });
 });

@@ -39,6 +39,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     similar: s('<rect x="2.5" y="3" width="6" height="6" rx="1"/><rect x="11.5" y="3" width="6" height="6" rx="1"/><rect x="7" y="11.5" width="6" height="6" rx="1" stroke-dasharray="2 1.5"/>'),
     connected: s('<rect x="2.5" y="2.5" width="6.5" height="5" rx="1"/><rect x="11" y="12.5" width="6.5" height="5" rx="1"/><path d="M5.7 7.5v7.5H11"/>'),
     link: s('<path d="M8.6 11.4l2.8-2.8M7.4 8.6l-2.8 2.8a2.8 2.8 0 0 0 4 4l2.8-2.8m-2.8-5.2 2.8-2.8a2.8 2.8 0 0 1 4 4l-2.8 2.8"/>'),
+    saveShape: s('<path d="M9 3.2 11 7.3l4.5.6-3.3 3.1.8 4.4L9 13.3l-4 2.1.8-4.4L2.5 7.9 7 7.3z"/><path d="M15.5 12.5v5M13 15h5"/>'),
     unlink: s('<path d="M8.6 11.4 6.6 13.4a2.5 2.5 0 0 1-3.5-3.5l2-2"/><path d="M11.4 8.6l2-2a2.5 2.5 0 0 1 3.5 3.5l-2 2"/><path d="M3.5 3.5l2 2M16.5 16.5l-2-2M8 2.5v2M12 17.5v-2"/>'),
     fitText: s('<rect x="2.5" y="4" width="15" height="12" rx="1" stroke-dasharray="2 1.6"/><path d="M6.5 8h7M10 8v5.5"/>'),
     detachTail: s('<rect x="2.5" y="7.5" width="5" height="5" rx=".8"/><path d="M11 10h6.5M14.7 7.2l2.8 2.8-2.8 2.8"/><path d="M9.2 6.5v7" stroke-dasharray="1.4 1.4"/>'),

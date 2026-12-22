@@ -115,7 +115,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (ctx.group) {
         const g = M.groupById(A.canvas(), ctx.group);
         ctx.layout = 'group';
-        if (g && Kinds.ofGroup(g)?.name === 'sagomaRef' && window.ShapeLib?.find(g.sagoma)) ctx.layout = 'sagoma';
         ctx.diagram = A.selectedDiagram();
         if (ctx.diagram) ctx.layout = 'diagram';
       }
@@ -328,7 +327,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const o = ctx.o, kind = ctx.ui.kind(o), M = window.Model, objName = window.UI.parts.objName;
     return {
       title: kind === 'line' ? tr('ins.connector') : objName(o),
-      subtitle: kind === 'line' ? tr('ins.lineSubtitle', { from: tr(o.from ? 'ins.attached' : 'ins.free'), to: tr(o.to ? 'ins.attached' : 'ins.free') }) : kind === 'text' ? tr('ins.textSubtitle') : tr('ins.shapeSubtitle', { shape: (o.sagoma && window.ShapeLib?.find(o.sagoma)?.name) || M.shapeLabel(o.shape) }),
+      subtitle: kind === 'line' ? tr('ins.lineSubtitle', { from: tr(o.from ? 'ins.attached' : 'ins.free'), to: tr(o.to ? 'ins.attached' : 'ins.free') }) : kind === 'text' ? tr('ins.textSubtitle') : tr('ins.shapeSubtitle', { shape: M.shapeLabel(o.shape) }),
       glyph: kind === 'line' ? 'conversion_path' : kind === 'text' ? 'title' : 'crop_square',
     };
   };

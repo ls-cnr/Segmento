@@ -107,7 +107,7 @@ test.describe('4.13 Trascinamento con modificatori', () => {
       await bar(page).locator('[data-grid="sx"]').fill('15');
       expect(await page.evaluate(() => App.gridCopy.sx)).toBe(150);
     });
-    test('4.13.9 ⇧⌥-trascinamento: appare la copia e la barra in alto, come quella degli oggetti complessi', async ({ omni, page }) => {
+    test('4.13.9 ⇧⌥-trascinamento: appare la copia e il pannello dentro la barra dei Comandi', async ({ omni, page }) => {
       const a = await omni.drawShape(100, 100, 80, 50);
       await omni.clickEmpty();
       await omni.dragObj(a.id, 120, 0, { mods: ['Shift', 'Alt'] });
@@ -117,8 +117,9 @@ test.describe('4.13 Trascinamento con modificatori', () => {
       await expect(bar(page).locator('[data-grid="cols"]')).toHaveValue('2');
       await expect(bar(page).locator('[data-grid="sx"]')).toHaveValue('120');
       await expect(bar(page)).toContainText('1 copia');
-      // in alto al centro del disegno, come la barra degli oggetti complessi
-      const box = await bar(page).boundingBox(), ed = await page.locator('.editor').boundingBox();
+      // dentro la barra dei Comandi, in alto al centro del disegno
+      await expect(page.locator('#command-bar #grid-copy')).toBeVisible();
+      const box = await page.locator('#command-bar').boundingBox(), ed = await page.locator('.editor').boundingBox();
       expect(box.y - ed.y).toBeLessThan(20);
       expect(Math.abs(box.x + box.width / 2 - (ed.x + ed.width / 2))).toBeLessThan(2);
       expect(await omni.obj(a.id)).toMatchObject({ x: 100, y: 100 });

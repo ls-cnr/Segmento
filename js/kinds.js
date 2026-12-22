@@ -15,7 +15,7 @@
  *       Kinds.can(o, 'textEdit') → true unless one of its traits withdraws it
  *
  *   - GROUP kinds, for the groups of canvas.groups (a plain group, a reference to a custom shape, a complex object).
- *       Kinds.group('sagomaRef', { order: 50, match: g => !!g.sagoma, caps: { enter: false } })
+ *       Kinds.group('diagram', { order: 50, match: g => !!g.layout, caps: { … } })
  *       Kinds.ofGroup(g), Kinds.canGroup(g, 'enter')
  *
  *   - LAYOUTS of the inspector (phase C4): which sections a kind of selection shows, in order, and its heading.
@@ -28,10 +28,9 @@
  *   textEdit    the object's text is typed into the drawing (double click, Return)
  *   pointEdit   the Point editor may open on it
  *   operand     it can take part in Union / Intersection / Subtract
- *   modify      its look and outline may be changed (not locked, not a part of a closed reference)
+ *   modify      its look and outline may be changed (not locked)
  *   adopt       dropped on a node of a tree, it may join the complex object
  *   asSagoma    it may be saved as a custom shape by itself
- *   asSagomaPart it may become a part of a custom shape saved from a group
  *   enter       (groups) a double click enters its parts
  *
  * Who writes here: js/kinds.js the basic kinds and traits; js/computed.js the Computed shape; js/shapelib.js the
@@ -107,7 +106,7 @@
     // a shape made by Union / Intersection / Subtract, that remembers its originals: it wins over every other kind
     .kind('compound', { order: 100, match: o => !!o.combined })
 
-    .trait('line', { match: o => o.type === 'line', caps: { pointEdit: false, operand: false, adopt: false, asSagoma: false, asSagomaPart: false } })
+    .trait('line', { match: o => o.type === 'line', caps: { pointEdit: false, operand: false, adopt: false, asSagoma: false } })
     .trait('text', { match: o => shape(o) && !!o.isText, caps: { pointEdit: false, operand: false, adopt: false, asSagoma: false } })
     .trait('locked', { match: o => !!window.App && !!App.isLocked(o), caps: { textEdit: false, pointEdit: false, modify: false, adopt: false } })
     .trait('grouped', { match: o => !!o.group, caps: { adopt: false } })

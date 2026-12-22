@@ -331,7 +331,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         inspectorKey=key;
       }
       Inspector.update(ctx,id=>paneMap.get(id));
-      window.StyleKit?.syncSelection();
       P().refreshInspectorValues();
       for(const pane of paneMap.values()){
         const isDummy=dummyDocument&&['csize','units','grid','cfill'].includes(pane.dataset.pane);pane.classList.toggle('dummy-section',isDummy);

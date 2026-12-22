@@ -78,6 +78,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // updates (js/updater.js): a page of the project's site in the browser; the updater's target
     // ("darwin-aarch64"); download and install with its progress; restart through the usual save questions
     openExternal: (url) => invoke('open_external', { url }),
+    fetchStylePage: (url) => invoke('fetch_style_page', { url }), // a Typespiration page, for «Import from…» of the styles
     updateTarget: () => invoke('update_target'),
     updateInstall: (onProgress) => new Promise((resolve, reject) => {
       const offs = [];

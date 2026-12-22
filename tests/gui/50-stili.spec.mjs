@@ -264,7 +264,7 @@ test.describe('5 Stili', () => {
     expect(k.colors.shared.every(c => /^#([0-9a-f]{2})\1\1$/.test(c)), 'Monocromo è in scala di grigi').toBe(true);
     await page.locator('#modern-undo').click();
     expect(await page.evaluate(() => App.doc.styleKit), 'scegliere uno stile è un passo di Annulla').toBeUndefined();
-    // uno stile caricato da file entra tra i recenti e resta dopo un nuovo documento
+    // uno stile caricato da file entra nei miei stili e resta dopo un nuovo documento
     const style = { format: 'segmento-style', name: 'Laguna', colors: { mode: 'shared', shared: ['#0a3d62', '#60a3bc'] }, fonts: ['Menlo'], shapes: ['Circle'] };
     await panel(page).locator('[data-sk-file]').setInputFiles({ name: 'laguna.ocstyle', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(style)) });
     await expect(panel(page).locator('[data-sk-title]')).toHaveText('Laguna');

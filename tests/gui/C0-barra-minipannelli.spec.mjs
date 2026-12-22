@@ -72,7 +72,7 @@ test.describe('57 Barra dei Comandi a minipannelli', () => {
     const n0 = (await omni.objects()).length;
     await page.locator('[data-bar-cmd="edit.duplicateGrid"]').click();
     await expect(page.locator('#grid-copy')).toBeVisible();
-    await expect(page.locator('#command-bar')).toBeHidden();   // una barra in alto alla volta
+    await expect(page.locator('#command-bar #grid-copy')).toBeVisible();   // dentro la barra, sotto i comandi
     expect((await omni.objects()).length).toBe(n0 + 1);
     // tre colonne: due copie accanto all'originale
     const cols = page.locator('#grid-copy [data-grid="cols"]');

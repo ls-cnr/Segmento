@@ -14,7 +14,7 @@ const clean = (s) => {
 };
 
 export default class EsitoReporter {
-  constructor(options = {}) { this.output = options.output || 'test-results/gui-esiti.md'; this.rows = []; }
+  constructor(options = {}) { this.output = process.env.ESITI_OUT || options.output || 'test-results/gui-esiti.md'; this.rows = []; }
 
   onTestEnd(test, result) {
     const path = test.titlePath().filter(Boolean);

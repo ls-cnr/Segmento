@@ -97,16 +97,15 @@ test.describe('13 Barra dei Comandi', () => {
     expect(after[1]).not.toBeCloseTo(before, 0);
   });
 
-  test('13.4 Computed shape, centro di una multipart, riferimento a una sagoma: i comandi del loro dominio', async ({ omni, page }) => {
+  test('13.4 Computed shape, centro di una multipart: i comandi del loro dominio', async ({ omni, page }) => {
     const ids = await page.evaluate(async () => {
       const pie = App.makeShape(80, 120, 200, 160); pie.shape = 'Computed'; pie.computed = { api: 1, preset: 'pie', props: {}, data: null };
       App.addObject(pie); await Computed.refresh(App.doc);
       const a = App.makeShape(80, 420, 80, 40), b = App.makeShape(260, 380, 80, 40), c = App.makeShape(260, 480, 80, 40);
       [a, b, c].forEach(x => App.addObject(x)); App.multipartJoin([a.id, b.id, c.id]);
       const hub = App.canvas().layers[0].objects.find(x => x.multipart);
-      const ref = App.makeShape(500, 120, 100, 60); ref.sagoma = 'nessuna'; App.addObject(ref);
       App.select([]); App.render();
-      return { pie: pie.id, hub: hub.id, ref: ref.id };
+      return { pie: pie.id, hub: hub.id };
     });
     await page.evaluate((id) => App.select(id), ids.pie);
     await expect.poll(() => shown(page)).toEqual(expect.arrayContaining(['computed.editScript', 'arrange.bringToFront', 'arrange.sendToBack', 'computed.convert', 'edit.delete']));
@@ -117,12 +116,6 @@ test.describe('13 Barra dei Comandi', () => {
     const n = await page.evaluate((id) => App.hubBranches(App.find(id)).length, ids.hub);
     await page.locator('[data-bar-cmd="multipart.addBranch"]').click();
     expect(await page.evaluate((id) => App.hubBranches(App.find(id)).length, ids.hub)).toBe(n + 1);
-    await page.evaluate((id) => App.select(id), ids.ref);
-    await expect.poll(() => shown(page)).toContain('sagoma.unlink');
-    await expect(page.locator('#command-row')).toContainText('Rendi copia');
-    await page.locator('[data-bar-cmd="sagoma.unlink"]').click();
-    expect(await page.evaluate((id) => App.find(id).sagoma, ids.ref)).toBeUndefined();
-    await expect.poll(() => shown(page)).not.toContain('sagoma.unlink');
   });
 
   test('13.5 oggetto complesso: prima il minipannello del suo tipo con le operazioni e In disegno; niente Modifica parti, si entra con un secondo clic', async ({ omni, page }) => {
@@ -184,7 +177,7 @@ test.describe('13 Barra dei Comandi', () => {
 
   test('13.8 ogni tipo di selezione ha i suoi comandi; ogni comando della barra è nel registro', async ({ omni, page }) => {
     const r = await page.evaluate(() => {
-      const layouts = ['shape', 'text', 'line', 'multi', 'group', 'sagoma', 'compound', 'computed', 'hub', 'umlclass', 'umlline', 'diagram', 'pnode', 'pline', 'phub'];
+      const layouts = ['shape', 'text', 'line', 'multi', 'group', 'compound', 'computed', 'hub', 'umlclass', 'umlline', 'diagram', 'pnode', 'pline', 'phub'];
       const missing = layouts.filter(l => !Kinds.barOf(l));
       const ids = layouts.flatMap(l => { const B = Kinds.barOf(l); return B ? [...B.shown, ...B.more].map(e => (Array.isArray(e) ? e[0] : e)).filter(e => e[0] !== '@') : []; });   // '@nome': un minipannello
       return { missing, unknown: [...new Set(ids)].filter(id => !Commands.has(id)) };

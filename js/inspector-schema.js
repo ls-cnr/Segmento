@@ -323,7 +323,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       ], 'shape line'),
       sec('shape', 'ins.shape', 'pShape', [
         field('pane.shape', 'shape', 'shape'),
-        block(() => '<div class="sagoma-ref" data-inspector-shape-reference hidden><span class="sagoma-ref-t"></span></div>'),
         field('ins.cornerRounding', 'number/single+slider', 'radius', { unit: 'length', min: 0, max: 40, step: 0.5,
           ariaLabel: 'ins.cornerRounding2', popupLabel: 'ins.cornerSlider' }, { className: 'corner-row', active: 'corners', reason: 'ins.noCorners' }),
         field('', 'buttons/one', 'combine', { text: 'ins.combineShapes' }, { visible: 'multi' }),

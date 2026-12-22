@@ -25,14 +25,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // §5.3), so that files without them still open in 1.0 without the "newer version" notice. 1.0 opens see-through
   // fills too, and draws them opaque.
   // or Script complex objects (layout.kind "script", §17; their parts may have ptype and pattrs).
-  // or custom shapes (doc.shapes and o.sagoma, §19).
+  // or custom shapes (doc.shapes, §19).
   // 1.2 (§15): a text in Markdown or LaTeX, or «Fit to shape» (textFit "size"); a 1.1 reader shows the source as text
   const TEXT_MODES = new Set(['markdown', 'latex']);
   const usesTextModes = (d) => (d.canvases || []).some(c => (c.layers || []).some(l => (l.objects || []).some(o => o && (TEXT_MODES.has(o.textMode) || o.textFit === 'size'))));
   // 1.2 also with a Gantt (layout.type "gantt", docs/ANALISI_GANTT.md): a 1.1 reader keeps the bars where they are, without the grid
   const usesGantt = (d) => (d.canvases || []).some(c => (c.groups || []).some(g => g && g.layout && g.layout.type === 'gantt'));
   const needsVersion = (d) => usesTextModes(d) || usesGantt(d) ? '1.2' : needsVersion11(d);
-  const needsVersion11 = (d) => (Array.isArray(d.shapes) && d.shapes.length) || (d.canvases || []).some(c => (c.groups || []).some(g => g && g.sagoma) || (c.layers || []).some(l => (l.objects || []).some(o => o && o.sagoma))) ? '1.1' : (d.canvases || []).some(c => (c.groups || []).some(g => g && g.layout && g.layout.kind === 'script') ||
+  const needsVersion11 = (d) => (Array.isArray(d.shapes) && d.shapes.length) || (d.canvases || []).some(c => (c.groups || []).some(g => g && g.layout && g.layout.kind === 'script') ||
     (c.layers || []).some(l => (l.objects || []).some(o => o && ((o.shape === 'Computed' && o.computed) || o.multipart || (o.fill && typeof o.fill.opacity === 'number' && o.fill.opacity < 1))))) ? '1.1' : '1.0';
   const enc = new TextEncoder(), dec = new TextDecoder();
   const tr = (k, p) => I18n.t(k, p);
@@ -455,14 +455,18 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       for (let i = Math.max(Array.isArray(d.shapes) ? 0 : 1, list.length - ok.length); i > 0; i--) tally('shapes');
       if (ok.length) d.shapes = ok; else delete d.shapes;
     }
-    for (const c of d.canvases) for (const g of c.groups || []) {
-      if (g.sagoma === undefined) continue;
-      const def = (d.shapes || []).find(s => s.id === g.sagoma);
-      if (typeof g.sagoma !== 'string' || !def || def.parts.length < 2 || g.layout) { delete g.sagoma; tally('sagoma'); }
-    }
+    // references to custom shapes (before 2.0): ordinary shapes and groups, with the outline and the magnets they had
+    for (const c of d.canvases) for (const g of c.groups || []) if (g.sagoma !== undefined) { delete g.sagoma; tally('sagoma'); }
     for (const c of d.canvases) for (const l of c.layers) for (const o of l.objects) {
-      if (o.sagoma === undefined) continue;
-      if (typeof o.sagoma !== 'string' || o.type === 'line' || !(d.shapes || []).some(s => s.id === o.sagoma)) { delete o.sagoma; tally('sagoma'); }
+      if (o.sagoma !== undefined) {
+        const def = (d.shapes || []).find(s => s.id === o.sagoma);
+        if (def?.magnets && o.type !== 'line') o.outlineMagnets = def.magnets.map(m => [...m]);
+        delete o.sagoma; tally('sagoma');
+      }
+      if (o.outlineMagnets !== undefined) {
+        const ok = (Array.isArray(o.outlineMagnets) ? o.outlineMagnets : []).filter(m => Array.isArray(m) && Number.isFinite(m[0]) && Number.isFinite(m[1])).slice(0, 64);
+        if (ok.length && o.type !== 'line') o.outlineMagnets = ok; else delete o.outlineMagnets;
+      }
     }
     if (d.styleKit && window.StyleKit && StyleKit.sanitize) { try { d.styleKit = StyleKit.sanitize(d.styleKit); } catch (e) { delete d.styleKit; tally('style'); } }
     const MSG = {

@@ -534,7 +534,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (o.text) return o.text.split('\n')[0].slice(0, 40);
     if (o.type === 'line') return tr('object.line');
     if (o.image && o.image.src) return tr('ins.image');
-    if (o.sagoma && window.ShapeLib?.find(o.sagoma)) return ShapeLib.find(o.sagoma).name;
     return o.shape === 'Rectangle' && o.radius ? tr('shape.roundedRectangle') : M.shapeLabel(o.shape);
   }
   function objGlyph(o) {

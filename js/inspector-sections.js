@@ -24,11 +24,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // What these sections show, read from the selection (ctx): a text, or '' when there is nothing to say.
   const groupHint = (ctx) => {
     const App = A(), g = ctx.group && M().groupById(App.canvas(), ctx.group);
-    return App.focusGroup ? tr('group.editingHint') : g?.sagoma ? '' : ctx.group ? tr('group.clickAgainHint') : '';
-  };
-  const sagomaNote = (ctx) => {
-    const g = ctx.group && M().groupById(A().canvas(), ctx.group), d = g && g.sagoma && window.ShapeLib?.find(g.sagoma);
-    return d ? tr('shp.refNoteGroup', { name: d.name }) : '';
+    return App.focusGroup ? tr('group.editingHint') : ctx.group ? tr('group.clickAgainHint') : '';
   };
   // the operations with shapes are commands of the bar: why one is off is in the tooltip of its tile (js/app/shapeops.js)
   // a readout of the selection: its text from read(ctx), hidden when there is nothing to show
@@ -36,13 +32,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     params: { tag: 'p', className: 'hint', binding: 'model', bind: { read }, ...params } });
 
   Inspector
-    // ---- several objects: group them, the operations with shapes; a closed reference to a custom shape ----------
+    // ---- several objects: group them, the operations with shapes ----------
     // Declared (catalogue §2): each line is a readout of the selection with its own visibility; no update().
     .section('group', {
       target: ctx => ctx,
       fields: [
         said('groupHint', groupHint, { attrs: { 'data-group-hint': '' } }),
-        said('sagomaNote', sagomaNote, { className: 'hint sagoma-ref', attrs: { 'data-sagoma-ref': '' } }),
       ],
     })
     // ---- a shape combined from others: which operation, and the way back --------------------------------------
@@ -58,11 +53,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     .layout('group', {
       sections: [['group', 'open'], ['fill', 'open'], ['stroke', 'open']],
       heading: ctx => { const c = A().canvas(), kids = M().groupChildren(c, ctx.group).length; return { title: M().groupById(c, ctx.group)?.name || tr('pane.group'), subtitle: tr('ins.groupSubtitle', { kids, n: ctx.sel.length }), glyph: 'select_all' }; },
-    })
-    // a reference to a custom shape with several parts: closed, its parts come from the shape
-    .layout('sagoma', {
-      sections: [['group', 'open']],
-      heading: ctx => { const d = window.ShapeLib.find(M().groupById(A().canvas(), ctx.group).sagoma); return { title: d.name, subtitle: tr('ins.sagomaSubtitle', { n: d.parts.length }), glyph: 'category' }; },
     })
     .layout('compound', {
       // a combined shape is a shape: text, shadow, magnets and the rest, like the others (they were missing)

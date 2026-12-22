@@ -126,7 +126,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     let el = $('#select-bar');
     if (el) return el;
     el = document.createElement('div'); el.id = 'select-bar'; el.className = 'grid-copy select-bar'; el.setAttribute('role', 'dialog'); el.hidden = true;
-    (document.querySelector('.editor') || document.body).appendChild(el);
+    window.CommandBar.slot().append(el);
     el.addEventListener('pointerdown', (e) => e.stopPropagation());
     el.addEventListener('change', (e) => {
       const t = e.target;
@@ -140,9 +140,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const d = e.target.closest('[data-dir]');
       if (d) setDir(d.dataset.dir);
       if (e.target.closest('[data-sel-done]')) close();
+      if (e.target.closest('[data-sel-cancel]')) cancel();
     });
     el.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); close(); }
+      if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); if (e.key === 'Enter') close(); else cancel(); }
     });
     return el;
   }
@@ -165,7 +166,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         }).join('')}</span>
         <label>${esc(tr('sm.searchIn'))} <select class="popup" data-scope><option value="layer" ${S.similar.scope === 'layer' ? 'selected' : ''}>${esc(tr('sm.scopeLayer'))}</option><option value="area" ${S.similar.scope === 'area' ? 'selected' : ''}>${esc(tr('sm.scopeArea'))}</option></select></label>
         <span class="grid-count" data-sel-count></span>
-        <button type="button" class="push primary" data-sel-done>${esc(tr('common.done'))}</button>`;
+        <span class="cb-foot"><button type="button" class="push" data-sel-cancel>${esc(tr('common.cancel'))}</button><button type="button" class="push primary" data-sel-done>${esc(tr('common.done'))}</button></span>`;
     } else {
       const c = S.connected;
       el.setAttribute('aria-label', tr('sm.connected'));
@@ -173,16 +174,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         <span class="seg sel-dir" role="group" aria-label="${esc(tr('sm.direction'))}">${['all', 'up', 'down'].map(v => [v, tr('sm.dir.' + v), tr('sm.dir.' + v + 'T')]).map(([v, l, t]) => `<button type="button" data-dir="${v}" title="${t}" aria-pressed="${c.dir === v}" class="${c.dir === v ? 'on' : ''}">${l}</button>`).join('')}</span>
         <label title="${esc(tr('sm.depthT'))}">${esc(tr('sm.depth'))} <input type="range" min="1" max="${c.max}" step="1" value="${Math.min(c.depth, c.max)}" data-depth ${c.max <= 1 ? 'disabled' : ''}><output data-depth-out></output></label>
         <span class="grid-count" data-sel-count></span>
-        <button type="button" class="push primary" data-sel-done>${esc(tr('common.done'))}</button>`;
+        <span class="cb-foot"><button type="button" class="push" data-sel-cancel>${esc(tr('common.cancel'))}</button><button type="button" class="push primary" data-sel-done>${esc(tr('common.done'))}</button></span>`;
     }
     el.hidden = false;
     update();
+    window.CommandBar.render();
   }
   function update() {
     const el = $('#select-bar'); if (!el || el.hidden) return;
-    // sotto la barra dei Comandi, se c'è: le due barre stanno in alto al centro
-    const lb = $('#command-bar'), lbOn = lb && !lb.hidden && lb.offsetHeight > 0 && lb.parentElement === el.parentElement;
-    el.style.top = lbOn ? `${lb.offsetTop + lb.offsetHeight + 8}px` : '';
     const n = A().selection.length;
     const cnt = $('[data-sel-count]', el); if (cnt) cnt.textContent = tr(n === 1 ? 'import.objects1' : 'import.objects', { n });
     const out = $('[data-depth-out]', el);
@@ -191,12 +190,20 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   function close() {
     const el = $('#select-bar'); if (el) el.hidden = true;
     S.mode = null; S.seeds = []; S.applied = null;
+    window.CommandBar?.render();
+  }
+  // Annulla (o Esc): torna la selezione di partenza.
+  function cancel() {
+    const app = A(), seeds = S.seeds.filter(id => app.find(id));
+    close();
+    app.select(seeds); app.render?.();
   }
 
   /* ---------- comandi ---------- */
   function start(mode, opts = {}) {
     const app = A(); if (!app || !app.selection.length) return;
-    if (app.gridCopy) return; // la barra della copia multipla occupa lo stesso posto
+    if (app.gridCopy) return; // prima si finisce la copia multipla
+    window.PasteStyle?.close(); window.SaveShape?.close();
     S.mode = mode; S.seeds = app.selection.slice();
     if (mode === 'connected') {
       const dir = opts.dir || 'all';
@@ -217,7 +224,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // un clic sul disegno chiude la barra (la selezione che ne segue è dell'utente)
     document.addEventListener('pointerdown', (e) => { if (S.mode && e.target.closest?.('#stage') && !e.target.closest('#select-bar')) close(); }, true);
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && S.mode && !e.target.closest?.('input, textarea, [contenteditable="true"]')) { e.preventDefault(); e.stopPropagation(); close(); }
+      if (e.key === 'Escape' && S.mode && !e.target.closest?.('input, textarea, [contenteditable="true"]')) { e.preventDefault(); e.stopPropagation(); cancel(); }
     }, true);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else setTimeout(init);

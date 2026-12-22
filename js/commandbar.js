@@ -40,7 +40,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // The icon of each command in the bar, when the command does not name its own.
   const ICON = {
     'arrange.bringForward': 'forward', 'arrange.sendBackward': 'backward', 'edit.similarObjects': 'similar', 'edit.connectedObjects': 'connected',
-    'sagoma.unlink': 'unlink', 'arrange.sizeToFitText': 'fitText', 'line.detachFrom': 'detachTail', 'line.detachTo': 'detachHead', 'line.editLabel': 'label',
+    'arrange.sizeToFitText': 'fitText', 'line.detachFrom': 'detachTail', 'line.detachTo': 'detachHead', 'line.editLabel': 'label',
     'arrange.group': 'group', 'arrange.ungroup': 'ungroup', 'shape.union': 'union', 'shape.difference': 'difference',
     'shape.intersection': 'intersection', 'shape.restore': 'restore',
     'arrange.leftEdges': 'alLeft', 'arrange.horizontalCenters': 'alHCenter', 'arrange.rightEdges': 'alRight',
@@ -242,10 +242,18 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // The kind of selection the bar is showing (the inspector's layout), the commands in view and in «More», the drag
     // its hints are about (for the tests).
     state: null,
+    // The place, between the commands and the keys, for the panel of a command under way: Paste style, the grid of
+    // copies, Similar and Connected objects, Save as shape. One at a time.
+    slot() {
+      let el = $('#command-slot');
+      if (!el) { el = document.createElement('div'); el.id = 'command-slot'; el.className = 'cb-slot'; $('#command-hints').before(el); }
+      return el;
+    },
     render() {
       const bar = $('#command-bar'); if (!bar || !window.ModernUI?.ready) return;
       const App = A(), sel = App.selectedObjects();
-      const busy = !!App.editingId || !!App.gridCopy || !!App.guideMode; // one bar at the top at a time
+      const busy = !!App.editingId || !!App.guideMode; // one bar at the top at a time
+      const slotOn = !busy && [...this.slot().children].some(c => !c.hidden);
       const ctx = sel.length ? Inspector.context(sel, ModernUI) : null;
       const B = ctx && Kinds.barOf(ctx.layout);
       // the keys, always: while something is dragged what ⇧ ⌥ ⌘ do to that drag (lit while held); otherwise, after
@@ -265,7 +273,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (bar.style.width !== size + 'px') bar.style.width = size + 'px';
       family = family || getComputedStyle(bar).fontFamily;
       const units = busy ? [] : build(B, sel);
-      bar.hidden = busy || (!units.length && !hints);
+      bar.hidden = busy || (!units.length && !hints && !slotOn);
       // below the rulers when they are shown, so the bar does not cover them
       { const r = document.getElementById('ruler-h'), host = bar.offsetParent, rb = r && r.offsetHeight ? r.getBoundingClientRect() : null;
         bar.style.top = rb && host ? `${Math.max(8, Math.round(rb.bottom - host.getBoundingClientRect().top + 6))}px` : ''; }
@@ -294,6 +302,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         over.innerHTML = more.map(unitHTML).join('');
       }
       row.hidden = !shown.length && !more.length;
+      row.inert = over.inert = !!App.gridCopy; // while the copies are being laid out, OK or Cancel first
       row._more = more;
       over.hidden = !more.length || !bar._moreOpen;
       const mb = $('[data-bar-more]', row); if (mb) { mb.setAttribute('aria-expanded', String(!over.hidden)); mb.classList.toggle('mode-on', !over.hidden); }
@@ -354,10 +363,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // their inspector layouts (computed-ui.js, app/multipart.js, app/uml.js, app/diagrams.js, app/script.js, shapelib.js).
   // Every bar ends with Duplicate, Lock or Unlock, Delete; Order and Style go to «More» when a bar does not place them.
   Kinds
-    .bar('shape', { shown: ['edit.pointEditor', 'image.pan', 'sagoma.unlink', '@select', '@order', '@style'] })
+    .bar('shape', { shown: ['edit.pointEditor', 'image.pan', '@select', '@order', '@style', 'shape.saveAs'] })
     .bar('text', { shown: ['arrange.sizeToFitText', '@order', '@select', '@style'] })
     .bar('line', { shown: ['line.editLabel', ['line.swapEnds', 'arrow.swapEnds'], 'line.toShape', '@select', '@order', '@style'], more: ['line.detachFrom', 'line.detachTo'] })
     .bar('multi', { shown: ['arrange.group', 'arrange.ungroup', '@align', '@spread', '@combine', '@order', '@make', '@style', 'multipart.join'] })
     .bar('group', { shown: ['arrange.ungroup', '@order', '@select', '@style'] })
-    .bar('compound', { shown: ['edit.pointEditor', 'shape.restore', '@order', '@style'] });
+    .bar('compound', { shown: ['edit.pointEditor', 'shape.restore', '@order', '@style', 'shape.saveAs'] });
 })();

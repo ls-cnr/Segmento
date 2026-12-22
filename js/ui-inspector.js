@@ -112,7 +112,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (path === 'fill.color' && o.fill?.type === 'none') o.fill.type = 'solid';
       if (path.startsWith('font') && !o.font) o.font = M.clone(M.defaultShapeStyle().font);
       if (path === 'lineType' && value === 'bezier' && o.type === 'line' && o.points && o.points.length > 1 && o.lineType !== 'bezier') { o.lineType = 'curved'; M.ensureHandles(o, App.find); }
-      if (path === 'shape' && o.type !== 'line') delete o.sagoma; // a built-in shape: no longer a custom one
+      if (path === 'shape' && o.type !== 'line') delete o.outlineMagnets; // a built-in shape: not the magnets of a custom one
       if (bind?.write) bind.write(o, value, { relative, isStyle, set: (p, v) => setObjectValue(o, p, v), get: p => getPath(o, p) });
       else if (['magnets', 'shape'].includes(path) && o.type !== 'line' && !isStyle) App.keepMagnets(o, () => setObjectValue(o, path, value));
       else if (path === 'labelMode' && o.type === 'line' && !isStyle) {
@@ -990,7 +990,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     $$('.dial', ins).forEach(d => { const v = d.dataset.dialK ? common(ts, d.dataset.dialK) : getPath(c, d.dataset.dialCk); d.querySelector('i').style.transform = `rotate(${typeof v === 'number' ? v : 0}deg)`; });
     const shapeTrigger = $('button.field-shape', ins);
     if (shapeTrigger) {
-      const options = ts.filter(o => o.type !== 'line').map(o => shapeOption(o.sagoma ? 'sagoma:' + o.sagoma : o.shape || 'Rectangle', o));
+      const options = ts.filter(o => o.type !== 'line').map(o => shapeOption(o.shape || 'Rectangle', o));
       const first = options[0];
       const mixed = options.some(o => o.id !== first.id || ['Custom', 'Compound'].includes(o.id) && o.icon !== first.icon);
       const name = mixed ? tr('common.mixed') : first?.name || '';

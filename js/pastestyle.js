@@ -51,7 +51,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     let el = $('#paste-style-bar');
     if (el) return el;
     el = document.createElement('div'); el.id = 'paste-style-bar'; el.className = 'grid-copy select-bar paste-style-bar'; el.setAttribute('role', 'dialog'); el.hidden = true;
-    (document.querySelector('.editor') || document.body).appendChild(el);
+    window.CommandBar.slot().append(el);
     el.addEventListener('pointerdown', (e) => e.stopPropagation());
     el.addEventListener('change', (e) => {
       const p = e.target.dataset.part; if (!p || !S) return;
@@ -69,8 +69,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     el.setAttribute('aria-label', tr('ps.title'));
     el.innerHTML = `<b>${esc(tr('ps.title'))}</b><span class="sel-crit">${PARTS.map(([p, keys]) => { const u = usable(p, keys);
       return `<label${u ? '' : ' class="off"'}><input type="checkbox" data-part="${p}" ${S.on[p] && u ? 'checked' : ''} ${u ? '' : 'disabled'}>${esc(tr('ps.part.' + p))}</label>`; }).join('')}</span>
-      <button type="button" class="push primary" data-ps-done>${esc(tr('common.done'))}</button>`;
+      <span class="cb-foot"><button type="button" class="push primary" data-ps-done>${esc(tr('common.done'))}</button></span>`;
     el.hidden = false;
+    window.CommandBar.render();
   }
   function close() {
     if (!S) return;
@@ -83,8 +84,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const PasteStyle = {
     // Pastes the copied style on the selection and opens the choice.
     run() {
-      const A = window.App; if (!A.copiedStyle) return;
-      close();
+      const A = window.App; if (!A.copiedStyle || A.gridCopy) return;
+      close(); window.SelectMore?.close(); window.SaveShape?.close();
       const objs = A.selectedObjects().filter(o => !A.isLocked(o)); if (!objs.length) return;
       A.checkpoint();
       S = { ids: objs.map(o => o.id), before: Object.fromEntries(objs.map(o => [o.id, snapshot(o)])), on: chosen() };

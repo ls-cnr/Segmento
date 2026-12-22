@@ -3364,3 +3364,21 @@ Dopo la correzione: 3.11.15 e 3.7.3 rilanciati passano in entrambi i browser; la
 |---|---:|---:|---:|---:|
 | chromium | 1132 | 1 | 1 | 1134 |
 | webkit | 1132 | 1 | 1 | 1134 |
+
+## 2026-12-22 — Pannelli dentro la barra dei Comandi, stili dell'app, «Importa da…», niente riferimenti alle sagome (branch `refactoring`)
+
+**Cosa c'è**
+- **Pannelli dentro la barra:** Incolla stile, Copia multipla, Oggetti simili, Oggetti collegati e Salva sagoma si aprono fra le icone e i suggerimenti, uno alla volta. Simili e Collegati hanno Annulla, che riporta la selezione di partenza (anche Esc). La riga dei suggerimenti non è più tagliata in basso.
+- **SVG come sagoma:** il rettangolo di sfondo che copre la pagina non è più un contorno.
+- **Sagome:** «Salva sagoma» nella barra dei Comandi, dopo Stile. Tolti dal pannello Stili Esporta, il trascinamento e il doppio clic; tolti i riferimenti («Rendi copia»), rimandati alla 3.0. I file che ne hanno si aprono con forme normali e un avviso.
+- **Stili:** quello scelto è nel documento; gli altri in «I miei stili», nell'app, senza il limite di sei.
+- **Importa da…:** Design Tokens (W3C, Tokens Studio), Adobe Swatch Exchange, link di Coolors, Typespiration (dal link nell'app, dal testo incollato nel browser), codici colore e CSS.
+
+**Test nuovi:** 59.1–59.9, 5.27–5.30; aggiornati 5.20–5.26, 4.13.9, 12.1, 12.6, 13.4, 57.4; tolto 15.4 e i casi sui riferimenti. Nativo: `cargo test` 2 su 2 (indirizzi accettati da `fetch_style_page`).
+
+**Suite completa** (Chromium e WebKit in due processi paralleli, `ESITI_OUT` per avere un rapporto ciascuno): 0 difetti.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1134 | 0 | 1 | 1135 |
+| webkit | 1134 | 0 | 1 | 1135 |

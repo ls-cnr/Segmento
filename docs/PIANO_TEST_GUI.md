@@ -995,3 +995,21 @@ File: `tests/gui/C1-barra-ordine-pannelli-layout.spec.mjs`. Codice: `js/commandb
 | 58.8 | Suggerimenti dei tasti sempre visibili: con la selezione «Trascinando la selezione, premi:» e i tasti dello spostamento; durante un ridimensionamento quelli del ridimensionamento, senza frase iniziale; con uno strumento di disegno «Disegnando, premi:» |
 
 Aggiornati: 0.2.6, 13.1, 16.4 (suggerimenti sempre visibili), 2.9.1, 3.11.1, 3.11.15, 14.5 (Collega è ultimo: si usa da «Altro»), 3.12.1, 3.12.6 (radice sempre automatica), 3.12.9, 3.14.1, 3.15.1, 3.15.3, 3.15.11 (niente scritta della corsia), 3.16.1, 11.x (`barRun('diagram.editParts')` entra con il comando), 12.5, 13.2, 13.3, 13.5, 13.8, 15.3, 23.1 (le icone allineate), 57.1, 57.2, 57.4.
+
+## 59. Pannelli dentro la barra dei Comandi, stili dell'app, «Importa da…» (branch `refactoring`, 2026-12-22)
+
+File: `tests/gui/C2-pannelli-stili-importa.spec.mjs`. Codice: `js/commandbar.js` (`CommandBar.slot()`, fra le icone e i suggerimenti), `js/pastestyle.js`, `js/app/gridcopy.js`, `js/selectmore.js`, `js/shapelib.js` (`SaveShape`, SVG senza la cornice dello sfondo, niente riferimenti), `js/stylekit.js` (libreria dell'app `segmento.styles.library`, menu), `js/style-import.js` (Design Tokens, ASE, Coolors, Typespiration, testo), `src-tauri/src/style_page.rs` (l'app legge le pagine di Typespiration).
+
+| # | Caso |
+|---|---|
+| 59.1 | Incolla stile e Copia multipla si aprono dentro la barra, fra le icone e i suggerimenti; durante la copia i comandi sono fermi |
+| 59.2 | Oggetti simili e collegati: dentro la barra; Annulla ed Esc riportano la selezione di partenza, Fine la tiene |
+| 59.3 | Un pannello alla volta |
+| 59.4 | La riga dei suggerimenti non è tagliata |
+| 59.5 | Lo stile scelto si salva nel documento; gli altri restano nell'app (più di sei, × per togliere, «Salva nei miei stili») |
+| 59.6 | «Importa da…» subito dopo «Carica da file…»; Coolors dal link: solo i colori, un passo di annulla, nome libero |
+| 59.7 | Design Tokens: W3C e Tokens Studio, riferimenti, nomi, font; un file senza stili si segnala |
+| 59.8 | Adobe Swatch Exchange: RGB, CMYK, grigio, LAB e nomi; un file rotto non cambia niente |
+| 59.9 | Typespiration: dal link nell'app, dal testo incollato nel browser; altri siti rifiutati |
+
+Sagome personali (`51-sagome-personali.spec.mjs`): 5.20–5.26 aggiornati (si salva dalla barra, nessun collegamento), 5.27–5.30 riscritti (niente trascinamento né doppio clic dal pannello; «Salva sagoma» nella barra; file con riferimenti; SVG esportato da Segmento e reimportato senza cornice). Tolti i casi su riferimenti, gruppi a più parti ed esportazione .ocshapes. Aggiornati anche 4.13.9, 12.1, 12.6, 13.4, 57.4; tolto 15.4.

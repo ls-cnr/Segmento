@@ -1,9 +1,7 @@
 /* Custom shapes (docs/ANALISI_PANNELLO_STILI.md §3): a definition of our own, normalised to the 0..1 box, kept in
-   doc.shapes and listed in the style as "sagoma:<id>"; shared as .ocshapes files; made from a shape of the drawing or
-   imported from SVG. A shape that uses one has o.sagoma = id and keeps its outline (Custom, Compound or a built-in
-   shape), so it draws without the definition and in Segmento 1.0.
-   A group gives a definition with several parts, each with its own style and text (phase 5): inserted as a copy it is
-   an ordinary group; as a reference, a closed group (canvas group with sagoma = id) whose parts cannot be edited. */
+   doc.shapes and listed in the style as "sagoma:<id>"; made from a shape of the drawing («Save as shape», command bar)
+   or imported from an .ocshapes file or an SVG. A shape that takes one gets its outline and is a shape like any other:
+   there is no link back. Definitions with several parts (made before 2.0) stay in the document but are not offered. */
 (function () {
   'use strict';
   const M = window.Model;
@@ -90,196 +88,37 @@
   /* ---------- in the document ---------- */
   const defs = () => (A()?.doc?.shapes || []);
   const find = (id) => defs().find(d => d.id === id) || null;
-  const users = (id) => (A()?.doc?.canvases || []).flatMap(c => c.layers.flatMap(l => l.objects)).filter(o => o.sagoma === id);
-  // Groups that refer to a definition with several parts: [{ c, g }].
-  const groupUsers = (id) => (A()?.doc?.canvases || []).flatMap(c => (c.groups || []).filter(g => g.sagoma === id).map(g => ({ c, g })));
-  const usedBy = (id) => users(id).length + groupUsers(id).length;
-  // The closed group (a reference to a shape with several parts) that contains o, if any.
-  function refGroup(o, c = A()?.canvas()) {
-    if (!o || !c || !c.groups) return null;
-    for (const gid of M.groupChain(c, o)) { const g = M.groupById(c, gid); if (g && g.sagoma) return g; }
-    return null;
-  }
-
-  // Gives an object the definition's outline and links it to the definition.
+  // Gives an object the definition's outline (and its own magnets). The object keeps no link to the definition: linked
+  // shapes («references») were dropped in 2.0, to be thought again for 3.0.
   function apply(o, def) {
     const g = geometryOf(def);
     delete o.points; delete o.closed; delete o.polygons; delete o.combined;
     o.shape = g.shape;
     if (g.shape === 'Custom') { o.points = clone(g.points); o.closed = g.closed; }
     if (g.shape === 'Compound') o.polygons = clone(g.polygons);
-    o.sagoma = def.id;
+    delete o.outlineMagnets; if (def.magnets?.length) o.outlineMagnets = clone(def.magnets);
     if (def.keepAspect) { o.keepAspect = true; const c = { x: o.x + o.w / 2, y: o.y + o.h / 2 }; o.h = Math.max(4, o.w / def.aspect); o.y = c.y - o.h / 2; }
   }
-  // The shapes of a definition with several parts, laid out in a box (not yet in the document).
-  function partObjects(def, box) {
-    return def.parts.map(p => {
-      const [px, py, pw, ph] = p.box;
-      const o = A().makeShape(box.x + px * box.w, box.y + py * box.h, Math.max(1, pw * box.w), Math.max(1, ph * box.h), 'shape');
-      Object.assign(o, clone(p.style || {}));
-      const g = p.geometry;
-      o.shape = g.shape;
-      if (g.shape === 'Custom') { o.points = clone(g.points); o.closed = g.closed; }
-      if (g.shape === 'Compound') o.polygons = clone(g.polygons);
-      if (p.role === 'detail') o.fill = { ...(o.fill || {}), type: 'none' };
-      o.text = p.text || '';
-      return o;
-    });
-  }
-  // Puts the parts in the active layer as one group (a reference when m is 'ref'). Returns the group.
-  function placeGroup(def, box, m) {
-    const app = A(), c = app.canvas();
-    if (app.focusGroup) app.focusGroup = null; // a new group goes on the drawing, not inside what was being edited
-    const os = partObjects(def, box), gid = M.uid();
-    (c.groups = c.groups || []).push(Object.assign({ id: gid, parent: null, name: def.name }, m === 'ref' ? { sagoma: def.id } : {}));
-    for (const o of os) { o.group = gid; app.addObject(o); }
-    return { gid, ids: os.map(o => o.id) };
-  }
-  // A group that refers to a definition with several parts gets its new parts, in its own box and at its place.
-  function rebuildGroup(c, g, def) {
-    const members = M.groupObjects(c, g.id);
-    if (!members.length) return;
-    const bb = M.bbox(members, (id) => A().find(id)), layer = c.layers.find(l => l.objects.includes(members[0]));
-    const at = layer.objects.indexOf(members[0]);
-    const gone = new Set(members.map(o => o.id));
-    for (const l of c.layers) l.objects = l.objects.filter(o => !gone.has(o.id));
-    // lines that were attached to a part keep their place but are no longer attached
-    for (const l of c.layers) for (const o of l.objects) if (o.type === 'line') { if (gone.has(o.from)) delete o.from; if (gone.has(o.to)) delete o.to; }
-    const os = partObjects(def, bb); for (const o of os) o.group = g.id;
-    layer.objects.splice(Math.min(at, layer.objects.length), 0, ...os);
-    g.name = def.name;
-  }
-
-  /* ---------- copy or reference (docs/ANALISI_PANNELLO_STILI.md §6, S1–S3) ----------
-     Reference: the shape keeps the link (o.sagoma), follows a replaced definition and its outline cannot be edited.
-     Copy: the shape gets the outline and no link, and is a shape like any other. The last choice is remembered. */
-  const MODE_KEY = 'segmento.sagoma.mode';
-  function mode() { try { return localStorage.getItem(MODE_KEY) === 'copy' ? 'copy' : 'ref'; } catch (e) { return 'ref'; } }
-  function setMode(m) { try { localStorage.setItem(MODE_KEY, m); } catch (e) { /* this session only */ } }
-  function place(o, def, m) { apply(o, def); if (m === 'copy') delete o.sagoma; }
-  // The inspector's Shape picker: the selected shapes take the custom shape (one undo step), then the pop-up.
+  // The inspector's Shape picker: the selected shapes take the custom shape (one undo step).
   function applySelection(id) {
     const def = find(id); if (!simple(def)) return;
     const ts = A().targets().filter(o => o.type !== 'line' && !o.isText && !A().isLocked(o) && !o.id.startsWith('style-'));
     if (!ts.length) return;
-    const m = mode();
     A().checkpoint();
-    for (const o of ts) A().keepMagnets(o, () => place(o, def, m));
+    for (const o of ts) A().keepMagnets(o, () => apply(o, def));
     A().changed();
-    choose(ts.map(o => o.id), def, m);
   }
-  // A shape of the style dropped on the drawing (or double-clicked in the panel): a new shape there.
-  function insert(n, p) {
-    const app = A(); if (!app.writableLayer()) return null;
-    const def = String(n).startsWith('sagoma:') ? find(String(n).slice(7)) : null;
-    if (String(n).startsWith('sagoma:') && !def) return null;
-    if (!def && !M.SHAPE_NAMES.includes(n)) return null;
-    const a = def ? def.aspect : 1, w = a >= 1 ? 100 : 100 * a, h = a >= 1 ? 100 / a : 100;
-    const m = mode();
-    if (multi(def)) {
-      app.checkpoint();
-      const r = placeGroup(def, { x: p.x - w / 2, y: p.y - h / 2, w, h }, m);
-      app.selection = r.ids; app.changed();
-      choose(r.ids, def, m, r.gid);
-      return r;
-    }
-    app.checkpoint();
-    const o = app.makeShape(p.x - w / 2, p.y - h / 2, w, h, 'shape');
-    if (def) place(o, def, m); else o.shape = n;
-    app.addObject(o); app.selection = [o.id]; app.changed();
-    if (def) choose([o.id], def, m);
-    return o;
-  }
-  // Turns referenced shapes into copies (one undo step): a shape loses its link, a closed group becomes an ordinary group.
-  function unlink(ids) {
-    const all = ids.map(id => A().find(id)).filter(o => o && !A().isLocked(o));
-    const os = all.filter(o => o.sagoma), gs = [...new Set(all.map(o => refGroup(o)).filter(Boolean))];
-    if (!os.length && !gs.length) return;
-    A().checkpoint(); for (const o of os) delete o.sagoma; for (const g of gs) delete g.sagoma; A().changed();
-  }
-
-  // The pop-up at the top of the drawing: Copy | Reference, the last choice on. Choosing the other one changes the
-  // shapes just placed, inside the same undo step; a click anywhere else closes it.
-  let pending = null;
-  function bar() {
-    let el = document.getElementById('sagoma-choice');
-    if (!el) {
-      el = document.createElement('div'); el.id = 'sagoma-choice'; el.hidden = true; el.setAttribute('role', 'toolbar');
-      (document.querySelector('.editor') || document.body).appendChild(el);
-      el.addEventListener('click', (e) => { const b = e.target.closest('[data-sg-mode]'); if (b) switchTo(b.dataset.sgMode); });
-      document.addEventListener('pointerdown', (e) => { if (pending && !e.target.closest('#sagoma-choice')) close(); }, true);
-      document.addEventListener('keydown', (e) => { if (pending && e.key === 'Escape') close(); }, true);
-    }
-    return el;
-  }
-  const escH = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  function choose(ids, def, m, gid = null) {
-    pending = { ids, def, mode: m, gid };
-    const el = bar();
-    el.innerHTML = `<span class="sg-name">${icon(def, 18)}${escH(def.name)}</span><div class="seg">${['copy', 'ref'].map(k => `<button type="button" data-sg-mode="${k}" class="${k === m ? 'on' : ''}" aria-pressed="${k === m}" title="${escH(tr('shp.mode.' + k + 'Hint'))}">${escH(tr('shp.mode.' + k))}</button>`).join('')}</div>`;
-    el.hidden = false;
-    // below the command bar (phase U1 put it at the top): the choice must not cover the selection's commands
-    const place = () => {
-      const cb = document.getElementById('command-bar'), host = el.offsetParent; if (el.hidden) return;
-      const r = cb && !cb.hidden && cb.offsetHeight ? cb.getBoundingClientRect() : null;
-      el.style.top = r && host ? `${Math.round(r.bottom - host.getBoundingClientRect().top + 8)}px` : '';
-    };
-    place(); requestAnimationFrame(place);
-  }
-  function switchTo(m) {
-    if (!pending || m === pending.mode) return;
-    if (pending.gid) { // several parts: the group becomes (or stops being) a reference
-      const g = M.groupById(A().canvas(), pending.gid);
-      if (g) { if (m === 'ref') g.sagoma = pending.def.id; else delete g.sagoma; }
-      pending.mode = m; setMode(m); A().changed(); choose(pending.ids, pending.def, m, pending.gid);
-      return;
-    }
-    const os = pending.ids.map(id => A().find(id)).filter(Boolean);
-    for (const o of os) A().keepMagnets(o, () => { const b = { x: o.x, y: o.y, w: o.w, h: o.h }; place(o, pending.def, m); Object.assign(o, b); });
-    pending.mode = m; setMode(m);
-    A().changed();
-    choose(pending.ids, pending.def, m, null);
-  }
-  function close() { pending = null; const el = document.getElementById('sagoma-choice'); if (el) el.hidden = true; }
 
   /* ---------- making a definition ---------- */
   // From a shape of the drawing (its outline, unrotated; flips are applied to Custom and Compound outlines).
   function fromObject(o, name) {
-    if (!o || !Kinds.can(o, 'asSagomaPart')) return null; // not a line, not a Computed shape
+    if (!o || !Kinds.can(o, 'asSagoma')) return null; // not a line, not a Computed shape
     let g;
     const fx = (x) => o.flipH ? 1 - x : x, fy = (y) => o.flipV ? 1 - y : y;
     if (o.shape === 'Custom') g = { shape: 'Custom', points: (o.points || []).map(p => [fx(p[0]), fy(p[1]), p[2] ? 1 : 0]), closed: o.closed !== false };
     else if (o.shape === 'Compound') g = { shape: 'Compound', polygons: (o.polygons || []).map(poly => poly.map(ring => ring.map(p => [fx(p[0]), fy(p[1])]))) };
     else g = { shape: M.SHAPE_NAMES.includes(o.shape) ? o.shape : 'Rectangle' };
     return clean({ id: slug(name), name, keepAspect: !!o.keepAspect, aspect: o.w / Math.max(1, o.h), parts: [{ id: 'p1', box: [0, 0, 1, 1], geometry: g, role: 'body' }] });
-  }
-
-  // From a group of the drawing: each shape or text becomes a part with its style and text; lines, Computed shapes and
-  // images are left out (listed in lost). Returns { def, lost }.
-  function fromGroup(objs, name) {
-    const lost = new Set(), keep = [];
-    for (const o of objs) {
-      if (Kinds.is(o, 'line')) { lost.add('lines'); continue; }
-      if (Kinds.is(o, 'computed')) { lost.add('computed'); continue; }
-      if (o.image) lost.add('image');
-      keep.push(o);
-    }
-    if (!keep.length) return null;
-    const bb = M.bbox(keep, (id) => A().find(id)), W = Math.max(1, bb.w), H = Math.max(1, bb.h);
-    const parts = keep.map((o, i) => {
-      let g;
-      if (o.shape === 'Custom') g = { shape: 'Custom', points: o.points || [], closed: o.closed !== false };
-      else if (o.shape === 'Compound') g = { shape: 'Compound', polygons: o.polygons || [] };
-      else g = { shape: M.SHAPE_NAMES.includes(o.shape) ? o.shape : 'Rectangle' };
-      const style = {};
-      for (const k of [...STYLE_OBJ, ...Object.keys(STYLE_STR), ...STYLE_NUM, ...STYLE_BOOL]) if (o[k] !== undefined) style[k] = clone(o[k]);
-      return { id: 'p' + (i + 1), box: [(o.x - bb.x) / W, (o.y - bb.y) / H, o.w / W, o.h / H], geometry: g, role: 'body', style, text: o.text || '' };
-    });
-    const def = clean({ id: slug(name), name, keepAspect: true, aspect: W / H, parts });
-    if (def && def.parts.length === 1) { // one part left: a simple shape
-      return { def: fromObject(keep[0], name), lost: [...lost] };
-    }
-    return def ? { def, lost: [...lost] } : null;
   }
 
   // From an SVG file: every outline is sampled into points (curves become many small segments), simplified, and
@@ -304,26 +143,45 @@
     try {
       const rings = [], fills = new Set();
       const back = host.getScreenCTM()?.inverse();
+      // the page of the file, in the same coordinates: a plain rectangle that covers it, drawn first, is the background
+      // that exporters add (ours too), not an outline
+      const page = (() => {
+        const svg = host.firstElementChild, vb = svg.viewBox?.baseVal, probe = document.createElementNS(NS, 'rect');
+        svg.appendChild(probe); const m = probe.getScreenCTM(); probe.remove();
+        const b = vb && vb.width ? vb : { x: 0, y: 0, width: parseFloat(svg.getAttribute('width')), height: parseFloat(svg.getAttribute('height')) };
+        if (!m || !back || !(b.width > 0 && b.height > 0)) return null;
+        const k = back.multiply(m), at = (x, y) => new DOMPoint(x, y).matrixTransform(k), a = at(b.x, b.y), z = at(b.x + b.width, b.y + b.height);
+        return { x1: a.x, y1: a.y, x2: z.x, y2: z.y, tol: Math.hypot(z.x - a.x, z.y - a.y) * 0.005 };
+      })();
+      const covers = (pts) => { const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+        return Math.min(...xs) <= page.x1 + page.tol && Math.min(...ys) <= page.y1 + page.tol && Math.max(...xs) >= page.x2 - page.tol && Math.max(...ys) >= page.y2 - page.tol; };
       for (const el of host.querySelectorAll('path,rect,circle,ellipse,polygon,polyline,line')) {
         if (el.closest('defs,clipPath,mask,symbol,marker,pattern')) continue;
         const cs = getComputedStyle(el);
         if (cs.display === 'none') continue;
         const fill = cs.fill, stroke = cs.stroke;
-        if (fill && fill !== 'none') fills.add(fill);
         let len = 0; try { len = el.getTotalLength(); } catch (e) { len = 0; }
         if (!(len > 0)) continue;
         const m = el.getScreenCTM(); if (!m || !back) continue;
         const ctm = back.multiply(m);
         const n = Math.max(24, Math.min(600, Math.round(len / 1.5))), step = len / n;
+        const outline = /^(rect|circle|ellipse|polygon)$/i.test(el.nodeName), found = [];
         let ring = [], prev = null;
         for (let i = 0; i <= n; i++) {
           const p = el.getPointAtLength(Math.min(len, i * step)).matrixTransform(ctm);
           // a jump means a new subpath (an M in the path): start another outline
-          if (prev && Math.hypot(p.x - prev.x, p.y - prev.y) > Math.max(step * 3 * Math.max(Math.abs(ctm.a), Math.abs(ctm.d), 1e-6), 0.5)) { if (ring.length > 1) rings.push({ pts: ring, filled: fill !== 'none' }); ring = []; }
+          if (prev && Math.hypot(p.x - prev.x, p.y - prev.y) > Math.max(step * 3 * Math.max(Math.abs(ctm.a), Math.abs(ctm.d), 1e-6), 0.5)) { if (ring.length > 1) found.push(ring); ring = []; }
           ring.push([p.x, p.y]); prev = p;
         }
-        if (ring.length > 1) rings.push({ pts: ring, filled: fill !== 'none' || stroke === 'none' });
+        if (ring.length > 1) found.push(ring);
+        const back0 = page && !rings.length && /^rect$/i.test(el.nodeName) && stroke === 'none' && found.length === 1 && covers(found[0]);
+        if (!back0 && fill && fill !== 'none') fills.add(fill);
+        for (const pts of found) {
+          const a = pts[0], b = pts[pts.length - 1];
+          rings.push({ pts, closed: outline || fill !== 'none' || stroke === 'none' || Math.hypot(a[0] - b[0], a[1] - b[1]) < step * 0.05, page: back0 });
+        }
       }
+      if (rings.length > 1 && rings[0].page) rings.shift();
       if (!rings.length) throw new Error(tr('shp.err.svgEmpty'));
       if (fills.size > 1) lost.add('colors');
       let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
@@ -332,9 +190,9 @@
       const norm = (pts) => simplify(pts, tol).map(([x, y]) => [(x - x1) / w, (y - y1) / h]);
       const name = String(fileName || 'SVG').replace(/\.[^.]+$/, '').slice(0, 60) || 'SVG';
       let g;
-      if (rings.length === 1 && !rings[0].filled) g = { shape: 'Custom', points: norm(rings[0].pts).map(p => [p[0], p[1], 0]), closed: false };
+      if (rings.length === 1 && !rings[0].closed) g = { shape: 'Custom', points: norm(rings[0].pts).map(p => [p[0], p[1], 0]), closed: false };
       else if (rings.length === 1) g = { shape: 'Custom', points: norm(closeRing(rings[0].pts)).map(p => [p[0], p[1], 0]), closed: true };
-      else { g = { shape: 'Compound', polygons: [rings.map(r => norm(closeRing(r.pts)))] }; if (rings.some(r => !r.filled)) lost.add('open'); }
+      else { g = { shape: 'Compound', polygons: [rings.map(r => norm(closeRing(r.pts)))] }; if (rings.some(r => !r.closed)) lost.add('open'); }
       const def = clean({ id: slug(name), name, keepAspect: true, aspect: w / h, parts: [{ id: 'p1', geometry: g }] });
       if (!def) throw new Error(tr('shp.err.svgEmpty'));
       return { def, lost: [...lost] };
@@ -356,7 +214,6 @@
   }
 
   /* ---------- files ---------- */
-  const serialize = (list) => JSON.stringify({ format: FORMAT, version: VERSION, shapes: list }, null, 1);
   // Custom shapes from a file: .ocshapes, .ocstyle (version 2), a Segmento document (.oc) or an SVG.
   // Returns { defs, lost } or throws with a message for the user.
   async function readFile(file) {
@@ -399,16 +256,61 @@
     return `<svg viewBox="-2 -2 24 20" width="${size}" height="${Math.round(size * 20 / 24)}"><g fill="none" stroke="currentColor" stroke-width="${simple(def) ? 1.3 : 1}" fill-rule="evenodd">${paths}</g></svg>`;
   }
 
-  // Custom shapes in the registry of kinds (js/kinds.js): a shape linked to a definition keeps its outline; the parts
-  // of a reference to a definition with several parts change neither outline, look nor text; that group is closed.
-  window.Kinds?.trait('sagoma', { match: o => o.type !== 'line' && !!o.sagoma, caps: { pointEdit: false } })
-    .trait('sagomaPart', { match: o => !!refGroup(o), caps: { textEdit: false, pointEdit: false, modify: false } })
-    .group('sagomaRef', { order: 90, match: g => !!g.sagoma, caps: { enter: false } });
-  if (window.Commands) {
-    const linked = (sel) => sel.some(o => o.sagoma || refGroup(o));
-    Commands.define('sagoma.unlink', { label: 'shp.unlink', group: 'structure', applies: linked, enabled: (sel) => sel.some(o => !A().isLocked(o)), run: (sel) => unlink(sel.map(o => o.id)) });
-    Commands.decorate('sagoma.unlink', { order: 50, important: true });
-    Kinds.bar('sagoma', { shown: ['sagoma.unlink', 'arrange.ungroup', '@order', '@style'] });
-  }
-  window.ShapeLib = { FORMAT, VERSION, clean, cleanGeometry, cleanStyle, simple, multi, find, defs, users, groupUsers, usedBy, refGroup, rebuildGroup, fromGroup, apply, applySelection, insert, unlink, mode, setMode, closeChoice: close, fromObject, fromSVG, readFile, merge, serialize, icon, slug, uniqueId };
+  /* ---------- «Save as shape» (command bar) ----------
+     One shape of the drawing becomes a shape of the style and of the Shape picker. The name is asked in the command bar. */
+  const target = (sel) => (sel.length === 1 && Kinds.can(sel[0], 'asSagoma') ? sel[0] : null);
+  const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const sameName = (name) => defs().find(d => simple(d) && d.name.toLowerCase() === name.trim().toLowerCase()) || null;
+  let saving = null; // the id of the shape being saved
+  const SaveShape = {
+    panel() {
+      let el = document.getElementById('save-shape-bar');
+      if (el) return el;
+      el = document.createElement('div'); el.id = 'save-shape-bar'; el.className = 'grid-copy select-bar save-shape-bar'; el.hidden = true; el.setAttribute('role', 'dialog');
+      window.CommandBar.slot().append(el);
+      el.addEventListener('pointerdown', (e) => e.stopPropagation());
+      el.addEventListener('input', () => this.update());
+      el.addEventListener('click', (e) => { if (e.target.closest('[data-ss-save]')) this.save(); else if (e.target.closest('[data-ss-cancel]')) this.close(); });
+      el.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== 'Escape') return;
+        e.preventDefault(); e.stopPropagation(); if (e.key === 'Enter' && !e.target.closest('[data-ss-cancel]')) this.save(); else this.close();
+      });
+      // another selection: the panel closes
+      A().on(() => { if (saving && (A().selection.length !== 1 || A().selection[0] !== saving)) this.close(); });
+      return el;
+    },
+    open(o) {
+      window.PasteStyle?.close(); window.SelectMore?.close();
+      saving = o.id;
+      const el = this.panel(), name = String(o.name || o.text || '').trim().split('\n')[0].slice(0, 60) || tr('shp.defaultName');
+      el.setAttribute('aria-label', tr('shp.saveSel'));
+      el.innerHTML = `<b>${esc(tr('cb.short.shape.saveAs'))}</b><label>${esc(tr('shp.name'))} <input type="text" data-ss-name maxlength="60" value="${esc(name)}"></label>
+        <span class="hint" data-ss-note></span>
+        <span class="cb-foot"><button type="button" class="push" data-ss-cancel>${esc(tr('common.cancel'))}</button><button type="button" class="push primary" data-ss-save></button></span>`;
+      el.hidden = false; this.update(); window.CommandBar.render();
+      const i = el.querySelector('[data-ss-name]'); i.focus(); i.select();
+    },
+    update() {
+      const el = this.panel(), v = el.querySelector('[data-ss-name]').value, same = sameName(v), b = el.querySelector('[data-ss-save]');
+      el.querySelector('[data-ss-note]').textContent = same ? tr('shp.replaceNote', { name: same.name }) : tr('shp.saveNote');
+      b.textContent = tr(same ? 'shp.replace' : 'shp.save'); b.disabled = !v.trim();
+    },
+    save() {
+      const o = saving && A().find(saving), name = this.panel().querySelector('[data-ss-name]').value.trim(); if (!o || !name) return;
+      const def = fromObject(o, name), same = sameName(name); if (!def) return;
+      window.StyleKit.withDoc((k, doc) => {
+        doc.shapes = doc.shapes || [];
+        if (same) { def.id = same.id; def.name = same.name; doc.shapes[doc.shapes.findIndex(d => d.id === same.id)] = def; }
+        else { def.id = uniqueId(name, new Set(doc.shapes.map(d => d.id))); doc.shapes.push(def); }
+        if (!k.shapes.includes('sagoma:' + def.id)) k.shapes.push('sagoma:' + def.id);
+      });
+      this.close();
+      window.UI?.flash?.(tr(same ? 'shp.replaced' : 'shp.saved', { name: def.name }));
+    },
+    close() { saving = null; const el = document.getElementById('save-shape-bar'); if (el) el.hidden = true; window.CommandBar?.render(); },
+  };
+  window.SaveShape = SaveShape;
+  window.Commands?.define('shape.saveAs', { label: 'shp.saveSel', group: 'structure', icon: 'saveShape', applies: (sel) => !!target(sel), enabled: (sel) => !!target(sel), run: (sel) => { const o = target(sel); if (o) SaveShape.open(o); } });
+
+  window.ShapeLib = { FORMAT, VERSION, clean, cleanGeometry, cleanStyle, simple, multi, find, defs, apply, applySelection, fromObject, fromSVG, readFile, merge, icon, slug, uniqueId };
 })();
