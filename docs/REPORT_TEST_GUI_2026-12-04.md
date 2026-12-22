@@ -3416,3 +3416,15 @@ Dopo la correzione: 3.11.15 e 3.7.3 rilanciati passano in entrambi i browser; la
 |---|---:|---:|---:|---:|
 | chromium | 1151 | 0 | 1 | 1152 |
 | webkit | 1151 | 0 | 1 | 1152 |
+
+## 2026-12-22 — «Importa da…» e Importa: alone del riquadro di testo (branch `refactoring`)
+
+- **Alone:** quello del riquadro di testo era tagliato a destra e toccava il pulsante sopra, in tutti e due i pannelli. Ora la colonna gli lascia posto. Due punti anche in «Importa:», «Nome:», «Link:».
+- **Test:** nuovo 59.10. Il 59.9, che finge di essere l'app, faceva partire il controllo degli aggiornamenti e ogni tanto falliva per il 404 di `latest.json`, non ancora pubblicato: ora resta fuori dalla rete.
+
+**Suite completa:** 0 difetti.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1152 | 0 | 1 | 1153 |
+| webkit | 1152 | 0 | 1 | 1153 |

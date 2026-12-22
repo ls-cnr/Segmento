@@ -1047,4 +1047,4 @@ File: `tests/gui/C4-punti-orientamento.spec.mjs` e `C2-pannelli-stili-importa.sp
 | 61.7 | `.graffle`: la pagina orizzontale resta tale nel giro di andata e ritorno |
 | 61.8 | Maniglie Bézier: ⌥ separa quelle di un punto liscio e riallinea quelle di un punto ad angolo; il suggerimento dice quale delle due; un'estremità non ne risente |
 
-Aggiornati 59.5–59.9: «Importa da…» è un pannello con le schede Design Tokens, Adobe ASE, Coolors e (solo nell'app) Typespiration, con anteprima, nome e scelta fra tutto, solo i colori, solo i font.
+Aggiornati 59.5–59.9: «Importa da…» è un pannello con le schede Design Tokens, Adobe ASE, Coolors e (solo nell'app) Typespiration, con anteprima, nome e scelta fra tutto, solo i colori, solo i font. Nuovo 59.10: l'alone del riquadro di testo non è tagliato e non tocca il pulsante sopra, qui e in Importa.

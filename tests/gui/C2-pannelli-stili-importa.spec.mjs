@@ -178,7 +178,8 @@ test.describe('59 Pannelli nella barra dei Comandi, stili dell\'app, Importa daâ
     let k = await kit(page);
     expect(k.colors.shared).toEqual(['#111111', '#6016ae', '#dd7700']); expect(k.fonts.slice(0, 2)).toEqual(['Six Caps', 'Merriweather']);
     // l'app legge la pagina: solo il riquadro del progetto, non quelli proposti sotto
-    await page.evaluate(() => { window.native = { ...(window.native || {}), fetchStylePage: async (u) => { window.__url = u; return `<title>The Getaway - typespiration.com</title><div class="type-info-fonts"><h3>Fonts</h3><a><span>Six Caps</span> <em>(Google Fonts)</em></a></div><div class="type-info-colors"><li><em>#111111</em></li><li><em>#DD7700</em></li></div><div class="type-info-colors"><em>#abcdef</em></div><script>window.__bad=1</script>`; } }; });
+    // con window.native la pagina si crede l'app: senza il controllo degli aggiornamenti resta fuori dalla rete
+    await page.evaluate(() => { Updater.auto = false; window.native = { ...(window.native || {}), fetchStylePage: async (u) => { window.__url = u; return `<title>The Getaway - typespiration.com</title><div class="type-info-fonts"><h3>Fonts</h3><a><span>Six Caps</span> <em>(Google Fonts)</em></a></div><div class="type-info-colors"><li><em>#111111</em></li><li><em>#DD7700</em></li></div><div class="type-info-colors"><em>#abcdef</em></div><script>window.__bad=1</script>`; } }; });
     const r = await page.evaluate(() => StyleImport.fromText('typespiration.com/design/the-getaway'));
     expect(r).toMatchObject({ name: 'The Getaway', fonts: ['Six Caps'] }); expect(r.colors.map(c => c.hex)).toEqual(['#111111', '#dd7700']);
     expect(await page.evaluate(() => [window.__url, window.__bad])).toEqual(['https://typespiration.com/design/the-getaway/', undefined]);
@@ -186,5 +187,18 @@ test.describe('59 Pannelli nella barra dei Comandi, stili dell\'app, Importa daâ
     await menu(page, 'import'); await sheet(page).locator('[data-si-tab="typespiration"]').click();
     await txt.fill('https://typespiration.com/design/the-getaway/');
     await expect(sheet(page).locator('.ex-name')).toHaveText('The Getaway'); await expect(sheet(page).locator('.ex-meta')).toHaveText('2 colori, 1 font');
+  });
+
+  test('59.10 l\'alone del riquadro di testo non Ã¨ tagliato e non tocca il pulsante sopra (Importa daâ€¦ e Importa)', async ({ omni, page }) => {
+    const check = async (root) => {
+      const g = await page.evaluate((root) => {
+        const q = (s) => document.querySelector(root + ' ' + s), t = q('.im-text'); t.focus();
+        const b = t.getBoundingClientRect(), c = q('.ex-left').getBoundingClientRect(), u = q('.im-filerow').getBoundingClientRect(), cs = getComputedStyle(t);
+        return { ring: parseFloat(cs.outlineWidth) + parseFloat(cs.outlineOffset), left: b.left - c.left, right: c.right - b.right, top: b.top - u.bottom };
+      }, root);
+      expect(g.ring).toBeGreaterThan(0); for (const k of ['left', 'right', 'top']) expect(g[k], k).toBeGreaterThanOrEqual(g.ring);
+    };
+    await omni.openPanel('styles'); await menu(page, 'import'); await check('.style-import-sheet'); await page.keyboard.press('Escape');
+    await page.evaluate(() => Importer.open({ format: 'dot' })); await check('.import-back');
   });
 });
