@@ -1,10 +1,10 @@
 SEGMENTO — WEB EDITION
 
 Use online, with no installation:
-https://ls-cnr.github.io/Segmento/app/1.0/
+https://ls-cnr.github.io/Segmento/app/2.0/
 
 User manual:
-https://ls-cnr.github.io/Segmento/1.0/
+https://ls-cnr.github.io/Segmento/2.0/
 
 LOCAL USE
 1. Extract the complete ZIP archive. Keep index.html, css, js and assets together.
@@ -28,14 +28,13 @@ PLATFORMS AND FILES
 The web edition targets modern desktop browsers on Windows, macOS and Linux.
 Save/export uses browser file dialogs where available, or downloads otherwise.
 Repeated saves may create new downloaded copies. Save your .oc documents before
-closing or reloading the tab. Finder Quick Look and native macOS menus/file
-associations belong to the desktop edition. Mobile/touch use is not a validated
-1.0 target. Browser engines have been checked on macOS, not on every OS/browser
-combination.
+closing or reloading the tab. Finder Quick Look, file associations and automatic
+updates belong to the desktop application, available for macOS, Windows and Linux.
+Phones and tablets are not supported.
 
 LANGUAGE
-The application interface is currently in Italian. Text localization is planned
-for upcoming updates. This guide and the user manual are in English.
+The interface is in English and Italian: choose in Settings > General.
+This guide and the user manual are in English.
 
 Copyright (C) 2026 Luca Sabatucci. GPL-3.0-or-later; see LICENSE and NOTICE.md.
 Source: https://github.com/ls-cnr/Segmento

@@ -1,8 +1,8 @@
 # Versioned manual website
 
-The public site is https://ls-cnr.github.io/Segmento/. Version 1.0 is under `/Segmento/1.0/`.
+The public site is https://ls-cnr.github.io/Segmento/. Each version has its own folder: `/Segmento/1.0/`, `/Segmento/2.0/`.
 
-GitHub Pages serves the root of the dedicated `gh-pages` branch. That branch contains the generated manual, version index and distributable static web app at `/app/1.0/`. Native source and historical reports are not part of the website.
+GitHub Pages serves the root of the dedicated `gh-pages` branch. That branch contains the generated manual, version index and distributable static web app of each version, such as `/app/2.0/`. Native source and historical reports are not part of the website.
 
 To update the current manual:
 
