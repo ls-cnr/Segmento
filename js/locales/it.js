@@ -1668,6 +1668,7 @@ SegmentoLocales.it = {
   "doc.dontSave": "Non salvare",
   "doc.save": "Salva",
   "doc.titleWithCount": "{title} · {n} documenti",
+  "native.noRecent": "Nessun documento recente",
   "native.openFailed": "Non è stato possibile aprire il documento “{name}”.",
   "native.save": "Salva",
   "native.dontSave": "Non salvare",

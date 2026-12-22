@@ -20,11 +20,13 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const enc = new TextEncoder();
   const bytes = (d) => (typeof d === 'string' ? enc.encode(d) : d instanceof Uint8Array ? d : new Uint8Array(d));
   const h = encodeURIComponent;
+  const platform = /Mac/.test(navigator.platform) ? 'darwin' : /Win/.test(navigator.platform) ? 'windows' : 'linux';
+  const menuBar = platform === 'darwin'; // elsewhere the window has no menu bar: commands are in the page, as on the web
 
   // The menu is rebuilt when a text field gains or loses focus, so ⌘C/⌘V/⌘Z act on the text there.
   let lastMenu = null, textFocus = false;
   const editable = (el) => !!(el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)));
-  const sendMenu = () => { if (lastMenu) invoke('set_menu', { menus: lastMenu, textFocus }); };
+  const sendMenu = () => { if (lastMenu && menuBar) invoke('set_menu', { menus: lastMenu, textFocus }); };
   const checkFocus = () => { const f = editable(document.activeElement); if (f !== textFocus) { textFocus = f; sendMenu(); } };
   document.addEventListener('focusin', checkFocus);
   document.addEventListener('focusout', () => setTimeout(checkFocus, 0));
@@ -36,6 +38,18 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (e.detail === 2) win.toggleMaximize(); else win.startDragging();
   });
 
+  // Without a menu bar the document's shortcuts must also work from a text field, and the web view's own
+  // keys (reload, print, find, save page) must not act on the app.
+  if (!menuBar) {
+    const DOCUMENT = new Set(['cmd+s', 'cmd+shift+s', 'cmd+n', 'cmd+o', 'cmd+p']);
+    window.addEventListener('keydown', (e) => {
+      if (e.defaultPrevented) return;
+      const covered = window.ScriptEditor?.isOpen() || window.ProfileUI?.isOpen();
+      if (editable(e.target) && !covered && window.UI && DOCUMENT.has(UI.normalize(UI.eventCombo(e)))) UI.handleShortcut(e);
+      if (e.key === 'F5' || e.key === 'F3' || (e.ctrlKey && !e.altKey && /^[rpsfgnoju]$/i.test(e.key))) e.preventDefault();
+    });
+  }
+
   // The texts of the native menus and dialogs (keys native.*), sent again when the language changes.
   const sendStrings = () => { if (!window.I18n) return; const out = {}; for (const k of Object.keys(I18n.tables.en || {})) if (k.startsWith('native.')) out[k] = I18n.t(k); invoke('set_strings', { strings: out }).catch(() => {}); };
   sendStrings();
@@ -43,7 +57,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
   window.native = {
     isApp: true,
-    platform: 'darwin',
+    platform, menuBar,
     open: () => invoke('open_dialog'),
     pickImage: (extensions) => invoke('pick_image', { extensions }),
     // .oc files are ZIP archives: the bytes go as the raw body, names and paths in headers
@@ -63,6 +77,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     cancelClose: () => invoke('cancel_close'),
     closeWindow: () => invoke('close_window'),
     newWindow: () => invoke('new_window'),
+    recent: () => invoke('recent_list'),
+    openRecent: (index) => invoke('open_recent', { index }),
     onNew: (cb) => win.listen('doc:new', cb),
     minimize: () => win.minimize(),
     toggleMaximize: () => win.toggleMaximize(),

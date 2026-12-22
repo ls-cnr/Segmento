@@ -21,24 +21,25 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     try {
       await wait(800);
       await out('startup', { app: document.body.classList.contains('is-app'), objects: App.allObjects().length, title: App.doc.title, dirty: App.dirty, menubarHidden: getComputedStyle(document.querySelector('#menubar')).display });
-      let info = await invoke('selftest_info');
+      const menus = async () => { const i = await invoke('selftest_info'); i.menu = i.menu || []; return i; }; // no menu bar on Windows and Linux
+      let info = await menus();
       const tmp = info.tmp;
       await out('menu', info.menu.map(m => m.label));
       await out('file menu', (info.menu.find(m => m.label === 'File') || { items: [] }).items);
       await out('edit menu', (info.menu.find(m => m.label === 'Edit') || { items: [] }).items.slice(0, 4));
       App.checkpoint(); App.addObject(App.makeShape(100, 100, 120, 60)); App.changed();
       await wait(200);
-      info = await invoke('selftest_info');
+      info = await menus();
       await out('after edit', { dirty: App.dirty, window: info.window, title: info.title });
       App.filePath = tmp;
       const saved = await App.saveFile();
       await wait(200);
-      info = await invoke('selftest_info');
+      info = await menus();
       await out('after save', { saved: !!saved, dirty: App.dirty, window: info.window, title: info.title });
       // text field focus switches Edit to the standard text actions
       const inp = document.createElement('input'); document.body.appendChild(inp); inp.focus();
       await wait(400);
-      info = await invoke('selftest_info');
+      info = await menus();
       await out('edit menu (text focus)', (info.menu.find(m => m.label === 'Edit') || { items: [] }).items.slice(0, 4));
       inp.remove(); document.activeElement && document.activeElement.blur();
       App.styles.shape.fill.color = '#ff0000'; App.canvas().grid.show = true; App.canvas().units = 'cm';
@@ -52,8 +53,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       await wait(200);
       await invoke('selftest_open', { path: tmp }); // the blank window is reused
       await wait(800);
-      info = await invoke('selftest_info');
+      info = await menus();
       await out('after open', { objects: App.allObjects().length, title: App.doc.title, filePath: App.filePath === tmp, dirty: App.dirty, windows: info.windows.length });
+      // a shortcut as the page receives it: Ctrl+A, handled here where there is no menu bar
+      if (!native.menuBar) { App.select([]); document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', code: 'KeyA', ctrlKey: true, bubbles: true, cancelable: true })); await out('ctrl+a', { selected: App.selection.length }); }
+      await out('web view', { popover: 'popover' in HTMLElement.prototype, has: CSS.supports('selector(:has(a))'), oklch: CSS.supports('color', 'oklch(.5 .1 200)'), inflate: typeof DecompressionStream, platform: native.platform, agent: navigator.userAgent });
       const files = await Exporter.generate({ format: 'pdf', area: 'document', transparent: false, includeNonPrinting: false, resolution: 72, resUnit: 'in', quality: .8, notes: false, pretty: false, sizes: [{ scale: 100, suffix: '' }] });
       await out('export', files.map(x => x.name + ' ' + x.data.length));
       const png = await Exporter.generate({ format: 'png', area: 'document', transparent: false, includeNonPrinting: false, resolution: 144, resUnit: 'in', quality: .8, notes: false, pretty: false, sizes: [{ scale: 100, suffix: '' }] });

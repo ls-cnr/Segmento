@@ -13,6 +13,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 // Segmento — Tauri shell: editor windows with real document tabs, native menus and file dialogs.
 // The page (index.html + js/) is the same one that runs in a browser; js/native-tauri.js
 // gives it a `window.native` bridge that calls the commands below.
+// without this Windows opens a console window next to the app
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -21,10 +24,14 @@ use serde::Serialize;
 use serde_json::Value;
 use tauri::ipc::{InvokeBody, Request};
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
-use tauri::{AppHandle, Emitter, LogicalPosition, Manager, RunEvent, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent, Wry};
+#[cfg(target_os = "macos")]
+use tauri::LogicalPosition;
+use tauri::{AppHandle, Emitter, Manager, RunEvent, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent, Wry};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind, MessageDialogResult};
 
 mod update;
+#[cfg(target_os = "windows")]
+use update::install_downloaded;
 use update::{open_external, update_cancel, update_install, update_target, UpdateState};
 mod style_page;
 use style_page::fetch_style_page;
@@ -32,6 +39,8 @@ use style_page::fetch_style_page;
 // documents are saved as .oc; .ogclone (the first name of the format) still opens
 const DOC_EXTS: &[&str] = &["oc", "ogclone", "graffle"];
 const MAX_RECENT: usize = 10;
+// Only the Mac has a native menu bar. On Windows and Linux the commands and their shortcuts are in the page, as on the web.
+const MENU_BAR: bool = cfg!(target_os = "macos");
 
 #[derive(Default)]
 struct WinInfo {
@@ -320,6 +329,10 @@ fn quit(app: &AppHandle) {
 
 // The last window has closed while quitting: after an installed update the app starts again.
 fn exit_or_restart(app: &AppHandle) {
+  #[cfg(target_os = "windows")]
+  if *app.state::<UpdateState>().relaunch.lock().unwrap() {
+    install_downloaded(app); // starts the installer, which ends this process and opens the new version
+  }
   if *app.state::<UpdateState>().relaunch.lock().unwrap() {
     app.restart();
   }
@@ -520,6 +533,9 @@ fn fallback_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
 }
 
 fn apply_menu(app: &AppHandle, label: &str) {
+  if !MENU_BAR {
+    return;
+  }
   let (tpl, focus) = {
     let state = app.state::<AppState>();
     let wins = state.wins.lock().unwrap();
@@ -541,6 +557,9 @@ fn focused_label(app: &AppHandle) -> Option<String> {
 }
 
 fn refresh_menu(app: &AppHandle) {
+  if !MENU_BAR {
+    return;
+  }
   match focused_label(app).or_else(|| app.webview_windows().keys().next().cloned()) {
     Some(l) => apply_menu(app, &l),
     None => {
@@ -818,7 +837,28 @@ fn new_window(app: AppHandle) -> Result<(), String> {
 
 #[tauri::command]
 fn reveal(path: String) {
+  #[cfg(target_os = "macos")]
   let _ = std::process::Command::new("open").arg("-R").arg(path).spawn();
+  #[cfg(target_os = "windows")]
+  let _ = std::process::Command::new("explorer").arg(format!("/select,{path}")).spawn();
+  #[cfg(all(unix, not(target_os = "macos")))]
+  let _ = std::process::Command::new("xdg-open").arg(Path::new(&path).parent().unwrap_or(Path::new("/"))).spawn();
+}
+
+// The recent documents for the page's own list, where there is no File ▸ Open Recent.
+#[tauri::command]
+fn recent_list(app: AppHandle) -> Vec<String> {
+  let state = app.state::<AppState>();
+  let list = state.recent.lock().unwrap();
+  list.iter().map(|p| p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()).collect()
+}
+
+#[tauri::command]
+fn open_recent(app: AppHandle, index: usize) {
+  let path = app.state::<AppState>().recent.lock().unwrap().get(index).cloned();
+  if let Some(p) = path {
+    open_path(&app, p);
+  }
 }
 
 /* ---------------- self-test (SEGMENTO_TEST=1) ---------------- */
@@ -887,7 +927,7 @@ fn main() {
     .manage(UpdateState::default())
     .invoke_handler(tauri::generate_handler![
       open_dialog, pick_image, save_document, write_document, export_file, export_files_begin, write_bytes,
-      window_ready, set_menu, set_strings, set_state, close_ok, cancel_close, close_window, new_window, reveal,
+      window_ready, set_menu, set_strings, set_state, close_ok, cancel_close, close_window, new_window, reveal, recent_list, open_recent,
       selftest_log, selftest_info, selftest_open, selftest_raw, selftest_exit,
       update_target, update_install, update_cancel, update_restart, open_external,
       fetch_style_page
@@ -903,8 +943,10 @@ fn main() {
         if none_left {
           if *app.state::<AppState>().quitting.lock().unwrap() || test_mode() {
             exit_or_restart(app);
-          } else if let Ok(m) = fallback_menu(app) {
-            let _ = app.set_menu(m);
+          } else if MENU_BAR {
+            if let Ok(m) = fallback_menu(app) {
+              let _ = app.set_menu(m);
+            }
           }
         }
       }
@@ -913,8 +955,10 @@ fn main() {
     .setup(|app| {
       let handle = app.handle().clone();
       load_recent(&handle);
-      if let Ok(m) = fallback_menu(&handle) {
-        let _ = handle.set_menu(m);
+      if MENU_BAR {
+        if let Ok(m) = fallback_menu(&handle) {
+          let _ = handle.set_menu(m);
+        }
       }
       // documents passed on the command line (Finder opens arrive as RunEvent::Opened)
       let args: Vec<PathBuf> = std::env::args().skip(1).filter(|a| DOC_EXTS.iter().any(|e| a.to_lowercase().ends_with(&format!(".{e}")))).map(PathBuf::from).collect();
@@ -922,13 +966,14 @@ fn main() {
         create_window(&handle, None)?;
       }
       for a in args {
-        create_window(&handle, Some(std::fs::canonicalize(&a).unwrap_or(a)))?;
+        create_window(&handle, Some(std::path::absolute(&a).unwrap_or(a)))?;
       }
       Ok(())
     })
     .build(tauri::generate_context!())
     .expect("error while building Segmento");
 
+  #[cfg_attr(not(target_os = "macos"), allow(unused_variables))]
   app.run(|app, event| match event {
     #[cfg(target_os = "macos")]
     RunEvent::Opened { urls } => {
@@ -944,7 +989,8 @@ fn main() {
         let _ = create_window(app, None);
       }
     }
-    // closing the last window keeps the app running, as Mac document apps do
+    // closing the last window keeps the app running, as Mac document apps do; elsewhere it ends the app
+    #[cfg(target_os = "macos")]
     RunEvent::ExitRequested { api, code, .. } => {
       if code.is_none() && !*app.state::<AppState>().quitting.lock().unwrap() && !test_mode() {
         api.prevent_exit();

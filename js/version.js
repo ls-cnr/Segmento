@@ -11,4 +11,4 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 */
 
 // The app's version, written from package.json by scripts/sync-version.mjs: do not edit by hand.
-window.APP_VERSION = '2.0.0';
+window.APP_VERSION = '2.0.0-beta.1';

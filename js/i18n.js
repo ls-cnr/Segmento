@@ -30,12 +30,23 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const listeners = [];
   const escape = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+  // Off the Mac the keys written with the Mac's signs are named: ⇧⌘Z → Ctrl+Shift+Z, ⌥-drag → Alt-drag.
+  // Texts and code keep one spelling, the Mac's; everything shown passes through here.
+  const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
+  const KEY_NAMES = { '⌫': 'Backspace', '⎋': 'Esc', '↩': 'Enter' };
+  function keys(s) {
+    if (MAC || !/[⌃⌥⇧⌘⌫⎋↩]/.test(s)) return s;
+    return s.replace(/([⌃⌥⇧⌘]+)([\p{L}\p{N}←→↑↓⌫⎋↩]|[,.+\-=;'[\]\\/](?=\)|$))?/gu, (m, mods, key) =>
+      [/[⌃⌘]/.test(mods) && 'Ctrl', mods.includes('⌥') && 'Alt', mods.includes('⇧') && 'Shift', key].filter(Boolean).join('+'))
+      .replace(/[⌫⎋↩]/g, (c) => KEY_NAMES[c]);
+  }
+
   function t(key, params) {
     let s = tables[lang]?.[key];
     if (s == null) s = tables[DEFAULT]?.[key];
     if (s == null) { if (window.__SEGMENTO_I18N_MISSING__) window.__SEGMENTO_I18N_MISSING__.add(key); return key; }
     if (params) s = s.replace(/\{(\w+)\}/g, (m, k) => (params[k] != null ? params[k] : m));
-    return s;
+    return keys(s);
   }
   // Re-applies the texts of the elements marked with data-i18n* under root.
   function apply(root = document) {
@@ -66,7 +77,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   document.documentElement.lang = lang;
 
   window.I18n = {
-    t, apply, setLang, LANGUAGES,
+    t, keys, apply, setLang, LANGUAGES,
     get lang() { return lang; },
     // Locale for numbers and dates.
     get locale() { return lang === 'it' ? 'it-IT' : 'en-US'; },

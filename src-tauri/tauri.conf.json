@@ -37,7 +37,8 @@
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.icns",
-      "icons/icon.png"
+      "icons/icon.png",
+      "icons/icon.ico"
     ],
     "fileAssociations": [
       {
@@ -57,7 +58,8 @@
           "conformsTo": [
             "public.data"
           ]
-        }
+        },
+        "mimeType": "application/x-segmento"
       },
       {
         "ext": [
@@ -71,7 +73,7 @@
     ],
     "macOS": {
       "signingIdentity": "-",
-      "minimumSystemVersion": "11.0",
+      "minimumSystemVersion": "12.0",
       "files": {
         "PlugIns/SegmentoQuickLook.appex": "quicklook/build/SegmentoQuickLook.appex"
       }

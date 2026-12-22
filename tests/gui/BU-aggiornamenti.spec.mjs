@@ -24,7 +24,7 @@ test.describe('51 Aggiornamenti', () => {
   test('51.1 la versione è una sola: quella di package.json, nella pagina e nei file salvati', async ({ page }) => {
     const r = await page.evaluate(() => ({ app: window.APP_VERSION, upd: Updater.current }));
     expect(r).toEqual({ app: pkg.version, upd: pkg.version });
-    expect(pkg.version).toBe('2.0.0');
+    expect(pkg.version).toMatch(/^2\.0\.0(-beta\.\d+)?$/);
     const cargo = readFileSync(new URL('../../src-tauri/Cargo.toml', import.meta.url), 'utf8');
     expect(cargo).toMatch(new RegExp(`^version = "${pkg.version.replace(/\./g, '\\.')}"`, 'm'));
     const conf = JSON.parse(readFileSync(new URL('../../src-tauri/tauri.conf.json', import.meta.url), 'utf8'));
@@ -72,7 +72,7 @@ test.describe('51 Aggiornamenti', () => {
     const sheet = page.locator('.update-sheet');
     await expect(sheet).toBeVisible();
     await expect(sheet.locator('#update-title')).toHaveText('È disponibile Segmento 2.1.0');
-    await expect(sheet).toContainText('Hai la versione 2.0.0.');
+    await expect(sheet).toContainText(`Hai la versione ${pkg.version}.`);
     await expect(sheet.locator('.update-notes h4')).toHaveText('Novità');
     await expect(sheet.locator('.update-notes b')).toHaveText('grassetto');
     await expect(sheet.locator('.update-notes code')).toHaveText('codice');
@@ -136,9 +136,9 @@ test.describe('51 Aggiornamenti', () => {
     const box = page.locator('[data-update-settings]');
     await expect(box.locator('label')).toHaveText('Controlla gli aggiornamenti');
     await expect(box.locator('#settings-updates')).toBeChecked();
-    await expect(box.locator('#settings-update-status')).toHaveText('Versione 2.0.0');
+    await expect(box.locator('#settings-update-status')).toHaveText(`Versione ${pkg.version}`);
     await box.locator('#settings-check-now').click();
-    await expect(box.locator('#settings-update-status')).toHaveText('Segmento 2.0.0 è aggiornato.');
+    await expect(box.locator('#settings-update-status')).toHaveText(`Segmento ${pkg.version} è aggiornato.`);
     await serve(page, {}, 500);
     await box.locator('#settings-check-now').click();
     await expect(box.locator('#settings-update-status')).toContainText('Non è stato possibile controllare');
@@ -160,7 +160,7 @@ test.describe('51 Aggiornamenti', () => {
     expect(cmd).toBeTruthy();
     await serve(page, latest('2.0.0'));
     await page.evaluate((id) => Commands.run(id), cmd);
-    await expect(page.locator('[data-update-status]')).toHaveText('Segmento 2.0.0 è aggiornato.');
+    await expect(page.locator('[data-update-status]')).toHaveText(`Segmento ${pkg.version} è aggiornato.`);
     await page.locator('[data-update="close"]').click();
     await serve(page, latest('2.1.0'));
     await page.evaluate((id) => Commands.run(id), cmd);

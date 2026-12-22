@@ -21,7 +21,10 @@ pub async fn fetch_style_page(url: String) -> Result<String, String> {
     return Err("refused address".into());
   }
   tauri::async_runtime::spawn_blocking(move || {
-    let out = Command::new("curl")
+    let mut curl = Command::new("curl");
+    #[cfg(windows)]
+    std::os::windows::process::CommandExt::creation_flags(&mut curl, 0x0800_0000); // CREATE_NO_WINDOW
+    let out = curl
       .args(["-q", "-sSfL", "--proto", "=https", "--proto-redir", "=https", "--max-redirs", "3", "--max-time", "15", "--max-filesize", "4000000", "--", &url])
       .output()
       .map_err(|e| e.to_string())?;

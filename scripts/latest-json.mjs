@@ -20,6 +20,9 @@ const REPO = 'https://github.com/ls-cnr/Segmento';
 // Tauri's bundle folder → the name of the package on the release and the updater's target
 const PACKAGES = [
   { target: 'darwin-aarch64', file: 'src-tauri/target/release/bundle/macos/Segmento.app.tar.gz', plist: 'src-tauri/target/release/bundle/macos/Segmento.app/Contents/Info.plist', name: (v) => `Segmento-${v}-macOS-arm64.app.tar.gz` },
+  { target: 'darwin-x86_64', name: (v) => `Segmento-${v}-macOS-x64.app.tar.gz` },
+  { target: 'windows-x86_64', name: (v) => `Segmento-${v}-Windows-x64-setup.exe` },
+  { target: 'linux-x86_64', name: (v) => `Segmento-${v}-Linux-x64.AppImage` },
 ];
 
 export function latestJson({ version = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version, date = new Date() } = {}) {
@@ -36,6 +39,13 @@ export function latestJson({ version = JSON.parse(readFileSync(join(root, 'packa
   };
   const platforms = {};
   for (const p of PACKAGES) {
+    // built by .github/workflows/release.yml: the package and its signature are already in the release folder
+    const ready = join(root, 'dist', 'release-v' + version, p.name(version));
+    if (existsSync(ready) && existsSync(ready + '.sig')) {
+      platforms[p.target] = { url: `${REPO}/releases/download/v${version}/${p.name(version)}`, signature: readFileSync(ready + '.sig', 'utf8').trim() };
+      continue;
+    }
+    if (!p.file) continue;
     const file = join(root, p.file);
     if (!existsSync(file) || !existsSync(file + '.sig')) continue;
     const plist = join(root, p.plist), built = [plistValue(plist, 'CFBundleShortVersionString'), plistValue(plist, 'CFBundleIdentifier')];

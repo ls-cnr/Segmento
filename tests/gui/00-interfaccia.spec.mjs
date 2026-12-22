@@ -242,7 +242,7 @@ test.describe('0 Interfaccia generale', () => {
       expect(tab.x).toBeLessThan(40);
     });
     test('0.7.3 nell\'app desktop resta solo lo spazio per il semaforo nativo', async ({ page }) => {
-      await page.evaluate(() => document.body.classList.add('is-app'));
+      await page.evaluate(() => document.body.classList.add('is-app', 'is-mac'));
       const t = page.locator('.modern-traffic');
       expect(await t.evaluate(e => [getComputedStyle(e).display, getComputedStyle(e).visibility, e.getBoundingClientRect().width])).toEqual(['block', 'hidden', 64]);
       await expect(t.locator('button')).toHaveCount(0);

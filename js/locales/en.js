@@ -1668,6 +1668,7 @@ SegmentoLocales.en = {
   "doc.dontSave": "Don't Save",
   "doc.save": "Save",
   "doc.titleWithCount": "{title} · {n} documents",
+  "native.noRecent": "No recent documents",
   "native.openFailed": "The document “{name}” could not be opened.",
   "native.save": "Save",
   "native.dontSave": "Don’t Save",

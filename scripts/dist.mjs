@@ -13,7 +13,9 @@ import { spawnSync } from 'node:child_process';
 const env = { ...process.env, CI: 'true' };
 const key = process.env.SEGMENTO_UPDATER_KEY || join(homedir(), '.tauri', 'segmento-updater.key');
 const config = {};
-if (existsSync(key)) {
+if (env.TAURI_SIGNING_PRIVATE_KEY) {
+  env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD ??= ''; // given by GitHub Actions from the repository's secrets
+} else if (existsSync(key)) {
   env.TAURI_SIGNING_PRIVATE_KEY = key;
   env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD ??= '';
 } else {
@@ -28,5 +30,5 @@ if (process.env.SEGMENTO_UPDATE_URL) {
 if (process.env.SEGMENTO_BUILD_VERSION) config.version = process.env.SEGMENTO_BUILD_VERSION; // only for those trials
 const args = ['tauri', 'build', ...process.argv.slice(2)];
 if (Object.keys(config).length) args.push('--config', JSON.stringify(config));
-const r = spawnSync('npx', args, { stdio: 'inherit', env });
+const r = spawnSync(process.execPath, [join(import.meta.dirname, '..', 'node_modules/@tauri-apps/cli/tauri.js'), ...args.slice(1)], { stdio: 'inherit', env });
 process.exit(r.status ?? 1);

@@ -1,6 +1,6 @@
 [package]
 name = "segmento"
-version = "2.0.0"
+version = "2.0.0-beta.1"
 description = "A cross operating system vectorial diagram application."
 authors = ["Luca Sabatucci"]
 license = "GPL-3.0-or-later"

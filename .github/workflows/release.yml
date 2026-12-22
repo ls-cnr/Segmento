@@ -1,0 +1,88 @@
+# Builds Segmento for macOS (Apple silicon and Intel), Windows and Linux.
+# By hand (Actions ▸ Release ▸ Run workflow): builds and tries the packages, publishes nothing.
+# On a tag v<version>: also prepares a DRAFT release with the packages; publishing it stays a manual step.
+# With the secret TAURI_SIGNING_PRIVATE_KEY the update packages are signed and latest.json is attached.
+name: Release
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+    branches: [release-trial] # push here to build and try without publishing
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { id: macOS-arm64, os: macos-15, bundles: 'app,dmg' }
+          - { id: macOS-x64, os: macos-15-intel, bundles: 'app,dmg' }
+          - { id: Windows-x64, os: windows-2022, bundles: nsis }
+          - { id: Linux-x64, os: ubuntu-22.04, bundles: 'appimage,deb' }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Linux libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libssl-dev librsvg2-dev xdg-utils xvfb xdotool openbox imagemagick fonts-liberation
+      - run: npm ci
+      - name: The tag is the version of the app
+        if: github.ref_type == 'tag'
+        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+      - name: Build
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: node scripts/dist.mjs --bundles ${{ matrix.bundles }}
+      - name: Collect the packages
+        run: node scripts/ci/collect.mjs ${{ matrix.id }}
+      - name: Self-test of the built app
+        run: bash scripts/ci/selftest.sh
+        timeout-minutes: 5
+      - name: Try the window (Linux)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a -s "-screen 0 1440x900x24" bash scripts/ci/try-linux.sh
+      - name: Try the installer and the window (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/ci/try-windows.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'packages-${{ matrix.id }}', path: dist/ci/packages, if-no-files-found: warn }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'trial-${{ matrix.id }}', path: dist/ci/trial, if-no-files-found: warn }
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'packages-*', path: in, merge-multiple: true }
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="${GITHUB_REF_NAME#v}"; d="dist/release-v$v"
+          mkdir -p "$d"; cp in/* "$d/"
+          python3 scripts/package-web.py
+          if ls "$d"/*.sig >/dev/null 2>&1; then node scripts/latest-json.mjs "$d/latest.json"; fi
+          (cd "$d" && rm -f SHA256SUMS && sha256sum * > ../SHA256SUMS && mv ../SHA256SUMS .)
+          notes="docs/release-notes/$v.md"; test -f "$notes" || { echo "missing $notes"; exit 1; }
+          pre=""; case "$v" in *-*) pre="--prerelease --latest=false";; esac
+          gh release create "$GITHUB_REF_NAME" "$d"/* --draft $pre --title "Segmento $v" --notes-file "$notes"

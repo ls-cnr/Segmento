@@ -79,7 +79,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const order = ['ctrl', 'alt', 'shift', 'cmd'];
     const mods = order.filter(m => parts.includes(m)).map(m => KEYSYM[m]).join('');
     const names = { backspace: '⌫', '=': '+', left: '←', right: '→', up: '↑', down: '↓', enter: '↩', esc: '⎋' };
-    return mods + (names[key] || key.toUpperCase());
+    return I18n.keys(mods + (names[key] || key.toUpperCase()));
   }
   function eventCombo(e) {
     let k = e.code;
@@ -164,7 +164,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       ] },
       { label: 'menu.format.shape', sub: M.SHAPE_NAMES.map(n => ({ label: () => M.shapeLabel(n), action: () => applyAll('shape', n) })) },
       '-',
-      { label: 'menu.format.copyStyle', sc: 'cmd+alt+c', scWeb: 'cmd+shift+alt+c', enabled: has, action: () => { { const o0 = App.selectedObjects()[0]; App.copiedSize = o0 && o0.type !== 'line' ? { w: o0.w, h: o0.h } : null; } App.copiedStyle = App.styleOf(App.selectedObjects()[0]); flash(tr('flash.styleCopied', { keys: window.native ? '⌥⌘V' : '⌥⇧⌘V' })); App.listeners.forEach(fn => fn({ selection: true })); } },
+      { label: 'menu.format.copyStyle', sc: 'cmd+alt+c', scWeb: 'cmd+shift+alt+c', enabled: has, action: () => { { const o0 = App.selectedObjects()[0]; App.copiedSize = o0 && o0.type !== 'line' ? { w: o0.w, h: o0.h } : null; } App.copiedStyle = App.styleOf(App.selectedObjects()[0]); flash(tr('flash.styleCopied', { keys: I18n.keys(window.native ? '⌥⌘V' : '⌥⇧⌘V') })); App.listeners.forEach(fn => fn({ selection: true })); } },
       { label: 'menu.format.pasteStyle', sc: 'cmd+alt+v', scWeb: 'cmd+shift+alt+v', enabled: () => has() && !!App.copiedStyle, action: () => window.PasteStyle ? PasteStyle.run() : (App.checkpoint(), App.selectedObjects().forEach(o => App.applyStyle(o, App.copiedStyle)), App.changed()) },
     ] },
     { label: 'menu.arrange', items: [
@@ -316,7 +316,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   }
 
   function handleShortcut(e) {
-    if (window.native) return false; // the native menu bar handles key equivalents
+    if (window.native?.menuBar) return false; // the Mac's menu bar handles key equivalents
     const combo = normalize(eventCombo(e));
     const custom = (i) => !!window.Keymap && Keymap.custom('menu:' + i.label);
     const it = ALL_SHORTCUTS.find(i => { const s = shortcutOf(i); return (s && normalize(s) === combo) || (!custom(i) && (normalize(i.sc) === combo || (i.scWeb && normalize(i.scWeb) === combo))); });
@@ -359,7 +359,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   }
   let menuTimer = 0, lastMenu = '';
   function syncNativeMenu() {
-    if (!window.native) return;
+    if (!window.native?.menuBar) return;
     clearTimeout(menuTimer);
     menuTimer = setTimeout(() => {
       const tpl = nativeTemplate(), json = JSON.stringify(tpl);
@@ -380,7 +380,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const tb = $('#toolbar');
     tb.innerHTML = `
       <div class="traffic"><span class="tl red"></span><span class="tl yellow"></span><span class="tl green"></span></div>
-      <button class="tb-btn" id="tb-sidebar" title="Hide/Show Sidebar (⌥⌘1)">${I.sidebar}</button>
+      <button class="tb-btn" id="tb-sidebar" title="${I18n.keys('Hide/Show Sidebar (⌥⌘1)')}">${I.sidebar}</button>
       <div class="doc-title"><span class="doc-icon"></span><div><div class="doc-name"></div><div class="doc-sub"></div></div></div>
       <div class="tb-flex"></div>
       <div class="tb-group center">
@@ -393,12 +393,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         <button class="tb-btn" id="tb-layer" title="New Layer">${I.newLayer}</button>
       </div>
       <div class="tb-group">
-        <button class="tb-btn" id="tb-front" title="Bring to Front (⇧⌘F)">${I.front}</button>
-        <button class="tb-btn" id="tb-back" title="Send to Back (⇧⌘B)">${I.back}</button>
+        <button class="tb-btn" id="tb-front" title="${I18n.keys('Bring to Front (⇧⌘F)')}">${I.front}</button>
+        <button class="tb-btn" id="tb-back" title="${I18n.keys('Send to Back (⇧⌘B)')}">${I.back}</button>
       </div>
-      <button class="tb-btn" id="tb-export" title="Export… (⌥⌘E)">${I.share}</button>
+      <button class="tb-btn" id="tb-export" title="${I18n.keys('Export… (⌥⌘E)')}">${I.share}</button>
       <button class="tb-btn" id="tb-stencils" title="Stencils">${I.stencils}</button>
-      <button class="tb-btn" id="tb-inspect" title="Hide/Show Inspectors (⇧⌘I)">${I.inspect}</button>`;
+      <button class="tb-btn" id="tb-inspect" title="${I18n.keys('Hide/Show Inspectors (⇧⌘I)')}">${I.inspect}</button>`;
     const pal = $('#tool-palette');
     const expanded = prefs.paletteExpanded !== false;
     pal.innerHTML = App.TOOLS.map(t => `<button class="tool${t.extra ? ' extra' : ''}" data-tool="${t.id}" title="${t.name}${t.key ? ` (${t.key.toUpperCase()})` : t.hint ? ` (${t.hint})` : ''}">${I[t.icon]}</button>`).join('')
@@ -696,7 +696,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (gr) {
         if (+gr.dataset.ci !== App.ci) App.switchCanvas(+gr.dataset.ci);
         const c = App.canvas(), ids = M.groupObjects(c, gr.dataset.group).map(o => o.id);
-        if (e.shiftKey || e.metaKey) App.select(ids.every(id => App.selection.includes(id)) ? App.selection.filter(id => !ids.includes(id)) : [...App.selection, ...ids], false, { raw: true });
+        if (e.shiftKey || e.metaKey || (!Keymap.MAC && e.ctrlKey)) App.select(ids.every(id => App.selection.includes(id)) ? App.selection.filter(id => !ids.includes(id)) : [...App.selection, ...ids], false, { raw: true });
         else { App.focusGroup = M.groupById(c, gr.dataset.group)?.parent || null; App.render(); App.select(ids, false, { raw: true }); }
         renderSidebar(); return;
       }
@@ -727,7 +727,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (row.dataset.obj) {
         const id = row.dataset.obj;
         const o = App.find(id);
-        if (e.shiftKey || e.metaKey) App.select(App.selection.includes(id) ? App.selection.filter(x => x !== id) : [...App.selection, id], false, { raw: true });
+        if (e.shiftKey || e.metaKey || (!Keymap.MAC && e.ctrlKey)) App.select(App.selection.includes(id) ? App.selection.filter(x => x !== id) : [...App.selection, id], false, { raw: true });
         else { if (App.focusGroup !== (o?.group || null)) { App.focusGroup = o?.group || null; App.render(); } App.select(id, false, { raw: true }); }
         renderSidebar();
       }
@@ -1119,7 +1119,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     { label: 'Move to Layer', sub: App.canvas().layers.map(l => ({ label: l.name, checked: () => App.selectedObjects().every(o => App.layerOf(o.id) === l), action: () => moveSelectionToLayer(l.id) })) },
   ];
   const styleItems = () => [
-    { label: 'Copy Style', sc: 'cmd+alt+c', scWeb: 'cmd+shift+alt+c', action: () => { { const o0 = App.selectedObjects()[0]; App.copiedSize = o0 && o0.type !== 'line' ? { w: o0.w, h: o0.h } : null; } App.copiedStyle = App.styleOf(App.selectedObjects()[0]); flash(tr('flash.styleCopied', { keys: window.native ? '⌥⌘V' : '⌥⇧⌘V' })); App.listeners.forEach(fn => fn({ selection: true })); } },
+    { label: 'Copy Style', sc: 'cmd+alt+c', scWeb: 'cmd+shift+alt+c', action: () => { { const o0 = App.selectedObjects()[0]; App.copiedSize = o0 && o0.type !== 'line' ? { w: o0.w, h: o0.h } : null; } App.copiedStyle = App.styleOf(App.selectedObjects()[0]); flash(tr('flash.styleCopied', { keys: I18n.keys(window.native ? '⌥⌘V' : '⌥⇧⌘V') })); App.listeners.forEach(fn => fn({ selection: true })); } },
     { label: 'Paste Style', sc: 'cmd+alt+v', scWeb: 'cmd+shift+alt+v', enabled: () => !!App.copiedStyle, action: () => window.PasteStyle ? PasteStyle.run() : (App.checkpoint(), App.selectedObjects().forEach(o => App.applyStyle(o, App.copiedStyle)), App.changed()) },
   ];
   const lockItem = () => App.selectedObjects().some(o => o.locked)
@@ -1391,12 +1391,19 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   window.UI = {
     parts: { INSPECTOR_COMMANDS, refreshScriptPalette, menuLabel, sidebarRevision:()=>[...collapsedGroups,'|',...collapsedCanvases,...collapsedLayers,sidebarSearch].join('|'), MENUS, renderSidebar, showLayers, refreshInspectorValues, setSidebarTab, setInspectorTab, applyAll, applyGeo, runCmd, dropStencil, buildStencils, stencilObjects, zoomToSelection, toggleRulers, refreshAreaBar, loadSample, objName, thumb, addGuide, showPrefs },
     handleShortcut, popupMenu, refreshAll, flash, shortcutOf, scLabel, eventCombo, normalize, ALL_SHORTCUTS,
+    // Windows and Linux: the recent documents, which on the Mac are in File ▸ Open Recent
+    async openRecent() {
+      const list = await window.native.recent(), row = [...document.querySelectorAll('.command-row')].find(b => b.textContent.includes(tr('menu.file.openRecent')));
+      const r = row ? row.getBoundingClientRect() : { left: 80, bottom: 80 };
+      popupMenu([...(list.length ? list.map((name, i) => ({ label: name, action: () => window.native.openRecent(i) })) : [{ label: tr('native.noRecent'), enabled: false, action() {} }])], r.left, r.bottom);
+    },
     refreshShortcuts() { if ($('.menubar')) buildMenubar(); syncNativeMenu(); },
     // What js/ui-inspector.js and js/ui-stencils.js take from here, and where they put their functions (impl).
     kit: { impl, $, $$, INSPECTOR_COMMANDS, buildStencils, collapsedPanes, esc, fmt, getPath, prefs, refreshAll, refreshToolbar, restoreDefaults, savePanes, savePrefs, setAsDefaults, setPath, ta, tr },
     init() {
       if (window.native) {
         document.body.classList.add('is-app');
+        document.body.classList.toggle('is-mac', native.platform === 'darwin');
         native.onMenu(onNativeMenu);
       }
       document.body.classList.toggle('no-rulers', !App.showRulers);

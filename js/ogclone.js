@@ -229,7 +229,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const list = [...assets.values()].sort((a, b) => a.path < b.path ? -1 : 1);
     const manifest = {
       format: FORMAT, formatVersion: needsVersion(d),
-      generator: { app: 'Segmento', version: APP_VERSION, platform: window.native ? 'macos' : 'web' },
+      generator: { app: 'Segmento', version: APP_VERSION, platform: window.native ? ({ darwin: 'macos' }[native.platform] || native.platform || 'macos') : 'web' },
       created: opts.created || now, modified: now,
       document: 'document.json',
       ...(opts.preview ? { preview: 'preview.png' } : {}),

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-segmento">
+    <comment>Segmento Document</comment>
+    <comment xml:lang="it">Documento Segmento</comment>
+    <glob pattern="*.oc"/>
+    <glob pattern="*.ogclone"/>
+  </mime-type>
+</mime-info>

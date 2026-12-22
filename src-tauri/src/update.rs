@@ -15,6 +15,9 @@ use tauri_plugin_updater::UpdaterExt;
 #[derive(Default)]
 pub struct UpdateState {
   task: Mutex<Option<JoinHandle<()>>>,
+  // Windows: the installer ends the app at once, so it starts only after the questions on unsaved documents
+  #[cfg(target_os = "windows")]
+  downloaded: Mutex<Option<(tauri_plugin_updater::Update, Vec<u8>)>>,
   pub relaunch: Mutex<bool>, // the app restarts once its windows have closed (update_restart in main.rs)
 }
 
@@ -32,7 +35,9 @@ pub fn update_target() -> String {
     "macos" => "darwin",
     o => o,
   };
-  format!("{os}-{}", std::env::consts::ARCH)
+  // latest.json's linux-x86_64 is the AppImage; a package of the system (.deb) is only told of the new version
+  let system = matches!(tauri::utils::platform::bundle_type(), Some(tauri::utils::config::BundleType::Deb | tauri::utils::config::BundleType::Rpm));
+  format!("{os}-{}{}", std::env::consts::ARCH, if system { "-package" } else { "" })
 }
 
 #[tauri::command]
@@ -62,6 +67,12 @@ pub fn update_install(app: AppHandle, window: WebviewWindow) -> Result<(), Strin
         .await
         .map_err(|e| e.to_string())?;
       emit("update:progress", Progress { done: bytes.len() as u64, total: Some(bytes.len() as u64), phase: "install" });
+      #[cfg(target_os = "windows")]
+      {
+        *app2.state::<UpdateState>().downloaded.lock().unwrap() = Some((update, bytes));
+        Ok(())
+      }
+      #[cfg(not(target_os = "windows"))]
       update.install(bytes).map_err(|e| e.to_string())
     }
     .await;
@@ -75,6 +86,16 @@ pub fn update_install(app: AppHandle, window: WebviewWindow) -> Result<(), Strin
     }
   }));
   Ok(())
+}
+
+#[cfg(target_os = "windows")]
+pub fn install_downloaded(app: &AppHandle) {
+  let ready = app.state::<UpdateState>().downloaded.lock().unwrap().take();
+  if let Some((update, bytes)) = ready {
+    if let Err(e) = update.install(bytes) {
+      eprintln!("update: {e}");
+    }
+  }
 }
 
 #[tauri::command]
@@ -96,7 +117,7 @@ pub fn open_external(url: String) -> Result<(), String> {
   #[cfg(target_os = "macos")]
   let r = std::process::Command::new("open").arg(&url).spawn();
   #[cfg(target_os = "windows")]
-  let r = std::process::Command::new("cmd").args(["/C", "start", "", &url]).spawn();
+  let r = std::process::Command::new("rundll32").args(["url.dll,FileProtocolHandler", &url]).spawn(); // no shell: an & in the address stays text
   #[cfg(all(unix, not(target_os = "macos")))]
   let r = std::process::Command::new("xdg-open").arg(&url).spawn();
   r.map(|_| ()).map_err(|e| e.to_string())

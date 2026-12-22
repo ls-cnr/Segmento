@@ -443,8 +443,8 @@ input[type="range"] { width: 100%; accent-color: var(--accent); margin: 0; }
 /* standalone app (Tauri): native menu bar and traffic lights */
 body.is-app .menubar { display: none; }
 body.is-app .traffic { visibility: hidden; width: 58px; }
-body.is-app .toolbar { -webkit-app-region: drag; }
-body.is-app .toolbar button, body.is-app .toolbar .tool-palette, body.is-app .toolbar .style-well, body.is-app .toolbar input { -webkit-app-region: no-drag; }
+body.is-mac .toolbar { -webkit-app-region: drag; }
+body.is-mac .toolbar button, body.is-mac .toolbar .tool-palette, body.is-mac .toolbar .style-well, body.is-mac .toolbar input { -webkit-app-region: no-drag; }
 .flash {
   position: fixed; left: 50%; bottom: 44px; transform: translate(-50%, 10px); opacity: 0; pointer-events: none; z-index: 1200;
   background: rgba(30, 30, 32, .9); color: #fff; font-size: 12.5px; padding: 8px 14px; border-radius: 8px; transition: opacity .2s, transform .2s;

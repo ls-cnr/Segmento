@@ -1206,7 +1206,7 @@
       command(key, { binding: p.binding, className: 'field-grid-action', ...p.buttons[index], ariaLabel: p.buttons[index].name, title: p.buttons[index].name })).join('')}</span>`,
     toggles: (keys, p) => `<span class="field-toggles" role="group" ${fieldLabel(p.ariaLabel)}>${keys.map((key, index) => {
       const { icon, name, shortcut } = p.buttons[index];
-      const tip = tr(name) + (shortcut ? ' ' + shortcut : '');
+      const tip = tr(name) + (shortcut ? ' ' + I18n.keys(shortcut) : '');
       return `<button type="button" class="field-toggle" data-toggle="${esc(key)}" aria-pressed="false" title="${esc(tip)}" ${fieldLabel(name)}>${Icons[icon] ?? icon}</button>`;
     }).join('')}</span>`,
     tags: tagsField,

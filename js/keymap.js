@@ -14,7 +14,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
  *
  *   Keymap.mods()            the modifier keys of the four intentions of a drag (js/interact/interact.js):
  *                            { constrain: 'shift', alternate: 'alt', free: 'primary', special: 'shift+alt' }
- *   Keymap.modLabel(intent)  ⇧, ⌥, ⌘ (Ctrl off the Mac), ⇧⌥…
+ *   Keymap.modLabel(intent)  ⇧, ⌥, ⌘, ⇧⌥… (Shift, Alt, Ctrl, Shift+Alt off the Mac)
  *   Keymap.combo(id, def)    the shortcut of a menu item or a tool ('menu:<label>' or 'tool:<id>'): the user's, or def
  *   Keymap.setCombo(id, c)   a new shortcut ('' = none; the default when c is null); the item that had it loses it:
  *                            { ok, took: id of that item or null }
@@ -26,7 +26,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const KEYS = 'segmento.keymap';
   const DEF_MODS = { constrain: 'shift', alternate: 'alt', free: 'primary', special: 'shift+alt' };
   // primary: ⌘ on the Mac, Ctrl elsewhere
-  const GLYPH = { shift: '⇧', alt: '⌥', primary: MAC ? '⌘' : 'Ctrl' };
+  const GLYPH = { shift: '⇧', alt: '⌥', primary: '⌘' };
   const read = (k) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } };
   const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode: this session only */ } };
   // the defaults of the items, registered by who owns them (js/ui.js: menus and tools), to find who has a key
@@ -35,7 +35,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const Keymap = {
     MAC,
     mods() { return { ...DEF_MODS }; },
-    modLabel(intent) { return (DEF_MODS[intent] || '').split('+').map(p => GLYPH[p]).join(''); },
+    modLabel(intent) { return I18n.keys((DEF_MODS[intent] || '').split('+').map(p => GLYPH[p]).join('')); },
     // Whether the event has the keys of an intention (all of them; others may be held too, as before: ⇧⌥ is also ⇧)
     held(e, intent) {
       const has = { shift: !!e?.shiftKey, alt: !!e?.altKey, primary: MAC ? !!e?.metaKey : !!e?.ctrlKey };

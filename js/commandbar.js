@@ -30,8 +30,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const A = () => window.App;
   const tr = (k, p) => I18n.t(k, p);
   const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
-  const KEYS = { constrain: '⇧', alternate: '⌥', free: MAC ? '⌘' : 'Ctrl', special: '⇧⌥' };
+  const KEYS = { constrain: I18n.keys('⇧'), alternate: I18n.keys('⌥'), free: I18n.keys('⌘'), special: I18n.keys('⇧⌥') };
   const CREATE = new Set(['shape', 'text', 'computed', 'object', 'diagram']);
   let held = { constrain: false, alternate: false, free: false, special: false };
   // The stacking order does not change for locked objects (the menus allow it and do nothing).
@@ -315,7 +314,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         const hint = (k, t, data) => `<span class="cb-hint"${data ? ` data-hint="${data}"` : ''}>${k ? `<kbd>${esc(k)}</kbd>` : ''}${esc(t)}</span>`;
         hrow.innerHTML = tracing >= 0 ? hint(tr('hint.click'), tr(tracing ? 'hint.polyNext' : 'hint.polyFirst'), 'poly-add') +
             (tracing >= 3 ? hint(tr('hint.click'), tr('hint.polyClose'), 'poly-close') : '') +
-            (tracing >= 2 ? hint('↩', tr('hint.polyOpen'), 'poly-open') : '') +
+            (tracing >= 2 ? hint(I18n.keys('↩'), tr('hint.polyOpen'), 'poly-open') : '') +
             (tracing ? hint('Esc', tr('hint.polyCancel'), 'poly-cancel') : '')
           : choosing ? `<span class="cb-hint">${esc(Chooser.hint(choosing))}</span><span class="cb-hint"><kbd>Esc</kbd>${esc(tr('hint.esc'))}</span>` : picking ? `<span class="cb-hint">${esc(tr('hint.multipartTool'))}</span><span class="cb-hint"><kbd>Esc</kbd>${esc(tr('hint.finish'))}</span>` : (lead && Object.keys(H).length ? `<span class="cb-hint cb-lead">${esc(tr(lead))}</span>` : '') + Object.entries(H).map(([k, t]) => `<span class="cb-hint" data-intent="${k}"><kbd>${window.Keymap ? Keymap.modLabel(k) : KEYS[k]}</kbd>${esc(t)}</span>`).join('') +
           (creating ? `<span class="cb-hint"><kbd>Esc</kbd>${esc(tr('hint.esc'))}</span>` : '');
