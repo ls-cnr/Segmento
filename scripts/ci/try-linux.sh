@@ -1,20 +1,31 @@
 #!/usr/bin/env bash
 # Opens a document in the installed .deb, sends real keys, takes pictures, closes the window: the app must end.
-set -u
+set -ux
 out=dist/ci/trial; mkdir -p "$out"
 sudo apt-get install -y ./dist/ci/packages/*.deb >/dev/null || exit 1
 xdg-mime query filetype docs/refactoring/U2-zone.oc
-openbox & sleep 1
+openbox > "$out/openbox.txt" 2>&1 & sleep 1
 cp docs/refactoring/U2-zone.oc /tmp/prova.oc
+shot() { import -window root "$out/$1.png"; }
+visible() { xdotool search --onlyvisible --name '^prova' 2>/dev/null | tail -1; }
+waitwin() { for _ in $(seq 40); do [ -n "$(visible)" ] && return 0; sleep .5; done; echo "no visible window"; xwininfo -root -tree; ps aux | grep -iE "segmento|webkit" | head; return 1; }
+bad=0
 segmento /tmp/prova.oc > "$out/app.txt" 2>&1 & pid=$!
-sleep 12; import -window root "$out/1-open.png"
-w=$(xdotool search --onlyvisible --name prova | tail -1); [ -n "$w" ] || w=$(xdotool search --onlyvisible --class segmento | tail -1)
-xdotool windowactivate --sync "$w"; xdotool mousemove 700 780 click 1; sleep 1
-xdotool key ctrl+a; sleep 1; import -window root "$out/2-ctrl-a.png"
-xdotool key ctrl+comma; sleep 1; import -window root "$out/3-settings.png"
-xdotool key Escape; sleep 1; xdotool key --window "$w" alt+F4; sleep 4; import -window root "$out/4-close.png"
-if kill -0 $pid 2>/dev/null; then echo "the app is still running after closing its window"; kill $pid; exit 1; fi
+waitwin || bad=1
+sleep 4; shot 1-open; w=$(visible)
+xdotool getwindowgeometry "$w"
+xdotool windowactivate --sync "$w"; sleep 1; xdotool key ctrl+a; sleep 1; shot 2-ctrl-a-before-click
+xdotool mousemove 600 700 click 1; sleep 1; xdotool key ctrl+a; sleep 1; shot 2-ctrl-a
+xdotool key ctrl+comma; sleep 1; shot 3-settings
+xdotool key Escape; sleep 1; xdotool key alt+F4; sleep 4; shot 4-close
+if kill -0 $pid 2>/dev/null; then echo "the app is still running after closing its window"; kill $pid; bad=1; fi
 # the AppImage starts too
 chmod +x dist/ci/packages/*.AppImage
 APPIMAGE_EXTRACT_AND_RUN=1 ./dist/ci/packages/*.AppImage /tmp/prova.oc > "$out/appimage.txt" 2>&1 & pid=$!
-sleep 15; import -window root "$out/5-appimage.png"; kill -0 $pid || exit 1; kill $pid; true
+waitwin || bad=1
+sleep 4; shot 5-appimage; pkill -f /tmp/appimage_extracted || kill $pid
+if [ $bad = 1 ]; then # what the web view needs here
+  WEBKIT_DISABLE_DMABUF_RENDERER=1 segmento /tmp/prova.oc > "$out/no-dmabuf.txt" 2>&1 & pid=$!
+  waitwin; sleep 3; shot 6-no-dmabuf; kill $pid
+fi
+exit $bad

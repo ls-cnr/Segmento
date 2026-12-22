@@ -121,16 +121,28 @@ fn create_window(app: &AppHandle, open: Option<PathBuf>) -> tauri::Result<Webvie
   state.wins.lock().unwrap().insert(label.clone(), WinInfo { pristine: open.is_none(), pending_open: open, title: "Untitled".into(), ..Default::default() });
 
   // cascade new windows a little, like document windows on macOS
-  let mut pos = (60.0, 40.0);
+  let mut pos: (f64, f64) = (60.0, 40.0);
   if let Some(last) = app.webview_windows().values().filter(|w| w.label() != label).last() {
     if let (Ok(p), Ok(scale)) = (last.outer_position(), last.scale_factor()) {
       let lp = p.to_logical::<f64>(scale);
       pos = (lp.x + 24.0, lp.y + 24.0);
     }
   }
+  // never larger than the screen (a 1366×768 laptop), nor cascaded out of it
+  let mut size: (f64, f64) = (1440.0, 900.0);
+  if let Ok(Some(mon)) = app.primary_monitor() {
+    let (scale, area) = (mon.scale_factor(), mon.work_area());
+    let (free, origin) = (area.size.to_logical::<f64>(scale), area.position.to_logical::<f64>(scale));
+    let title_bar = if MENU_BAR { 0.0 } else { 40.0 }; // the size is the page's: elsewhere the system adds its title bar
+    size = (size.0.min(free.width - 16.0).max(820.0), size.1.min(free.height - title_bar).max(520.0));
+    let on_primary = pos.0 >= origin.x && pos.0 < origin.x + free.width;
+    if on_primary && (pos.0 + size.0 > origin.x + free.width || pos.1 + size.1 + title_bar > origin.y + free.height) {
+      pos = (origin.x + ((free.width - size.0) / 2.0).clamp(0.0, 60.0), origin.y);
+    }
+  }
   let mut b = WebviewWindowBuilder::new(app, &label, WebviewUrl::App("index.html".into()))
     .title("Untitled")
-    .inner_size(1440.0, 900.0)
+    .inner_size(size.0, size.1)
     .min_inner_size(820.0, 520.0)
     .position(pos.0, pos.1)
     .visible(false)

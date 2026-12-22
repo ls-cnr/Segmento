@@ -133,3 +133,13 @@ Questa è anche la strada naturale per arrivare a Windows e Linux. In alternativ
 4. Release `vX.Y.Z` su GitHub con dmg, zip web, manuale e il `.app.tar.gz`; **poi** il push di `gh-pages` con `latest.json` (prima la release, altrimenti l'app scarica un indirizzo che non c'è ancora).
 
 **Provare un aggiornamento prima di pubblicarlo.** `SEGMENTO_UPDATE_URL=<latest.json di prova> SEGMENTO_BUILD_VERSION=<versione> npm run dist` costruisce un'app che legge quel file (anche `http://` locale) e ha un identificativo suo (`local.omniclone.app.updatetrial`), quindi non tocca i dati dell'app vera; con `SEGMENTO_UPDATE_AUTOINSTALL=1` installa da sola quello che trova.
+
+## 11. Pacchetti per tutte le piattaforme (2026-12-22)
+
+`.github/workflows/release.yml` compila per macOS (Apple e Intel), Windows (installer NSIS) e Linux (AppImage e `.deb`), e prova ogni app compilata.
+- **Prova senza pubblicare:** `git push origin refactoring:release-trial`. Pacchetti e immagini restano fra gli «artifacts» dell'esecuzione.
+- **Pubblicazione:** il tag `vX.Y.Z` (uguale alla versione di `package.json`, con `docs/release-notes/X.Y.Z.md`) prepara una release in **bozza**; la si pubblica a mano. Un trattino nella versione (`-beta.1`) la segna come versione di prova.
+- **Firma degli aggiornamenti:** con il segreto `TAURI_SIGNING_PRIVATE_KEY` nel repository i pacchetti sono firmati e la bozza contiene `latest.json`, da copiare in `gh-pages` **dopo** aver pubblicato la release. Senza segreto i pacchetti si fanno lo stesso, ma chi ha già l'app non li riceve come aggiornamento.
+- **Windows:** l'installer chiude subito l'app; per questo il pacchetto si scarica prima e si installa solo dopo le domande sui documenti non salvati.
+- **Linux:** si aggiorna da sola solo l'AppImage; il `.deb` avvisa e apre la pagina della release.
+- **Menu:** solo il Mac ha la barra dei menu nativa. Altrove comandi e scorciatoie sono nella pagina, come nel web.

@@ -33,7 +33,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libssl-dev librsvg2-dev xdg-utils xvfb xdotool openbox imagemagick fonts-liberation
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libssl-dev librsvg2-dev xdg-utils xvfb xdotool x11-utils openbox imagemagick fonts-liberation
       - run: npm ci
       - name: The tag is the version of the app
         if: github.ref_type == 'tag'

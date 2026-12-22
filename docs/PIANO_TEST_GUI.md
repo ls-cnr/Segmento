@@ -1083,3 +1083,15 @@ File: `tests/gui/C6-segni-colore.spec.mjs`. Codice: `js/fields.js` (`colorPopove
 | 63.2 | Un colore chiaro di linea o testo ha un contorno sottile, senza fondo; colori diversi nella selezione multipla |
 | 63.3 | L'interruttore in Impostazioni ▸ Generale riporta i campi di prima, e la scelta resta fra le sessioni |
 | 63.4 | Il secondo clic sul campo chiude il pannello, il terzo lo riapre: colori, forma, carattere, tratteggio; dopo una scelta un clic lo riapre subito |
+
+## 64. Windows e Linux (branch `refactoring`, 2026-12-22)
+
+File: `tests/gui/C7-windows-linux.spec.mjs`. Il sistema è simulato nella pagina; la prova sui sistemi veri la fa `.github/workflows/release.yml` (autotest dell'app compilata, documento aperto, tasti veri, immagini, chiusura).
+
+| # | Caso |
+|---|---|
+| 64.1 | Sul Mac i segni ⌘ ⌥ ⇧ restano; altrove i testi dicono Ctrl, Alt, Shift (`I18n.keys`) |
+| 64.2 | Fuori dal Mac nessun segno del Mac nella finestra, nei Comandi, nella barra e nelle Impostazioni |
+| 64.3 | App per Windows: niente menu nativo né spazio per i pulsanti del Mac; le scorciatoie funzionano nella pagina, Ctrl+S anche da un campo di testo |
+| 64.4 | App per Windows: «Apri recente» e «Salva col nome» nei Comandi |
+| 64.5 | Pacchetti: icona `.ico`, macOS 12, i quattro obiettivi in `latest.json` |

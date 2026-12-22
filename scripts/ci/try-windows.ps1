@@ -19,6 +19,10 @@ $p = Get-Process segmento
 if (!$p) { throw 'the document did not open the app' }
 $sh = New-Object -ComObject WScript.Shell
 $sh.AppActivate($p.Id) | Out-Null; Start-Sleep 1
+[System.Windows.Forms.SendKeys]::SendWait('^a'); Start-Sleep 1; Shot '2-ctrl-a-before-click'
+# a click on the empty sheet, then the same keys
+Add-Type -Namespace W -Name M -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, int e);'
+[W.M]::SetCursorPos(500, 620) | Out-Null; [W.M]::mouse_event(2, 0, 0, 0, 0); [W.M]::mouse_event(4, 0, 0, 0, 0); Start-Sleep 1
 [System.Windows.Forms.SendKeys]::SendWait('^a'); Start-Sleep 1; Shot '2-ctrl-a'
 [System.Windows.Forms.SendKeys]::SendWait('^,'); Start-Sleep 1; Shot '3-settings'
 [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep 1
