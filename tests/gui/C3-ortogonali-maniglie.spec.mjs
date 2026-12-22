@@ -179,4 +179,18 @@ test.describe('60 linee ortogonali, inspector e barra', () => {
     await omni.openPane('geometry');
     await expect(omni.pane('geometry').locator('[data-toggle^="flip"]')).toHaveCount(0);
   });
+
+  test('60.10 da un magnete di un lato la linea esce e arriva ad angolo retto, mai lungo il bordo', async ({ omni, page }) => {
+    const a = await omni.drawShape(80, 100, 100, 60), b = await omni.drawShape(260, 320, 100, 60), l = await omni.drawLine(a.id, b.id);
+    // più distanti in verticale che in orizzontale, agganciate ai lati che si guardano
+    const go = (fp, tp) => page.evaluate(([id, fp, tp]) => { Object.assign(App.find(id), { lineType: 'orthogonal', radius: 0, fromMagnet: null, toMagnet: null, fromPort: fp, toPort: tp }); App.changed(); }, [l.id, fp, tp]);
+    const A = await omni.obj(a.id), B = await omni.obj(b.id), mid = (o) => o.y + o.h / 2, near = (p, x, y) => { expect(p.x).toBeCloseTo(x, 0); expect(p.y).toBeCloseTo(y, 0); };
+    await go({ fx: 1, fy: .5 }, { fx: 0, fy: .5 });
+    let r = await route(page, l.id);
+    expect(r.length).toBe(4); expect(square(r)).toBe(true);
+    near(r[1], (A.x + A.w + B.x) / 2, mid(A)); near(r[2], (A.x + A.w + B.x) / 2, mid(B));
+    await go({ fx: 1, fy: .5 }, { fx: .5, fy: 0 }); // lato destro → lato in alto: un angolo solo
+    r = await route(page, l.id);
+    expect(r.length).toBe(3); near(r[1], B.x + B.w / 2, mid(A));
+  });
 });

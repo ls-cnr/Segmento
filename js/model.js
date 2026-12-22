@@ -683,12 +683,21 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const axisOf = (p, q) => (Math.abs(p.y - q.y) < 0.5 ? 'h' : 'v');
   function dedupe(r) { return r.filter((p, i) => i === 0 || Math.hypot(p.x - r[i - 1].x, p.y - r[i - 1].y) > 0.01); }
 
-  function orthoRoute(P, from, to) {
+  // The direction ('h' or 'v') in which a line leaves the side its end p is fixed on, if q is on that side of the shape.
+  function sideAxis(o, p, q) {
+    const nv = o && outlineNormal(o, p); if (!nv) return null;
+    const ax = Math.abs(nv.x) > .9 ? 'h' : Math.abs(nv.y) > .9 ? 'v' : null;
+    return ax && (ax === 'h' ? nv.x * (q.x - p.x) : nv.y * (q.y - p.y)) > 1 ? ax : null;
+  }
+  // sideA, sideB: the shapes whose magnet or port holds an end; the line leaves and reaches them square to that side.
+  function orthoRoute(P, from, to, sideA, sideB) {
     const n = P.length, a0 = P[0], a1 = P[1];
     let route;
     if (n === 2) {
-      const horiz = Math.abs(a1.x - a0.x) >= Math.abs(a1.y - a0.y);
-      if (horiz) { const mx = (a0.x + a1.x) / 2; route = [a0, { x: mx, y: a0.y }, { x: mx, y: a1.y }, a1]; }
+      const ax = sideAxis(sideA, a0, a1), bx = sideAxis(sideB, a1, a0);
+      const horiz = ax || bx ? (ax || bx) === 'h' : Math.abs(a1.x - a0.x) >= Math.abs(a1.y - a0.y);
+      if (ax && bx && ax !== bx) route = [a0, ax === 'h' ? { x: a1.x, y: a0.y } : { x: a0.x, y: a1.y }, a1];
+      else if (horiz) { const mx = (a0.x + a1.x) / 2; route = [a0, { x: mx, y: a0.y }, { x: mx, y: a1.y }, a1]; }
       else { const my = (a0.y + a1.y) / 2; route = [a0, { x: a0.x, y: my }, { x: a1.x, y: my }, a1]; }
     } else {
       // every control point is a place the route passes through; legs are L-shaped
@@ -891,7 +900,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const legs = orthoShown(P, line.ortho, from, to);
       return { type, P, route: orthoClean([legs[0].a, ...legs.map(l => l.b)]), segs: null, H: null };
     }
-    if (type === 'orthogonal') return { type, P, route: orthoRoute(P, from, to), segs: null, H: null };
+    if (type === 'orthogonal') return { type, P, route: orthoRoute(P, from, to, from ? null : fromShape, to ? null : toShape), segs: null, H: null };
     if (type === 'curved' || type === 'bezier') {
       const bz = type === 'bezier';
       const handleAbs = (i, side) => {

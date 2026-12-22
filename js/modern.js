@@ -32,7 +32,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // The sections each kind of selection shows, in order, are its layout in the registry of kinds (Kinds.layout,
   // phase C4); the sections themselves are descriptions in js/inspector.js.
   // Inspector section titles: js/locales, keys pane.<section id>.
-  const paneKey=id=>'pane.'+(id==='layer-props'?'layer':id==='multipartBox'?'multipart':id),paneName=id=>I18n.has(paneKey(id))?tr(paneKey(id)):id;
+  const paneKey=id=>'pane.'+(id==='layer-props'?'layer':id==='multipartBox'?'multipart':id==='line-connections'?'connections':id),paneName=id=>I18n.has(paneKey(id))?tr(paneKey(id)):id;
   /* Open/closed inspector sections, remembered across sessions for each kind of selection:
    * shape, line, text, group (groups and combined shapes), multi (multiple selection). All open by default except
    * Geometria and Connessioni. */

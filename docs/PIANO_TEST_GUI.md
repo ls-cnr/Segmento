@@ -1030,6 +1030,7 @@ File: `tests/gui/C3-ortogonali-maniglie.spec.mjs`. Codice: `js/model.js` (`line.
 | 60.7 | Percorso: «Angoli» solo per le linee ortogonali, 1 pt per una linea nuova; niente Elimina punto, Punto ad angolo, Rimuovi tutti |
 | 60.8 | Parametri del layout (gerarchico, radiale, ortogonale, classi): etichette e controlli sulla stessa griglia, niente testi tagliati; «Incroci» è un menu con quattro disegni; niente Allinea |
 | 60.9 | «Specchia» è nella barra fra Seleziona e Ordine nel livello, acceso quando la forma è specchiata; non più in Geometria |
+| 60.10 | Da un magnete di un lato la linea ortogonale esce e arriva ad angolo retto, mai lungo il bordo; lati diversi: un angolo solo |
 
 Aggiornati: 3.1.geo-10, 3.3.path-radius, 3.3.path-points (1–4), 3.11.6 (l'allineamento di un file vale ancora), 3.11.15, 3.14.1, 3.14.9, 13.3, 52.3, 58.x (pannello `flip`).
 
@@ -1062,6 +1063,7 @@ File: `tests/gui/C5-ordine-box.spec.mjs`. Codice: `js/inspector.js` (`Inspector.
 | 62.4 | Multipart: un box solo con Riempimento e Tratto (e il testo di un'etichetta); punto piccolo di 7 pt, stesso centro |
 | 62.5 | Le parti di un box restano aperte e il box si chiude intero; più forme hanno gli stessi box uniti, nello stesso ordine; in una linea l'ombra torna da sola |
 | 62.6 | Strumenti Forma, Linea e Testo: lo stile iniziale segue lo stesso ordine |
+| 62.7 | Le proprietà da aggiungere hanno un nome, mai un identificatore: per una linea «+ Connessioni» |
 
 Aggiornati ai box nuovi: 2.1.x, 2.10.1, 2.11.15, 3.2.x, 3.4.4, 3.7.x, 3.9.1, 3.10.x, 3.19.1–2, 12.7, 48.1–2, 52.2, 55.3. `omni.openPane` e `omni.addProperty` trovano da soli il box che contiene una sezione.
 

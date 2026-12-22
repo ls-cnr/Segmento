@@ -3541,3 +3541,17 @@ Dopo la correzione: 3.11.15 e 3.7.3 rilanciati passano in entrambi i browser; la
 | webkit | 1168 | 0 | 1 | 1169 |
 
 **Dopo le prove su GitHub:** scorciatoie riconosciute anche quando il sistema non dà la posizione del tasto (64.6). Suite completa: 1169 OK e nessun difetto in Chromium e in WebKit. Quarta prova dei pacchetti riuscita su macOS (Apple e Intel), Windows e Linux; il pacchetto per Apple silicon, compilato su Intel, è stato avviato sul Mac di sviluppo.
+
+## 2026-12-22 — Manuale e README della 2.0; due difetti trovati facendo le immagini
+
+- **Linee ortogonali da un magnete o una porta di un lato:** se le forme erano più distanti nell'altra direzione, la linea correva lungo il bordo. Ora esce e arriva ad angolo retto (`orthoRoute`, `sideAxis` in `js/model.js`); fra lati di direzione diversa fa un angolo solo. Test 60.10.
+- **Proprietà da aggiungere:** per una linea compariva l'identificatore «line-connections»; ora «Connessioni». Test 62.7.
+- Manuale inglese riscritto (15 capitoli, 10 immagini nuove): link, ancore, ricerca e larghezza su telefono controllati con uno script; l'esempio Lua è stato eseguito nell'app.
+- Non provato: associazione dei file `.oc` su Linux con AppImage e `.deb`.
+
+**Suite completa:** nessun difetto.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1171 | 0 | 1 | 1172 |
+| webkit | 1171 | 0 | 1 | 1172 |

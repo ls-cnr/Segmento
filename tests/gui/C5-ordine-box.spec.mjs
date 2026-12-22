@@ -85,4 +85,15 @@ test.describe('62 Ordine e unione dei box', () => {
     await omni.useTool('line'); expect((await boxes(page)).shown).toEqual(['stroke+', 'path+', 'arrowheads-']);
     await omni.useTool('text'); expect((await boxes(page)).shown).toEqual(['text+', 'textLayout-', 'outline-']);
   });
+
+  test('62.7 le proprietà da aggiungere hanno un nome, mai un identificatore', async ({ omni, page }) => {
+    const a = await omni.drawShape(100, 100, 120, 80), l = await omni.drawLine({ x: 100, y: 300 }, { x: 300, y: 340 });
+    for (const id of [a.id, l.id]) {
+      await pick(page, id);
+      const chips = await page.locator('#add-properties [data-add-property]').evaluateAll(els => els.map(e => [e.dataset.addProperty, e.textContent.replace(/^\+ /, '')]));
+      expect(chips.length).toBeGreaterThan(0);
+      for (const [key, name] of chips) expect(name, key).not.toBe(key);
+    }
+    await expect(page.locator('[data-add-property="line-connections"]')).toHaveText('+ Connessioni');
+  });
 });
