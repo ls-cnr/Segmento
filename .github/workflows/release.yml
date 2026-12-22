@@ -16,7 +16,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { id: macOS-arm64, os: macos-15, bundles: 'app,dmg' }
+          # Apple silicon is built on Intel: GitHub's arm64 machines are often all busy. It cannot run there, so try it on a Mac
+          - { id: macOS-arm64, os: macos-15-intel, bundles: 'app,dmg', target: aarch64-apple-darwin }
           - { id: macOS-x64, os: macos-15-intel, bundles: 'app,dmg' }
           - { id: Windows-x64, os: windows-2022, bundles: nsis }
           - { id: Linux-x64, os: ubuntu-22.04, bundles: 'appimage,deb' }
@@ -33,7 +34,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libssl-dev librsvg2-dev xdg-utils xvfb xdotool x11-utils openbox imagemagick fonts-liberation
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libssl-dev librsvg2-dev xdg-utils xvfb dbus-x11 xdotool x11-utils openbox imagemagick fonts-liberation
       - run: npm ci
       - name: The tag is the version of the app
         if: github.ref_type == 'tag'
@@ -42,15 +43,18 @@ jobs:
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: node scripts/dist.mjs --bundles ${{ matrix.bundles }}
+        run: |
+          if [ -n "${{ matrix.target }}" ]; then rustup target add ${{ matrix.target }}; fi
+          node scripts/dist.mjs --bundles ${{ matrix.bundles }} ${{ matrix.target && format('--target {0}', matrix.target) }}
       - name: Collect the packages
-        run: node scripts/ci/collect.mjs ${{ matrix.id }}
+        run: node scripts/ci/collect.mjs ${{ matrix.id }} ${{ matrix.target }}
       - name: Self-test of the built app
+        if: ${{ !matrix.target }}
         run: bash scripts/ci/selftest.sh
         timeout-minutes: 5
       - name: Try the window (Linux)
         if: runner.os == 'Linux'
-        run: xvfb-run -a -s "-screen 0 1440x900x24" bash scripts/ci/try-linux.sh
+        run: xvfb-run -a -s "-screen 0 1440x900x24" dbus-run-session -- bash scripts/ci/try-linux.sh
       - name: Try the installer and the window (Windows)
         if: runner.os == 'Windows'
         shell: pwsh

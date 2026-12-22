@@ -4,7 +4,7 @@
 import { readdirSync, copyFileSync, mkdirSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 const id = process.argv[2], v = JSON.parse(readFileSync('package.json', 'utf8')).version;
-const bundle = 'src-tauri/target/release/bundle', out = 'dist/ci/packages';
+const bundle = join('src-tauri/target', process.argv[3] || '', 'release/bundle'), out = 'dist/ci/packages';
 mkdirSync(out, { recursive: true });
 let n = 0;
 for (const [dir, ext] of [['dmg', '.dmg'], ['macos', '.app.tar.gz'], ['nsis', '-setup.exe'], ['appimage', '.AppImage'], ['deb', '.deb']]) {

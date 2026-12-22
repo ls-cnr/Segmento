@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Opens a document in the installed .deb, sends real keys, takes pictures, closes the window: the app must end.
+# Needs a session bus of its own (dbus-run-session): on the runner's, GTK waits 30 s for a desktop that is not there.
 set -ux
 out=dist/ci/trial; mkdir -p "$out"
 sudo apt-get install -y ./dist/ci/packages/*.deb >/dev/null || exit 1
