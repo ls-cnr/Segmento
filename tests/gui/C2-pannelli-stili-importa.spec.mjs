@@ -99,7 +99,9 @@ test.describe('59 Pannelli nella barra dei Comandi, stili dell\'app, Importa da�
     await expect(sheet(page).locator('.ex-error')).toContainText('apri una palette'); await expect(go).toBeDisabled();
     await txt.fill('https://coolors.co/cdb4db-ffc8dd-ffafcc-bde0fe-a2d2ff');
     await expect(sheet(page).locator('.si-color')).toHaveCount(5); await expect(sheet(page).locator('.ex-meta')).toHaveText('5 colori');
-    await expect(sheet(page).locator('[data-si-what] option[value="fonts"]')).toBeDisabled();
+    await expect(sheet(page).locator('[data-si-what]'), 'solo palette: niente «Importa:»').toHaveCount(0);
+    await expect(sheet(page).locator('.si-about')).toContainText('Su https://coolors.co si trovano');
+    await expect(sheet(page).locator('.si-about a')).toHaveAttribute('href', 'https://coolors.co'); await expect(sheet(page).locator('.si-about a')).toHaveAttribute('target', '_blank');
     expect(await page.evaluate(() => App.doc.styleKit), 'l\'anteprima non tocca il documento').toBeUndefined();
     await go.click(); await expect(sheet(page)).toHaveCount(0);
     await expect(page.locator('#flash')).toContainText('Stile «Coolors» importato: 5 colori');
@@ -171,7 +173,8 @@ test.describe('59 Pannelli nella barra dei Comandi, stili dell\'app, Importa da�
     await sheet(page).locator('[data-si-tab="coolors"]').click();
     const go = sheet(page).locator('[data-si-go]'), txt = sheet(page).locator('[data-si-text]');
     await txt.fill('https://typespiration.com/design/the-getaway/');
-    await expect(sheet(page).locator('.ex-error')).toContainText('incollali qui');
+    await expect(sheet(page).locator('.ex-error')).toContainText('incollali nella scheda Design Tokens');
+    await sheet(page).locator('[data-si-tab="tokens"]').click();
     await txt.fill('Fonts\nSix Caps (Google Fonts)\nMerriweather (Google Fonts)\nColors\n#111111 Click to copy\n#6016AE Click to copy\n#DD7700');
     await expect(sheet(page).locator('.ex-meta')).toHaveText('3 colori, 2 font'); await go.click();
     await expect(page.locator('#flash')).toContainText('3 colori, 2 font');
@@ -200,5 +203,31 @@ test.describe('59 Pannelli nella barra dei Comandi, stili dell\'app, Importa da�
     };
     await omni.openPanel('styles'); await menu(page, 'import'); await check('.style-import-sheet'); await page.keyboard.press('Escape');
     await page.evaluate(() => Importer.open({ format: 'dot' })); await check('.import-back');
+  });
+
+  test('59.11 importare in uno stile nuovo o al posto di colori e font dello stile in uso', async ({ omni, page }) => {
+    await omni.openPanel('styles'); await menu(page, 'import'); await sheet(page).locator('[data-si-tab="coolors"]').click();
+    const go = sheet(page).locator('[data-si-go]'), txt = sheet(page).locator('[data-si-text]'), into = sheet(page).locator('[data-si-into]'), name = sheet(page).locator('[data-si-name]');
+    await txt.fill('https://coolors.co/264653-2a9d8f'); await expect(go).toBeEnabled(); await expect(into).toHaveValue('new');
+    await name.fill('Mare'); await go.click();
+    const before = await kit(page);
+    // si sostituisce: nome, font e sagome restano, la libreria non riceve stili nuovi
+    await menu(page, 'import'); await txt.fill('https://coolors.co/ff0000-00ff00-0000ff'); await expect(go).toBeEnabled();
+    await expect(into.locator('option[value="replace"]')).toHaveText('Sostituisci in «Mare»');
+    await into.selectOption('replace'); await expect(name).toBeHidden(); await expect(sheet(page).locator('.ex-name')).toHaveText('Mare');
+    await go.click(); await expect(page.locator('#flash')).toContainText('Stile «Mare» aggiornato: 3 colori');
+    const k = await kit(page);
+    expect(k.colors.shared).toEqual(['#ff0000', '#00ff00', '#0000ff']); expect([k.name, k.fonts, k.shapes]).toEqual(['Mare', before.fonts, before.shapes]);
+    expect(await page.evaluate(() => StyleKit.styles().map(x => x.name))).toEqual(['Mare']);
+    await page.locator('#modern-undo').click(); expect((await kit(page)).colors.shared).toEqual(['#264653', '#2a9d8f']);
+    // la scelta c'è in ogni scheda; dai Design Tokens si possono sostituire solo i font
+    await menu(page, 'import'); await sheet(page).locator('[data-si-tab="ase"]').click(); await expect(into).toBeVisible();
+    await sheet(page).locator('[data-si-tab="tokens"]').click();
+    await txt.fill('{"c":{"$type":"color","$value":"#123456"},"f":{"$type":"fontFamily","$value":"Georgia"}}'); await expect(go).toBeEnabled();
+    await sheet(page).locator('[data-si-what]').selectOption('fonts'); await into.selectOption('replace'); await go.click();
+    const f = await kit(page); expect(f.fonts[0]).toBe('Georgia'); expect([f.name, f.colors.shared]).toEqual(['Mare', ['#264653', '#2a9d8f']]);
+    // solo font in un sito di palette: niente da importare
+    await menu(page, 'import'); await sheet(page).locator('[data-si-tab="coolors"]').click();
+    await txt.fill('body { font-family: Georgia; }'); await expect(sheet(page).locator('.ex-error')).toContainText('non ci sono colori'); await expect(go).toBeDisabled();
   });
 });

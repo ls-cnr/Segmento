@@ -1059,7 +1059,15 @@ File: `tests/gui/C5-ordine-box.spec.mjs`. Codice: `js/inspector.js` (`Inspector.
 | 62.2 | Connettore: Tratto e Percorso aperti, il resto da aggiungere; con l'etichetta compaiono Etichetta e Testo |
 | 62.3 | Testo: Geometria chiuso, Testo aperto, gli altri si aggiungono aperti; senza sagoma c'è solo l'ombra delle lettere |
 | 62.4 | Multipart: un box solo con Riempimento e Tratto (e il testo di un'etichetta); punto piccolo di 7 pt, stesso centro |
-| 62.5 | Le parti di un box restano aperte e il box si chiude intero; nella selezione multipla la sezione torna da sola |
+| 62.5 | Le parti di un box restano aperte e il box si chiude intero; più forme hanno gli stessi box uniti, nello stesso ordine; in una linea l'ombra torna da sola |
 | 62.6 | Strumenti Forma, Linea e Testo: lo stile iniziale segue lo stesso ordine |
 
 Aggiornati ai box nuovi: 2.1.x, 2.10.1, 2.11.15, 3.2.x, 3.4.4, 3.7.x, 3.9.1, 3.10.x, 3.19.1–2, 12.7, 48.1–2, 52.2, 55.3. `omni.openPane` e `omni.addProperty` trovano da soli il box che contiene una sezione.
+
+### Selezione multipla e pannello Stili (2026-12-22)
+
+- **2.3.1–2.3.4:** la selezione multipla segue l'ordine della forma, con i box uniti, poi Percorso ed Etichetta se ci sono linee; con sole linee, l'ordine del connettore. I box partono chiusi.
+- **5.16:** il link «Selettore di sistema…» è coperto dal campo colore vero, e il colore scelto lì aggiorna il codice. Che si apra la finestra dei colori del sistema va guardato a mano.
+- **59.6:** Coolors ha descrizione e link al sito, e niente «Importa:».
+- **59.9:** nel browser una pagina di Typespiration si incolla nella scheda Design Tokens.
+- **59.11** (nuovo): importare in uno stile nuovo, o al posto dei colori o dei font dello stile in uso, che tiene nome e sagome; un passo di annulla; nella scheda Coolors un testo senza colori non si importa.

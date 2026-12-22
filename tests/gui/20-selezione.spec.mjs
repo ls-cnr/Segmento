@@ -190,7 +190,7 @@ test.describe('2 Selezione', () => {
       const { a, b, link } = await omni.scene();
       await omni.clickObj(a.id); await omni.clickObj(b.id, { mods: ['Shift'] });
       const p = await omni.linePoint(link.id); await omni.withKeys(['Shift'], () => omni.mouse.click(p.x, p.y));
-      expect(await omni.panes()).toEqual(['geometry', 'fill', 'shadow', 'stroke', 'text', 'textPosition', 'typography', 'path', 'label']);
+      expect(await omni.panes()).toEqual(['geometry', 'stroke', 'fill', 'text', 'textLayout', 'shadows', 'path', 'label']);
       const open = await page.$$eval('#inspector .ins-scroll > .pane:not(.collapsed)', ps => ps.map(p => p.dataset.pane));
       expect(open).toEqual([]);
       await expect(page.locator('#add-properties [data-add-property]')).toHaveCount(0);
@@ -204,13 +204,13 @@ test.describe('2 Selezione', () => {
     test('2.3.2 solo forme: le proprietà delle forme (niente Allinea e Gruppo)', async ({ omni }) => {
       const { a, b, c } = await omni.scene();
       await omni.clickObj(a.id); await omni.clickObj(b.id, { mods: ['Shift'] }); await omni.clickObj(c.id, { mods: ['Shift'] });
-      expect(await omni.panes()).toEqual(['geometry', 'fill', 'shadow', 'stroke', 'text', 'textPosition', 'typography']);
+      expect(await omni.panes()).toEqual(['geometry', 'stroke', 'fill', 'text', 'textLayout', 'shadows']);
     });
     test('2.3.3 forme + testo: tutte le proprietà della forma', async ({ omni }) => {
       const { a, t } = await omni.scene();
       await omni.clickObj(a.id); await omni.clickObj(t.id, { mods: ['Shift'] });
       const panes = await omni.panes();
-      for (const p of ['geometry', 'fill', 'stroke', 'text', 'textShadow']) expect(panes).toContain(p);
+      for (const p of ['geometry', 'fill', 'stroke', 'text', 'textLayout', 'shadows']) expect(panes).toContain(p);
       expect(panes).not.toContain('align');
       expect(panes).not.toContain('path');
       await expect(omni.page.locator('#selection-chips')).toContainText('1 forme');
@@ -222,7 +222,7 @@ test.describe('2 Selezione', () => {
       p = await omni.linePoint(free.id); await omni.withKeys(['Shift'], () => omni.mouse.click(p.x, p.y));
       const panes = await omni.panes();
       expect(panes).not.toContain('align');
-      expect(panes).toEqual(['shadow', 'stroke', 'arrowheads', 'path', 'label', 'text', 'line-connections']);
+      expect(panes).toEqual(['stroke', 'path', 'arrowheads', 'label', 'text', 'shadow', 'line-connections']);
     });
     test('2.3.5 "Misto" quando i valori differiscono', async ({ omni, page }) => {
       const { a, b } = await omni.scene();

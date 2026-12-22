@@ -69,7 +69,11 @@ test.describe('62 Ordine e unione dei box', () => {
     await expect(omni.pane('shadow').locator('.pane-body')).toBeVisible(); await expect(omni.pane('textShadow').locator('.pane-body')).toBeVisible();
     await omni.pane('shadows').locator(':scope > header').click();
     await expect(omni.pane('shadow')).toBeHidden(); await expect(omni.pane('textShadow')).toBeHidden();
+    // più forme: lo stesso box unito; una linea: l'ombra da sola
     await page.evaluate((ids) => App.select(ids, false, { raw: true }), [a.id, b.id]);
+    await expect.poll(async () => (await boxes(page)).shown).toEqual(['geometry-', 'stroke-', 'fill-', 'text-', 'textLayout-', 'shadows-']);
+    expect(await parts(page, 'shadows')).toEqual(['shadow', 'textShadow']);
+    const l = await omni.drawLine({ x: 100, y: 300 }, { x: 300, y: 340 }); await page.evaluate((id) => { const o = App.find(id); o.shadow = { ...o.shadow, type: 'drop' }; App.changed(); }, l.id); await pick(page, l.id);
     await expect(page.locator('#inspector .ins-scroll > [data-pane="shadow"]')).toBeVisible();
     await expect(page.locator('#inspector .ins-scroll > [data-pane="shadow"]')).not.toHaveClass(/sub-pane/);
     await pick(page, a.id);

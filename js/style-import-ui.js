@@ -20,7 +20,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const TABS = [
     { id: 'tokens', label: 'Design Tokens', tag: 'JSON', color: '#1c7ed6', ext: '.json,.css,.txt', rows: 7, placeholder: '{ "brand": { "$type": "color", "$value": "#0a7cff" } }' },
     { id: 'ase', label: 'Adobe ASE', tag: 'ASE', color: '#c2410c', ext: '.ase' },
-    { id: 'coolors', label: 'Coolors', tag: 'HEX', color: '#6741d9', rows: 3, placeholder: 'https://coolors.co/cdb4db-ffc8dd-ffafcc' },
+    { id: 'coolors', label: 'Coolors', tag: 'HEX', color: '#6741d9', rows: 3, only: 'colors', site: 'https://coolors.co', placeholder: 'https://coolors.co/cdb4db-ffc8dd-ffafcc' },
     { id: 'typespiration', label: 'Typespiration', tag: 'Aa', color: '#2b8a3e', rows: 2, placeholder: 'https://typespiration.com/design/…', app: true },
   ];
   const tabs = () => TABS.filter(t => !t.app || !!window.native?.fetchStylePage);
@@ -29,7 +29,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   function open() {
     if ($('.style-import-back', document)) return;
     window.App?.commitTextEdit?.();
-    const st = { tab: tabs().some(t => t.id === last) ? last : 'tokens', what: 'all', name: null, src: Object.fromEntries(TABS.map(t => [t.id, { file: '', text: '', r: null, err: '' }])) };
+    const st = { tab: tabs().some(t => t.id === last) ? last : 'tokens', what: 'all', into: 'new', name: null, src: Object.fromEntries(TABS.map(t => [t.id, { file: '', text: '', r: null, err: '' }])) };
     let gen = 0, timer = 0;
     const back = document.createElement('div');
     back.className = 'modal-back style-import-back';
@@ -42,32 +42,38 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const left = $('.ex-left', back), file = $('[data-si-file]', back), cur = () => st.src[st.tab], tab = () => TABS.find(t => t.id === st.tab);
 
     // What will be imported: the choice, unless what was read has only the other part.
-    const what = () => { const r = cur().r; return !r || (st.what === 'colors' && !r.colors.length) || (st.what === 'fonts' && !r.fonts.length) ? 'all' : st.what; };
+    const what = () => { const r = cur().r; return tab().only || (!r || (st.what === 'colors' && !r.colors.length) || (st.what === 'fonts' && !r.fonts.length) ? 'all' : st.what); };
+    const usable = () => { const r = cur().r; return !!r && (!tab().only || !!r[tab().only].length); };
     function renderLeft() {
       const t = tab(), s = cur();
       back.querySelectorAll('[data-si-tab]').forEach(b => { const on = b.dataset.siTab === st.tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
       const row = (label, body, cls = '') => `<div class="ex-row ${cls}"><span class="ex-label">${esc(tr(label))}</span>${body}</div>`;
-      left.innerHTML = (t.ext ? row('imp.label.file', `<div class="ex-col"><div class="im-filerow"><button class="push" data-si-choose>${esc(tr('imp.chooseButton'))}</button><span class="im-filename">${esc(s.file || tr('imp.noFile'))}</span></div>${t.rows ? '' : `<span class="hint">${esc(tr('sk.imp.hint.' + t.id))}</span>`}</div>`) : '')
+      // a source with a site of its own: what it is and its link, on top
+      left.innerHTML = (t.site ? `<p class="si-about">${esc(tr('sk.imp.about.' + t.id)).replace('{site}', `<a href="${t.site}" target="_blank" rel="noopener noreferrer" data-si-site>${esc(t.site)}</a>`)}</p>` : '')
+        + (t.ext ? row('imp.label.file', `<div class="ex-col"><div class="im-filerow"><button class="push" data-si-choose>${esc(tr('imp.chooseButton'))}</button><span class="im-filename">${esc(s.file || tr('imp.noFile'))}</span></div>${t.rows ? '' : `<span class="hint">${esc(tr('sk.imp.hint.' + t.id))}</span>`}</div>`) : '')
         + (t.rows ? row(t.ext ? 'imp.label.text' : 'sk.imp.link', `<div class="ex-col"><textarea class="im-text" data-si-text rows="${t.rows}" spellcheck="false" aria-label="${esc(tr(t.ext ? 'imp.label.text' : 'sk.imp.link'))}" placeholder="${esc(t.placeholder)}">${esc(s.text)}</textarea><span class="hint">${esc(tr('sk.imp.hint.' + t.id))}</span></div>`) : '')
-        + row('sk.imp.what', `<select class="popup" data-si-what aria-label="${esc(tr('sk.imp.what'))}">${['all', 'colors', 'fonts'].map(v => `<option value="${v}">${esc(tr('sk.imp.what.' + v))}</option>`).join('')}</select>`, 'gap')
+        + (t.only ? '' : row('sk.imp.what', `<select class="popup" data-si-what aria-label="${esc(tr('sk.imp.what'))}">${['all', 'colors', 'fonts'].map(v => `<option value="${v}">${esc(tr('sk.imp.what.' + v))}</option>`).join('')}</select>`, 'gap'))
+        + row('sk.imp.into', `<select class="popup" data-si-into aria-label="${esc(tr('sk.imp.into'))}"><option value="new">${esc(tr('sk.imp.into.new'))}</option><option value="replace">${esc(tr('sk.imp.into.replace', { name: StyleKit.kit.name }))}</option></select>`, t.only ? 'gap' : '')
         + row('sk.imp.styleName', `<input class="field" data-si-name maxlength="56" spellcheck="false" aria-label="${esc(tr('sk.imp.styleName'))}">`);
       result();
     }
     // The right side and the state of the controls that depend on what was read.
     function result() {
       const { r, err } = cur(), w = what(), n = $('[data-si-name]', left), sel = $('[data-si-what]', left);
-      sel.value = w; [...sel.options].forEach(o => { o.disabled = !!r && ((o.value === 'colors' && !r.colors.length) || (o.value === 'fonts' && !r.fonts.length)); });
+      const into = $('[data-si-into]', left), swap = st.into === 'replace'; into.value = st.into;
+      n.closest('.ex-row').hidden = swap; // the style in use keeps its name
+      if (sel) { sel.value = w; [...sel.options].forEach(o => { o.disabled = !!r && ((o.value === 'colors' && !r.colors.length) || (o.value === 'fonts' && !r.fonts.length)); }); }
       n.disabled = !r; if (document.activeElement !== n) n.value = r ? st.name ?? r.name : '';
       const colors = r && w !== 'fonts' ? r.colors : [], fonts = r && w !== 'colors' ? r.fonts : [];
       const missing = fonts.filter(f => !StyleKit.hasFont(f));
-      $('.ex-name', back).textContent = r ? n.value || r.name : '';
+      $('.ex-name', back).textContent = !r ? '' : swap ? StyleKit.kit.name : n.value || r.name;
       $('.ex-meta', back).textContent = r ? StyleKit.importCount(colors, fonts) : '';
       $('.si-preview', back).innerHTML = !r ? `<div class="im-empty">${esc(tr('sk.imp.empty.' + st.tab))}</div>`
         : (colors.length ? `<div class="si-colors">${colors.map(c => `<div class="si-color" title="${esc([c.name, c.hex.toUpperCase()].filter(Boolean).join(' · '))}"><i style="background:${c.hex}"></i><span>${esc(c.name || c.hex.toUpperCase())}</span></div>`).join('')}</div>` : '')
         + (fonts.length ? `<div class="si-fonts">${fonts.map(f => `<div class="si-font${missing.includes(f) ? ' missing' : ''}"><b style="font-family:${esc(Fields.cssFontName(f))}">${esc(f)}</b>${missing.includes(f) ? `<span>${esc(tr('sk.imp.notInstalled'))}</span>` : ''}</div>`).join('')}</div>` : '');
       $('.im-warnings', back).innerHTML = r && r.other ? `<li>${esc(tr('sk.imp.other'))}</li>` : '';
-      const e = $('.ex-error', back); e.textContent = err; e.classList.toggle('err', !!err);
-      $('[data-si-go]', back).disabled = !r;
+      const bad = err || (r && !usable() ? tr('sk.imp.noColors') : ''), e = $('.ex-error', back); e.textContent = bad; e.classList.toggle('err', !!bad);
+      $('[data-si-go]', back).disabled = !usable();
     }
     async function read(reading) {
       const my = ++gen, s = cur(); s.r = null; s.err = ''; st.name = null;
@@ -75,10 +81,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       result();
     }
     function close() { clearTimeout(timer); gen++; back.remove(); removeEventListener('keydown', onKey, true); }
-    function go() { const r = cur().r; if (!r) return; last = st.tab; close(); StyleKit.applyImport(r, { what: what(), name: st.name }); }
+    function go() { const r = cur().r; if (!usable()) return; const opts = { what: what(), name: st.name, replace: st.into === 'replace' }; last = st.tab; close(); StyleKit.applyImport(r, opts); }
     const onKey = (e) => {
       if (e.key === 'Escape') { e.preventDefault(); close(); }
-      else if (e.key === 'Enter' && !e.target.closest?.('textarea, select, button')) { e.preventDefault(); go(); }
+      else if (e.key === 'Enter' && !e.target.closest?.('textarea, select, button, a')) { e.preventDefault(); go(); }
       e.stopPropagation();
     };
     addEventListener('keydown', onKey, true);
@@ -86,6 +92,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     back.addEventListener('click', (e) => {
       const b = e.target.closest('[data-si-tab]');
       if (b) { clearTimeout(timer); gen++; st.tab = b.dataset.siTab; st.name = null; renderLeft(); if (cur().text && !cur().r) read(StyleImport.fromText(cur().text)); return; }
+      if (e.target.closest('[data-si-site]') && window.native?.openExternal) { e.preventDefault(); window.native.openExternal(tab().site); return; }
       if (e.target.closest('[data-si-choose]')) { file.accept = tab().ext; file.value = ''; file.click(); }
       else if (e.target.closest('[data-si-cancel]')) close();
       else if (e.target.closest('[data-si-go]')) go();
@@ -99,6 +106,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     });
     back.addEventListener('change', (e) => {
       if (e.target.matches('[data-si-what]')) { st.what = e.target.value; result(); return; }
+      if (e.target.matches('[data-si-into]')) { st.into = e.target.value; result(); return; }
       const f = e.target === file && file.files[0]; if (!f) return;
       // the file decides the tab, as in Import: an .ase is Adobe's, anything else is read as Design Tokens
       st.tab = /\.ase$/i.test(f.name) ? 'ase' : 'tokens'; Object.assign(cur(), { file: f.name, text: '' });

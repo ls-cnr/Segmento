@@ -249,7 +249,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           <div class="sk-shapes" data-sk-list="shapes">${ks.map(n => `<div class="sk-shape${this.isCustom(n) ? ' custom' : ''}" draggable="true" data-sk-item="${esc(n)}" data-sk-shape="${esc(n)}" title="${esc(this.shapeName(n))}">${this.shapeIconOf(n, 22)}<button type="button" data-sk-remove-shape="${esc(n)}" title="${esc(tr('sk.removeShape', { name: this.shapeName(n) }))}" aria-label="${esc(tr('sk.removeShape', { name: this.shapeName(n) }))}">×</button></div>`).join('')}${avail.length ? `<button type="button" class="sk-shape sk-add-shape" data-sk-action="add-shape" title="${esc(tr('sk.addShape'))}" aria-label="${esc(tr('sk.addShape'))}">${icon('add')}</button>` : ''}</div>
           ${u.pop === 'shape' ? `<div class="sk-pop sk-shape-pop" role="dialog" aria-label="${esc(tr('sk.addShape'))}"><div class="sk-shapes">${avail.map(n => `<button type="button" class="sk-shape${this.isCustom(n) ? ' custom' : ''}" data-sk-add-shape="${esc(n)}" title="${esc(this.shapeName(n))}" aria-label="${esc(this.shapeName(n))}">${this.shapeIconOf(n, 22)}</button>`).join('')}</div></div>` : ''}
           <div class="sk-shape-actions">
-            <button type="button" class="push" data-sk-action="import-shapes">${icon('upload')} ${esc(tr('shp.import'))}</button>
+            <button type="button" class="push" data-sk-action="import-shapes">${icon('download')} ${esc(tr('shp.import'))}</button>
           </div>
           <p class="hint">${esc(tr('shp.hint'))}</p>
           <input type="file" data-sk-shapes-file hidden>
@@ -330,13 +330,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     },
 
     /* «Import from…» (js/style-import-ui.js): what was read becomes the document's style and joins the library.
-       what: 'all', 'colors' or 'fonts'; the parts not imported stay as they are, and so do the shapes. */
+       what: 'all', 'colors' or 'fonts'; the parts not imported stay as they are, and so do the shapes.
+       replace: the colours and fonts take the place of those of the style in use, which keeps its name. */
     importCount: (colors, fonts) => [colors.length && tr(colors.length === 1 ? 'sk.imp.color1' : 'sk.imp.colors', { n: colors.length }), fonts.length && tr(fonts.length === 1 ? 'sk.imp.font1' : 'sk.imp.fonts', { n: fonts.length })].filter(Boolean).join(', '),
-    applyImport(r, { what = 'all', name } = {}) {
+    applyImport(r, { what = 'all', name, replace = false } = {}) {
       const colors = what === 'fonts' ? [] : r.colors, fonts = what === 'colors' ? [] : r.fonts;
       if (!colors.length && !fonts.length) return;
       const app = A(), k = JSON.parse(JSON.stringify(this.kit));
-      if (!this.isDefault()) this.remember(this.kit);
+      if (!replace && !this.isDefault()) this.remember(this.kit);
       if (colors.length) {
         k.colors = { mode: 'shared', shared: colors.map(c => c.hex) };
         k.names = Object.fromEntries(colors.filter(c => c.name).map(c => [c.hex, c.name]));
@@ -344,16 +345,17 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const missing = fonts.filter(f => !hasFont(f));
       // none of its fonts is on this computer: the present ones stay after them
       if (fonts.length) k.fonts = missing.length === fonts.length ? [...new Set([...fonts, ...k.fonts])] : fonts;
-      k.name = (name || r.name).slice(0, 56); const kit = sanitize(k); kit.name = this.freeName(kit.name, kit);
-      app.checkpoint(); app.doc.styleKit = kit; app.changed(); this.remember(kit); this.render();
-      this.flash([tr('sk.imp.done', { name: kit.name, what: this.importCount(colors, fonts) }), missing.length && tr('sk.imp.missing', { fonts: missing.join(', ') }), r.other && tr('sk.imp.other')].filter(Boolean).join(' · '));
+      if (!replace) k.name = (name || r.name).slice(0, 56);
+      const kit = sanitize(k); if (!replace) kit.name = this.freeName(kit.name, kit);
+      this.ui.sel = null; app.checkpoint(); app.doc.styleKit = kit; app.changed(); if (!replace) this.remember(kit); this.render();
+      this.flash([tr(replace ? 'sk.imp.replaced' : 'sk.imp.done', { name: kit.name, what: this.importCount(colors, fonts) }), missing.length && tr('sk.imp.missing', { fonts: missing.join(', ') }), r.other && tr('sk.imp.other')].filter(Boolean).join(' · '));
     },
 
     /* the new-colour pop-up: standard colours, a picker (saturation and value, hue), the hex code */
     newColorPop() {
       const nc = this.ui.nc || (this.ui.nc = { h: 199, s: 0.94, v: 0.91 }), hex = this.ncHex();
       return `<div class="sk-pop sk-color-pop" role="dialog" aria-label="${esc(tr('sk.newColor'))}">
-        <div class="sk-pop-head"><strong>${esc(tr('sk.newColor'))}</strong><button type="button" class="sk-link" data-sk-action="system-color">${esc(tr('sk.systemPicker'))}</button>${Fields.colorInput(' data-sk-system-color hidden', hex)}</div>
+        <div class="sk-pop-head"><strong>${esc(tr('sk.newColor'))}</strong><label class="sk-link sk-system">${esc(tr('sk.systemPicker'))}${Fields.colorInput(` data-sk-system-color aria-label="${esc(tr('sk.systemPicker'))}"`, hex)}</label></div>
         <div class="sk-pop-label">${esc(tr('sk.standardColors'))}</div>
         <div class="sk-std">${STANDARD.map(x => `<button type="button" data-sk-std="${x}" style="background:${x}" title="${x.toUpperCase()}" aria-label="${x.toUpperCase()}"></button>`).join('')}</div>
         <div class="sk-pop-label">${esc(tr('sk.picker'))}</div>
@@ -367,6 +369,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const sv = $('[data-sk-sv]', el); if (!sv) return;
       sv.style.backgroundColor = `hsl(${nc.h},100%,50%)`; const kn = $('.knob', sv); kn.style.left = nc.s * 100 + '%'; kn.style.top = (1 - nc.v) * 100 + '%';
       $('[data-sk-nc-preview]', el).style.background = hex;
+      const sys = $('[data-sk-system-color]', el); if (sys.value !== hex) sys.value = hex;
       const hx = $('[data-sk-nc-hex]', el); if (document.activeElement !== hx) hx.value = hex.toUpperCase();
       const hue = $('[data-sk-hue]', el); if (document.activeElement !== hue) hue.value = Math.round(nc.h);
     },
@@ -431,7 +434,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (action === 'new-color') { u.pop = u.pop === 'color' ? null : 'color'; u.nc = u.sel ? hexHsv(u.sel.hex) : u.nc; u.ncExact = u.sel?.hex || null; this.render(); return; }
       if (action === 'cancel-color') { u.pop = null; this.render(); return; }
       if (action === 'add-color') { this.addColor(this.ncHex()); return; }
-      if (action === 'system-color') { $('[data-sk-system-color]', this.host())?.click(); return; }
       if (action === 'remove-color') {
         const { role, hex } = u.sel || {}; if (!hex) return;
         if (this.kit.colors[role].length < 2) { this.flash(tr('sk.needColor')); return; }
@@ -458,7 +460,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         u.sel = { role, hex: v };
         this.update(k => { k.colors[role] = k.colors[role].map(x => x === hex ? v : x); if (k.names[hex]) { k.names[v] = k.names[hex]; delete k.names[hex]; } }); return;
       }
-      if (t.matches('[data-sk-system-color]')) { u.nc = hexHsv(t.value); u.ncExact = t.value.toLowerCase(); this.paintPicker(); return; }
       if (t.matches('[data-sk-nc-hex]')) { const v = t.value.trim().toLowerCase().replace(/^([0-9a-f]{6})$/, '#$1'); if (HEX.test(v)) { u.nc = hexHsv(v); u.ncExact = v; this.paintPicker(); } else t.value = this.ncHex().toUpperCase(); return; }
       if (t.matches('[data-sk-name]')) { this.commitName(t.value); return; }
       if (t.matches('[data-sk-file]') && t.files[0]) { this.loadFile(t.files[0]); t.value = ''; return; }
@@ -467,6 +468,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     commitName(v) { const u = this.ui; if (!u.renaming) return; u.renaming = false; v = String(v || '').trim(); if (v && v !== this.kit.name) this.update(k => { k.name = v; }); else this.render(); },
     onInput(e) {
       const t = e.target, u = this.ui;
+      // the computer's own picker lies, invisible, over its link: a hidden input does not open it in every browser
+      if (t.matches('[data-sk-system-color]')) { u.nc = hexHsv(t.value); u.ncExact = t.value.toLowerCase(); this.paintPicker(); return; }
       if (t.matches('[data-sk-hue]')) { u.nc.h = +t.value; u.ncExact = null; this.paintPicker(); return; }
       if (t.matches('[data-sk-font-search]')) { u.fontQ = t.value; u.fontI = 0; const pop = $('.sk-font-pop', this.host()); if (pop) { pop.outerHTML = this.fontPop(); const i = $('[data-sk-font-search]', this.host()); i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
     },

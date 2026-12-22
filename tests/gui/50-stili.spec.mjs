@@ -119,7 +119,7 @@ test.describe('5 Stili', () => {
     const r = await omni.drawShape(300, 100, 80, 50);
     await omni.clickObj(r.id); await omni.openPane('shape');
     await expect((await omni.openShapePicker()).locator('[data-shape="Star"]')).toHaveCount(0);
-    await expect(panel(page).locator('[data-sk-action="import-shapes"]'), 'Importa… è attivo (fase 3, sagome personali)').toBeEnabled();
+    await expect(panel(page).locator('[data-sk-action="import-shapes"]'), 'Importa SVG…').toHaveText(/download\s*Importa SVG…/);
   });
 
   test('5.6 Salva su file scarica uno stile .ocstyle con le scelte fatte', async ({ omni, page }) => {
@@ -309,6 +309,11 @@ test.describe('5 Stili', () => {
     await expect(pop.locator('[data-sk-std]')).toHaveCount(32);
     await pop.locator('[data-sk-std="#d3f5dc"]').click();
     await expect(pop.locator('[data-sk-nc-hex]')).toHaveValue('#D3F5DC');
+    // il selettore del computer: il clic sul link cade sul campo vero (un campo nascosto non si apre in ogni browser)
+    const sys = pop.locator('[data-sk-system-color]'), link = await pop.locator('.sk-system').boundingBox();
+    await expect(sys).toHaveValue('#d3f5dc');
+    expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y).matches('[data-sk-system-color]'), [link.x + link.width / 2, link.y + link.height / 2])).toBe(true);
+    await sys.fill('#336699'); await expect(pop.locator('[data-sk-nc-hex]')).toHaveValue('#336699');
     const sv = await pop.locator('[data-sk-sv]').boundingBox();
     await page.mouse.click(sv.x + sv.width - 6, sv.y + 6); // in alto a destra: saturazione e luminosità piene
     const hex = await pop.locator('[data-sk-nc-hex]').inputValue();

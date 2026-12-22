@@ -336,7 +336,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     .box('textLayout', ['textPosition', ['typography', everySimple]])
     // a text without an outline casts only the shadow of its letters, a shape without a text only its own
     .box('shadows', [['shadow', ctx => !ctx.sel.length || ctx.sel.some(o => !o.isText || window.ModernUI.hasOutline(o))],
-      ['textShadow', ctx => !ctx.sel.length || ctx.sel.some(o => o.isText || !!o.text)]])
+      ['textShadow', ctx => !ctx.sel.length || ctx.sel.some(o => o.isText || (o.type !== 'line' && !!o.text))]])
     .box('magnetsConnections', ['magnets', 'connections'])
     .box('outline', ['shape', 'fill', 'stroke']);
 
@@ -358,7 +358,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     .layout('text', { heading: single, sections: [['geometry', 'closed'], ['text', 'open'], ['textLayout', 'opt'], ['outline', 'opt'], ['shadows', 'opt'], ['magnetsConnections', 'opt'], ['action', 'opt'], ['data', 'opt'], ['note', 'opt']] })
     .layout('multi', {
       heading: ctx => ({ title: tr('ins.nObjects', { n: ctx.sel.length }), subtitle: tr('ins.commonProperties'), glyph: 'select_all' }),
-      sections: [['geometry', 'closed', 'nonLine'], ['fill', 'closed', 'nonLine'], ['shadow', 'closed'], ['stroke', 'closed'], ['text', 'closed', 'nonLine'], ['textPosition', 'closed', 'nonLine'], ['typography', 'closed', 'nonLine'], ['textShadow', 'closed', 'anyText'], ['arrowheads', 'closed', 'allLines'], ['path', 'closed', 'anyLine'], ['label', 'closed', 'anyLine'], ['text', 'closed', 'allLines'], ['line-connections', 'closed', 'allLines']],
+// the order of a shape, then what concerns the lines; of only lines, the order of a line
+      sections: [['geometry', 'closed', 'nonLine'], ['stroke', 'closed'], ['path', 'closed', 'allLines'], ['arrowheads', 'closed', 'allLines'], ['label', 'closed', 'allLines'], ['fill', 'closed', 'nonLine'], ['text', 'closed'], ['textLayout', 'closed', 'nonLine'],
+        ['shadows', 'closed', 'nonLine'], ['shadow', 'closed', 'allLines'], ['path', 'closed', 'anyLine'], ['label', 'closed', 'anyLine'], ['line-connections', 'closed', 'allLines']],
     });
 
   window.Inspector = Inspector;

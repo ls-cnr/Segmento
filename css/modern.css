@@ -1003,3 +1003,7 @@ button.sk-shape{cursor:pointer}.sk-shape:hover{border-color:var(--accent);color:
 .pane.sub-pane > .pane-body { display: block; padding: 0 14px 8px; }
 .modern #inspector .sub-pane .irow { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 8px; margin: 8px 0; }
 .modern #inspector .sub-pane .ilabel { width: auto; font-size: 11px; }
+
+/* the computer's colour picker: the real input lies, invisible, over its link */
+.sk-system{position:relative;overflow:hidden}.sk-system input{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;opacity:0;cursor:pointer}.sk-system:focus-within{text-decoration:underline}
+.si-about{margin:2px 0 10px;font-size:11.5px;line-height:1.45;color:var(--text-2)}.si-about a{color:var(--accent)}.style-import-sheet .ex-row[hidden]{display:none}

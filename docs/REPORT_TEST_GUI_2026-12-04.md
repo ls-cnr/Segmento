@@ -3447,3 +3447,20 @@ Dopo la correzione: 3.11.15 e 3.7.3 rilanciati passano in entrambi i browser; la
 
 - 6.5 (chromium): oltre il tempo massimo, instabile da prima; rilanciato passa 4 volte su 4.
 - 62.5 (webkit): il test leggeva l'inspector prima che si ridisegnasse. Corretto: la sezione 62 ripetuta 5 volte passa sempre.
+
+## 2026-12-22 — Selezione multipla nello stesso ordine, ritocchi al pannello Stili (branch `refactoring`)
+
+- **Selezione multipla:** ordine e box uniti della forma, poi Percorso ed Etichetta; con sole linee l'ordine del connettore.
+- **Stili:** il link del selettore di sistema è coperto dal campo colore vero (prima il campo era nascosto e alcuni browser non lo aprivano); «Importa SVG…» con la freccia verso il basso; Coolors con descrizione e link, senza «Importa:»; in ogni scheda «Nuovo stile» o «Sostituisci in «…»».
+- **Non verificato dai test:** la finestra dei colori del sistema, che i test non vedono.
+
+**Test:** nuovo 59.11; aggiornati 2.3.1–2.3.4, 3.7.1c, 5.16, 59.6, 59.9, 62.5.
+
+**Suite completa:** un difetto per browser, lo stesso.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1158 | 1 | 1 | 1160 |
+| webkit | 1158 | 1 | 1 | 1160 |
+
+- 3.7.1c si aspettava i box di prima nella selezione multipla: aggiornato, la sezione 33 passa nei due browser.
