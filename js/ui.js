@@ -257,7 +257,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     ] },
     { label: 'menu.help', items: [
       { label: 'menu.help.keyboardShortcuts', action: () => showShortcuts() },
-      { label: 'menu.help.quickTour', action: () => about() },
     ] },
   ];
   // The menu items are the commands of js/commands.js: MENUS is only the menus' layout from now on (phase C2).
@@ -274,6 +273,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   })) Commands.decorate(id, props);
   // The bar's Duplicate: a copy beside the selection, with the grid of copies open (rows, columns, steps), as after a
   // ⇧⌥ drag; Cancel keeps the one copy. ⌘D (edit.duplicate) stays the quick copy.
+  Commands.define('segmento.credits', { label: 'commands.credits', icon: 'info', group: 'segmento', run: () => about() });
   Commands.define('edit.duplicateGrid', { label: 'cb.duplicateGrid', group: 'edit', order: 998, important: true,
     applies: (sel) => sel.length > 0, enabled: () => !!App.writableLayer(), run: () => App.duplicateGrid() });
   // The inspector's generic buttons (data-cmd): commands too. Their code stays in runCmd until phase C6.
@@ -948,13 +948,17 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     addEventListener('keydown', function k(e) { if (e.key === 'Escape' || e.key === 'Enter') { close(); removeEventListener('keydown', k); } });
     return m;
   }
+  // Credits: from Commands ▸ File ▸ Credits and Segmento ▸ About Segmento
   function about() {
-    modal('Segmento', `<div class="about"><div class="about-icon">${I.shape}</div>
-      <p class="about-description">${esc(tr('about.description'))}</p>
-      <p class="muted">${esc(tr('about.tagline'))}</p>
-      <p><a href="LICENSE" target="_blank" rel="noopener noreferrer">${esc(tr('about.license'))}</a></p>
-      <p class="muted">${esc(tr('about.copyright'))}</p>
-    </div>`);
+    const REPO = 'https://github.com/ls-cnr/Segmento', line = (k, v) => `<dt>${esc(tr(k))}</dt><dd>${v}</dd>`;
+    const m = modal(esc(tr('commands.credits')), `<div class="credits"><img class="credits-icon" src="assets/icon.png" alt="" width="96" height="96">
+      <h2>Segmento</h2><p class="muted">${esc(tr('credits.version', { v: window.APP_VERSION || '' }))}</p>
+      <p>${esc(tr('about.tagline'))}</p>
+      <dl>${line('credits.authorRole', '<strong>Luca Sabatucci</strong>')}${line('credits.agentsRole', 'Claude, ChatGPT')}
+      ${line('credits.source', `<a href="${REPO}" target="_blank" rel="noopener noreferrer" data-credits-repo>github.com/ls-cnr/Segmento</a>`)}
+      ${line('credits.license', `<a href="LICENSE" target="_blank" rel="noopener noreferrer">${esc(tr('about.license'))}</a>`)}</dl>
+      <p class="muted">${esc(tr('about.copyright'))}</p></div>`);
+    m.querySelector('[data-credits-repo]').onclick = (e) => { if (window.native?.openExternal) { e.preventDefault(); window.native.openExternal(REPO); } };
   }
   function showShortcuts() {
     const tk = (t) => t.key ? (window.Keymap ? Keymap.combo('tool:' + t.id, t.key) : t.key) : '';

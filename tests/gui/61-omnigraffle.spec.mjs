@@ -338,7 +338,6 @@ test.describe('7. .graffle', () => {
 
   test('7.8 Comandi ha solo il generico "Esporta…"; .graffle si sceglie tra i formati della finestra Esporta', async ({ omni, page }) => {
     await omni.openPanel('commands');
-    await page.locator('#command-search').fill('Esporta');
     expect((await page.locator('.command-row span:not(.ms)').allInnerTexts()).filter(t => /Esporta/.test(t))).toEqual(['Esporta…']);
     await page.locator('.command-row', { hasText: 'Esporta…' }).click();
     await expect(page.locator('.export-sheet')).toBeVisible();

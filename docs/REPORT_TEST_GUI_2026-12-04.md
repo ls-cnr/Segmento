@@ -3496,3 +3496,20 @@ Dopo la correzione: 3.11.15 e 3.7.3 rilanciati passano in entrambi i browser; la
 |---|---:|---:|---:|---:|
 | chromium | 1163 | 0 | 1 | 1164 |
 | webkit | 1163 | 0 | 1 | 1164 |
+
+## 2026-12-22 — Pannelli che si ritirano, Comandi più asciutto, Crediti, icona nuova (branch `refactoring`)
+
+- **Pannelli di sinistra:** un pulsante in alto a destra li ritira; si riaprono dalla barra.
+- **Comandi:** tolti ricerca, comandi rapidi e sezione Aiuto; «Crediti» è la prima voce.
+- **Crediti:** icona, versione, autore e ruoli, agenti di sviluppo, GitHub, licenza.
+- **Icona:** la versione chiara nuova per app, favicon e Crediti, uguale con tema chiaro e scuro; tolte le icone scure.
+- **Non verificato:** l'icona nell'app costruita (controllata solo la compilazione, `cargo check`).
+
+**Test:** riscritti 0.6.1, 0.7.5, 0.7.6; aggiornati 0.6.2–0.6.4, 0.7.4, 4.4.9, 4.4.11 e i test che usavano la ricerca dei comandi.
+
+**Suite completa:** nessun difetto.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1163 | 0 | 1 | 1164 |
+| webkit | 1163 | 0 | 1 | 1164 |

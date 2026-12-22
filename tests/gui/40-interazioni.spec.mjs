@@ -231,10 +231,10 @@ test.describe('4 Lavoro da utente', () => {
       await omni.clickObj(a.id);
       await omni.choosePaletteColor('fill.color', '#ff9500');
       await omni.openPanel('commands');
-      await page.locator('[data-quick="copy-style"]').click();
+      await page.locator('.command-row', { hasText: 'Copia stile' }).click();
       await expect(page.locator('#flash')).toContainText('Stile copiato');
       await omni.clickObj(b.id);
-      await page.locator('[data-quick="paste-style"]').click();
+      await page.locator('.command-row', { hasText: 'Incolla stile' }).click();
       expect((await omni.obj(b.id)).fill.color).toBe('#ff9500');
       await page.locator('#modern-undo').click();
       expect((await omni.obj(b.id)).fill.color, 'annullabile').not.toBe('#ff9500');
@@ -267,14 +267,14 @@ test.describe('4 Lavoro da utente', () => {
       expect([o.tail, o.headScale, o.tailScale]).toEqual(['filledArrow', 2.5, 1.5]);
       void l1;
     });
-    test('4.4.11 Copia stile dai controlli rapidi e Incolla stile su un\'altra forma', async ({ omni, page }) => {
+    test('4.4.11 Copia stile dal pannello Comandi e Incolla stile su un\'altra forma', async ({ omni, page }) => {
       const a = await omni.drawShape(100, 100, 80, 50), b = await omni.drawShape(300, 100, 80, 50);
       await page.evaluate(id => { const o = App.find(id); o.stroke.width = 4; o.stroke.color = '#0055aa'; App.changed(); }, a.id);
       await omni.clickObj(a.id);
       await omni.openPanel('commands');
-      await page.locator('[data-quick="copy-style"]').click();
+      await page.locator('.command-row', { hasText: 'Copia stile' }).click();
       await omni.clickObj(b.id);
-      await page.locator('[data-quick="paste-style"]').click();
+      await page.locator('.command-row', { hasText: 'Incolla stile' }).click();
       expect((await omni.obj(b.id)).stroke).toMatchObject({ width: 4, color: '#0055aa' });
     });
   });

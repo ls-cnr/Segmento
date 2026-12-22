@@ -433,9 +433,6 @@ input[type="range"] { width: 100%; accent-color: var(--accent); margin: 0; }
 .modal-body { padding: 6px 18px; overflow: auto; font-size: 12.5px; }
 .modal-btns { display: flex; justify-content: flex-end; padding: 10px 14px 14px; }
 .modal-btns .push { min-width: 70px; justify-content: center; }
-.about { text-align: center; }
-.about-icon { display: flex; justify-content: center; color: var(--accent); }
-.about-icon svg { width: 54px; height: 54px; }
 .sc-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 .sc-cols table { width: 100%; border-collapse: collapse; font-size: 12px; align-self: start; }
 .sc-cols th { text-align: left; color: var(--text-3); font-size: 11px; padding: 4px 0; }

@@ -68,7 +68,6 @@ test.describe('50 Correzioni di dicembre (2)', () => {
 
   test('50.4 ER Mermaid senza PK: il primo attributo di ogni entità è la chiave primaria, e il resoconto lo dice', async ({ omni, page }) => {
     await omni.openPanel('commands');
-    await page.locator('#command-search').fill('Importa');
     await page.locator('.command-row', { hasText: 'Importa…' }).first().click();
     await page.locator('.im-fmt', { hasText: 'Mermaid' }).click();
     await page.locator('.im-text').fill(`erDiagram

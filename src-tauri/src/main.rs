@@ -88,16 +88,13 @@ fn test_mode() -> bool {
 /* ---------------- windows ---------------- */
 
 #[cfg(target_os = "macos")]
-fn sync_dock_icon(app: &AppHandle, theme: tauri::Theme) {
+fn set_dock_icon(app: &AppHandle) {
   use objc2::{AnyThread, MainThreadMarker};
   use objc2_app_kit::{NSApplication, NSImage};
   use objc2_foundation::NSData;
   let _ = app.run_on_main_thread(move || {
     let mtm = MainThreadMarker::new().expect("AppKit main thread");
-    let bytes: &[u8] = match theme {
-      tauri::Theme::Dark => include_bytes!("../icons/icon-dark.png"),
-      _ => include_bytes!("../icons/icon.png"),
-    };
+    let bytes: &[u8] = include_bytes!("../icons/icon.png"); // the same in light and dark mode
     if let Some(image) = NSImage::initWithData(NSImage::alloc(), &NSData::with_bytes(bytes)) {
       // AppKit runs on the main thread and retains the application icon.
       unsafe { NSApplication::sharedApplication(mtm).setApplicationIconImage(Some(&image)) };
@@ -138,9 +135,7 @@ fn create_window(app: &AppHandle, open: Option<PathBuf>) -> tauri::Result<Webvie
   }
   let win = b.build()?;
   #[cfg(target_os = "macos")]
-  if let Ok(theme) = win.theme() {
-    sync_dock_icon(app, theme);
-  }
+  set_dock_icon(app);
   // show the window even if the page never reports ready
   if !test_mode() {
     let w = win.clone();
@@ -899,8 +894,6 @@ fn main() {
     ])
     .on_menu_event(|app, ev| on_menu_event(app, ev.id().as_ref()))
     .on_window_event(|win, ev| match ev {
-      #[cfg(target_os = "macos")]
-      WindowEvent::ThemeChanged(theme) => sync_dock_icon(win.app_handle(), *theme),
       WindowEvent::CloseRequested { api, .. } => on_close_requested(win, api),
       WindowEvent::Focused(true) => apply_menu(win.app_handle(), win.label()),
       WindowEvent::Destroyed => {

@@ -197,33 +197,29 @@ test.describe('0 Interfaccia generale', () => {
   });
 
   test.describe('0.6 Pannello Comandi', () => {
-    test('0.6.1 il filtro riduce l\'elenco', async ({ omni, page }) => {
+    test('0.6.1 niente ricerca né comandi rapidi: solo l\'elenco', async ({ omni, page }) => {
       await omni.openPanel('commands');
-      const all = await page.locator('.command-row').count();
-      await page.locator('#command-search').fill('incolla');
-      const filtered = await page.locator('.command-row').count();
-      expect(filtered).toBeGreaterThan(0); expect(filtered).toBeLessThan(all);
+      expect(await page.locator('.command-row').count()).toBeGreaterThan(10);
+      await expect(page.locator('#sidebar input:visible, [data-panel-search], .command-quick')).toHaveCount(0);
     });
     test('0.6.2 "Tutto" seleziona tutti gli oggetti', async ({ omni, page }) => {
       await omni.drawShape(100, 100, 80, 50); await omni.drawShape(300, 100, 80, 50);
       await omni.clickEmpty();
       await omni.openPanel('commands');
-      await page.locator('#command-search').fill('Tutto');
       await page.locator('.command-row', { hasText: /^.*Tutto/ }).first().click();
       expect((await omni.selection()).length).toBe(2);
     });
     test('0.6.3 comandi che richiedono selezione sono disabilitati senza selezione', async ({ omni, page }) => {
       await omni.openPanel('commands');
-      await page.locator('#command-search').fill('Oggetti connessi');
-      const row = page.locator('.command-row').first();
+      const row = page.locator('.command-row', { hasText: 'Oggetti connessi' });
       await expect(row).toBeVisible();
       expect(await row.evaluate(r => r.disabled || r.classList.contains('disabled') || r.getAttribute('aria-disabled') === 'true')).toBe(true);
     });
-    test('0.6.4 "Seleziona connessi" prende i vicini diretti e i connettori', async ({ omni, page }) => {
+    test('0.6.4 "Oggetti connessi" prende i vicini diretti e i connettori', async ({ omni, page }) => {
       const { a, b, c, link } = await omni.scene();
       await omni.clickObj(a.id);
       await omni.openPanel('commands');
-      await page.locator('[data-quick="connected"]').click();
+      await page.locator('.command-row', { hasText: 'Oggetti connessi' }).click();
       expect((await omni.selection()).sort()).toEqual([a.id, b.id, link.id].sort());
       expect(await omni.selection()).not.toContain(c.id);
     });
@@ -254,26 +250,43 @@ test.describe('0 Interfaccia generale', () => {
     test('0.7.4 Comandi: solo comandi implementati, niente "Altri comandi"', async ({ omni, page }) => {
       await omni.openPanel('commands');
       const cats = await page.locator('.command-category h3').allInnerTexts();
-      expect(cats.map(c => c.replace(/^expand_more\s*/, '').trim())).toEqual(['FILE', 'MODIFICA', 'SELEZIONA', 'AIUTO']);
+      expect(cats.map(c => c.replace(/^expand_more\s*/, '').trim())).toEqual(['FILE', 'MODIFICA', 'SELEZIONA']);
       const rows = await page.locator('.command-row span:not(.ms)').allInnerTexts();
       for (const gone of ['Impostazioni', 'Divider', 'Divisore', 'Importa SVG…', 'Esporta .graffle…', 'Diagramma', 'Pennello stile', 'Timbro', 'Magneti', 'Scala', 'Mano', 'Azioni', 'Guide', 'Outline', 'Stili e predefiniti', 'Antenati', 'Discendenti', 'Editor punti']) expect(rows).not.toContain(gone);
       expect(rows).toContain('Importa…'); // implementato il 2026-12-07 (62-importazione)
-      expect(rows).toEqual(expect.arrayContaining(['Importa…', 'Esporta…', 'Scorciatoie da tastiera', 'Presentazione rapida']));
+      expect(rows.slice(0, 2)).toEqual(['Crediti', 'Nuovo']);
+      expect(rows).toContain('Esporta…');
+      for (const gone of ['Scorciatoie da tastiera', 'Presentazione rapida']) expect(rows).not.toContain(gone);
       await expect(page.locator('#command-list')).not.toContainText('Altri comandi');
     });
-    test('0.7.5 Comandi ▸ Aiuto ▸ Scorciatoie da tastiera apre l\'elenco', async ({ omni, page }) => {
+    test('0.7.5 Comandi ▸ Crediti: icona, autore, agenti, GitHub e licenza', async ({ omni, page }) => {
       await omni.openPanel('commands');
-      await page.locator('.command-row', { hasText: 'Scorciatoie da tastiera' }).click();
-      await expect(page.locator('.modal-back').last()).toBeVisible();
+      await page.locator('.command-row').first().click();
+      const m = page.locator('.modal-back').last();
+      await expect(m.locator('.modal-title')).toHaveText('Crediti');
+      await expect(m).toContainText('Luca Sabatucci'); await expect(m).toContainText('Claude, ChatGPT');
+      await expect(m).toContainText(await page.evaluate(() => APP_VERSION));
+      expect(await m.locator('.credits-icon').evaluate(async i => { await i.decode(); return i.naturalWidth; })).toBe(256);
+      await expect(m.locator('[data-credits-repo]')).toHaveAttribute('href', 'https://github.com/ls-cnr/Segmento');
+      await expect(m.locator('a[href="LICENSE"]')).toContainText('GNU GPL v3.0');
+      // nell'app il link si apre nel browser del sistema
+      const url = await page.evaluate(() => { let u = null; const old = window.native; window.native = { openExternal: (x) => { u = x; } }; document.querySelector('[data-credits-repo]').click(); window.native = old; return u; });
+      expect(url).toBe('https://github.com/ls-cnr/Segmento');
+      await page.keyboard.press('Escape'); await expect(m).toHaveCount(0);
     });
-    test('0.7.6 il pannello Livelli non ha la ricerca; Stencil e Comandi tengono la loro', async ({ omni, page }) => {
-      await omni.openPanel('layers');
-      await expect(page.locator('[data-panel-search]')).toBeHidden();
+    test('0.7.6 ogni pannello di sinistra si ritira dal pulsante in alto a destra e si riapre dalla barra; gli Stencil tengono la ricerca', async ({ omni, page }) => {
+      const b = page.locator('[data-panel-collapse]');
+      for (const p of ['layers', 'stencil', 'styles', 'commands']) {
+        await omni.openPanel(p);
+        await expect(b).toBeVisible();
+        const [r, side] = [await b.boundingBox(), await page.locator('#sidebar').boundingBox()];
+        expect(side.x + side.width - (r.x + r.width), p).toBeLessThan(20); expect(r.y - side.y, p).toBeLessThan(20);
+        if (p === 'stencil') await expect(page.locator('#stencil-search')).toBeVisible();
+        await b.click();
+        await expect(page.locator('#sidebar')).toBeHidden();
+        await expect(page.locator(`[data-rail-panel="${p}"]`)).toHaveAttribute('aria-pressed', 'false');
+      }
       await expect(page.locator('#sb-search')).toBeHidden();
-      await omni.openPanel('commands');
-      await expect(page.locator('#command-search')).toBeVisible();
-      await omni.openPanel('stencil');
-      await expect(page.locator('#stencil-search')).toBeVisible();
     });
   });
 

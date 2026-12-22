@@ -15,7 +15,6 @@ test.use({ trace: 'off' });
 /** Apre il pannello da Comandi ▸ Importa… e, se indicata, sceglie la scheda del formato (SVG, DXF / DWG, DOT, Mermaid). */
 async function openImport(omni, page, tab = null) {
   await omni.openPanel('commands');
-  await page.locator('#command-search').fill('Importa');
   await page.locator('.command-row', { hasText: 'Importa…' }).first().click();
   await expect(page.locator('.import-sheet')).toBeVisible();
   if (tab) { await page.locator('.im-fmt', { hasText: tab }).click(); await expect(page.locator('.im-fmt.on > span')).toHaveText(tab); }
@@ -60,7 +59,6 @@ test.describe('8. Importazione da altri formati', () => {
   test.describe('8.1 Pannello', () => {
     test('8.1.1 Comandi ▸ File ha solo il generico «Importa…»; il pannello ha quattro schede', async ({ omni, page }) => {
       await omni.openPanel('commands');
-      await page.locator('#command-search').fill('Importa');
       const rows = (await page.locator('.command-row span:not(.ms)').allInnerTexts()).filter(t => /Importa/.test(t));
       expect(rows).toEqual(['Importa…']);
       await page.locator('.command-row', { hasText: 'Importa…' }).first().click();

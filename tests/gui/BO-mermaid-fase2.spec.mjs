@@ -6,7 +6,6 @@ test.use({ trace: 'off' });
 
 async function openMermaid(omni, page) {
   await omni.openPanel('commands');
-  await page.locator('#command-search').fill('Importa');
   await page.locator('.command-row', { hasText: 'Importa…' }).first().click();
   await expect(page.locator('.import-sheet')).toBeVisible();
   await page.locator('.im-fmt', { hasText: 'Mermaid' }).click();

@@ -105,7 +105,6 @@ test.describe('48 Correzioni di dicembre', () => {
 
   test('48.7 statechart: una transizione non offre l\'etichetta né le punte (le decide il profilo); il doppio clic non la modifica', async ({ omni, page }) => {
     await omni.openPanel('commands');
-    await page.locator('#command-search').fill('Importa');
     await page.locator('.command-row', { hasText: 'Importa…' }).first().click();
     await page.locator('.im-fmt', { hasText: 'Mermaid' }).click();
     await page.locator('.im-text').fill('stateDiagram-v2\n  [*] --> Pronto\n  Pronto --> Attivo : avvia [ok] / log');

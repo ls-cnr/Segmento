@@ -29,6 +29,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     newLayer: s('<path d="M10 3.5 L17 7 L10 10.5 L3 7 Z"/><path d="M3 10.3 L10 13.8 L17 10.3"/><line x1="15.5" y1="13" x2="15.5" y2="18"/><line x1="13" y1="15.5" x2="18" y2="15.5"/>'),
     newCanvas: s('<rect x="3" y="3" width="12" height="12" rx="1.2"/><line x1="15.5" y1="12.5" x2="15.5" y2="18.5"/><line x1="12.5" y1="15.5" x2="18.5" y2="15.5"/>'),
     share: s('<path d="M7 7 L10 4 L13 7"/><line x1="10" y1="4" x2="10" y2="12.5"/><path d="M7.5 9.5 H5.5 V17 H14.5 V9.5 H12.5"/>'),
+    panelClose: s('<rect x="2.5" y="4" width="15" height="12" rx="2.2"/><path d="M7.5 4v12M14 7.5 11.5 10l2.5 2.5"/>'),
     chevronRight: s('<path d="M8 5 L13 10 L8 15"/>'),
     chevronLeft: s('<path d="M12 5 L7 10 L12 15"/>'),
     chevronDown: s('<path d="M5 8 L10 13 L15 8"/>'),
