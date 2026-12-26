@@ -1,6 +1,6 @@
 # Analisi: Segmento e SegmentoMap, due prodotti su un motore
 
-Data: 2026-12-26. Stato: **analisi da approvare**, con le decisioni aperte in §9. Nessuna modifica al codice.
+Data: 2026-12-26. Stato: **analisi da approvare**, con le decisioni aperte in §10. Nessuna modifica al codice.
 
 **SegmentoMap** è un nuovo strumento per disegnare mappe e piante per giochi di ruolo. Nasce da Segmento e ne usa il motore vettoriale. Questo documento dice come far crescere i due prodotti insieme: le correzioni e le novità del motore devono arrivare a entrambi, e ciò che nasce per le mappe deve poter migliorare anche Segmento.
 
@@ -20,7 +20,7 @@ Data: 2026-12-26. Stato: **analisi da approvare**, con le decisioni aperte in §
 
 | Strada | Perché no |
 |---|---|
-| Fork del repository | Ogni correzione va riportata a mano. I due codici divergono e dopo qualche mese il riporto non è più pratico. |
+| Fork senza collegamento | Ogni correzione va riportata a mano. I due codici divergono e dopo qualche mese il riporto non è più pratico. La variante collegata è invece una vera controproposta: §9. |
 | Motore in un repository a parte, come pacchetto | Ogni modifica che tocca motore e applicazione richiede due commit, una pubblicazione e un aggiornamento di versione. Ha senso con più squadre, non con una persona. |
 | SegmentoMap come profilo o plugin dentro Segmento | Le mappe chiedono un'interfaccia propria. Dentro Segmento sarebbero nascoste, e i menu dei diagrammi confonderebbero chi disegna mappe. |
 
@@ -238,14 +238,104 @@ S1, S2 e S3 possono uscire con le normali versioni 2.x di Segmento, insieme a co
 
 ---
 
-## 9. Decisioni aperte
+## 9. Controsoluzione: un repository clone collegato
+
+SegmentoMap sta in un repository suo, `ls-cnr/SegmentoMap`, che nasce come copia di Segmento **con tutta la sua storia**. Quando il motore di Segmento cambia, SegmentoMap importa le modifiche.
+
+### Si può fare?
+
+Sì. Il collegamento è di Git: grazie alla storia comune, Git sa quali modifiche mancano e unisce solo quelle.
+
+| Modo | Come funziona | Adatto? |
+|---|---|---|
+| **Clone con `upstream`** | un repository normale che ha Segmento come secondo remoto | **sì**, è la forma proposta qui |
+| Fork di GitHub | come sopra, più la scritta "forked from" e il pulsante *Sync fork* | in parte: a quanto mi risulta GitHub non permette il fork nello stesso account, servirebbe un'organizzazione (da verificare). Il pulsante non basta quando ci sono conflitti: si passa da una pull request |
+| Repository modello (*template*) | copia i file senza la storia | no: le importazioni successive non avrebbero una base comune |
+
+### Come si lavora
+
+```mermaid
+flowchart LR
+  S[ls-cnr/Segmento, main] -->|merge regolare| M[ls-cnr/SegmentoMap, main]
+  M -->|solo commit sul motore, cherry-pick o pull request| S
+```
+
+Preparazione, una volta sola, nella copia locale di SegmentoMap:
+
+```bash
+git remote add upstream git@github.com:ls-cnr/Segmento.git
+git config remote.upstream.tagOpt --no-tags
+```
+
+A ogni importazione:
+
+```bash
+git fetch upstream
+git switch -c importa-segmento
+git merge upstream/main
+```
+
+Poi si risolvono i conflitti, si lanciano i test e si unisce a `main`. Un workflow può aprire da solo la pull request di importazione, per esempio ogni settimana.
+
+**I tag di Segmento non vanno importati:** un tag `v2.1.0` inviato a SegmentoMap farebbe partire il suo workflow di rilascio, copiato da Segmento. È il motivo di `--no-tags`.
+
+### Regole necessarie
+
+1. **Il motore si modifica in Segmento.** Se una correzione nasce lavorando alle mappe, si porta prima in Segmento e poi si importa.
+2. **Un commit tocca il motore oppure le mappe, mai entrambi.** Altrimenti non si può portare indietro.
+3. **SegmentoMap aggiunge file e cambia il meno possibile quelli esistenti.** I moduli di Segmento che non servono si tolgono dall'elenco dei moduli caricati, non dal disco: cancellarli creerebbe un conflitto ogni volta che Segmento li modifica.
+4. **Si importa spesso**, almeno a ogni versione di Segmento.
+
+### Quanti conflitti aspettarsi
+
+Un conflitto nasce quando entrambi i repository cambiano le stesse righe. Ecco quanto si sono mossi, nei 132 commit dalla 1.0.0 a oggi, i file che SegmentoMap dovrebbe modificare **con la struttura attuale**:
+
+| File | Commit | Perché SegmentoMap lo toccherebbe |
+|---|---:|---|
+| `js/locales/it.js` | 72 | testi degli strumenti nuovi |
+| `js/modern.js` | 49 | barra degli strumenti |
+| `js/app.js` | 42 | strumenti e puntatore |
+| `js/render.js` | 34 | disegno di muri e griglie |
+| `js/ui.js` | 33 | menu |
+| `index.html` | 31 | elenco dei moduli |
+
+Non tutti darebbero un conflitto, ma sono i file più attivi. **Le fasi S2 e S3 riducono molto il problema**, perché strumenti, menu e disegni nuovi finiscono in file propri. S1–S3 servono quindi in entrambe le soluzioni.
+
+C'è poi un rischio che Git non segnala: una modifica al motore si unisce senza conflitti ma rompe le mappe. Lo scoprono solo i test di SegmentoMap, e solo al momento dell'importazione.
+
+### Confronto
+
+| | Repository unico (§2) | Clone collegato |
+|---|---|---|
+| Correzione al motore → SegmentoMap | immediata | alla prossima importazione |
+| Miglioria dalle mappe → Segmento | immediata | commit separato da riportare |
+| Rottura dell'altro prodotto | si vede prima di unire | si vede dopo, all'importazione |
+| README, sito, release, segnalazioni | serve il repository vetrina (D7) | **già separati**, senza token né vetrina |
+| Sorgente allegato alle release (GPL) | da allegare apposta | **già corretto** |
+| Libertà di cambiare SegmentoMap | limitata dal motore comune | **piena**, ma ogni differenza si paga nelle importazioni |
+| Spostamento delle cartelle (S5) | necessario | si può evitare |
+| Lavoro ricorrente | nessuno | importazioni, conflitti, riporti |
+| Se un prodotto si ferma | il suo codice resta e va mantenuto o tolto | l'altro non se ne accorge |
+
+### Valutazione
+
+Il clone collegato è praticabile e risolve meglio la parte pubblica: due prodotti, due repository completi. È più debole sull'obiettivo principale, cioè **migliorie in entrambe le direzioni**: verso SegmentoMap richiede un'operazione periodica, verso Segmento richiede disciplina a ogni commit.
+
+- **Conviene il repository unico** se il motore cambia spesso per tutti e due, come nei primi mesi di SegmentoMap.
+- **Conviene il clone** se SegmentoMap deve prendere una strada molto sua, o se passa a un altro gruppo di sviluppo.
+
+La proposta resta il repository unico con la vetrina. **La scelta però può aspettare:** S1, S2 e S3 si fanno in Segmento e sono uguali nei due casi. Dopo S3 si può provare un clone, contare i conflitti veri e decidere. Passare poi dal repository unico al clone è facile; il contrario costa di più, perché vanno riconciliate le differenze accumulate.
+
+---
+
+## 10. Decisioni aperte
 
 | N. | Domanda | Proposta |
 |---|---|---|
-| D1 | Un solo repository o due per il codice? | uno |
+| D1 | Codice in un repository unico o in un clone collegato (§9)? | repository unico; scelta definitiva dopo S3 |
 | D2 | Estensione delle mappe | `.ocmap`, con lo stesso contenuto di `.oc` |
 | D3 | Da quale fase cominciare | S1, che risolve un problema già presente in Segmento |
 | D4 | Ramo di lavoro dopo la 2.0.0 | chiudere `refactoring` e lavorare su `main` con rami brevi |
 | D5 | Chiave di firma degli aggiornamenti | la stessa per le due applicazioni: un solo segreto da custodire |
 | D6 | Lingue di SegmentoMap | italiano e inglese dall'inizio, come Segmento |
-| D7 | README, sito e release di SegmentoMap | un repository vetrina `ls-cnr/SegmentoMap`, senza codice (§4) |
+| D7 | README, sito e release di SegmentoMap | un repository vetrina `ls-cnr/SegmentoMap`, senza codice (§4); non serve con il clone collegato |
