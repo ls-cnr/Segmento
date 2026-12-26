@@ -1,0 +1,27 @@
+{
+  "version": "2.0.0",
+  "pub_date": "2026-12-26T10:05:29Z",
+  "notes": "## What's new\n\n- **Simple, Rich and Math text**: Markdown written as formatted text and LaTeX formulas, in shapes and line labels; «Fit text to shape».\n- **Gantt** among the models: summaries, milestones, FS/SS/FF/SF dependencies, resource and date columns, Excel export.\n- **Mermaid**: import of nine diagram types and export of seven objects.\n- **Library** for Computed shapes and model profiles.\n- Configurable **keyboard shortcuts**.\n- **Windows and Linux**: the app is now also for these systems. On the Mac it needs macOS 12 or later, on Apple silicon or Intel.\n- **Styles** imported from Design Tokens, Adobe ASE or Coolors, and saved with the document.\n- Redesigned command bar and inspector, pivot object in the selection, moving an image inside its shape.\n- New English **manual** with 15 illustrated chapters.\n- Updates: Segmento tells you when a new version is out and, in the app, installs it.\n\nDocuments stay in the .oc 1.2 format, which Segmento 1.0 opens with a warning.",
+  "notes_it": "## Novità\n\n- **Testo Semplice, Ricco e Formula**: Markdown scritto come testo formattato e formule LaTeX, nelle forme e nelle etichette; «Adatta il testo alla forma».\n- **Gantt** fra i modelli: riepiloghi, traguardi, dipendenze FS/SS/FF/SF, colonne di risorse e date, esportazione Excel.\n- **Mermaid**: importazione di nove tipi di diagramma ed esportazione di sette oggetti.\n- **Libreria** per le forme Computed e per i profili dei modelli.\n- **Scorciatoie da tastiera** configurabili.\n- **Windows e Linux**: l'app è disponibile anche per questi sistemi. Sul Mac serve macOS 12 o successivo, con processore Apple o Intel.\n- **Stili** importati da Design Tokens, Adobe ASE o Coolors, e salvati con il documento.\n- Barra dei Comandi e inspector rinnovati, oggetto perno nella selezione, spostamento dell'immagine nella forma.\n- Nuovo **manuale** in inglese, con 15 capitoli illustrati.\n- Aggiornamenti: Segmento avvisa quando c'è una versione nuova e, nell'app, la installa.\n\nI documenti restano nel formato .oc 1.2, che Segmento 1.0 apre con un avviso.",
+  "release": "https://github.com/ls-cnr/Segmento/releases/tag/v2.0.0",
+  "web": "https://ls-cnr.github.io/Segmento/app/2.0/",
+  "manual": "https://ls-cnr.github.io/Segmento/2.0/",
+  "platforms": {
+    "darwin-aarch64": {
+      "url": "https://github.com/ls-cnr/Segmento/releases/download/v2.0.0/Segmento-2.0.0-macOS-arm64.app.tar.gz",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTbjhDUmNwTW9kZlNNQTYvS1BTVnNuaTdPL0tldW1NOWI3cjdsRGVZcVNnZGFyYzJrUEdYQk84T3Ric2FmNXE3a1h2aTQzbXFhbkszRy8rRzZVb3pJSlZ1SHY1U2RGUkFBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4Mjc5NDkxCWZpbGU6U2VnbWVudG8uYXBwLnRhci5negl2ZXJzaW9uOjIuMC4wClFaWlg4Mm5odTRmTDVzRHBCZHh3S0dKM1BCUWk5enFlb3k1OXdCcENCb1Rmb29McWhWbXdpL3R6SjBCM1ZMNFB2akc0WVl5OHhnUjNKSHA3YStOSkJBPT0K"
+    },
+    "darwin-x86_64": {
+      "url": "https://github.com/ls-cnr/Segmento/releases/download/v2.0.0/Segmento-2.0.0-macOS-x64.app.tar.gz",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTbjhDUmNwTW9kZllnUDFCdWpDcWZ4ZnllZVZGcitHVnNTUW1KaUhpMS9CQ0xWb1N1aUVHZ1BuOHlNcnFNalVyQ2w1ZEdTZm4rOTZLa2pidm1tYkVwKy9jSllKU0lyd2dzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4Mjc5Mzc3CWZpbGU6U2VnbWVudG8uYXBwLnRhci5negl2ZXJzaW9uOjIuMC4wCk80ZmFYZkhjWXJwY1JraWNabVYweUZpazQwS001OEJCNWlqenVZQ2YvZVAyeDFwR1NueGdnbzAxV2ptTVlBWDBWQTFYN1FNU3ppYm1JcmhMV2JuZEJ3PT0K"
+    },
+    "windows-x86_64": {
+      "url": "https://github.com/ls-cnr/Segmento/releases/download/v2.0.0/Segmento-2.0.0-Windows-x64-setup.exe",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTbjhDUmNwTW9kZlZEd1FjM1NDYXNhTVp0WGp4UVFuTEVvMVNqZ2s4SkR6SFQ3SHVhOUV3cjk2UFRsQ01BY3RmQlZKd1dBOXNWaFFXZk5jcmhpc1NkOXhFRm5aVVh2SkF3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4Mjc4OTkzCWZpbGU6U2VnbWVudG9fMi4wLjBfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjIuMC4wCm5oRVIxTS9tREFQMTR5TWRvdzJJemNEWnR6NlhlRTYzZ1VMbTQ3Yzd0K0c3Mmg5aTdoUERuKzlLOHBUTEhTSkZaZ2VFVzFobnhHdFV1dE9uNDJ1dERnPT0K"
+    },
+    "linux-x86_64": {
+      "url": "https://github.com/ls-cnr/Segmento/releases/download/v2.0.0/Segmento-2.0.0-Linux-x64.AppImage",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTbjhDUmNwTW9kZlhKdDVZZ0RvK3lSaHluMDYzZ2Nxd0I1RTJBN1RWZFZoMGN2b1hOK1FiUEEwdWtKR3k4R0FHb014Z0VKUVd6Sis4aHVUSjJhb3d2WVF3eTBCWnVWRHdRPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4Mjc5MDI5CWZpbGU6U2VnbWVudG9fMi4wLjBfYW1kNjQuQXBwSW1hZ2UJdmVyc2lvbjoyLjAuMApCOVIvdjloWmhWdmFQL1FQNEcxY3pRRDV4Z056V0dwY2QwWnVvYjVGckFoeFB4bWlsR0daekx4NUx0Y2IvaFduSDBvR1lxbVppeGoxU2JrZkFkdk9CUT09Cg=="
+    }
+  }
+}
