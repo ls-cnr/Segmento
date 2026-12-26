@@ -812,7 +812,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     });
     objs[catalogId - 1] = `<< /Type /Catalog /Pages ${pagesId} 0 R >>`;
     objs[pagesId - 1] = `<< /Type /Pages /Kids [${pageIds.map(i => `${i} 0 R`).join(' ')}] /Count ${pageIds.length} >>`;
-    const info = add(`<< /Title ${utf16hex(App.doc.title || 'Untitled')} /Producer ${utf16hex('Segmento')} /Creator ${utf16hex('Segmento')}${App.doc.info && App.doc.info.authors ? ` /Author ${utf16hex(App.doc.info.authors)}` : ''}${App.doc.info && App.doc.info.subject ? ` /Subject ${utf16hex(App.doc.info.subject)}` : ''} >>`);
+    const info = add(`<< /Title ${utf16hex(App.doc.title || 'Untitled')} /Producer ${utf16hex(Product.name)} /Creator ${utf16hex(Product.name)}${App.doc.info && App.doc.info.authors ? ` /Author ${utf16hex(App.doc.info.authors)}` : ''}${App.doc.info && App.doc.info.subject ? ` /Subject ${utf16hex(App.doc.info.subject)}` : ''} >>`);
     // serialise
     const b = new Buf(1 << 16);
     b.str('%PDF-1.4\n%\xe2\xe3\xcf\xd3\n');
@@ -886,7 +886,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       body += 'grestore\n';
     });
     const bw = Math.ceil(W), bh = Math.ceil(H);
-    const head = `%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 0 0 ${bw} ${bh}\n%%HiResBoundingBox: 0 0 ${pn(W)} ${pn(H)}\n%%Creator: Segmento\n%%Title: ${title.replace(/[\r\n]/g, ' ')}\n%%CreationDate: ${new Date().toISOString()}\n%%LanguageLevel: 3\n%%Pages: 1\n%%EndComments\n%%BeginProlog\n` +
+    const head = `%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 0 0 ${bw} ${bh}\n%%HiResBoundingBox: 0 0 ${pn(W)} ${pn(H)}\n%%Creator: ${Product.name}\n%%Title: ${title.replace(/[\r\n]/g, ' ')}\n%%CreationDate: ${new Date().toISOString()}\n%%LanguageLevel: 3\n%%Pages: 1\n%%EndComments\n%%BeginProlog\n` +
       `/OCRE { findfont dup length dict begin { 1 index /FID ne { def } { pop pop } ifelse } forall /Encoding ISOLatin1Encoding def currentdict end definefont pop } bind def\n%%EndProlog\n%%Page: 1 1\nsave\n` +
       [...usedFonts].map(f => `/${f}-L1 /${f} OCRE\n`).join('');
     return latin1(head + body + 'restore\nshowpage\n%%EOF\n');
@@ -1043,7 +1043,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   }
 
   /* =================== the export sheet =================== */
-  const OPT_KEY = 'omniclone.export.v1';
+  const OPT_KEY = Product.key('omniclone.export.v1');
   function loadOpts() {
     let o = {};
     try { o = JSON.parse(localStorage.getItem(OPT_KEY)) || {}; } catch (e) { /* ignore */ }

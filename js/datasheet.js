@@ -105,9 +105,8 @@
       if (!o) return;
       if (e.target.closest('[data-sheet-swap]')) { swap(o); return; }
       if (e.target.closest('[data-sheet-csv]')) {
-        const input = document.createElement('input'); input.type = 'file'; input.accept = '.csv,.tsv,.txt,text/csv,text/plain';
-        input.onchange = async () => { const f = input.files[0]; if (!f) return; const cells = parseTable(await f.text()); if (!cells || !replaceAll(o, cells)) msg(tr('data.noTable')); else msg(''); };
-        input.click(); return;
+        App.pickFile('.csv,.tsv,.txt,text/csv,text/plain', async (f) => { const cells = parseTable(await f.text()); if (!cells || !replaceAll(o, cells)) msg(tr('data.noTable')); else msg(''); });
+        return;
       }
       if (e.target.closest('[data-sheet-paste]')) {
         let text = '';

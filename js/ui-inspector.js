@@ -724,11 +724,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       native.pickImage(edit.extensions).then(edit.load).catch(edit.showError);
       return;
     }
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = edit.extensions.map(ext => '.' + ext).join(',');
-    input.onchange = () => edit.load(input.files[0]);
-    input.click();
+    App.pickFile(edit.extensions.map(ext => '.' + ext).join(','), edit.load);
   }
 
   // ---- refreshing ----

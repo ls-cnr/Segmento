@@ -14,7 +14,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 (function () {
   const M = window.Model, R = window.Render;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const DEFAULTS_KEY = 'omniclone.defaults.v1';
+  const DEFAULTS_KEY = Product.key('omniclone.defaults.v1');
   const tr = (k, p) => I18n.t(k, p);
 
   const App = window.App = {

@@ -262,7 +262,7 @@ export const diagrams = [
       { name: 'Interfaccia di Segmento', x: 0, y: 0, color: MOD, stereotype: 'ui, modern, inspector…', ops: ['barra, pannelli, schede'] },
       { name: 'segmento-shell.js', x: 0, y: 180, color: MOD, ops: ['Shell.use({ … })'] },
       { name: 'Shell', x: 400, y: 160, color: REG, stereotype: 'js/shell.js', ops: ['+ use(risposte)', '+ shortcut(e)', '+ refreshBar(), placeBar(el)', '+ refreshPanels()', '+ open(), saveAll()', '+ overlay(), sizeNote()'] },
-      { name: 'App, Render, Layout, Tools…', x: 400, y: 440, color: REG, stereotype: 'core.json: 52 file', ops: ['disegno, gesti, Annulla', 'file .oc, esportazione'] },
+      { name: 'App, Render, Layout, Tools…', x: 400, y: 440, color: REG, stereotype: 'core.json: 53 file', ops: ['disegno, gesti, Annulla', 'file .oc, esportazione'] },
       { name: 'Interfaccia delle mappe', x: 800, y: 0, color: USE, stereotype: 'SegmentoMap', ops: ['stanze, muri, porte'] },
       { name: 'segmentomap-shell.js', x: 800, y: 180, color: USE, stereotype: 'SegmentoMap', ops: ['Shell.use({ … })'] },
     ],

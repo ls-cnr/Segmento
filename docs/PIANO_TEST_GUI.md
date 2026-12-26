@@ -1200,3 +1200,5 @@ File: `tests/gui/CE-core.spec.mjs`. Codice: `core.json`, `js/shell.js`, `js/segm
 | 71.5 | `core.json`: file esistenti, stesso ordine di `index.html` |
 | 71.6 | Il confine: nessun file del core nomina un oggetto definito fuori dal core |
 | 71.7 | In Segmento: misure uguali nel riquadro e coordinate nella barra di stato |
+| 71.8 | Un'altra app (`window.PRODUCT`): nome nei file, estensione, preferenze proprie; quelle di Segmento restano |
+| 71.9 | La finestra di scelta di un file: l'elemento resta nella pagina fino alla scelta, poi sparisce |

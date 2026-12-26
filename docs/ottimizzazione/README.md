@@ -111,7 +111,7 @@ La Factory con tipi registrati (`Objects.define`) e il Builder previsti dall'ana
 
 ## F6 – Il core senza interfaccia
 
-Il core è l'insieme dei file che SegmentoMap importerà. L'elenco è in [core.json](../../core.json): 52 script e un foglio di stile.
+Il core è l'insieme dei file che SegmentoMap importerà. L'elenco è in [core.json](../../core.json): 53 script e un foglio di stile.
 
 - **`Shell` (`js/shell.js`):** tutto ciò che il core chiede all'applicazione sta in un oggetto solo: scorciatoie, barra, pannelli, schede, altri formati, scelte degli strumenti. Ogni voce ha una risposta predefinita innocua, quindi il core funziona anche da solo.
 - **Le risposte di Segmento** sono in `js/segmento-shell.js`. SegmentoMap avrà un file uguale, con le sue.
@@ -132,3 +132,7 @@ Il core è l'insieme dei file che SegmentoMap importerà. L'elenco è in [core.j
 **Cambia per chi usa Segmento:** nel riquadro delle misure, «= 3 oggetti» è ora tradotto in inglese. Era scritto sempre in italiano.
 
 **Restano fuori dal core:** l'inspector e i suoi campi (`js/inspector.js`, `js/fields.js`), utili anche a SegmentoMap ma ancora legati agli stili di Segmento; il pannello di esportazione, che sta in `js/export.js` ma senza gli stili di Segmento non è presentabile; l'importazione; i parametri dei layout in `js/modern.js` e i menu del clic destro in `js/ui.js`, che sono interfaccia.
+
+**Identità (parte di F7).** `Product` (`js/product.js`) contiene nome, estensione e prefisso delle preferenze. Un'altra app li dichiara in `window.PRODUCT` prima di caricare il core (test 71.8).
+
+**Difetto trovato e corretto:** nel browser, «Apri» a volte non apriva la finestra di scelta del file, perché l'elemento creato per aprirla poteva essere eliminato prima. Ora resta nella pagina fino alla scelta (`App.pickFile`), anche per le immagini e per i dati delle forme Computed. Riguarda solo i browser senza la finestra di sistema moderna, come Safari e Firefox; l'app installata usa un'altra strada.

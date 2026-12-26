@@ -21,7 +21,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
  * The choice is stored per user (localStorage) and is shared by every window: changing it in one window
  * changes all of them at once, without a restart. */
 (function () {
-  const STORE = 'segmento.lang', DEFAULT = 'en';
+  const STORE = Product.key('segmento.lang'), DEFAULT = 'en';
   const tables = window.SegmentoLocales || {};
   const LANGUAGES = { en: 'English', it: 'Italiano' }; // each language in its own name
   const read = () => { try { return localStorage.getItem(STORE); } catch (e) { return null; } };

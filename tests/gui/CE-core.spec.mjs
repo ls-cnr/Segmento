@@ -7,11 +7,11 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const read = (f) => readFileSync(root + f, 'utf8');
 const core = JSON.parse(read('core.json'));
-const html = (dir = '', more = '') => `<!DOCTYPE html><html><head><meta charset="utf-8"><base href="/">
+const html = (dir = '', more = '', product = '') => `<!DOCTYPE html><html><head><meta charset="utf-8"><base href="/">
   ${core.styles.map(f => `<link rel="stylesheet" href="${dir}${f}">`).join('')}<style>html,body{height:100%;margin:0}</style></head>
   <body data-tool="select"><div id="scroller" class="scroller" style="position:absolute;inset:0"><div id="stage" class="stage">
   <svg id="paper" xmlns="http://www.w3.org/2000/svg"><g id="content"></g><g id="overlay"></g></svg>
-  <div id="text-editor" class="text-editor" contenteditable="true" spellcheck="false"></div></div></div><div id="measure" class="measure"></div>
+  <div id="text-editor" class="text-editor" contenteditable="true" spellcheck="false"></div></div></div><div id="measure" class="measure"></div>${product && `<script>window.PRODUCT=${product}</script>`}
   ${core.scripts.map(f => `<script src="${dir}${f}"></script>`).join('')}<script>${more};App.init()</script></body></html>`;
 
 // La pagina con la sola area di disegno; gli errori non attesi fanno fallire il caso
@@ -20,8 +20,8 @@ const test = base.extend({
     const errors = [];
     page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
     page.on('dialog', d => d.accept());
-    await use(async (dir, more) => {
-      await page.route('**/solo-core.html', r => r.fulfill({ contentType: 'text/html', body: html(dir, more) }));
+    await use(async (dir, more, product) => {
+      await page.route('**/solo-core.html', r => r.fulfill({ contentType: 'text/html', body: html(dir, more, product) }));
       if (dir) await page.route(`**/${dir}**`, r => r.fulfill({ path: root + new URL(r.request().url()).pathname.slice(1 + dir.length) }));
       await page.goto('/solo-core.html'); await page.waitForFunction(() => window.App?.doc);
     });
@@ -83,10 +83,29 @@ test.describe('71 Il core senza interfaccia', () => {
     expect(await page.evaluate(() => { try { Shell.use({ sbagliata() {} }); } catch (e) { return e.message; } })).toContain('sbagliata');
   });
 
+  test('71.8 un\'altra app ha il suo nome nei file, la sua estensione e le sue preferenze, senza toccare quelle di Segmento', async ({ page, open }) => {
+    await page.addInitScript(() => { if (!localStorage.getItem('segmento.lang')) localStorage.setItem('segmento.lang', 'it'); });
+    await open('', '', `{ name: 'Mappe', ext: 'ocmap', store: 'mappe/' }`);
+    const r = await page.evaluate(async () => {
+      I18n.setLang('en'); App.saveCurrentAsDefaults(); Keymap.setCombo('tool:shape', 'k'); App.addObject(App.makeShape(10, 10, 50, 50));
+      const z = OgClone.zipRead(await App.documentBytes()), dec = new TextDecoder();
+      const opt = { area: 'document', transparent: false, includeNonPrinting: false, resolution: 72, resUnit: 'in', quality: .8, notes: false, pretty: false, sizes: [{ scale: 100, suffix: '' }] };
+      const text = async (format) => new TextDecoder('latin1').decode((await Exporter.generate({ ...opt, format }))[0].data);
+      return { keys: Object.keys(localStorage).sort(), lang: localStorage.getItem('segmento.lang'), app: JSON.parse(dec.decode(await OgClone.entryBytes(z.get('manifest.json')))).generator.app, eps: /%%Creator: Mappe/.test(await text('eps')) };
+    });
+    expect(r.lang).toBe('it'); expect(r.keys.filter(k => k !== 'segmento.lang').length).toBeGreaterThanOrEqual(2);
+    expect(r.keys.filter(k => !k.startsWith('mappe/'))).toEqual(['segmento.lang']); expect(r.eps).toBe(true);
+    expect(r.app).toBe('Mappe');
+    const got = page.waitForEvent('download'); // senza la finestra di salvataggio del browser
+    await page.evaluate(() => { delete window.showSaveFilePicker; window.showSaveFilePicker = undefined; App.doc.title = 'Cripta'; App.saveFile(); });
+    expect((await got).suggestedFilename()).toBe('Cripta.ocmap');
+    expect(await page.evaluate(() => ['Cripta.ocmap', 'a.b.OC', 'x.ogclone', 'nota.txt'].map(Product.withoutExt))).toEqual(['Cripta', 'a.b', 'x', 'nota.txt']);
+  });
+
   test('71.5 core.json: i file esistono e hanno lo stesso ordine di index.html', () => {
     const scripts = [...read('index.html').matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
     expect(core.scripts).toEqual(scripts.filter(f => core.scripts.includes(f)));
-    for (const f of [...core.scripts, ...core.styles, ...core.lazy]) expect(existsSync(root + f), f).toBe(true);
+    for (const f of [...core.scripts, ...core.styles, ...core.lazy, ...core.notices]) expect(existsSync(root + f), f).toBe(true);
     const styles = [...read('index.html').matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(m => m[1]);
     expect(styles.slice(0, core.styles.length)).toEqual(core.styles);
   });
@@ -114,4 +133,15 @@ omniTest('71.7 in Segmento le risposte sono le sue: la barra dei Comandi, le mis
   await expect(page.locator('#overlay text', { hasText: /= \d+ oggetti/ })).toHaveCount(1);
   await page.mouse.up();
   await expect(page.locator('#status-coords')).toHaveText(/\d+, \d+/);
+});
+
+omniTest('71.9 scegliere un file: l\'elemento resta nella pagina fino alla scelta, poi sparisce', async ({ page }) => {
+  await page.evaluate(() => { delete window.showOpenFilePicker; window.showOpenFilePicker = undefined; });
+  const fc = page.waitForEvent('filechooser');
+  await page.evaluate(() => { App.openFile(); });
+  const chooser = await fc; expect(await page.locator('body > input[type=file]').count()).toBe(1);
+  const bytes = await page.evaluate(async () => { const d = Model.newDocument(); d.title = 'x'; return [...await App.documentBytes(d)]; });
+  await chooser.setFiles({ name: 'Cripta.oc', mimeType: '', buffer: Buffer.from(bytes) });
+  await expect(page.locator('body > input[type=file]')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => App.doc.title)).toBe('Cripta');
 });

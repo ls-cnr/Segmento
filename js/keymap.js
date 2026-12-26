@@ -23,7 +23,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 (function () {
   'use strict';
   const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
-  const KEYS = 'segmento.keymap';
+  const KEYS = Product.key('segmento.keymap');
   const DEF_MODS = { constrain: 'shift', alternate: 'alt', free: 'primary', special: 'shift+alt' };
   // primary: ⌘ on the Mac, Ctrl elsewhere
   const GLYPH = { shift: '⇧', alt: '⌥', primary: '⌘' };

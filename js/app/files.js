@@ -17,7 +17,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const App = window.App, M = window.Model, R = window.Render;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const tr = (k, p) => I18n.t(k, p);
-  const baseName = (p) => String(p || 'Untitled').split(/[\\/]/).pop().replace(/(\.oc|\.ogclone|\.graffle)?(\.json)?$/i, '') || 'Untitled';
+  const baseName = (p) => Product.withoutExt(String(p || 'Untitled').split(/[\\/]/).pop().replace(/\.json$/i, '')).replace(/\.graffle$/i, '') || 'Untitled';
   Object.assign(App, {
     /* ----- files ----- */
     // A snapshot of the document (to compare states); the file itself is written by documentBytes.
@@ -136,16 +136,23 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const openIt = (bytes, h, name) => Shell.open(bytes, null, h, name);
       if (window.showOpenFilePicker) {
         try {
-          const [h] = await window.showOpenFilePicker({ types: [{ description: tr('file.segmentoDocument'), accept: { [window.OgClone.MIME]: ['.oc', '.ogclone'] } }, { description: tr('file.graffleDocument'), accept: { 'application/octet-stream': ['.graffle'] } }] });
+          const [h] = await window.showOpenFilePicker({ types: [{ description: tr('file.segmentoDocument'), accept: { [window.OgClone.MIME]: Product.opens.map(x => '.' + x) } }, { description: tr('file.graffleDocument'), accept: { 'application/octet-stream': ['.graffle'] } }] });
           const f = await h.getFile();
           await openIt(new Uint8Array(await f.arrayBuffer()), h, f.name);
         } catch (e) { if (e.name !== 'AbortError') alert(e.message); }
         return;
       }
+      // no accept filter: Safari greys out unknown extensions such as .oc; the content is checked on load
+      this.pickFile('', async (f) => openIt(new Uint8Array(await f.arrayBuffer()), null, f.name));
+    },
+    // The browser's window to choose a file; use(file) only if one is chosen. The element stays in the page until then:
+    // a forgotten one may be collected before its window opens, and nothing happens.
+    pickFile(accept, use) {
       const inp = document.createElement('input');
-      inp.type = 'file'; // no accept filter: Safari greys out unknown extensions such as .oc; the content is checked on load
-      inp.onchange = async () => { const f = inp.files[0]; if (f) await openIt(new Uint8Array(await f.arrayBuffer()), null, f.name); };
-      inp.click();
+      inp.type = 'file'; if (accept) inp.accept = accept; inp.hidden = true;
+      inp.oncancel = () => inp.remove();
+      inp.onchange = () => { const f = inp.files[0]; inp.remove(); if (f) use(f); };
+      document.body.append(inp); inp.click();
     },
     // The document as an .oc file (bytes), with the view and a preview of the first area.
     async documentBytes(doc) {
@@ -173,11 +180,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           this.filePath = p;
         } else if (window.showSaveFilePicker) {
           let h = !asAs && this.fileHandle;
-          if (!h) h = await window.showSaveFilePicker({ suggestedName: `${this.doc.title}.oc`, types: [{ description: tr('file.segmentoDocument'), accept: { [window.OgClone.MIME]: ['.oc'] } }] });
+          if (!h) h = await window.showSaveFilePicker({ suggestedName: `${this.doc.title}.${Product.ext}`, types: [{ description: tr('file.segmentoDocument'), accept: { [window.OgClone.MIME]: ['.' + Product.ext] } }] });
           const w = await h.createWritable(); await w.write(data); await w.close();
           if (this.doc !== savedDoc) return false;
           this.fileHandle = h;
-        } else this.download(`${this.doc.title}.oc`, data, window.OgClone.MIME);
+        } else this.download(`${this.doc.title}.${Product.ext}`, data, window.OgClone.MIME);
         if (data.length > 200 * 1024 * 1024) alert(tr('file.tooLarge', { mb: Math.round(data.length / 1048576) }));
         if (this.doc !== savedDoc) return false;
         const pendingText = this.editingId && (this.editorText ? this.editorText() : $('#text-editor').innerText.replace(/\n$/, '')) !== this._editStart;

@@ -1,6 +1,7 @@
 {
-  "about": "The files of the drawing core, shared with SegmentoMap (docs/ANALISI_DUE_PRODOTTI.md). scripts: in loading order, the same as index.html. styles: before the application's own. lazy: loaded by the core when needed. A core file names no file outside this list: what it needs from the application goes through js/shell.js.",
+  "about": "The files of the drawing core, shared with SegmentoMap (docs/ANALISI_DUE_PRODOTTI.md). scripts: in loading order, the same as index.html. styles: before the application's own. lazy: loaded by the core when needed. A core file names no file outside this list: what it needs from the application goes through js/shell.js. notices: licences that must go with them.",
   "scripts": [
+    "js/product.js",
     "js/locales/en.js",
     "js/locales/it.js",
     "js/i18n.js",
@@ -60,5 +61,14 @@
   "lazy": [
     "js/vendor/wasmoon",
     "js/vendor/mathjax"
+  ],
+  "notices": [
+    "LICENSE",
+    "NOTICE.md",
+    "js/vendor/README.md",
+    "js/vendor/NotoEmoji-OFL.txt",
+    "js/vendor/NotoSans-LICENSE",
+    "js/vendor/opentype-LICENSE",
+    "js/vendor/polygon-clipping-LICENSE.md"
   ]
 }

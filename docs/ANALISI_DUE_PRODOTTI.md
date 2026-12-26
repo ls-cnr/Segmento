@@ -379,7 +379,9 @@ Nelle prossime settimane si lavora soprattutto a SegmentoMap, e Segmento si tocc
 
 Se le importazioni diventano un peso, le due cartelle si possono riunire in un repository solo.
 
-**Da separare in F7,** perché il core lo scrive ancora come Segmento: il nome dell'app nei file `.oc` (`generator`), le chiavi in `localStorage` (`segmento.*`, `omniclone.*`) e il nome del ponte nativo. Le chiavi contano anche sul web: due app sotto `ls-cnr.github.io` condividono lo stesso `localStorage`.
+**Identità (parte di F7, fatta il 2026-12-26).** `js/product.js` dice al core quale app è: nome scritto nei file, estensione dei documenti, prefisso delle preferenze. Senza indicazioni è Segmento, con le chiavi di sempre. SegmentoMap usa `.ocmap` e il prefisso `segmentomap/`: sul web le due app stanno sotto lo stesso `ls-cnr.github.io` e condividono `localStorage`. Resta il ponte nativo (`js/native-tauri.js`), che si affronta con l'app installabile di SegmentoMap.
+
+**In locale** SegmentoMap sta accanto a Segmento, in `../segmento_map`.
 
 ---
 
@@ -388,7 +390,7 @@ Se le importazioni diventano un peso, le due cartelle si possono riunire in un r
 | N. | Domanda | Proposta |
 |---|---|---|
 | D1 | Codice in un repository unico o in due (§9)? | **due repository** (2026-12-26): SegmentoMap importa solo il core di Segmento, vedi «Il core importato» nel §9 |
-| D2 | Estensione delle mappe | `.ocmap`, con lo stesso contenuto di `.oc` |
+| D2 | Estensione delle mappe | `.ocmap`, con lo stesso contenuto di `.oc`; usata dal prototipo, si può cambiare fino alla prima versione pubblica |
 | D3 | Da quale fase cominciare | deciso: F1, transazioni e avvisi |
 | D4 | Ramo di lavoro dopo la 2.0.0 | deciso il 2026-12-26: `refactoring` è chiuso, le fasi F1–F8 si fanno sul branch `ottimizzazione` |
 | D5 | Chiave di firma degli aggiornamenti | la stessa per le due applicazioni: un solo segreto da custodire |
