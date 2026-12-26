@@ -140,10 +140,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     library() { return [...M.SHAPE_NAMES, ...(window.ShapeLib?.defs() || []).filter(window.ShapeLib.simple).map(d => 'sagoma:' + d.id)]; },
     // One undo step that may change both the style and the document's custom shapes.
     withDoc(fn) {
-      const app = A(); app.checkpoint();
-      const k = JSON.parse(JSON.stringify(this.kit));
-      fn(k, app.doc);
-      app.doc.styleKit = sanitize(k); app.changed();
+      const app = A();
+      app.edit(() => {
+        const k = JSON.parse(JSON.stringify(this.kit));
+        fn(k, app.doc);
+        app.doc.styleKit = sanitize(k);
+      });
     },
     // A style with the definitions of its custom shapes (.ocstyle version 2, recent styles).
     bundle(kit) {
@@ -162,9 +164,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     },
     colorsFor(role) { const c = this.kit.colors; return c.mode === 'shared' || role === 'document' ? c.shared : c[role]; },
     isDefault() { return !A()?.doc?.styleKit; },
-    set(kit) { A().checkpoint(); A().doc.styleKit = sanitize(kit); A().changed(); },
+    set(kit) { A().edit(() => { A().doc.styleKit = sanitize(kit); }); },
     update(fn) { const k = JSON.parse(JSON.stringify(this.kit)); fn(k); this.set(k); },
-    reset() { if (this.isDefault()) return; A().checkpoint(); delete A().doc.styleKit; A().changed(); },
+    reset() { if (this.isDefault()) return; A().edit(() => { delete A().doc.styleKit; }); },
     serialize() { return JSON.stringify(this.bundle(this.kit), null, 2); },
 
     /* ---------- panel (docs/ANALISI_PANNELLO_STILI.md §2) ----------
@@ -347,7 +349,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (fonts.length) k.fonts = missing.length === fonts.length ? [...new Set([...fonts, ...k.fonts])] : fonts;
       if (!replace) k.name = (name || r.name).slice(0, 56);
       const kit = sanitize(k); if (!replace) kit.name = this.freeName(kit.name, kit);
-      this.ui.sel = null; app.checkpoint(); app.doc.styleKit = kit; app.changed(); if (!replace) this.remember(kit); this.render();
+      this.ui.sel = null; app.edit(() => { app.doc.styleKit = kit; }); if (!replace) this.remember(kit); this.render();
       this.flash([tr(replace ? 'sk.imp.replaced' : 'sk.imp.done', { name: kit.name, what: this.importCount(colors, fonts) }), missing.length && tr('sk.imp.missing', { fonts: missing.join(', ') }), r.other && tr('sk.imp.other')].filter(Boolean).join(' · '));
     },
 

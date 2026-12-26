@@ -32,7 +32,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const next = on === undefined ? !this.imagePan : on;
       this.imagePan = next && movable(o) && !this.isLocked(o) ? o.id : null;
       this.renderOverlay();
-      this.listeners.forEach(fn => fn({ selection: true }));
+      this.notify({ selection: true });
       window.CommandBar?.render();
     },
     // The dashed outline of the whole image and the surface that takes the drag (drawn over the shape's handles).
@@ -68,12 +68,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       App.render();
     },
     end(d) {
-      if (d.moved) App.changed(); else { M.History.undo.pop(); App.renderOverlay(); }
+      if (d.moved) App.changed(); else { App.dropStep(); App.renderOverlay(); }
     },
   });
 
   // the selection changes: the mode ends unless the shape is still the only one selected
-  App.listeners.push((ev) => { if (ev && ev.selection && App.imagePan && !(App.selection.length === 1 && App.selection[0] === App.imagePan)) { App.imagePan = null; } });
+  App.on('selection', ({ ids }) => { if (App.imagePan && !(ids.length === 1 && ids[0] === App.imagePan)) App.imagePan = null; });
 
   Commands.define('image.pan', {
     label: 'img.pan', icon: 'hand', group: 'edit', checked: () => !!App.imagePan,

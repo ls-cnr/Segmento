@@ -106,8 +106,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const editable = fieldTargets(path);
     if (!editable.length) return;
     const isStyle = editable[0].id.startsWith('style-');
-    if (!isStyle) App.checkpoint(Inspector.undoName(path)); // «Annulla Spessore»
-    editable.forEach(o => {
+    const write = () => editable.forEach(o => {
       if (getPath(o, path.split('.')[0]) === undefined && path.includes('.') && !['action', 'image', 'font', 'innerShadow', 'textShadow'].includes(path.split('.')[0])) return;
       if (path === 'fill.color' && o.fill?.type === 'none') o.fill.type = 'solid';
       if (path.startsWith('font') && !o.font) o.font = M.clone(M.defaultShapeStyle().font);
@@ -137,7 +136,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if ((path.startsWith('font') || path === 'textMode' || /^textPadding[XY]?$/.test(path)) && M.autoText(o)) App.autosize(o);
       if (path === 'textMode' && value === 'latex' && window.MathTeX && !MathTeX.ready) MathTeX.load();
     });
-    if (isStyle) refreshAll(); else App.changed();
+    if (isStyle) { write(); refreshAll(); } else App.edit(Inspector.undoName(path), write); // «Annulla Spessore»
   }
   function lengthFactor(measure, unit) {
     return unit ? M.UNITS[unit].f * measure.f / M.UNITS[measure.key].f : measure.f;
@@ -209,9 +208,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         reset();
         if (App.doc !== doc) return;
         if (!commit) { render(); return; }
-        App.checkpoint();
-        write();
-        App.changed();
+        App.edit(write);
       },
     };
   }
@@ -245,10 +242,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         write(initial);
         if (App.doc !== doc) return;
         if (!commit || initial.every((row, i) => row.every((v, j) => v === values[i][j]))) { render(); return; }
-        if (!style) App.checkpoint();
-        write(values);
-        if (finalize) targets.forEach(finalize);
-        if (style) refreshAll(); else App.changed();
+        const store = () => { write(values); if (finalize) targets.forEach(finalize); };
+        if (style) { store(); refreshAll(); } else App.edit(store);
       },
     };
   }
@@ -359,12 +354,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         }
         const targets = offsetTargets();
         if (!targets.length) return;
-        App.checkpoint();
-        for (const o of targets) {
-          if (linked) o.textShadow.linkOffsets = true;
-          else delete o.textShadow.linkOffsets;
-        }
-        App.changed();
+        App.edit(() => {
+          for (const o of targets) {
+            if (linked) o.textShadow.linkOffsets = true;
+            else delete o.textShadow.linkOffsets;
+          }
+        });
       },
       restore: refreshInspectorValues,
     });
@@ -452,8 +447,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (el.hasAttribute('data-pair-input')) return;
       el._typing = false;
       if (ins._liveEdit?.element === el) {
-        const wasStyle=ins._liveEdit.isStyle;ins._liveEdit=null;
-        if(wasStyle)refreshAll();else App.changed();refreshInspectorValues();return;
+        const { isStyle, step } = ins._liveEdit; ins._liveEdit = null;
+        if (step) step.commit(); else if (isStyle) refreshAll(); else App.changed();
+        refreshInspectorValues(); return;
       }
       if (el.dataset.k) {
         let v = valOf(el);
@@ -470,7 +466,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         }
       } else if (el.dataset.geo) { const v = parseFloat(el.value); if (!isNaN(v)) applyGeo(el.dataset.geo, v); }
       else if (el.dataset.ck) { setCanvas(el.dataset.ck, valOf(el)); }
-      else if (el.dataset.dk) { App.checkpoint(); setPath(App.doc, el.dataset.dk, valOf(el)); App.changed(); }
+      else if (el.dataset.dk) App.edit(() => setPath(App.doc, el.dataset.dk, valOf(el)));
       else if (el.dataset.pref) { prefs[el.dataset.pref] = el.value; savePrefs(); }
     });
     // live updates for color wells and sliders
@@ -480,7 +476,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if ((el.type === 'color' || el.type === 'range') && (el.dataset.k || el.dataset.ck)) {
         if (ins._liveEdit?.element !== el) {
           ins._liveEdit={element:el,isStyle:!el.dataset.ck&&App.targets().every(o=>o.id.startsWith('style-'))};
-          if (App.selectedObjects().length || el.dataset.ck) App.checkpoint();
+          if (App.selectedObjects().length || el.dataset.ck) ins._liveEdit.step = App.begin(); // one step for the whole movement
         }
         const v = el.type === 'range' ? valOf(el) : el.value;
         if (el.dataset.k) {
@@ -544,17 +540,17 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       e.preventDefault();
       const key = d.dataset.dialK || d.dataset.dialCk;
       const r = d.getBoundingClientRect();
-      let first = true;
+      let step = null;
       const move = (ev) => {
         let a = Math.atan2(ev.clientY - (r.top + r.height / 2), ev.clientX - (r.left + r.width / 2)) * 180 / Math.PI;
         if (ev.shiftKey) a = Math.round(a / 15) * 15;
         a = Math.round((a + 360) % 360);
-        if (first) { App.checkpoint(); first = false; }
+        step ||= App.begin();
         App.targets().filter(o => o.id.startsWith('style-') || !App.isLocked(o)).forEach(o => setPath(o, key, a));
         d.querySelector('i').style.transform = `rotate(${a}deg)`;
         App.render(); refreshInspectorValues();
       };
-      const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); App.changed(); };
+      const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); step?.commit(); };
       addEventListener('pointermove', move); addEventListener('pointerup', up);
       move(e);
     });
@@ -582,19 +578,19 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (editingMaster()) M.applyMaster(App.doc);
     else { M.ensureInheritance(App.doc); App.canvas().inherit[section] = false; }
   }
-  function setCanvas(path, v) {
-    App.checkpoint();
-    if (path === 'units') { M.setUnits(canvasTarget(), v); inheritanceAfterEdit(path); App.changed(); return; }
+  function setCanvas(path, v) { App.edit(() => writeCanvas(path, v)); }
+  function writeCanvas(path, v) {
+    if (path === 'units') { M.setUnits(canvasTarget(), v); inheritanceAfterEdit(path); return; }
     // the background image belongs to the area (as «Set Image…» does): its options go to the area too
-    if (path.startsWith('background.')) { const c = App.canvas(); if (!c.background) { if (path !== 'background.repeat') return; c.background = {}; } setPath(c, path, v); App.changed(); return; }
-    if (path === 'orientation') { const t = canvasTarget(); M.setOrientation(t, v); if (!editingMaster() && t.mode === 'fixed') M.sizePages(t); inheritanceAfterEdit(path); App.changed(); return; }
-    if (path === 'scale') { const t = canvasTarget(); if (!(v > 0)) return; const real = M.UNITS[t.units]?.f || 1; if (Math.abs(v - real) < 1e-9) delete t.scale; else t.scale = v; inheritanceAfterEdit(path); App.changed(); return; }
+    if (path.startsWith('background.')) { const c = App.canvas(); if (!c.background) { if (path !== 'background.repeat') return; c.background = {}; } setPath(c, path, v); return; }
+    if (path === 'orientation') { const t = canvasTarget(); M.setOrientation(t, v); if (!editingMaster() && t.mode === 'fixed') M.sizePages(t); inheritanceAfterEdit(path); return; }
+    if (path === 'scale') { const t = canvasTarget(); if (!(v > 0)) return; const real = M.UNITS[t.units]?.f || 1; if (Math.abs(v - real) < 1e-9) delete t.scale; else t.scale = v; inheritanceAfterEdit(path); return; }
     if (editingMaster()) {
       const m = canvasTarget();
       if (path === 'pagesX' || path === 'pagesY') { v = Math.max(1, Math.round(v)); m[path] = v; m[path === 'pagesX' ? 'minPagesX' : 'minPagesY'] = v; }
       else setPath(m, path, v);
       if (path === 'mode' && v === 'flexible') { m.minPagesX = m.pagesX = 1; m.minPagesY = m.pagesY = 1; }
-      inheritanceAfterEdit(path); App.changed(); return;
+      inheritanceAfterEdit(path); return;
     }
     const c = App.canvas();
     if (path === 'pagesX' || path === 'pagesY') {
@@ -605,7 +601,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (path === 'mode' && v === 'fixed') { c.minPagesX = c.pagesX; c.minPagesY = c.pagesY; }
     if (path === 'mode' && v === 'flexible') { c.minPagesX = 1; c.minPagesY = 1; }
     inheritanceAfterEdit(path);
-    App.changed();
   }
 
   function runCmd(cmd) {
@@ -613,47 +608,46 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const editable = App.targets().filter(o => !App.isLocked(o));
     if (['swapFill', 'reverseLine', 'flipH', 'flipV', 'setImage', 'removeImage', 'addData'].includes(cmd) && !editable.length) return;
     switch (cmd) {
-      case 'swapFill': { App.checkpoint(); editable.forEach(o => { if (o.type !== 'line' && o.fill) [o.fill.color, o.fill.color2] = [o.fill.color2, o.fill.color]; }); App.changed(); refreshAll(); break; }
+      case 'swapFill': { App.edit(() => editable.forEach(o => { if (o.type !== 'line' && o.fill) [o.fill.color, o.fill.color2] = [o.fill.color2, o.fill.color]; })); refreshAll(); break; }
       case 'swapLineEnds': {
         const lines=editable.filter(o=>o.type==='line');if(!lines.length)return;
-        App.checkpoint();for(const o of lines){[o.head,o.tail]=[o.tail,o.head];[o.headScale,o.tailScale]=[o.tailScale||1,o.headScale||1];}App.changed();break;
+        App.edit(()=>{for(const o of lines){[o.head,o.tail]=[o.tail,o.head];[o.headScale,o.tailScale]=[o.tailScale||1,o.headScale||1];}});break;
       }
       case 'reverseLine': {
-        App.checkpoint();
-        editable.filter(o => o.type === 'line').forEach(o => {
+        App.edit(() => editable.filter(o => o.type === 'line').forEach(o => {
           if (o.ortho && o.points.length % 2 === 0) o.ortho = o.ortho === 'h' ? 'v' : 'h'; // the first stretch is now the last
           if (o.points) { o.points.reverse(); o.points.forEach(p => { if (p.h) [p.h.ix, p.h.iy, p.h.ox, p.h.oy] = [p.h.ox, p.h.oy, p.h.ix, p.h.iy]; }); }
           [o.from, o.to] = [o.to, o.from];
           [o.head, o.tail] = [o.tail, o.head];
           if (o.umlEnds) { const { from, to } = o.umlEnds; o.umlEnds = {}; if (to) o.umlEnds.from = to; if (from) o.umlEnds.to = from; } // the ends stay with their classes
           if(o.labelPosition!==undefined)o.labelPosition=1-o.labelPosition;
-        });
-        App.changed(); refreshAll(); break;
+        }));
+        refreshAll(); break;
       }
       case 'flipH': case 'flipV': {
-        App.checkpoint(); const k = cmd, to = !sel.filter(o => o.type !== 'line').every(o => o[k]);
-        sel.forEach(o => { if (o.type !== 'line' && !App.isLocked(o)) o[k] = to; }); App.changed(); break;
+        const k = cmd, to = !sel.filter(o => o.type !== 'line').every(o => o[k]);
+        App.edit(() => sel.forEach(o => { if (o.type !== 'line' && !App.isLocked(o)) o[k] = to; })); break;
       }
       case 'setImage': chooseImageFile($('#inspector [data-file-property="image"]')); break;
       case 'fitImage': { // the largest zoom at which the whole image stays inside the shape
         const imgs = editable.filter(o => o.image && o.image.nw && o.image.nh && !App.isLocked(o));
         if (!imgs.length) break;
-        App.checkpoint(); imgs.forEach(o => { o.image.scale = Math.min(o.w / o.image.nw, o.h / o.image.nh); delete o.image.ox; delete o.image.oy; }); App.changed(); break;
+        App.edit(() => imgs.forEach(o => { o.image.scale = Math.min(o.w / o.image.nw, o.h / o.image.nh); delete o.image.ox; delete o.image.oy; })); break;
       }
       case 'panImage': App.toggleImagePan(); break;
       case 'removeImage': {
         const imgs = fieldTargets('image').filter(o => o.image);
         if (!imgs.length) break;
-        App.checkpoint();
-        for (const o of imgs) { pendingImageLoads.delete(o); delete o.image; }
-        App.changed();
+        App.edit(() => { for (const o of imgs) { pendingImageLoads.delete(o); delete o.image; } });
         break;
       }
       case 'setBg': chooseImageFile($('#inspector [data-file-property="background"]'), (src, name) => {
-        App.checkpoint(I18n.t('ins.backgroundImage')); const old = App.canvas().background;
-        App.canvas().background = { src, name, opacity: 1, mode: 'fit', ...(old?.repeat ? { repeat: old.repeat } : {}) }; App.changed();
+        App.edit(I18n.t('ins.backgroundImage'), () => {
+          const old = App.canvas().background;
+          App.canvas().background = { src, name, opacity: 1, mode: 'fit', ...(old?.repeat ? { repeat: old.repeat } : {}) };
+        });
       }); break;
-      case 'removeBg': App.checkpoint(I18n.t('ins.backgroundImage')); delete App.canvas().background; App.changed(); break;
+      case 'removeBg': App.edit(I18n.t('ins.backgroundImage'), () => { delete App.canvas().background; }); break;
       case 'setDefaults': setAsDefaults(); break;
       case 'restoreDefaults': restoreDefaults(); break;
       case 'editLabel': App.beginTextEdit(App.selectedLine()); break;
@@ -715,9 +709,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           const current = targets.filter(o => pendingImageLoads.get(o) === request && !App.isLocked(o) &&
             (App.find(o.id) === o || Object.values(App.styles).includes(o)));
           if (!current.length) return;
-          App.checkpoint();
-          for (const o of current) o.image = { src, name: file.name, nw, nh, placement: 'stretch', opacity: 1, scale: 1 };
-          App.changed();
+          App.edit(() => { for (const o of current) o.image = { src, name: file.name, nw, nh, placement: 'stretch', opacity: 1, scale: 1 }; });
         } catch {
           if (targets.some(o => pendingImageLoads.get(o) === request)) showError();
         }

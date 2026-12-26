@@ -76,7 +76,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const parts = Array.isArray(spec) ? spec : [spec];
     return parts.map(p => {
       const st = p.isText ? M.defaultTextStyle() : M.defaultShapeStyle();
-      const o = Object.assign({ id: M.uid(), type: 'shape', x: 0, y: 0, text: '', rotation: 0 }, st, M.clone(p));
+      const o = Objects.shape(M.clone(p), st);
       if (o.text) o.text = M.stencilText(o.text);
       if (p.font) o.font = Object.assign(M.defaultShapeStyle().font, p.font);
       if (o.shape === 'Terminator') o.shape = 'Rectangle';
@@ -131,6 +131,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // «Import…» in the header adds an .ocprofile file.
   // «Import…»: an .ocprofile file into the library.
   async function importProfile() {
+    if (!window.ProfileLib) return;
     const file = await ProfileLib.pick(); if (!file) return;
     const r = await ProfileLib.readFile(file);
     if (!r.ok) { (App.toast || alert)(r.message); return; }
@@ -146,7 +147,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (!items.length) return '';
     return `<div class="stencil-sec open script-palette" data-sec="${SCRIPT_SEC}"><header><span class="disc">▸</span><span class="st-folder">${I.tabStencils}</span>${esc(tr('stencil.scriptTypes', { name: Profile.text(P.name) }))}<span class="muted">${items.length}</span></header>
       <div class="stencil-grid">${items.map(T => {
-        const look = Profile.look(P, App.scriptTheme(h, P), 'node', T.name), o = Object.assign({ id: 'pal-' + T.name, type: 'shape', x: 0, y: 0, rotation: 0 }, M.defaultShapeStyle(), { w: look.size?.w || 120, h: look.size?.h || 60, text: Profile.typeLabel(T) });
+        const look = Profile.look(P, App.scriptTheme(h, P), 'node', T.name), o = Objects.shape({ id: 'pal-' + T.name, w: look.size?.w || 120, h: look.size?.h || 60, text: Profile.typeLabel(T) });
         for (const k of ['shape', 'radius', 'fill', 'stroke', 'width', 'pattern']) if (look[k] !== undefined && (k !== 'shape' || M.SHAPE_NAMES.includes(look[k]))) App.styleSet(o, k, ['fill', 'stroke'].includes(k) ? App.themeColor(look[k]) : look[k]);
         return `<div class="stencil-tile" draggable="true" data-sec="${SCRIPT_SEC}" data-name="${esc(T.name)}" title="${esc(Profile.typeLabel(T))}"><svg viewBox="-6 -6 ${o.w + 12} ${o.h + 12}" width="54" height="40">${R.shapeSVG({ ...o, text: '' }, { pfx: 'st' })}</svg><span>${esc(Profile.typeLabel(T))}</span></div>`;
       }).join('')}</div></div>`;

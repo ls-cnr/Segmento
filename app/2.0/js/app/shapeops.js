@@ -40,7 +40,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const c = this.canvas(), ids = M.unitObjects(c, M.unitOf(c, o, this.focusGroup) ?? M.unitOf(c, o)).map(x => x.id).filter(x => this.selection.includes(x));
       this.selection = [...ids, ...this.selection.filter(x => !ids.includes(x))];
       this.renderOverlay();
-      this.listeners.forEach(fn => fn({ selection: true }));
+      this.notify({ selection: true });
     },
     // A purple dashed outline around the pivot.
     pivotOverlay() {

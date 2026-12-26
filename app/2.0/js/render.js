@@ -272,7 +272,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     return lines.length * lh <= H + .5 && lines.every(l => runWidth(oo, l) <= W + .5);
   }
   function fitSize(o) {
-    if (o.textFit !== 'size' || o.type === 'line' || !o.text || o.uml || (o.textEnvelope && modeOf(o) === 'simple')) return null;
+    if (o.textFit !== 'size' || o.type === 'line' || !o.text || Kinds.drawingOf(o)?.fixedText || (o.textEnvelope && modeOf(o) === 'simple')) return null;
     const pad = textPad(o), W = Math.max(1, o.w - pad.x * 2), H = Math.max(1, o.h - pad.y * 2), f = o.font || {};
     const key = [modeOf(o), o.text, Math.round(W * 10), Math.round(H * 10), f.family, f.bold, f.italic, f.lineHeight, f.tracking, f.kerning, o.wrap, JSON.stringify(o.kernPairs || null), window.MathTeX && MathTeX.ready].join('\u0001');
     if (fitCache.has(key)) return fitCache.get(key);
@@ -308,87 +308,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     return clipping + (ts.defs ? `<defs>${ts.defs}</defs>` : '') + `<g${clipping ? ` clip-path="url(#${clip})"` : ''}><g class="text-body"${ts.attr}><text ${textFontAttrs(f, spaced(o) ? 'start' : anchor)}>${tspans}</text></g></g>`;
   }
 
-  /* ---------- UML classes ----------
-   * Compartments stacked without gaps, all as wide as the node: the header (stereotype, small and plain; the name in
-   * bold, bold italic for an abstract class), the attributes (or the values of an enumeration) and the operations,
-   * left aligned. "{static}" underlines a member, "{abstract}" sets it in italics; the operations of an interface are
-   * italic. Interfaces have no attributes compartment (unless shown) and a dashed outline; an enumeration shows its
-   * operations only when it has some. Padding: 8 across, 6 down. Sizes are on the 10 pt grid of the class diagram. */
-  const UML_PAD = { x: 8, y: 6 }, UML_GRID = 10, UML_MIN_W = 120, UML_EMPTY = 14;
-  function umlMember(line, italic) {
-    let t = String(line).replace(/\s+$/, ''), underline = false, it = !!italic;
-    if (/\{static\}/i.test(t)) { underline = true; t = t.replace(/\s*\{static\}\s*/ig, ' '); }
-    if (/\{abstract\}/i.test(t)) { it = true; t = t.replace(/\s*\{abstract\}\s*/ig, ' '); }
-    return { t: t.trim(), italic: it, underline };
-  }
-  // Which compartments a node shows: 'name', 'attrs', 'ops'.
-  function umlFields(o) {
-    const u = o.uml || {}, k = u.kind || 'class';
-    if (k === 'interface') return u.showAttrs ? ['name', 'attrs', 'ops'] : ['name', 'ops'];
-    if (k === 'enum') return String(u.ops || '').trim() ? ['name', 'attrs', 'ops'] : ['name', 'attrs'];
-    return ['name', 'attrs', 'ops'];
-  }
-  // Lines and boxes of every compartment, and the size the node needs.
-  function umlLayout(o) {
-    const u = o.uml || {}, k = u.kind || 'class', f = o.font || { family: 'Helvetica', size: 12, color: '#000' };
-    const fs = +f.size || 12, lh = Math.round(fs * 1.3 * 100) / 100, small = Math.max(7, fs - 2);
-    const lines = (s) => String(s || '').split('\n').filter(x => x.trim());
-    const stereo = (u.stereotype ?? M.UML_STEREOTYPES[k] ?? '').trim();
-    const sections = umlFields(o).map(field => {
-      let rows;
-      if (field === 'name') {
-        rows = [];
-        if (stereo) rows.push({ t: stereo, size: small, align: 'center' });
-        rows.push({ t: u.name || 'Classe', size: fs, bold: true, italic: k === 'abstract', align: 'center' });
-      } else rows = lines(u[field]).map(l => ({ ...umlMember(l, field === 'ops' && k === 'interface'), size: fs, align: 'left' }));
-      return { field, rows };
-    });
-    let wNeed = UML_MIN_W;
-    sections.forEach(s => s.rows.forEach(r => { r.w = measureText(r.t, { ...f, size: r.size, bold: !!r.bold, italic: !!r.italic }).width; wNeed = Math.max(wNeed, r.w + UML_PAD.x * 2); }));
-    const W = Math.ceil(wNeed / UML_GRID) * UML_GRID;
-    let y = 0;
-    sections.forEach(s => {
-      const hh = s.rows.reduce((a, r) => a + (r.size === fs ? lh : small * 1.3), 0);
-      s.y = y; s.h = s.rows.length ? hh + UML_PAD.y * 2 : UML_EMPTY; y += s.h;
-    });
-    const H = Math.ceil(y / UML_GRID) * UML_GRID;
-    if (sections.length) sections[sections.length - 1].h += H - y; // the last compartment takes the rest of the grid step
-    return { w: W, h: H, sections, fs, lh, small };
-  }
-  // The compartments as drawn at the node's current size (its height spread over them as the layout made it).
-  function umlSections(o) {
-    const L = umlLayout(o), last = L.sections[L.sections.length - 1];
-    if (last) last.h += Math.max(0, o.h - L.h);
-    return L;
-  }
-  // The compartment under a point of the page ('name', 'attrs' or 'ops').
-  function umlFieldAt(o, p) {
-    const L = umlSections(o), y = p.y - o.y;
-    const s = L.sections.find(s => y >= s.y && y < s.y + s.h) || L.sections[y < 0 ? 0 : L.sections.length - 1];
-    return s ? s.field : 'name';
-  }
-  function umlSectionBox(o, field) {
-    const L = umlSections(o), s = L.sections.find(s => s.field === field) || L.sections[0];
-    return { x: o.x, y: o.y + s.y, w: o.w, h: s.h };
-  }
-  function umlSVG(o, hideField) {
-    const L = umlSections(o), f = o.font || {}, color = f.color || '#000', st = o.stroke || {};
-    const line = st.type === 'none' ? '' : `stroke="${st.color}" stroke-width="${st.width}"`;
-    let out = '';
-    L.sections.forEach((s, i) => {
-      if (i && line) out += `<line class="uml-sep" x1="0" y1="${s.y}" x2="${o.w}" y2="${s.y}" ${line}/>`;
-      if (s.field === hideField) return;
-      let y = s.y + UML_PAD.y;
-      s.rows.forEach(r => {
-        const h = r.size === L.fs ? L.lh : r.size * 1.3;
-        const x = r.align === 'center' ? o.w / 2 : UML_PAD.x;
-        out += `<text class="uml-${s.field}" x="${x}" y="${(y + h / 2).toFixed(2)}" dominant-baseline="central" text-anchor="${r.align === 'center' ? 'middle' : 'start'}" font-family="${esc(f.family || 'Helvetica')}, Helvetica, Arial, sans-serif" font-size="${r.size}" font-weight="${r.bold ? 700 : 400}" font-style="${r.italic ? 'italic' : 'normal'}"${r.underline ? ' text-decoration="underline"' : ''} fill="${color}">${esc(r.t)}</text>`;
-        y += h;
-      });
-    });
-    return `<g class="uml-class" pointer-events="none">${out}</g>`;
-  }
-
   function textHTML(o, hidden) {
     if (!o.text) return '';
     o = fitted(o);
@@ -420,19 +339,20 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const missingImage = (w, h) => `<g class="missing-image"><rect width="${w}" height="${h}" fill="#d9d9de"/><path d="M0 0L${w} ${h}M${w} 0L0 ${h}" stroke="#bdbdc4" stroke-width="1"/>` +
     `<text x="${w / 2}" y="${h / 2}" text-anchor="middle" dominant-baseline="central" font-family="Helvetica, Arial, sans-serif" font-size="${Math.max(7, Math.min(12, w / 9))}" fill="#6e6e73">${esc(tr('render.missingImage'))}</text></g>`;
   const isMissing = (src) => typeof src === 'string' && src.startsWith('asset:');
-  function imageSVG(o, pfx) {
+  function imageSVG(o, pfx, ctx) {
     const im = o.image; if (!im || !im.src) return '';
+    const href = ctx.imageURL ? ctx.imageURL(im.src) : im.src; // on screen a short address (js/images.js), in a file the image itself
     const clip = `${pfx}c-${o.id}`;
     const d = M.SHAPES[o.shape] ? M.SHAPES[o.shape](o.w, o.h, o.radius, o) : '';
     let body;
     if (isMissing(im.src)) body = missingImage(o.w, o.h);
     else if (im.placement === 'tile') {
-      body = `<defs><pattern id="${pfx}ip-${o.id}" x="${+im.ox || 0}" y="${+im.oy || 0}" width="${im.nw * im.scale}" height="${im.nh * im.scale}" patternUnits="userSpaceOnUse"><image href="${im.src}" width="${im.nw * im.scale}" height="${im.nh * im.scale}"/></pattern></defs><rect width="${o.w}" height="${o.h}" fill="url(#${pfx}ip-${o.id})"/>`;
+      body = `<defs><pattern id="${pfx}ip-${o.id}" x="${+im.ox || 0}" y="${+im.oy || 0}" width="${im.nw * im.scale}" height="${im.nh * im.scale}" patternUnits="userSpaceOnUse"><image href="${href}" width="${im.nw * im.scale}" height="${im.nh * im.scale}"/></pattern></defs><rect width="${o.w}" height="${o.h}" fill="url(#${pfx}ip-${o.id})"/>`;
     } else if (im.placement === 'natural') {
       const w = im.nw * im.scale, h = im.nh * im.scale;
-      body = `<image href="${im.src}" x="${(o.w - w) / 2 + (+im.ox || 0)}" y="${(o.h - h) / 2 + (+im.oy || 0)}" width="${w}" height="${h}"/>`; // moved inside the shape (js/app/imagepan.js)
+      body = `<image href="${href}" x="${(o.w - w) / 2 + (+im.ox || 0)}" y="${(o.h - h) / 2 + (+im.oy || 0)}" width="${w}" height="${h}"/>`; // moved inside the shape (js/app/imagepan.js)
     } else {
-      body = `<image href="${im.src}" width="${o.w}" height="${o.h}" preserveAspectRatio="none"/>`;
+      body = `<image href="${href}" width="${o.w}" height="${o.h}" preserveAspectRatio="none"/>`;
     }
     return `<clipPath id="${clip}"><path d="${d}"/></clipPath><g clip-path="url(#${clip})" opacity="${im.opacity ?? 1}">${body}</g>`;
   }
@@ -440,7 +360,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   function shapeSVG(o, ctx) {
     if (o._pmark && !ctx.clean) o = { ...o, stroke: { ...o.stroke, type: 'single', color: o._pmark === 'error' ? '#e5484d' : '#f59e0b', width: Math.max(2, o.stroke?.width || 1) } }; // a part of a Script in fault (js/app.js scriptEnforce)
     if (Kinds.is(o, 'computed') && o.computed && window.Computed) return Computed.svg(o, ctx); // drawn by its script (js/computed.js)
-    if (o.uml && o.uml.kind === 'interface' && o.stroke && o.stroke.pattern !== 'dash') o = { ...o, stroke: { ...o.stroke, pattern: 'dash' } }; // an interface: dashed outline
+    { const D = Kinds.drawingOf(o); if (D?.look) o = D.look(o); } // what its kind changes in its look
     const pfx = ctx.pfx || '';
     const d = (M.SHAPES[o.shape] || M.SHAPES.Rectangle)(o.w, o.h, o.radius, o);
     let xf = `translate(${o.x} ${o.y})`;
@@ -457,27 +377,21 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // would give a blurred frame whose corners, where two sides meet, come out darker
     const solid = (o.shape !== 'Custom' || o.closed !== false) && ((o.fill && o.fill.type !== 'none') || (st && st.type !== 'none' && +st.width > 0) || o.image);
     // a see-through fill casts a lighter shadow (as much as it covers)
-    const silhouette = `<g ${flip}><path d="${d}" fill="${solid ? '#000' : fillAttr(o,pfx)}"${fillOpacityAttr(o)} ${st && st.type === 'double' ? 'stroke="none"' : strokeAttrs(st)}/>${imageSVG(o,pfx)}${strokes}</g>`;
+    const silhouette = `<g ${flip}><path d="${d}" fill="${solid ? '#000' : fillAttr(o,pfx)}"${fillOpacityAttr(o)} ${st && st.type === 'double' ? 'stroke="none"' : strokeAttrs(st)}/>${imageSVG(o, pfx, ctx)}${strokes}</g>`;
     const shadow = sh ? `<g ${sh} pointer-events="none">${silhouette}</g>` : '';
     const mainStroke = st && st.type === 'double' ? 'stroke="none"' : strokeAttrs(st);
+    const own = Kinds.drawingOf(o); // an object with a drawing of its own (js/kinds.js)
     const innerOnly = (!o.fill || o.fill.type === 'none') && !o.image; // no fill: the inner shadow is drawn on its own
     return `<g class="obj" data-id="${o.id}" transform="${xf}">` +
       `<defs>${fillDefs(o, pfx)}${shadowDefs(o, pfx)}</defs>` +
       (o.shadow?.type !== 'front' ? shadow : '') +
       (innerShadowOn(o) && innerOnly ? `<g class="inner-shadow" filter="url(#${pfx}is-${o.id})" pointer-events="none"><g ${flip}><path d="${d}" fill="#fff" stroke="none"/></g></g>` : '') +
       `<g${innerShadowOn(o) && !innerOnly ? ` class="inner-shadow" filter="url(#${pfx}is-${o.id})"` : ''}><g ${flip}><path class="hit" d="${d}" fill="${fillAttr(o, pfx)}"${fillOpacityAttr(o)} ${mainStroke}/>` +
-      `${imageSVG(o, pfx)}${strokes}</g></g>` + (o.shadow?.type === 'front' ? shadow : '') +
+      `${imageSVG(o, pfx, ctx)}${strokes}</g></g>` + (o.shadow?.type === 'front' ? shadow : '') +
       (o.fill && o.fill.type === 'none' && !ctx.clean ? `<path d="${d}" fill="transparent" stroke="none" class="hitfill"/>` : '') +
-      ganttProgress(o, d, pfx) +
-      (o.gantt ? '' : o.uml ? umlSVG(o, ctx.editingId === o.id ? ctx.editingField : null) : ctx.svgText ? textSVG(o, pfx) : textHTML(o, ctx.editingId === o.id)) + `</g>`;
+      (own?.over ? own.over(o, d, pfx) : '') +
+      (own?.text ? own.text(o, ctx) : ctx.svgText ? textSVG(o, pfx) : textHTML(o, ctx.editingId === o.id)) + `</g>`;
   }
-  // Gantt (js/gantt.js): the done part of a task, a darker band from its start, inside the bar's outline
-  function ganttProgress(o, d, pfx) {
-    const p = o.gantt && (o.gantt.kind || 'task') === 'task' ? Math.max(0, Math.min(100, +o.gantt.progress || 0)) : 0; if (!p) return '';
-    const id = `${pfx}gp-${o.id}`;
-    return `<defs><clipPath id="${id}"><path d="${d}"/></clipPath></defs><rect class="gantt-progress" x="0" y="0" width="${o.w * p / 100}" height="${o.h}" fill="#000" fill-opacity=".25" clip-path="url(#${id})" pointer-events="none"/>`;
-  }
-
   /* ---------- lines ---------- */
   // SVG path for a resolved line geometry (see Model.lineGeometry).
   function pathFromGeometry(g, radius) {
@@ -620,7 +534,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const label = o.text ? lineLabelSVG(o, ctx) : '';
     const lineBody = (st.type === 'double' ? `<path d="${geo.d}" fill="none" stroke="${st.color}" stroke-width="${w*3}"/>` : `<path d="${geo.d}" fill="none" ${strokeAttrs(st)}/>`)+arrowHead(o.head,tipEnd,first.endDir,w||1,st.color,o.headScale)+arrowHead(o.tail,tipStart,first.startDir,w||1,st.color,o.tailScale);
     const lineShadow = sh ? `<g ${sh} pointer-events="none">${lineBody}</g>` : '';
-    const ends = o.umlEnds && M.UML_RELS[o.umlRel]?.ends ? umlEndsSVG(o, r, L) : '';
+    const ends = o.umlEnds && M.UML_RELS?.[o.umlRel]?.ends ? umlEndsSVG(o, r, L) : '';
     return `<g class="obj line" data-id="${o.id}">${ends}<defs>${shadowDefs(o, pfx)}</defs>${o.shadow?.type !== 'front' ? lineShadow : ''}<g>` +
       (st.type === 'double' ? `<path d="${geo.d}" fill="none" stroke="${st.color}" stroke-width="${w * 3}"/><path d="${geo.d}" fill="none" stroke="#fff" stroke-width="${w}"/>` : `<path d="${geo.d}" fill="none" ${strokeAttrs(st)}/>`) +
       arrowHead(o.head, tipEnd, first.endDir, w || 1, st.color, o.headScale) +
@@ -795,24 +709,30 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     return s ? `<g class="pagebreaks" stroke="#9aa7b8" stroke-width="${1 / zoom}" stroke-dasharray="${4 / zoom} ${4 / zoom}" pointer-events="none">${s}</g>` : '';
   }
 
-  // Full canvas content (used for main view, thumbnails and SVG export).
-  function canvasSVG(c, ctx) {
-    const find = (id) => { for (const l of c.layers) { const o = l.objects.find(x => x.id === id); if (o) return o; } return null; };
+  // Full canvas content (used for thumbnails and SVG export).
+  const joined = (parts) => parts.map(p => p.parts ? p.open + joined(p.parts) + '</g>' : p.svg).join('');
+  const canvasSVG = (c, ctx) => joined(canvasParts(c, ctx));
+  // The same as a list of pieces, for the main view (js/scene.js): { key, svg }, or { key, open, parts } for a layer.
+  function canvasParts(c, ctx) {
+    const byId = new Map(); for (const l of c.layers) for (const o of l.objects) if (!byId.has(o.id)) byId.set(o.id, o);
+    const find = (id) => byId.get(id) || null;
     ctx = Object.assign({ find, canvasFill: c.fill.color }, ctx);
+    const parts = [], add = (key, svg) => { if (svg) parts.push({ key, svg }); };
     let body = '';
     const fill = c.fill.type === 'none' ? 'none' : c.fill.color;
     if (!ctx.noBackground) body += `<rect class="canvas-bg" width="${c.width}" height="${c.height}" fill="${fill}"/>`;
     if (c.background && isMissing(c.background.src)) body += `<g pointer-events="none">${missingImage(c.width, c.height)}</g>`;
     else if (c.background && c.background.src) {
       // a fixed area of several pages may repeat the image on every page (background.repeat 'page'); otherwise one image over the area
-      const b = c.background, img = (x, y, w, h) => `<image href="${b.src}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="${b.mode === 'stretch' ? 'none' : 'xMidYMid meet'}" opacity="${b.opacity ?? 1}" pointer-events="none"/>`;
+      const b = c.background, href = ctx.imageURL ? ctx.imageURL(b.src) : b.src, img = (x, y, w, h) => `<image href="${href}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="${b.mode === 'stretch' ? 'none' : 'xMidYMid meet'}" opacity="${b.opacity ?? 1}" pointer-events="none"/>`;
       if (b.repeat === 'page' && c.mode === 'fixed' && (c.pagesX > 1 || c.pagesY > 1)) {
         const pg = M.pageSize(c);
         for (let j = 0; j < c.pagesY; j++) for (let i = 0; i < c.pagesX; i++) body += img(i * pg.w, j * pg.h, pg.w, pg.h);
       } else body += img(0, 0, c.width, c.height);
     }
-    if (ctx.showGrid && (ctx.printGrid || ctx.forPrint || c.grid.show) && !c.grid.front) body += gridSVG(c, ctx.zoom || 1);
-    if (ctx.showPageBreaks) body += pageBreaksSVG(c, ctx.zoom || 1);
+    add('background', body);
+    if (ctx.showGrid && (ctx.printGrid || ctx.forPrint || c.grid.show) && !c.grid.front) add('grid', gridSVG(c, ctx.zoom || 1));
+    if (ctx.showPageBreaks) add('breaks', pageBreaksSVG(c, ctx.zoom || 1));
     const underLines=[];
     // layers are listed top→bottom in the sidebar; draw bottom first.
     for (let i = c.layers.length - 1; i >= 0; i--) {
@@ -821,65 +741,30 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (ctx.forPrint && !l.printable) continue;
       const objs = (ctx.onlyIds ? l.objects.filter(o => ctx.onlyIds.has(o.id)) : l.objects).filter(o => !o.layoutHidden);
       const hosts = window.App && App.diagramHosts && (ctx.preview || c === App.canvas()) ? App.diagramHosts(c).filter(h => h.layer === l && window.Layout && Layout.config(h)) : []; // complex objects in this layer
-      body += `<g class="layer" data-layer="${l.id}">${hosts.map(h => layoutLanes(h, ctx) + ganttGrid(h)).join('')}${objs.map(o => {const svg=objectSVG(o,{...ctx,underLines});if(o.type==='line'&&o.stroke?.type!=='none'&&o.stroke?.width>0)underLines.push(o);return svg;}).join('')}${hosts.map(h => layoutJunctions(h)).join('')}${hosts.map(h => layoutCrosses(h) + ganttBarLabels(h, ctx)).join('')}${ctx.clean ? '' : hosts.map(h => layoutBadges(h)).join('')}</g>`;
+      const inside = [], put = (key, svg) => { if (svg) inside.push({ key, svg }); };
+      hosts.forEach(h => put('lanes:' + h.id, Layout.of(h).back?.(h, ctx)));
+      for (const o of objs) {
+        put('o:' + o.id, objectSVG(o, { ...ctx, underLines }));
+        if (o.type === 'line' && o.stroke?.type !== 'none' && o.stroke?.width > 0) underLines.push(o);
+      }
+      hosts.forEach(h => put('junctions:' + h.id, layoutJunctions(h)));
+      hosts.forEach(h => put('marks:' + h.id, Layout.of(h).front?.(h, ctx)));
+      if (!ctx.clean) hosts.forEach(h => put('badges:' + h.id, layoutBadges(h)));
+      parts.push({ key: 'layer:' + l.id, open: `<g class="layer" data-layer="${l.id}">`, parts: inside });
     }
-    if (ctx.showGrid && (ctx.printGrid || ctx.forPrint || c.grid.show) && c.grid.front) body += gridSVG(c, ctx.zoom || 1);
-    return body;
+    if (ctx.showGrid && (ctx.printGrid || ctx.forPrint || c.grid.show) && c.grid.front) add('grid-front', gridSVG(c, ctx.zoom || 1));
+    return parts;
   }
 
   // Collapsed nodes of an automatic layout: a badge with the number of hidden nodes; a click expands the node.
   // Junction dots of an orthogonal layout (part of the drawing: exported too), where lines of the same source part.
   function layoutJunctions(l) {
-    if (!l.layout || !l.layout.junctions || !window.Layout || !Layout.config(l) || !['orthogonal', 'hierarchical'].includes(Layout.config(l).type)) return '';
+    if (!l.layout || !l.layout.junctions || !window.Layout || !Layout.config(l) || !Layout.of(l).junctions) return '';
     const line = l.objects.find(o => o.type === 'line' && o.fromPort && !o.layoutHidden), col = line?.stroke?.color || '#000', w = Math.max(1, line?.stroke?.width || 1);
     return `<g class="layout-junctions" pointer-events="none">${l.layout.junctions.map(p => `<circle cx="${p.x}" cy="${p.y}" r="${2 + w * 1.5}" fill="${col}"/>`).join('')}</g>`;
   }
   // Lanes of a swimlane layout (part of the drawing): bodies tinted like their headers, or dashed lifelines (sequence),
   // pools around their lanes, and the headers repeated at the start of every page when asked.
-  // Gantt (js/gantt.js): the header with the units or the dates, the column of the names (indented, a triangle on the
-  // summaries), the lines of the rows and of the units, behind the bars.
-  function ganttGrid(l) {
-    if (!l.layout || l.layout.type !== 'gantt' || !window.Gantt) return '';
-    const P = Gantt.picture(l), g = P.g;
-    let s = '';
-    // the frame is the Gantt's background: a click on it is a click on the whole object (js/app.js, objAt)
-    for (const r of P.rects) s += `<rect${r.cls ? ` class="${r.cls}"` : ''}${r.cls === 'gantt-frame' ? ` data-gantt-host="${l.id}" pointer-events="all"` : ''} x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="${r.fill}" stroke="${r.stroke}"/>`;
-    for (const q of P.lines) s += `<line${q.cls ? ` class="${q.cls}"` : ''} x1="${q.x1}" y1="${q.y1}" x2="${q.x2}" y2="${q.y2}" stroke="${q.color}"${q.width !== 1 ? ` stroke-width="${q.width}"` : ''}/>`;
-    // each column clips its texts
-    for (const c of g.columns) s += `<clipPath id="gantt-${c.key}-${l.id}"><rect x="${c.x}" y="${g.y0}" width="${Math.max(0, c.w - 3)}" height="${g.y1 - g.y0}"/></clipPath>`;
-    for (const t of P.texts) {
-      const f = t.font, cy = t.y + t.h / 2, x = t.align === 'center' ? t.x + t.w / 2 : t.align === 'right' ? t.x + t.w : t.x;
-      s += `<text${t.cls ? ` class="${t.cls}"` : ''}${t.id ? ` data-gantt-${t.cls === 'gantt-name' ? 'name' : t.cls === 'gantt-res' ? 'res' : 'cell'}="${t.id}"` : ''}${t.col ? ` clip-path="url(#gantt-${t.col}-${l.id})"` : ''} x="${x}" y="${cy + f.size * .35}"${t.align === 'center' ? ' text-anchor="middle"' : t.align === 'right' ? ' text-anchor="end"' : ''} font-family="${esc(f.family || 'Helvetica')}" font-size="${f.size}"${f.bold ? ' font-weight="bold"' : ''}${f.italic ? ' font-style="italic"' : ''} fill="${esc(f.color || '#1d1d1f')}">${esc(t.text)}</text>`;
-    }
-    let hits = '';
-    // the cells of the names, to click (select) and click again (edit): outside the clip, which WebKit does not hit-test through
-    const nc = g.columns.find(c => c.key === 'name');
-    if (nc) for (const r of g.rows) { const x = nc.x + 8 + r.depth * 14 - 2; hits += `<rect class="gantt-name-hit" data-gantt-name="${r.o.id}" x="${x}" y="${r.y}" width="${Math.max(10, nc.x + nc.w - x - 4)}" height="${g.R}" fill="transparent" pointer-events="all" style="cursor:text"/>`; }
-    return `<g class="gantt-grid" pointer-events="none">${s}${hits}</g>`;
-  }
-  // The triangle of a summary, inside its bar: closes or opens it (js/app.js, the pointer)
-  function ganttTwisty(r, x, cy, color) {
-    return `<rect class="gantt-twisty-hit" data-gantt-twisty="${r.o.id}" x="${x - 3}" y="${cy - 7}" width="14" height="14" fill="transparent" pointer-events="all" style="cursor:pointer"><title>${esc(tr(r.collapsed ? 'gantt.expand' : 'gantt.collapse'))}</title></rect>` +
-      `<path class="gantt-twisty" pointer-events="none" data-gantt-twisty="${r.o.id}" d="${r.collapsed ? `M${x + 1} ${cy - 4}L${x + 7} ${cy}L${x + 1} ${cy + 4}Z` : `M${x} ${cy - 3}L${x + 8} ${cy - 3}L${x + 4} ${cy + 3}Z`}" fill="${color}"/>`;
-  }
-  // Over the bars: the triangle of each summary (in its bar) and, with «Names in the bars», the names: inside the bar
-  // when they fit (white on a summary), else just after it; a milestone's after the diamond.
-  function ganttBarLabels(l, ctx) {
-    if (!l.layout || l.layout.type !== 'gantt' || !window.Gantt) return '';
-    const g = Gantt.grid(l); let s = '';
-    for (const r of g.rows) {
-      const o = r.o, f = o.font || {}, size = Math.min(+f.size || 12, g.R * .6), cy = o.y + o.h / 2;
-      const tw = r.summary && o.w >= 14;
-      if (tw) s += ganttTwisty(r, o.x + 4, cy, '#ffffff');
-      if (!g.barLabels || (ctx && ctx.editingId === o.id)) continue;
-      const name = String(o.text || '').split('\n')[0]; if (!name) continue;
-      const font = { family: f.family || 'Helvetica', size, bold: r.kind === 'summary' || !!f.bold, italic: !!f.italic };
-      const pad = tw ? 16 : 4, w = measureText(name, font).width, inside = r.kind !== 'milestone' && w + pad + 4 <= o.w;
-      const x = inside ? o.x + pad : o.x + o.w + 5, fill = inside && r.kind === 'summary' ? '#ffffff' : (f.color || '#1d1d1f');
-      s += `<text class="gantt-bar-label" data-gantt-name="${o.id}" x="${x}" y="${cy + size * .35}" font-family="${esc(font.family)}" font-size="${size}"${font.bold ? ' font-weight="bold"' : ''}${font.italic ? ' font-style="italic"' : ''} fill="${esc(fill)}">${esc(name)}</text>`;
-    }
-    return s ? `<g class="gantt-bar-labels" pointer-events="none">${s}</g>` : '';
-  }
   // Sequence diagrams: the X that ends the lifeline of a destroyed object, over the activations
   function layoutCrosses(l) {
     if (!l.layout || l.layout.type !== 'swimlane' || l.layout.kind !== 'sequence' || !window.Layout) return '';
@@ -965,11 +850,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         if(multi)return;
         const r = g.route;
         if (app.laidOut && app.laidOut(o)) { // automatic layout: selected but not editable, the ends stay attached
-          const ll = app.autoLayer(o), free = ll && ['orthogonal', 'swimlane'].includes(Layout.config(ll).type) && !ll.locked;
+          const ll = app.autoLayer(o), free = ll && Layout.of(ll).reconnect && !ll.locked;
           // a free orthogonal graph: the ends can be dragged onto another shape; otherwise they stay attached
           [r[0], r[r.length - 1]].forEach((q, i) => { if (!i && !Kinds.can(o, 'detachFrom')) return; s += free ? `<circle class="handle" data-handle="pt" data-index="${i ? o.points.length - 1 : 0}" data-id="${o.id}" cx="${q.x}" cy="${q.y}" r="${4.5 / z}" fill="#36c25b" stroke="#2f7cf6" stroke-width="${sw}" style="cursor:move"><title>${esc(tr('render.dragEnd'))}</title></circle>` : `<circle cx="${q.x}" cy="${q.y}" r="${4.5 / z}" fill="#36c25b" stroke="#2f7cf6" stroke-width="${sw}" pointer-events="none"/>`; });
           // orthogonal layout: the middle segments can be moved across (the end stubs stay with their ports)
-          if (ll && Layout.config(ll).type === 'orthogonal' && !ll.locked) for (let k = 1; k < r.length - 2; k++) s += stretchHandle(o, k, r[k], r[k + 1]);
+          if (ll && Layout.of(ll).free && !ll.locked) for (let k = 1; k < r.length - 2; k++) s += stretchHandle(o, k, r[k], r[k + 1]);
           return;
         }
         // an orthogonal line on its own: every stretch can be moved across, except the ones that reach a shape (the magnet decides there)
@@ -1036,7 +921,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (lb) {
       const m = 16 / z, x = lb.x - m, y = lb.y - m, w = lb.w + 2 * m, h = lb.h + 2 * m, k = 12 / z;
       // while drawing inside the object, the frame stands out: what is drawn inside becomes part of it
-      const drawing = app.focusGroup && app.focusGroup === ll.id && app.tool && app.tool !== 'select';
+      const drawing = app.focusGroup && app.focusGroup === ll.id && app.tool && app.tool !== Tools.HOME;
       s += `<g class="layout-frame${drawing ? ' drawing' : ''}"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${drawing ? 'rgba(122,77,216,.05)' : 'none'}" stroke="#7a4dd8" stroke-opacity="${drawing ? 1 : .55}" stroke-width="${drawing ? 2 * sw : sw}" stroke-dasharray="${5 / z} ${4 / z}" pointer-events="none"/>` +
         (drawing ? `<text class="layout-frame-hint" x="${x + 4 / z}" y="${y - 6 / z}" font-size="${11 / z}" font-family="-apple-system, Helvetica, sans-serif" fill="#7a4dd8" pointer-events="none">${esc(tr('render.drawInside', { name: ll.diagram?.name || '' }))}</text>` : '') +
         (ll.locked ? '' : `<rect class="layout-edge" data-handle="layout-move" data-layer="${ll.id}" x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="transparent" stroke-width="${8 / z}" pointer-events="stroke" style="cursor:move"><title>${esc(tr('render.dragDiagramBorder'))}</title></rect>` +
@@ -1110,5 +995,5 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     g.stroke();
   }
 
-  window.Render = { TEXT_SHADOW, textSVG, fitSize, STANDARD_SIZES, latexSize, markdownSize, textModeOf: modeOf, umlLayout, umlSections, umlFieldAt, umlSectionBox, umlFields, canvasSVG, objectSVG, overlaySVG, drawRuler, shapeSVG, lineSVG, lineLabelBox, labelAnchor, labelTrack, trackAt, textShadowOf, kernedHTML, textPad, runWidth, outlineSpan, esc, hexA, strokeAttrs, pathFromGeometry, arrowHead, measureText, fontCSS };
+  window.Render = { layoutLanes, layoutCrosses, TEXT_SHADOW, textSVG, fitSize, STANDARD_SIZES, latexSize, markdownSize, textModeOf: modeOf, canvasParts, canvasSVG, objectSVG, overlaySVG, drawRuler, shapeSVG, lineSVG, lineLabelBox, labelAnchor, labelTrack, trackAt, textShadowOf, kernedHTML, textPad, runWidth, outlineSpan, esc, hexA, strokeAttrs, pathFromGeometry, arrowHead, measureText, fontCSS };
 })();

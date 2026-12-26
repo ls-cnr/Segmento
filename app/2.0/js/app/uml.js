@@ -47,6 +47,76 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       o.text = ''; o.radius = 0; o.fill = { ...o.fill, type: 'solid', color: '#ffffff' };
       this.fitUml(o); return o;
     },
+    // A compartment of a UML class in the text editor: the name (one line, centred) or the members (one per line).
+    beginUmlEdit(o, field) {
+      if (!R.umlFields(o).includes(field)) field = 'name';
+      this.editingId = o.id; this.editField = field;
+      this._editStart = field === 'name' ? (o.uml.name || '') : (o.uml[field] || '');
+      this.render();
+      const ed = $('#text-editor'), z = this.zoom, pr = $('#paper').getBoundingClientRect(), sr = $('#stage').getBoundingClientRect();
+      const b = R.umlSectionBox(o, field), f = o.font || this.styles.shape.font;
+      Object.assign(ed.style, {
+        display: 'flex', left: (pr.left - sr.left + b.x * z) + 'px', top: (pr.top - sr.top + b.y * z) + 'px', width: 'auto', minWidth: b.w * z + 'px', minHeight: b.h * z + 'px',
+        fontFamily: `${f.family}, Helvetica, Arial, sans-serif`, fontSize: f.size * z + 'px', color: f.color, fontWeight: field === 'name' ? 700 : 400, fontStyle: 'normal',
+        lineHeight: 1.3, whiteSpace: 'pre', transform: '', padding: `${6 * z}px ${8 * z}px`, letterSpacing: '', fontKerning: '',
+        textAlign: field === 'name' ? 'center' : 'left', justifyContent: 'flex-start',
+      });
+      ed.textContent = this._editStart;
+      ed.focus();
+      const sel = window.getSelection(), range = document.createRange();
+      range.selectNodeContents(ed); sel.removeAllRanges(); sel.addRange(range);
+    },
+    // ----- sequence diagrams: the messages between the activations
+    isSequenceDiagram(h) { return !!(h && h.layout && h.layout.type === 'swimlane' && h.layout.kind === 'sequence'); },
+    // The sequence diagram a message belongs to.
+    // The end of a message dragged in a sequence diagram (js/interact/edit.js): dropped on the lifeline of another
+    // object, or (for a destruction) on one of its activations, it destroys that object there. true when handled.
+    seqDropEnd(o, p) {
+      const A0 = this.find(o.from), sd = A0 && this.sequenceDiagramOf(A0); if (!sd || !A0.layoutPos || A0.layoutLane) return false;
+      const t = o.to && this.find(o.to), vert = sd.layout.orient !== 'horizontal', g = Layout.lanes(sd); if (!g) return false;
+      let lane = g.lanes.find(ln => ln.id !== A0.layoutLaneId && (vert ? Math.abs(p.x - ln.line.x1) <= 10 && p.y >= ln.line.y1 && p.y <= ln.line.y2 + 30 : Math.abs(p.y - ln.line.y1) <= 10 && p.x >= ln.line.x1 && p.x <= ln.line.x2 + 30));
+      // on an activation: an ordinary message attaches to it; a destruction destroys its object
+      if (t && !t.layoutLane) { if (o.seqMsg !== 'destroy' || !t.layoutLaneId || t.layoutLaneId === A0.layoutLaneId) return false; lane = g.lanes.find(ln => ln.id === t.layoutLaneId); }
+      if (!lane) return false;
+      o.to = lane.id; o.seqMsg = 'destroy'; delete o.toMagnet;
+      o.layoutMsgAt = Math.max(0, Math.min(vert ? A0.h : A0.w, vert ? p.y - A0.y : p.x - A0.x));
+      o.points = [o.points[0], o.points[o.points.length - 1]];
+      return true;
+    },
+    sequenceDiagramOf(o) { const g = this.diagramOf(o), h = g && this.host(g.id); return this.isSequenceDiagram(h) ? h : null; },
+    // The kind a message of a sequence diagram must have: create to the head of an object, self between two
+    // activations of the same lifeline, otherwise the one chosen (sync when none). null: not a message.
+    seqKindOf(l) {
+      const a = this.find(l.from), b = this.find(l.to);
+      if (l.type !== 'line' || !a || !b || a === b || Layout.isHeader(a)) return null;
+      if (Layout.isHeader(b)) return b.layoutLane === 'lane' && a.layoutLaneId !== b.id ? (l.seqMsg === 'destroy' ? 'destroy' : 'create') : null; // to the head: creation; to the lifeline: destruction
+      if (a.layoutLaneId === b.layoutLaneId) return 'self';
+      if (['sync', 'async', 'reply', 'destroy'].includes(l.seqMsg)) return l.seqMsg;
+      if (l.seqMsg) return 'sync';
+      return l.head === 'openArrow' ? (l.stroke && l.stroke.pattern === 'dash' ? 'reply' : 'async') : 'sync'; // drawn before the kinds
+    },
+    // Every message shows its kind: head, dashes, and «create» / «destroy» above its label.
+    seqEnforce(h) {
+      for (const l of h.objects) {
+        const k = l.type === 'line' ? this.seqKindOf(l) : null;
+        if (!k) { if (l.seqMsg) delete l.seqMsg; continue; }
+        const r = M.SEQ_MSGS[k];
+        l.seqMsg = k; l.head = r.head; l.tail = 'none';
+        if (!l.stroke || l.stroke.pattern !== r.pattern) l.stroke = { ...l.stroke, pattern: r.pattern };
+        const bare = String(l.text || '').replace(/^«(create|destroy)»\s*/, '');
+        const text = r.stereo ? (bare ? r.stereo + '\n' + bare : r.stereo) : bare;
+        if ((l.text || '') !== text) l.text = text;
+      }
+    },
+    setSeqMsg(line, k) {
+      if (!line || this.isLocked(line) || !['sync', 'async', 'reply', 'destroy'].includes(k)) return;
+      const now = this.seqKindOf(line); if (!now || M.SEQ_MSGS[now].auto || now === k) return;
+      const to = this.find(line.to); if (to && Layout.isHeader(to)) return; // a destruction on the lifeline stays one (redraw it to an activation for another kind)
+      this.checkpoint(); line.seqMsg = k;
+      // a destruction ends on the lifeline of the object (where the X is), not on its activation
+      if (k === 'destroy' && to && to.layoutLaneId) { const hd = this.find(to.layoutLaneId); if (hd) { line.to = hd.id; delete line.toMagnet; } }
+      this.changed();
+    },
     fitUml(o) { if (!o || !o.uml) return; const L = R.umlLayout(o); o.w = L.w; o.h = L.h; },
     // The class diagram a node or relation belongs to.
     classDiagramOf(o) { const g = this.diagramOf(o), h = g && this.host(g.id); return this.isClassDiagram(h) ? h : null; },
@@ -88,7 +158,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (!E.from && !E.to) delete line.umlEnds;
       this.changed();
     },
-    setUmlRel(line, rel) { if (!line || !M.UML_RELS[rel] || line.umlRel === rel) return; this.checkpoint(); line.umlRel = rel; this.changed(); },
+    setUmlRel(line, rel) { if (!line || !M.UML_RELS[rel] || line.umlRel === rel) return; this.edit(() => { line.umlRel = rel; }); },
     setUml(o, key, v) {
       if (!o || !o.uml || this.isLocked(o)) return;
       if (key === 'name') v = String(v).split('\n')[0].trim() || o.uml.name;
@@ -235,99 +305,55 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         heading: ctx => ({ title: tr('pane.seqmsg'), subtitle: tr('seq.msgs.' + ctx.o.seqMsg), glyph: 'conversion_path' }),
       });
   }
-  // The kind of a dependency of a Gantt (docs/ANALISI_GANTT.md): FS, SS, FF, SF, chosen in the inspector.
-  {
-    const { tr, $, $$ } = Inspector.helpers;
-    const A = () => window.App;
-    const ICONS = {
-      FS: '<rect x="2" y="2" width="10" height="5" rx="1"/><rect x="16" y="11" width="10" height="5" rx="1"/><path d="M12 4.5h2v9h1.5"/>',
-      SS: '<rect x="5" y="2" width="10" height="5" rx="1"/><rect x="9" y="11" width="10" height="5" rx="1"/><path d="M5 4.5H2.5v9h5.5"/>',
-      FF: '<rect x="4" y="2" width="10" height="5" rx="1"/><rect x="8" y="11" width="12" height="5" rx="1"/><path d="M14 4.5h11v9h-3.5"/>',
-      SF: '<rect x="16" y="2" width="10" height="5" rx="1"/><rect x="2" y="11" width="10" height="5" rx="1"/><path d="M16 4.5h-2v9h-0.5"/>',
-    };
-    Kinds.kind('ganttdep', { order: 50, match: o => o.type === 'line' && !!o.ganttDep && !!App.ganttOf(o) });
-    Inspector.section('ganttdep', {
-      target: ctx => ctx.o?.type === 'line' && ctx.o.ganttDep ? ctx.o : null,
-      fields: [
-        { label: 'gantt.depKind', type: 'select/preview', property: 'ganttDep',
-          params: { binding: 'model', popupId: 'field-choice-gantt-dep', options: Gantt.DEPS.map(key => [key, 'gantt.depNames.' + key]),
-            preview: key => `<svg viewBox="0 0 28 18" width="36" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true">${ICONS[key]}</svg>`,
-            bind: { read: l => l.ganttDep, write: (l, value) => A().setGanttDep(l, value) } } },
-        { type: 'readout', bare: true, property: 'depHint', params: { tag: 'p', className: 'hint', binding: 'model', attrs: { 'data-gantt-dep-hint': '' },
-          bind: { read: l => tr('gantt.deps.' + l.ganttDep) } } },
-      ],
-    });
-    Kinds
-      .bar('ganttdep', { shown: ['line.editLabel'], more: ['edit.connectedObjects'] })
-      .layout('ganttdep', {
-        sections: [['ganttdep', 'open'], ['stroke', 'closed'], ['label', 'opt'], ['line-connections', 'closed'], ['data', 'opt'], ['note', 'opt']],
-        heading: ctx => ({ title: tr('pane.ganttdep'), subtitle: tr('gantt.depNames.' + ctx.o.ganttDep), glyph: 'conversion_path' }),
-      });
-  }
-  // An element of a Gantt: its kind, start, duration and progress (a summary's are derived: shown, not editable).
-  {
-    const { tr, $, $$ } = Inspector.helpers;
-    const A = () => window.App;
-    Kinds.kind('ganttel', { order: 50, match: o => o.type !== 'line' && !!o.gantt && !!App.ganttOf(o) });
-    // start is shown counted from 1; a summary's values are derived from its elements, a milestone has only a start
-    const field = (key, min, max) => ({ label: 'gantt.field.' + key, type: 'number/single', property: key,
-      visible: o => Gantt.kindOf(o) !== 'milestone' || key === 'start',
-      active: o => Gantt.kindOf(o) !== 'summary' || tr('gantt.derived'),
-      params: { binding: 'model', min, max, step: 1, unit: key === 'progress' ? '%' : '', bind: {
-        read: o => Math.round(+o.gantt[key] || 0) + (key === 'start' ? 1 : 0),
-        write: (o, value) => A().setGanttField(o, key, value - (key === 'start' ? 1 : 0)),
-      } },
-    });
-    const suggestions = 'gantt-res-list';
-    Inspector.section('ganttel', {
-      target: ctx => ctx.o?.gantt ? ctx.o : null,
-      fields: [
-        { label: 'gantt.field.name', type: 'text', property: 'name',
-          params: { binding: 'model', bind: { read: o => String(o.text || '').split('\n')[0], write: (o, value) => A().setGanttName(o, value) } } },
-        { type: 'slot', bare: true, params: { tag: 'p', className: 'hint', attrs: { 'data-gantt-kind': '' } } },
-        field('start', 1), field('duration', 1), field('progress', 0, 100),
-        { type: 'slot', bare: true, params: { tag: 'p', className: 'hint', attrs: { 'data-gantt-el-hint': '' } } },
-        { label: 'gantt.field.resources', type: 'tags', property: 'resources', className: 'gantt-res-edit', params: {
-          suggestions, noun: 'gantt.resource', placeholderKey: 'gantt.resAdd', entryLabel: 'gantt.addResource',
-        } },
-      ],
-      update(up, ctx) {
-        const o = ctx.o && ctx.o.gantt ? ctx.o : null; if (!o) return;
-        const k = Gantt.kindOf(o), locked = A().isLocked(o);
-        $('[data-gantt-kind]', up).textContent = tr('gantt.kinds.' + k);
-        $('[data-gantt-el-hint]', up).textContent = k === 'summary' ? tr('gantt.derived') : '';
-        const res = Array.isArray(o.gantt.resources) ? o.gantt.resources : [];
-        const list = $('[data-field-tags="resources"]', up), input = $('[data-tags-entry]', list);
-        Fields.setTags(list, res, { disabled: locked, removeLabel: name => tr('gantt.resRemoveNamed', { name }) });
-        const available = Gantt.allResources(A().ganttOf(o)).filter(name => !res.includes(name));
-        const datalist = $(`#${suggestions}`, list);
-        if (datalist._key !== JSON.stringify(available)) {
-          datalist._key = JSON.stringify(available);
-          datalist.replaceChildren(...available.map(name => new Option(name, name)));
-        }
-        if (list.dataset.object !== o.id) { input.value = ''; list.dataset.object = o.id; }
-        $('.gantt-res-edit', up).hidden = o.gantt.kind !== 'task'; // resources are assigned to tasks
-      },
-      on: {
-        tags(e) {
-          const o = A().selectedObjects()[0];
-          if (e.detail.property !== 'resources' || !o?.gantt || A().isLocked(o)) return false;
-          const now = o.gantt.resources || [];
-          if (e.detail.add) A().setGanttResources(o, [...now, ...e.detail.add.filter(name => !now.some(x => x.toLowerCase() === name.toLowerCase()))]);
-          else A().setGanttResources(o, now.filter(name => name !== e.detail.remove));
-          return true;
+
+  // The complex objects UML adds: classes on the free graph, messages between lifelines on the lanes.
+  Kinds.diagram('class', {
+    order: 40, type: 'orthogonal', sub: true, match: L => L.type === 'orthogonal' && L.kind === 'class', list: 'model', panel: 'class', addLabel: 'lb.op.add-node2',
+    create({ p, put, link }) { // two classes, one attribute and one operation each, and an association between them
+      const x = Math.round(p.x / 10) * 10, y = Math.round(p.y / 10) * 10;
+      const a = put(this.umlClass(x, y, { name: tr('diagram.uml.classA'), attrs: '-id : Integer', ops: '+ operation() : void' }));
+      const b = put(this.umlClass(x + 260, y, { name: tr('diagram.uml.classB'), attrs: '-id : Integer', ops: '+ operation() : void' }));
+      link(a, b).umlRel = 'association';
+    },
+    enforce(h) { this.umlEnforce(h); },
+    newNode(src) {
+      const o = this.umlClass(0, 0);
+      if (src) { o.font = M.clone(src.font); o.stroke = M.clone(src.stroke); o.fill = M.clone(src.fill); this.fitUml(o); }
+      return o;
+    },
+  });
+  Kinds.diagram('sequence', {
+    order: 60, type: 'swimlane', sub: true, match: L => L.type === 'swimlane' && L.kind === 'sequence', list: 'model', panel: 'sequence',
+    create({ p, put }) { this.startLanes(p, put); },
+    enforce(h) { this.seqEnforce(h); },
+    dropEnd(o, p) { return this.seqDropEnd(o, p); },
+    // A line drawn from an activation. No message between two activations of the same lifeline (a self message goes from
+    // an activation to itself); one dropped on the lifeline of another object destroys it (the X ends it there).
+    newLink(d) {
+      const A0 = this.find(d.from), sd = this.sequenceDiagramOf(A0); if (!sd || !A0.layoutPos || A0.layoutLane) return null;
+      const B0 = d.to && this.find(d.to), vert = sd.layout.orient !== 'horizontal';
+      if (B0 && B0 !== A0 && !B0.layoutLane && B0.layoutLaneId === A0.layoutLaneId) { this.toast(tr('seq.sameLane')); return false; }
+      const g = d.to ? null : Layout.lanes(sd);
+      const lifeline = g && g.lanes.find(ln => ln.id !== A0.layoutLaneId && (vert ? Math.abs(d.end.x - ln.line.x1) <= 10 && d.end.y >= ln.line.y1 && d.end.y <= ln.line.y2 + 30 : Math.abs(d.end.y - ln.line.y1) <= 10 && d.end.x >= ln.line.x1 && d.end.x <= ln.line.x2 + 30));
+      return {
+        made: (made) => {
+          if (!lifeline) return;
+          made.to = lifeline.id; made.seqMsg = 'destroy'; delete made.toMagnet;
+          made.layoutMsgAt = Math.max(0, Math.min(vert ? A0.h : A0.w, vert ? d.end.y - A0.y : d.end.x - A0.x));
         },
-        keydown(e) {
-          const nm = e.target.closest('[data-model="name"]');
-          if (e.key === 'Enter' && nm) { e.preventDefault(); nm.blur(); return true; }
-          return false;
+        // its kind and look follow (seqEnforce); one drawn from an activation to itself is a self message, to a new
+        // activation nested in it a little further down
+        added: (ln) => {
+          if (ln.to !== A0.id) return;
+          const N = M.clone(A0);
+          N.id = M.uid(); N.text = ''; delete N.layoutAt;
+          if (vert) N.h = 40; else N.w = 40;
+          N.layoutPos = { u: A0.layoutPos.u, v: Math.round(A0.layoutPos.v + Math.min(20, (vert ? A0.h : A0.w) / 2)) };
+          N.x = A0.x; N.y = A0.y; N.layoutAt = { x: N.x, y: N.y };
+          this.addObject(N, sd);
+          ln.to = N.id; ln.points = [ln.points[0], ln.points[ln.points.length - 1]]; delete ln.toMagnet; delete ln.fromMagnet;
         },
-      },
-    });
-    Kinds.bar('ganttel', { shown: ['edit.connectedObjects'], more: ['edit.similarObjects'] });
-    Kinds.layout('ganttel', {
-      sections: [['ganttel', 'open'], ['fill', 'closed'], ['stroke', 'closed'], ['text', 'closed'], ['textLayout', 'closed'], ['data', 'opt'], ['note', 'opt']],
-      heading: ctx => ({ title: String(ctx.o.text || '').split('\n')[0] || tr('gantt.kinds.' + Gantt.kindOf(ctx.o)), subtitle: tr('gantt.kinds.' + Gantt.kindOf(ctx.o)), glyph: 'schema' }),
-    });
-  }
+      };
+    },
+  });
 })();

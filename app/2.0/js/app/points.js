@@ -31,7 +31,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       this.pointEdit = on; this.selVertex = null;
       document.body.classList.toggle('point-edit', on);
       this.renderOverlay();
-      this.listeners.forEach(fn => fn({ selection: true }));
+      this.notify({ selection: true });
       return on;
     },
     // Local (unrotated, unflipped box) ↔ page coordinates of a shape.

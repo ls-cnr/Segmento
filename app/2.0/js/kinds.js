@@ -24,6 +24,16 @@
  *       Kinds.layoutOf('computed') → { name, sections: [...], heading }   (sections may be a function of the others)
  *     The sections themselves are described in js/inspector.js.
  *
+ *   - DIAGRAMS: the kinds of complex objects (phase F4). A module declares the ones it brings; the app asks the registry.
+ *       Kinds.diagram('gantt', { order, type, match?(L), list: 'object' | 'model', create(ctx), … })
+ *     type: the layout (js/layout.js) it uses; match: when the layout alone does not say it. Hooks, all optional, called
+ *     with App as this: layout(p, source), ready(), load(), enforce(h) before the layout, settle(h) after it,
+ *     typeNew(h, o, src), newNode(h, src), pasted(h, ids), dropBlock(…), relink(…), blocks(a, b), typed(o),
+ *     newLink(d), dropEnd(o, p), sections(), panel, panelName(h), members(ids), addLabel, barTitle.
+ *
+ *   - DRAWINGS: objects drawn in their own way inside their outline.
+ *       Kinds.drawing('uml', { match, text(o, ctx), over(o, d, pfx), look(o), name(o), fixedText, oneLine, fieldAt(o, p), edit(o, field), commit(o, field, text) })
+ *
  * Capabilities (the names the app asks for):
  *   textEdit    the object's text is typed into the drawing (double click, Return)
  *   pointEdit   the Point editor may open on it
@@ -38,7 +48,7 @@
  */
 (function () {
   'use strict';
-  const kinds = [], traits = new Map(), groups = [], layouts = new Map(), bars = new Map();
+  const kinds = [], traits = new Map(), groups = [], layouts = new Map(), bars = new Map(), diagrams = new Map(), drawings = [];
   const byOrder = (list) => list.sort((a, b) => b.order - a.order);
   const test = (fn, x) => { try { return !!fn(x); } catch (e) { return false; } };
 
@@ -89,6 +99,17 @@
     // command has no label of its own. Only the commands that apply to the selection appear.
     bar(name, spec) { bars.set(name, { name, shown: [], more: [], ...spec }); return Kinds; },
     barOf(name) { return bars.get(name) || null; },
+
+    // The kinds of complex objects, in the order of the lists; the one a layout's settings belong to.
+    diagram(name, spec) { if (spec === undefined) return diagrams.get(name) || null; diagrams.set(name, { name, order: 100, ...spec }); return Kinds; },
+    diagrams() { return [...diagrams.values()].sort((a, b) => a.order - b.order); },
+    diagramOf(L) {
+      if (!L) return null; let plain = null;
+      for (const d of diagrams.values()) { if (d.match) { if (d.match(L)) return d; } else if (d.type === L.type) plain = d; }
+      return plain;
+    },
+    drawing(name, spec) { drawings.push({ name, ...spec }); return Kinds; },
+    drawingOf(o) { if (o) for (const d of drawings) if (d.match(o)) return d; return null; },
 
     ofGroup(g) { if (!g) return null; for (const k of groups) if (test(k.match, g)) return k; return null; },
     canGroup(g, cap) { const k = Kinds.ofGroup(g); if (!k) return false; const v = k.caps[cap]; return !(v === false || (typeof v === 'function' && !v(g))); },

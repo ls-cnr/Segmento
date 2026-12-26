@@ -14,7 +14,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 (function(){
   const A=App,M=Model,R=Render,I=Icons,$=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
   // the layout operations as tiles of the command bar: their icons, and their names without the leading sign
-  const LB_ICON={'add-node':'plus','add-child':'addChild','add-sibling':'addSibling','lane-add':'lane','pool-add':'lanes','pool-remove':'poolOff','compact':'compact','branch-axis':'branchAxis','collapse':'collapse','lane-detach':'laneDetach','gantt-task':'ganttTask','gantt-summary':'ganttSummary','gantt-milestone':'ganttMilestone','gantt-excel':'ganttExcel','mermaid':'mermaid','gantt-collapse':'collapse'};
+  const LB_ICON={'add-node':'plus','add-child':'addChild','add-sibling':'addSibling','lane-add':'lane','pool-add':'lanes','pool-remove':'poolOff','compact':'compact','branch-axis':'branchAxis','collapse':'collapse','lane-detach':'laneDetach','mermaid':'mermaid','gantt-collapse':'collapse'};
   const opText=(t)=>String(t).replace(/^[＋+⇲⤒⇹]\s*/,'');
   const esc=R.esc,icon=n=>`<span class="ms" aria-hidden="true">${n}</span>`;
   const P=()=>UI.parts;
@@ -62,17 +62,18 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       for(const b of Inspector.boxes()){const el=Inspector.build(b.id);pool.append(el);paneMap.set(b.id,el);}
       stencil.classList.remove('ins-page');$('#sidebar').append(stencil);stencil.hidden=true;
       const rail=document.createElement('nav');rail.id='tool-rail';rail.dataset.i18nAriaLabel='rail.aria';$('.main').prepend(rail);
-      rail.innerHTML=`<div class="rail-tools">${[['select','near_me'],['shape','shapes'],['line','conversion_path'],['pen',''],['multipart',''],['text','title']].map(([id,ic])=>`<button class="rail-item" data-tool="${id}" data-rail-tool="${id}"${ta('title','rail.'+id+'Title')}>${id==='multipart'?window.Icons.multipart:id==='pen'?window.Icons.polyline:id==='line'?window.Icons.arrowLine:icon(ic)}<span${tx('rail.'+id)}</span></button>`).join('')}<button class="rail-item" data-rail-object aria-haspopup="true"${ta('title','rail.objectTitle')}>${icon('schema')}<span${tx('rail.object')}</span></button><button class="rail-item" data-rail-model aria-haspopup="true"${ta('title','rail.modelTitle')}>${window.Icons.model}<span${tx('rail.model')}</span></button><button class="rail-item" data-tool="computed" data-rail-tool="computed" aria-haspopup="true"${ta('title','rail.computedTitle')}>${window.Icons.computed}<span${tx('rail.computed')}</span></button></div><div class="rail-panels"><span class="rail-caption"${tx('rail.panels')}</span>${[['layers','layers'],['stencil','category'],['styles','palette'],['commands','menu']].map(([id,ic])=>`<button class="rail-item" data-rail-panel="${id}">${icon(ic)}<span${tx('panel.'+id)}</span></button>`).join('')}</div>`;
+      rail.innerHTML=`<div class="rail-tools"></div><div class="rail-panels"><span class="rail-caption"${tx('rail.panels')}</span>${[['layers','layers'],['stencil','category'],['styles','palette'],['commands','menu']].map(([id,ic])=>`<button class="rail-item" data-rail-panel="${id}">${icon(ic)}<span${tx('panel.'+id)}</span></button>`).join('')}</div>`;
+      const railTools=()=>{$('.rail-tools',rail).innerHTML=Tools.rail().map((b,i)=>{const id=b.tool.id,text=b.text||'rail.'+id,known=I18n.has(text);return `<button class="rail-item" data-rail-i="${i}" ${b.attr||`data-tool="${id}" data-rail-tool="${id}"`}${b.popup?' aria-haspopup="true"':''}${known?ta('title',text+'Title'):` title="${esc(b.tool.name)}"`}>${b.svg?b.svg():icon(b.icon)}<span${known?tx(text):`>${esc(b.tool.name)}`}</span></button>`;}).join('');};
+      railTools();Tools.onChange(()=>{railTools();this.toolbar?.();});
       rail.ondblclick=e=>{const tool=e.target.closest('[data-rail-tool]');if(tool)A.setTool(tool.dataset.railTool,true);};
-      // Model and Computed: the tool is on with the last choice, and the list of what they insert opens next to the button
-      rail.onclick=e=>{if(e.target.closest('[data-rail-object]')){this.objectFlyout();return;}const model=e.target.closest('[data-rail-model]');if(model){this.resetSelectionView();A.objectKind='script';A.setTool('object');this.refresh();window.Chooser?.flyout('meta',model);return;}const tool=e.target.closest('[data-rail-tool]'),panel=e.target.closest('[data-rail-panel]');if(tool){this.resetSelectionView();A.setTool(tool.dataset.railTool);this.refresh();if(tool.dataset.railTool==='computed')window.Chooser?.flyout('script',tool);}if(panel){if(panel.dataset.railPanel==='layers')layersTab='layers';this.panel(this.panelName===panel.dataset.railPanel?null:panel.dataset.railPanel);}};
+      rail.onclick=e=>{const b=e.target.closest('[data-rail-i]'),panel=e.target.closest('[data-rail-panel]');if(b){const r=Tools.rail()[+b.dataset.railI],choose=()=>{this.resetSelectionView();A.setTool(r.tool.id);this.refresh();};if(r.press)r.press(b,choose,this);else choose();return;}if(panel){if(panel.dataset.railPanel==='layers')layersTab='layers';this.panel(this.panelName===panel.dataset.railPanel?null:panel.dataset.railPanel);}};
       const panelHeader=document.createElement('div');panelHeader.id='modern-panel-head';panelHeader.innerHTML=`<strong${tx('panel.layers')}</strong><button class="icon-button"${ta('title','panel.collapse')}${ta('aria-label','panel.collapse')} data-panel-collapse>${window.Icons.panelClose}</button>`;
       $('#sidebar').prepend(panelHeader);
       const content=document.createElement('div');content.id='modern-panel-content';$('#sidebar').append(content);
       // folded away: its button in the rail opens it again, and gets the focus
       $('[data-panel-collapse]',panelHeader).onclick=()=>{const b=$(`[data-rail-panel="${this.panelName}"]`);this.panel(null);b?.focus();};
       const footer=document.createElement('div');footer.id='layer-actions';footer.innerHTML=['area','layer','duplicate','lock','delete'].map(id=>`<button data-layer-action="${id}"${ta('title','layers.footer.'+id)}>${icon({area:'note_add',layer:'layers',duplicate:'content_copy',lock:'lock',delete:'delete'}[id])}<span${tx('layers.footer.'+id)}</span></button>`).join('');$('#sidebar').append(footer);
-      footer.onclick=e=>{const b=e.target.closest('[data-layer-action]');if(!b)return;switch(b.dataset.layerAction){case'area':A.addCanvas();this.selectEntity('area');break;case'layer':A.addLayer();break;case'duplicate':A.selection.length?A.duplicate():A.duplicateLayer();break;case'lock':if(A.selection.length)A.lockSelection(!A.selectedObjects().every(o=>A.isLocked(o)));else{A.checkpoint();const l=A.activeLayer();l.locked=!l.locked;if(l.locked)A.activeLayerId=A.writableLayer()?.id??l.id;A.changed();}break;case'delete':A.selection.length?A.deleteSelection():A.deleteLayer();}}
+      footer.onclick=e=>{const b=e.target.closest('[data-layer-action]');if(!b)return;switch(b.dataset.layerAction){case'area':A.addCanvas();this.selectEntity('area');break;case'layer':A.addLayer();break;case'duplicate':A.selection.length?A.duplicate():A.duplicateLayer();break;case'lock':if(A.selection.length)A.lockSelection(!A.selectedObjects().every(o=>A.isLocked(o)));else A.edit(()=>{const l=A.activeLayer();l.locked=!l.locked;if(l.locked)A.activeLayerId=A.writableLayer()?.id??l.id;});break;case'delete':A.selection.length?A.deleteSelection():A.deleteLayer();}}
       $('#sb-body').addEventListener('click',e=>{
         if(e.target.closest('[data-lt],[data-toggle-canvas],[data-toggle-layer]'))return;
         if(e.target.closest('[data-entity="document"]')){e.stopImmediatePropagation();this.selectEntity('document');return;}
@@ -90,7 +91,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       },true);
       const select=A.select.bind(A);A.select=(...args)=>{this.resetSelectionView();select(...args);};
       const beginTextEdit=A.beginTextEdit.bind(A);A.beginTextEdit=(o,field)=>{if(o?.type==='line'&&!A.isLocked(o))extraPanes.add(o.id+':label').add(o.id+':text');const result=beginTextEdit(o,field);if(o?.type==='line'&&A.editingId===o.id){this.inspector();paneMap.get('label').classList.remove('collapsed');paneMap.get('text').classList.remove('collapsed');}return result;};
-      const setTool=A.setTool.bind(A);A.setTool=(...args)=>{this.inspectorOverride=null;this.stencilSelection=null;this.entity=null;if(['shape','line','multipart','text','pen','object','computed'].includes(args[0])&&args[0]!==A.tool)A.select([]);if(args[0]!=='object')$('#object-flyout')?.remove();$('#chooser-flyout')?.remove();setTool(...args);this.inspector();};
+      const setTool=A.setTool.bind(A);A.setTool=(...args)=>{this.inspectorOverride=null;this.stencilSelection=null;this.entity=null;if(Tools.get(args[0])?.deselects&&args[0]!==A.tool)A.select([]);$('#object-flyout')?.remove();$('#chooser-flyout')?.remove();setTool(...args);this.inspector();};
       const scroller=$('#scroller');scroller.addEventListener('scroll',()=>this.context(),{passive:true});
       const label=document.createElement('button');label.id='area-caption';label.className='area-caption';label.onclick=()=>this.selectEntity('area');$('#stage').prepend(label);
       // the command bar at the top (js/commandbar.js): the commands of the selection, the complex object, the keys
@@ -105,7 +106,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       lbar.addEventListener('change', e => {
         const el = e.target, key = el.dataset.layoutK ?? el.dataset.layoutRange;
         if (!key || el.hasAttribute('data-date-input')) return;
-        if (el.type === 'range') { el._live = false; return; }
+        if (el.type === 'range') { const step = el._live; el._live = null; step?.commit(); return; }
         const layer = A.workingLayoutLayer();
         if (!layer) return;
         let value = el.type === 'checkbox' ? el.checked : el.value;
@@ -134,7 +135,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         if (el.type !== 'range' || !key || !layer) return;
         const target = A.layoutParamTarget(layer, key);
         if (+el.value === target.value) return;
-        if (!el._live) { A.checkpoint(); el._live = true; }
+        el._live ||= A.begin();
         target.obj[target.key] = +el.value;
         A.changed();
       });
@@ -145,15 +146,15 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const add=document.createElement('div');add.id='add-properties';scroll.after(add);
       ins.addEventListener('click',e=>{
         if(e.target.closest('.pane > header')&&this.paneCategory){for(const p of $$('.ins-scroll > .pane',ins))rememberPane(this.paneCategory,p.dataset.pane,!p.classList.contains('collapsed'));savePaneMemory();}
-        const chip=e.target.closest('[data-add-property]');if(chip){const id=chip.dataset.addProperty;for(const o of A.selectedObjects())extraPanes.add(o.id+':'+id);if(!A.selection.length)extraPanes.add('tool:'+id);paneMap.get(id)?.classList.remove('collapsed');rememberPane(this.paneCategory,id,true);savePaneMemory();const only=A.selectedObjects()[0];if(id==='text'&&A.selection.length===1&&only.type!=='line'&&!A.isLocked(only)){this.inspector();A.beginTextEdit(only);return;}const letters=id==='shadows'&&A.selection.length>0&&A.selectedObjects().every(o=>o.isText);if(id==='shadow'||id==='shadows'&&!letters)P().applyAll('shadow.type','drop');if(id==='fill'||id==='arrowheads'){const ts=A.selectedObjects().filter(o=>!A.isLocked(o)&&(id==='fill'?o.type!=='line'&&(!o.fill||o.fill.type==='none'):o.type==='line'&&!this.paneApplied(o,'arrows')));if(ts.length){A.checkpoint();ts.forEach(o=>{if(id==='fill')o.fill={type:'solid',color:'#ffffff',color2:'#b8c8dc',angle:90,...(o.fill||{}),type:'solid'};else o.head='filledArrow';});A.changed();}}if(id==='textShadow'||letters){const ts=A.selectedObjects().filter(o=>o.type!=='line'&&!A.isLocked(o));if(ts.length){A.checkpoint();ts.forEach(o=>{o.textShadow={...R.TEXT_SHADOW,...(o.textShadow||{}),type:'drop'};});A.changed();}}this.inspector();if(id==='label')A.beginTextEdit(A.selectedLine());}
+        const chip=e.target.closest('[data-add-property]');if(chip){const id=chip.dataset.addProperty;for(const o of A.selectedObjects())extraPanes.add(o.id+':'+id);if(!A.selection.length)extraPanes.add('tool:'+id);paneMap.get(id)?.classList.remove('collapsed');rememberPane(this.paneCategory,id,true);savePaneMemory();const only=A.selectedObjects()[0];if(id==='text'&&A.selection.length===1&&only.type!=='line'&&!A.isLocked(only)){this.inspector();A.beginTextEdit(only);return;}const letters=id==='shadows'&&A.selection.length>0&&A.selectedObjects().every(o=>o.isText);if(id==='shadow'||id==='shadows'&&!letters)P().applyAll('shadow.type','drop');if(id==='fill'||id==='arrowheads'){const ts=A.selectedObjects().filter(o=>!A.isLocked(o)&&(id==='fill'?o.type!=='line'&&(!o.fill||o.fill.type==='none'):o.type==='line'&&!this.paneApplied(o,'arrows')));if(ts.length){A.edit(()=>ts.forEach(o=>{if(id==='fill')o.fill={type:'solid',color:'#ffffff',color2:'#b8c8dc',angle:90,...(o.fill||{}),type:'solid'};else o.head='filledArrow';}));}}if(id==='textShadow'||letters){const ts=A.selectedObjects().filter(o=>o.type!=='line'&&!A.isLocked(o));if(ts.length){A.edit(()=>ts.forEach(o=>{o.textShadow={...R.TEXT_SHADOW,...(o.textShadow||{}),type:'drop'};}));}}this.inspector();if(id==='label')A.beginTextEdit(A.selectedLine());}
         const action=e.target.closest('[data-modern-action]')?.dataset.modernAction;if(action&&MODERN_ACTIONS[action])Commands.run(MODERN_ACTIONS[action]);if(action?.startsWith('op-'))Commands.run('shape.'+action.slice(3));
         Inspector.dispatch('click',e);
       });
       ins.addEventListener('click',e=>{
         const push=e.target.closest('[data-push-section]');
-        if(push){e.stopPropagation();e.preventDefault();A.checkpoint();M.pushSection(A.doc,A.canvas(),push.dataset.pushSection);A.changed();return;}
+        if(push){e.stopPropagation();e.preventDefault();A.edit(()=>M.pushSection(A.doc,A.canvas(),push.dataset.pushSection));return;}
         const reset=e.target.closest('[data-reset-section]');if(!reset)return;
-        e.stopPropagation();e.preventDefault();A.checkpoint();M.resetSection(A.doc,A.canvas(),reset.dataset.resetSection);A.changed();
+        e.stopPropagation();e.preventDefault();A.edit(()=>M.resetSection(A.doc,A.canvas(),reset.dataset.resetSection));
       },true);
       ins.addEventListener('keydown',e=>{Inspector.dispatch('keydown',e);});
       Fields.bindTags(ins);Fields.bindText(ins);ins.addEventListener('tags',e=>{Inspector.dispatch('tags',e);});
@@ -161,9 +162,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         if(Inspector.dispatch('change',e))return; // a section's own controls (UML, multipart)
         const el=e.target.closest('[data-layer-k]'),layer=this.selectedLayer();if(!el||!layer)return;
         const k=el.dataset.layerK,v=el.type==='checkbox'?el.checked:el.value.trim();if(k==='name'&&!v){this.inspector();return;}
-        A.checkpoint();layer[k]=v;
-        if(k==='locked'&&v){A.selection=A.selection.filter(id=>!layer.objects.some(o=>o.id===id));if(A.activeLayer().id===layer.id)A.activeLayerId=A.writableLayer()?.id??layer.id;}
-        A.changed();
+        A.edit(()=>{
+          layer[k]=v;
+          if(k==='locked'&&v){A.selection=A.selection.filter(id=>!layer.objects.some(o=>o.id===id));if(A.activeLayer().id===layer.id)A.activeLayerId=A.writableLayer()?.id??layer.id;}
+        });
       });
       $('#selection-chips').onclick=e=>{const button=e.target.closest('[data-selection-kind]');if(!button)return;const type=button.dataset.selectionKind,exclude=e.target.closest('[data-exclude-kind]');const ids=A.selectedObjects().filter(o=>(this.kind(o)===type)!==!!exclude).map(o=>o.id);A.select(ids);this.refresh();};
       this.defineCommands();this.buildToolbar();this.buildCommands();this.ready=true;this.panel(null);this.refresh();A.applyStartZoom();/* the first document, as the Settings say */
@@ -184,8 +186,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       $('#modern-undo').disabled=!M.History.undo.length;$('#modern-redo').disabled=!M.History.redo.length;{const u=A.stepName('undo'),r=A.stepName('redo');$('#modern-undo').title=u?`${tr('menu.edit.undo')} ${u} ${I18n.keys('(⌘Z)')}`:tr('toolbar.undo');$('#modern-redo').title=r?`${tr('menu.edit.redo')} ${r} ${I18n.keys('(⇧⌘Z)')}`:tr('toolbar.redo');}$('#modern-save').classList.toggle('dirty',A.dirty);$('#modern-save').disabled=Documents.saving;
       {const gb=$('#guides-toggle');if(gb){gb.classList.toggle('mode-on',!!A.guideMode);gb.setAttribute('aria-pressed',String(!!A.guideMode));}}
       // the rail does not change with the selection: only which tool is on (Model is the Object tool placing a metamodel)
-      $$('[data-rail-tool]').forEach(b=>{const on=b.dataset.railTool===A.tool;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));});
-      {const meta=A.tool==='object'&&A.objectKind==='script';for(const[sel,on]of[['[data-rail-object]',A.tool==='object'&&!meta],['[data-rail-model]',meta]]){const b=$(sel);if(b){b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));}}}
+      {const buttons=Tools.rail();$$('[data-rail-i]').forEach(b=>{const r=buttons[+b.dataset.railI],on=r.tool.id===A.tool&&(!r.active||r.active());b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));});}
     },
     panel(name){
       if(name===null||['layers','stencil','styles','commands'].includes(name)){this.panelName=name;}else this.panelName='layers';
@@ -232,24 +233,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // A document's title as shown: the untitled one in the current language.
     docTitle:title=>!title||title==='Untitled'||title==='Senza titolo'?tr('doc.untitled'):title,
     // The kinds of complex object, next to the Oggetto button of the rail: a click picks the kind, then a click on the canvas places it.
-    objectFlyout(){
-      const old=$('#object-flyout');if(old){old.remove();return;}
-      const btn=$('[data-rail-object]');if(!btn)return;const r=btn.getBoundingClientRect();
-      const g=(body)=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
-      const ICONS={hierarchical:g('<rect x="8.5" y="3" width="7" height="5" rx="1"/><rect x="2.5" y="16" width="7" height="5" rx="1"/><rect x="14.5" y="16" width="7" height="5" rx="1"/><path d="M12 8v4H6v4M12 12h6v4"/>'),
-        radial:g('<circle cx="12" cy="12" r="3"/><circle cx="12" cy="3.5" r="1.8"/><circle cx="12" cy="20.5" r="1.8"/><circle cx="3.5" cy="12" r="1.8"/><circle cx="20.5" cy="12" r="1.8"/><path d="M12 9V5.3M12 15v3.7M9 12H5.3M15 12h3.7"/>'),
-        orthogonal:g('<rect x="2.5" y="3" width="8" height="6" rx="1"/><rect x="13.5" y="15" width="8" height="6" rx="1"/><path d="M10.5 6H16v9"/><rect x="2.5" y="15" width="6" height="6" rx="1"/><path d="M5.5 9v6"/>'),
-        activity:g('<rect x="2.5" y="3" width="19" height="18" rx="1"/><path d="M9 3v18M15 3v18M2.5 7h19"/><rect x="3.8" y="10" width="3.8" height="3" rx="1"/><rect x="10.2" y="14.5" width="3.8" height="3" rx="1"/>'),
-        class:g('<rect x="3" y="2.5" width="9" height="11" rx=".5"/><path d="M3 6h9M3 10h9"/><rect x="14" y="13" width="7" height="8.5" rx=".5"/><path d="M14 16h7M14 19h7M17.5 13V9.5L12 8"/><path d="M15.8 9.9l1.7-2.2 1.7 2.2z"/>'),
-        sequence:g('<rect x="2.5" y="3" width="6" height="4" rx="1"/><rect x="15.5" y="3" width="6" height="4" rx="1"/><path d="M5.5 7v14M18.5 7v14" stroke-dasharray="2 2"/><path d="M5.5 11h11m-2-2 2 2-2 2M18.5 16h-11m2-2-2 2 2 2"/>')};
-      const f=document.createElement('div');f.id='object-flyout';f.className='object-flyout';f.setAttribute('role','menu');
-      f.style.left=(r.right+6)+'px';f.style.top=r.top+'px';
-      f.innerHTML=Object.keys(A.DIAGRAM_KINDS).filter(k=>!['script','class','activity','sequence','gantt'].includes(k)).map(k=>{const label=esc(A.diagramLabel(k));return `<button role="menuitem" data-object-kind="${k}" class="${A.tool==='object'&&A.objectKind===k?'on':''}" title="${esc(tr('object.placeTitle',{kind:A.diagramLabel(k)}))}">${ICONS[k]}<span>${label}</span></button>`;}).join('');
-      f.onclick=e=>{const b=e.target.closest('[data-object-kind]');if(!b)return;A.objectKind=b.dataset.objectKind;f.remove();this.resetSelectionView();A.setTool('object');this.refresh();};
-      document.body.append(f);
-      const away=e=>{if(!f.isConnected){document.removeEventListener('pointerdown',away,true);return;}if(!f.contains(e.target)&&!e.target.closest('[data-rail-object]')){f.remove();document.removeEventListener('pointerdown',away,true);}};
-      document.addEventListener('pointerdown',away,true);
-    },
     drawOn(layer){if(layer.locked)return;A.activeLayerId=layer.id;this.refresh();P().renderSidebar?.();},
     inspect(tab){
       if(tab==='stencils'){this.panel('stencil');return;}
@@ -283,7 +266,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const ins=$('#inspector'),scroll=$('.ins-scroll',ins),pool=$('#property-store'),heading=$('#ins-heading'),sel=A.selectedObjects(),types=[...new Set(sel.map(o=>this.kind(o)))];
       let title='',subtitle='',glyph='near_me',base=[],optional=[],dummyDocument=false,layout='';
       const ctx=Inspector.context(sel,this);
-      const creating=!sel.length&&!this.entity&&A.tool!=='select'&&!['hand','zoom','browse'].includes(A.tool);
+      const creating=!sel.length&&!this.entity&&Tools.style(A.tool)!==null;
       if(this.entity==='document'){
         title=tr('layers.document');subtitle=tr('ins.documentSubtitle');glyph='tune';base=['csize','units','grid','cfill','navigation','defaults','docdata','margins'];
       }else if(this.entity==='layer'&&this.selectedLayer()){
@@ -296,7 +279,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       }else if(!sel.length&&!creating){
         heading.innerHTML=`<div class="empty-inspector">${icon('near_me')}<strong>${esc(tr('ins.noSelection'))}</strong><p>${tr('ins.noSelectionHint')}</p></div>`;
       }else if(creating){
-        const lineTool=A.tool==='line'||A.tool==='multipart';title=tr(A.tool==='multipart'?'rail.multipart':lineTool?'ins.newLine':A.tool==='text'?'ins.newText':'ins.newShape');subtitle=tr('ins.initialStyle');glyph=lineTool?'conversion_path':A.tool==='text'?'title':'shapes';base=lineTool?['stroke','path','arrowheads']:A.tool==='text'?['text','textLayout','outline']:['shape','stroke','fill','text','textLayout'];optional=lineTool?['shadow']:A.tool==='text'?['shadows']:['image','shadows'];
+        const kind=A.styleKind(),own=Tools.current?.inspector||{},D={line:{title:'ins.newLine',glyph:'conversion_path',base:['stroke','path','arrowheads'],optional:['shadow']},text:{title:'ins.newText',glyph:'title',base:['text','textLayout','outline'],optional:['shadows']},shape:{title:'ins.newShape',glyph:'shapes',base:['shape','stroke','fill','text','textLayout'],optional:['image','shadows']}}[kind];
+        title=tr(own.title||D.title);subtitle=tr('ins.initialStyle');glyph=D.glyph;base=own.base||D.base;optional=own.optional||D.optional;
       }else{
         // one object, several, a group, a reference to a custom shape, a complex object: the layout of its kind
         ({title,subtitle,glyph}=Inspector.heading(ctx));layout=ctx.layout;
@@ -329,7 +313,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           const box=Inspector.boxOf(id);if(box)for(const part of box.parts){const el=paneMap.get(part.id);el.classList.add('sub-pane');el.classList.toggle('main',part.id===box.main);el.classList.remove('collapsed');$('.pane-body',pane).append(el);}});
         const nextKind=[this.entity||'',creating?'creating '+A.tool:types.join(),sel.length>1?'multi':'single'].join();
         if(this.paneCategory){for(const id of base)paneMap.get(id)?.classList.toggle('collapsed',!paneOpen(this.paneCategory,id,paneDefaults[id]));initialKind=nextKind;}
-        else if(initialKind!==nextKind){for(const id of base)paneMap.get(id)?.classList.toggle('collapsed',!(id==='fill'&&types[0]==='shape'||id==='text'&&types[0]==='text'||id==='stroke'&&types[0]==='line'||id==='align'||creating&&['shape','stroke',...(A.tool==='text'?['text']:[]),...(A.tool==='line'?['path']:[])].includes(id)||this.entity&&id==='csize'));initialKind=nextKind;}
+        else if(initialKind!==nextKind){for(const id of base)paneMap.get(id)?.classList.toggle('collapsed',!(id==='fill'&&types[0]==='shape'||id==='text'&&types[0]==='text'||id==='stroke'&&types[0]==='line'||id==='align'||creating&&['shape','stroke',...(Tools.current?.inspector?.opens||[])].includes(id)||this.entity&&id==='csize'));initialKind=nextKind;}
         inspectorKey=key;
       }
       for(const id of base)for(const part of Inspector.boxOf(id)?.parts||[])paneMap.get(part.id).hidden=!!part.shown&&!part.shown(ctx); // the parts that make sense for this selection
@@ -425,8 +409,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       C.define('layer.duplicate',{label:'menu.canvas.duplicateLayer',group:'structure',applies:()=>!!ui.selectedLayer(),run:()=>{const l=ui.selectedLayer();A.activeLayerId=l.id;A.duplicateLayer();ui.selectEntity('layer',A.activeLayerId);}});
       C.define('layer.delete',{label:'menu.canvas.deleteLayer',group:'structure',applies:()=>!!ui.selectedLayer(),enabled:()=>A.canvas().layers.length>1,run:()=>{const l=ui.selectedLayer();A.activeLayerId=l.id;A.deleteLayer();ui.selectEntity('area');}});
       C.define('line.linkEndSizes',{label:'arrow.linked',group:'inspector',run:()=>{const targets=A.targets();P().applyAll('linkEndSizes',!targets.every(o=>o.linkEndSizes));ui.inspector();}});
-      C.define('inheritance.resetAll',{label:'inheritance.resetAll',group:'inspector',run:()=>{A.checkpoint();for(const id of M.SECTIONS)M.resetSection(A.doc,A.canvas(),id);A.changed();}});
-      C.define('inheritance.pushAll',{label:'inheritance.pushAll',group:'inspector',run:()=>{A.checkpoint();M.ensureInheritance(A.doc);for(const id of M.SECTIONS)if(!A.canvas().inherit[id])M.pushSection(A.doc,A.canvas(),id);A.changed();}});
+      C.define('inheritance.resetAll',{label:'inheritance.resetAll',group:'inspector',run:()=>A.edit(()=>{for(const id of M.SECTIONS)M.resetSection(A.doc,A.canvas(),id);})});
+      C.define('inheritance.pushAll',{label:'inheritance.pushAll',group:'inspector',run:()=>A.edit(()=>{M.ensureInheritance(A.doc);for(const id of M.SECTIONS)if(!A.canvas().inherit[id])M.pushSection(A.doc,A.canvas(),id);})});
     },
     buildCommands(){
       // Labels and categories are keys of js/locales, resolved when the list is drawn.
@@ -473,9 +457,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         grid:['lb.slider.grid',2,40,1,'len','lb.slider.grid.t'],minDist:['lb.slider.minDist',0,40,1,'len','lb.slider.minDist.t'],
         bendPenalty:['lb.slider.bendPenalty',0,10,.5,'','lb.slider.bendPenalty.t'],
         laneSize:['lb.slider.laneSize',40,400,10,'len','lb.slider.laneSize.t'],
-        unitWidth:['lb.slider.unitWidth',6,80,1,'pt','lb.slider.unitWidth.t'],rowHeight:['lb.slider.rowHeight',16,60,1,'pt','lb.slider.rowHeight.t'],nameWidth:['lb.slider.nameWidth',0,400,10,'pt','lb.slider.nameWidth.t'],resourceWidth:['lb.slider.resourceWidth',40,400,10,'len','lb.slider.resourceWidth.t'],
-        gap:['lb.slider.gap',0,30,1,'°','lb.slider.gap.t'],rotation:['lb.slider.rotation',-180,180,1,'°','lb.slider.rotation.t']};
-      const key=JSON.stringify([I18n.lang,layer.id,Object.fromEntries(Object.entries(L).filter(([k])=>!SLIDERS[k]&&!['origin','center','startDate','totalUnits'].includes(k)))]);
+        gap:['lb.slider.gap',0,30,1,'°','lb.slider.gap.t'],rotation:['lb.slider.rotation',-180,180,1,'°','lb.slider.rotation.t'],...Layout.of(layer).sliders};
+      const key=JSON.stringify([I18n.lang,layer.id,Object.fromEntries(Object.entries(L).filter(([k])=>!SLIDERS[k]&&!['origin','center',...(Layout.of(layer).quiet||[])].includes(k)))]);
       if(bar._key!==key){
         const focus = document.activeElement;
         const focusedCheckbox = params?.contains(focus) && focus.matches('input[type="checkbox"][data-layout-k]')
@@ -509,24 +492,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
               value: this.sliderText(L[key], unit), attrs: { value: L[key], 'data-unit': unit } };
           }),
         } }]);
-        const ganttVisibility = () => {
-          const items = ['nameCol', 'barLabels', 'resources', 'dates', 'percent'].map(property => {
-            const text = 'lb.' + property;
-            return { property, text, tooltip: text + '.t', checked: property === 'nameCol' ? L.nameCol !== false : !!L[property] };
-          });
-          return Fields.inspectorControl({ type: 'subgroup', params: {
-            title: 'lb.visibility', className: 'lb-item', fields: [
-              { type: 'checkbox/group', params: { ariaLabel: 'lb.visibilityOptions', binding: 'layout-k', items } },
-            ],
-          } });
-        };
-        const ganttPeriods = () => {
-          const periods = Gantt.MAJORS[L.unit] || Gantt.MAJORS.day;
-          return periods.map(period => {
-            const title = 'lb.major.' + period, short = 'lb.major.short.' + period;
-            return [period, periods.length === 4 && I18n.has(short) ? short : title, title, title];
-          });
-        };
         // how two lines that meet are drawn: a menu with a drawing for each choice
         const JUMPS = {
           none: '<path d="M3 9h22M14 2v14"/>',
@@ -538,20 +503,13 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           options: Object.keys(JUMPS).map(k => [k, 'lb.jumps.' + k]),
           preview: k => `<svg viewBox="0 0 28 18" width="28" height="18" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">${JUMPS[k]}</svg>` });
         // the operations are tiles like the commands above: an icon, the name without its leading sign (＋ ⇲ ⤒ ⇹)
-        const op=(o,label,title,data='')=>`<button class="cb-tile" data-layout-op="${o}" title="${esc(title)}"><span class="cb-icon" aria-hidden="true">${window.Icons[LB_ICON[o]||'dot']}</span><span class="cb-label"${data}>${esc(opText(label))}</span></button>`,sep='<span class="lb-sep"></span>';
+        const op=(o,label,title,data='')=>`<button class="cb-tile" data-layout-op="${o}" title="${esc(title)}"><span class="cb-icon" aria-hidden="true">${window.Icons[LB_ICON[o]||Commands.get('layout.'+o)?.icon||'dot']}</span><span class="cb-label"${data}>${esc(opText(label))}</span></button>`,sep='<span class="lb-sep"></span>';
         const grow=op('add-child',tr('lb.op.add-child'),tr('lb.op.add-child.t'))+op('add-sibling',tr('lb.op.add-sibling'),tr('lb.op.add-sibling.t'));
         const collapse=op('collapse',tr('lb.op.collapse'),tr('lb.op.collapse.t'),' data-collapse-label');
         const title=(name)=>`<strong class="lb-title" title="${esc(tr(L.type==='orthogonal'?'lb.title.orthogonal.t':L.type==='swimlane'?'lb.title.swimlane.t':'lb.title.tree.t'))}">${icon('schema')}${esc(tr(name))} <small>${esc(this.layerName(layer))}</small></strong>`;
-        bar.innerHTML=L.type==='gantt'
-          ? `<div class="lb-row">${title('lb.title.gantt')}`+
-            seg('unit', 'lb.label.unit', [['day',tr('lb.unit.day'),tr('lb.unit.day.t')],['week',tr('lb.unit.week'),tr('lb.unit.week.t')],['month',tr('lb.unit.month'),tr('lb.unit.month.t')]])+
-            sliderGroup('lb.gridSize', ['unitWidth','rowHeight',...(L.nameCol!==false?['nameWidth']:[])])+ganttVisibility()+
-            (L.resources?Fields.inspectorRows([numberSlider('resourceWidth', true)]):'')+
-            parameter('lb.show', 'lb.major.t', 'checkbox', 'majorOn', { text: 'lb.major', checked: L.majorOn })+
-            (L.majorOn?seg('major', 'lb.label.majorEvery', ganttPeriods(), Gantt.majorOf(L)):'')+
-            parameter('lb.label.totalUnits', 'lb.totalUnits.t', 'number/single', 'totalUnits', { min: 1, max: 2000, step: 1, unit: tr('lb.totalUnits.' + (L.unit || 'day')), placeholderKey: 'lb.totalUnits.auto', validation: { min: 1, message: 'ins.needPositive' }, attrs: { value: +L.totalUnits || '' } })+
-            parameter('lb.label.startDate', 'lb.startDate.t', 'date', 'startDate', { optional: true, attrs: { value: L.startDate || '' } })+'</div>'+
-            `<div class="lb-row lb-ops">${op('gantt-task',tr('gantt.add.task'),tr('gantt.add.task.t'))+op('gantt-summary',tr('gantt.add.summary'),tr('gantt.add.summary.t'))+op('gantt-milestone',tr('gantt.add.milestone'),tr('gantt.add.milestone.t'))+sep+op('gantt-collapse',tr('gantt.collapse'),tr('gantt.collapse.t'),' data-gantt-collapse-label')+sep+op('gantt-excel',tr('gantt.excel.short'),tr('gantt.excel.t'))}</div>`
+        const kit={L,seg,sliderGroup,parameter,numberSlider,title,op,sep};
+        const own=Layout.of(layer).params;
+        bar.innerHTML=own?own(L,kit)
           : L.type==='swimlane'
           ? `<div class="lb-row">${title('lb.title.swimlane')}`+
             (L.kind==='script'?'':seg('kind', 'lb.label.diagram', [['activity',tr('lb.kind.activity'),tr('lb.kind.activity.t')],['sequence',tr('lb.kind.sequence'),tr('lb.kind.sequence.t')]]))+
@@ -594,7 +552,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         }
       }
       const pr=params||bar;
-      if (L.type === 'gantt') Fields.syncDate($('[data-date-input][data-layout-k="startDate"]', pr), L.startDate || '');
+      Layout.of(layer).sync?.(pr, L);
       for (const range of $$('input:is([data-layout-k], [data-layout-range])[type="range"]', pr)) {
         const key = range.dataset.layoutRange ?? range.dataset.layoutK;
         const value = A.layoutParamTarget(layer, key).value ?? L[key];

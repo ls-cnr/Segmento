@@ -76,7 +76,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         } else {
         let m = App.magnetAt(p), t = m ? App.find(m.id) : shapeAtPoint(e);
         // a Script: an error rule refuses the attachment, and says why beside the cursor
-        const refused = t && drag.from && t.type !== 'line' ? App.scriptBlocks(drag.from, t.id) : '';
+        const refused = t && drag.from && t.type !== 'line' ? App.linkBlock(drag.from, t.id) : '';
         App.ruleTip(refused ? e : null, refused);
         if (refused) { m = null; t = null; }
         App.hoverTarget = t ? t.id : App.lineNear(p)?.id || null; App.hoverMagnet = m ? { id: m.id, magnet: m.magnet } : null;
@@ -91,37 +91,17 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       end(d, p, e, I, K) {
         if (!App.writableLayer()) { App.renderOverlay(); return; }
         if (!d.moved || (!(d.from&&d.from===d.to)&&Math.hypot(d.end.x - d.start.x, d.end.y - d.start.y) < 4)) { App.renderOverlay(); return; }
-        // a sequence diagram: no message between two activations of the same lifeline (a self message goes from an
-        // activation to itself); a message dropped on the lifeline of another object destroys it (the X ends it there)
-        const sd = !d.hub && d.from && App.sequenceDiagramOf(App.find(d.from)), A0 = sd && App.find(d.from);
-        let lifeline = null;
-        if (sd && A0 && A0.layoutPos && !A0.layoutLane) {
-          const B0 = d.to && App.find(d.to);
-          if (B0 && B0 !== A0 && !B0.layoutLane && B0.layoutLaneId === A0.layoutLaneId) { App.ghost = ''; App.renderOverlay(); App.toast(tr('seq.sameLane')); return; }
-          if (!d.to) {
-            const vert = sd.layout.orient !== 'horizontal', g = Layout.lanes(sd);
-            lifeline = g && g.lanes.find(ln => ln.id !== A0.layoutLaneId && (vert ? Math.abs(d.end.x - ln.line.x1) <= 10 && d.end.y >= ln.line.y1 && d.end.y <= ln.line.y2 + 30 : Math.abs(d.end.y - ln.line.y1) <= 10 && d.end.x >= ln.line.x1 && d.end.x <= ln.line.x2 + 30));
-          }
-        }
+        // the rules of the complex object it starts in (a message of a sequence diagram): false, no line
+        const rule = !d.hub && d.from ? App.hook(App.hostOf(App.find(d.from)), 'newLink', d) : null;
+        if (rule === false) { App.ghost = ''; App.renderOverlay(); return; }
         App.checkpoint();
         const hub = d.hub && App.find(d.hub);
         const made = hub ? App.makeBranch(hub, d.to && App.find(d.to), { ...d.end }) : App.makeLine({ ...d.start }, { ...d.end }, d.from, d.to);
         if (d.from && d.fromMagnet != null) made.fromMagnet = d.fromMagnet;
         if (d.to && d.toMagnet != null) made.toMagnet = d.toMagnet;
-        if (lifeline) { made.to = lifeline.id; made.seqMsg = 'destroy'; delete made.toMagnet; const vert = sd.layout.orient !== 'horizontal'; made.layoutMsgAt = Math.max(0, Math.min(vert ? A0.h : A0.w, vert ? d.end.y - A0.y : d.end.x - A0.x)); }
+        rule?.made?.(made);
         const ln = App.addObject(made);
-        // a message of a sequence diagram: its kind and look follow (App.seqEnforce); one drawn from an activation to
-        // itself is a self message, to a new activation nested in it a little further down
-        const dg = App.diagramOf(ln), A = ln.from && App.find(ln.from), B = ln.to && App.find(ln.to);
-        if (dg && dg.layout && dg.layout.kind === 'sequence' && A && A === B && !A.layoutLane && A.layoutPos) {
-          const vert = dg.layout.orient !== 'horizontal', N = M.clone(A);
-          N.id = M.uid(); N.text = ''; delete N.layoutAt;
-          if (vert) N.h = 40; else N.w = 40;
-          N.layoutPos = { u: A.layoutPos.u, v: Math.round(A.layoutPos.v + Math.min(20, (vert ? A.h : A.w) / 2)) };
-          N.x = A.x; N.y = A.y; N.layoutAt = { x: N.x, y: N.y };
-          App.addObject(N, App.host(dg.id));
-          ln.to = N.id; ln.points = [ln.points[0], ln.points[ln.points.length - 1]]; delete ln.toMagnet; delete ln.fromMagnet;
-        }
+        rule?.added?.(ln);
         App.selection = [ln.id];
         App.changed();
         App.toolDone();

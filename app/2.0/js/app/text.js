@@ -22,7 +22,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     beginTextEdit(o, field) {
       if (!o || this.isLocked(o)) return;
       this.commitTextEdit();
-      if (o.uml) return this.beginUmlEdit(o, field || 'name');
+      const D = Kinds.drawingOf(o); if (D?.edit) return D.edit(o, field); // an object drawn in its own way, with its own fields
       if (!Kinds.can(o, 'textEdit')) return; // the text of a Computed shape comes from its script; a part of a referenced custom shape is closed
       this.editingId = o.id;
       this._editStart = o.text || '';
@@ -32,15 +32,15 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const paper = $('#paper'), stage = $('#stage');
       const pr = paper.getBoundingClientRect(), sr = stage.getBoundingClientRect();
       const fs = o.type !== 'line' && R.fitSize(o), f = fs ? { ...o.font, size: fs } : (o.font || this.styles.shape.font); // «Fit to shape»: edited at the size it is drawn at
+      const lh = this.autoLayer(o), own = o.type !== 'line' && Layout.of(lh)?.textBox?.(o, lh);
       let x, y, w, h;
       if (o.type === 'line') {
         const box = R.lineLabelBox(o, this.find);
         w = Math.max(120, box.w); h = box.h; x = box.cx - w / 2; y = box.cy - h / 2;
         ed.style.textAlign = 'center';
         ed.style.justifyContent = 'center';
-      } else if (o.gantt && this.ganttOf && this.ganttOf(o)) { // an element of a Gantt: its name, in its cell of the column (or on its bar)
-        const nb = Gantt.nameBox(o, this.ganttOf(o));
-        if (nb) { x = nb.x; y = nb.y; w = nb.w; h = nb.h; } else { x = o.x; y = o.y; w = Math.max(o.w, 120); h = Math.max(o.h, 18); }
+      } else if (own) { // where its layout shows it (an element of a Gantt: its name, in its cell of the column or on its bar)
+        x = own.x; y = own.y; w = own.w; h = own.h;
         ed.style.textAlign = 'left'; ed.style.justifyContent = 'center';
       } else {
         x = o.x; y = o.y; w = o.w; h = o.h;
@@ -76,34 +76,15 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const sel = window.getSelection(), range = document.createRange();
       range.selectNodeContents(ed); sel.removeAllRanges(); sel.addRange(range);
     },
-    // A compartment of a UML class in the text editor: the name (one line, centred) or the members (one per line).
-    beginUmlEdit(o, field) {
-      if (!R.umlFields(o).includes(field)) field = 'name';
-      this.editingId = o.id; this.editField = field;
-      this._editStart = field === 'name' ? (o.uml.name || '') : (o.uml[field] || '');
-      this.render();
-      const ed = $('#text-editor'), z = this.zoom, pr = $('#paper').getBoundingClientRect(), sr = $('#stage').getBoundingClientRect();
-      const b = R.umlSectionBox(o, field), f = o.font || this.styles.shape.font;
-      Object.assign(ed.style, {
-        display: 'flex', left: (pr.left - sr.left + b.x * z) + 'px', top: (pr.top - sr.top + b.y * z) + 'px', width: 'auto', minWidth: b.w * z + 'px', minHeight: b.h * z + 'px',
-        fontFamily: `${f.family}, Helvetica, Arial, sans-serif`, fontSize: f.size * z + 'px', color: f.color, fontWeight: field === 'name' ? 700 : 400, fontStyle: 'normal',
-        lineHeight: 1.3, whiteSpace: 'pre', transform: '', padding: `${6 * z}px ${8 * z}px`, letterSpacing: '', fontKerning: '',
-        textAlign: field === 'name' ? 'center' : 'left', justifyContent: 'flex-start',
-      });
-      ed.textContent = this._editStart;
-      ed.focus();
-      const sel = window.getSelection(), range = document.createRange();
-      range.selectNodeContents(ed); sel.removeAllRanges(); sel.addRange(range);
-    },
     commitTextEdit(cancel) {
       if (!this.editingId) return;
       const ed = $('#text-editor');
       const o = this.find(this.editingId);
-      if (this.editField) { // a compartment of a UML class
+      if (this.editField) { // a field of such an object
         const field = this.editField, txt = ed.innerText.replace(/\n+$/, '');
         ed.style.display = 'none'; this.editingId = null; this.editField = null;
         if (document.activeElement === ed) ed.blur();
-        if (o && o.uml && !cancel && txt !== this._editStart) this.setUml(o, field, field === 'name' ? txt : txt.split('\n').map(l => l.replace(/\s+$/, '')).filter(l => l.trim()).join('\n'));
+        const D = Kinds.drawingOf(o); if (D?.commit && !cancel && txt !== this._editStart) D.commit(o, field, txt);
         else this.changed();
         return;
       }
@@ -118,7 +99,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const fresh = o && this._freshTextId === o.id;
       this._freshTextId = null;
       if (document.activeElement === ed) ed.blur();
-      if (fresh && o.isText && (cancel || !txt)) M.History.undo.pop();
+      if (fresh && o.isText && (cancel || !txt)) App.dropStep();
       if (o && !cancel && txt !== this._editStart) {
         if (!fresh) this.checkpoint();
         o.text = txt;

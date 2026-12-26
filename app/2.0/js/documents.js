@@ -13,7 +13,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 /* Document tabs. The SVG editor remains the single active view; state and history belong to each tab. */
 (function () {
   const A=window.App,M=window.Model;
-  const fields=['doc','ci','activeLayerId','selection','selPoint','styles','tool','sticky','zoom','showRulers','showGrid','showPageBreaks','smartGuidesOn','dirty','filePath','fileHandle','fileCreated'];
+  const fields=['doc','ci','activeLayerId','selection','focusGroup','selPoint','styles','tool','sticky','zoom','showRulers','showGrid','showPageBreaks','smartGuidesOn','dirty','filePath','fileHandle','fileCreated'];
   let entries=[],active=null,next=0,busy=null,restoring=false;
   const original={};
   function capture(){
@@ -21,18 +21,18 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     for(const k of fields)tab[k]=A[k];
     tab.undo=M.History.undo.slice();tab.redo=M.History.redo.slice();
   }
-  function refresh(){A.syncWindow();A.listeners.forEach(fn=>fn({tabs:true,canvasSwitch:true}));}
+  function refresh(){A.syncWindow();A.notify({tabs:true,canvasSwitch:true});}
   function activate(id){
     if(busy||id===active)return false;
     const target=entries.find(t=>t.id===id);if(!target)return false;
-    A.commitTextEdit();if(A.pen)A.finishPen(false);capture();
+    A.commitTextEdit();Tools.current?.leave?.();capture();
     restoring=true;
     try{
       active=id;for(const k of fields)A[k]=target[k];
       M.History.undo.length=0;M.History.redo.length=0;
       M.History.undo.push(...target.undo);M.History.redo.push(...target.redo);
       document.body.classList.toggle('no-rulers',!A.showRulers);document.body.dataset.tool=A.tool;
-      A.ghost='';A.smartGuides=null;A.hoverTarget=null;A.marquee=null;A.pen=null;
+      A.ghost='';A.smartGuides=null;A.hoverTarget=null;A.marquee=null;
       if(window.ModernUI?.ready)ModernUI.resetSelectionView();
       A.changed({canvasSwitch:true,clean:true});refresh();
     }finally{restoring=false;}
@@ -40,9 +40,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   }
   function newTab(){
     if(busy)return false;
-    A.commitTextEdit();if(A.pen)A.finishPen(false);capture();
+    A.commitTextEdit();Tools.current?.leave?.();capture();
     active='doc-tab-'+(++next);entries.push({id:active,undo:[],redo:[]});
-    original.blankDocument.call(A);A.tool='select';A.sticky=false;A.showRulers=window.ViewPrefs?ViewPrefs.rulers():!!A.defaults?.view?.showRulers;document.body.classList.toggle('no-rulers',!A.showRulers);document.body.dataset.tool='select';
+    original.blankDocument.call(A);A.tool=Tools.HOME;A.sticky=false;A.showRulers=window.ViewPrefs?ViewPrefs.rulers():!!A.defaults?.view?.showRulers;document.body.classList.toggle('no-rulers',!A.showRulers);document.body.dataset.tool=Tools.HOME;
     if(next>1)A.doc.title=I18n.t('doc.untitledN',{n:next});capture();
     if(window.ModernUI?.ready)ModernUI.resetSelectionView();
     refresh();return active;
@@ -89,10 +89,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     }
     const index=entries.indexOf(tab);if(index<0)return false;
     if(id===active){
-      if(entries.length===1){entries=[];active=null;newTab();return true;}
+      if(entries.length===1){entries=[];active=null;newTab();A.forgetImages(entries);return true;}
       // Do not write the just-closed state back when activating the next tab.
       entries.splice(index,1);active=null;activate(entries[Math.min(index,entries.length-1)].id);
     }else{entries.splice(index,1);refresh();}
+    A.forgetImages(entries);
     return true;
   }
   async function saveAllBeforeClose(){

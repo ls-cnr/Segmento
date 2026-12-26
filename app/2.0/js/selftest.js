@@ -63,6 +63,26 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const png = await Exporter.generate({ format: 'png', area: 'document', transparent: false, includeNonPrinting: false, resolution: 144, resUnit: 'in', quality: .8, notes: false, pretty: false, sizes: [{ scale: 100, suffix: '' }] });
       await out('export png', png.map(x => x.name + ' ' + x.data.length));
       await out('binary bridge', await invoke('selftest_raw', png[0].data, { headers: { 'x-name': encodeURIComponent(png[0].name) } }));
+      // an image: drawn from a short address, and the real picture in undo, in the file and in the export
+      const cv = document.createElement('canvas'); cv.width = cv.height = 200; const g2 = cv.getContext('2d'); // large enough not to stay a data: address (js/images.js)
+      for (let y = 0; y < 200; y += 2) for (let x = 0; x < 200; x += 2) { g2.fillStyle = `rgb(${(x * y) % 40},${140 + (x * 7 + y * 13) % 60},${(x + y * 3) % 100})`; g2.fillRect(x, y, 2, 2); }
+      const src = cv.toDataURL('image/png');
+      App.blankDocument();
+      const id = App.edit(() => App.addObject(App.makeShape(80, 80, 120, 120, 'shape', { text: '', image: { src, nw: 200, nh: 200, placement: 'stretch', opacity: 1, scale: 1 } }))).id;
+      await wait(300);
+      const href = document.querySelector(`#content [data-id="${id}"] image`)?.getAttribute('href') || '';
+      const drawn = await new Promise(r => { const i = new Image(); i.onload = () => r(i.naturalWidth); i.onerror = () => r(0); i.src = href; });
+      App.edit(() => { App.find(id).x = 200; }); App.undo(); App.undo(); App.redo();
+      const back = App.find(id)?.image?.src === src;
+      App.filePath = tmp; await App.saveFile(); App.blankDocument();
+      await invoke('selftest_open', { path: tmp }); await wait(800);
+      const again = App.allObjects()[0]?.image?.src || '';
+      const pic = await Exporter.generate({ format: 'png', area: 'document', transparent: false, includeNonPrinting: false, resolution: 72, resUnit: 'in', quality: .8, notes: false, pretty: false, sizes: [{ scale: 100, suffix: '' }] });
+      const bmp = await createImageBitmap(new Blob([pic[0].data])), pc = document.createElement('canvas'); pc.width = bmp.width; pc.height = bmp.height; pc.getContext('2d').drawImage(bmp, 0, 0);
+      const px = pc.getContext('2d').getImageData(0, 0, bmp.width, bmp.height).data; let green = 0; for (let i = 0; i < px.length; i += 4) if (px[i] < 60 && px[i + 1] > 120 && px[i + 2] < 130) green++;
+      const image = { address: href.split(':')[0], drawn, undo: back, file: again.startsWith('data:image/png'), exported: green > 100 };
+      await out('image', image);
+      if (!(image.address === 'blob' && image.drawn === 200 && image.undo && image.file && image.exported)) throw new Error('image: ' + JSON.stringify(image));
       await out('done', 'ok');
     } catch (e) {
       await out('error', e && (e.stack || String(e)));

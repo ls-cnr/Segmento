@@ -47,6 +47,20 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
  * Sequence diagrams: a lane collapses to its lifeline, the nodes sit on it and only slide along it; a line between
  * two nodes whose spans overlap is a horizontal message. Lane size: fixed (or set by resizing the header), or
  * adaptive (as many nodes side by side as the lane holds). Headers at the start, or repeated on every page.
+ *
+ * Each layout is a strategy (phase F4): Layout.define(type, spec), here for these four, in its own module for the others
+ * (js/gantt-app.js). The rest of the app asks Layout.of(layer) and does not compare the type. All but apply optional:
+ *   defaults, apply(layer, L)                       the settings it starts from; puts the objects in place
+ *   tree, lanes, free, reconnect, junctions         what it is: one root; lane headers; shapes placed by the user on a
+ *                                                   grid (its lines are the layout's); line ends moved by hand; dots
+ *   bounds(layer), frame(layer), fit(layer, w, h, L)  its box; its box when it draws past its objects; a given size
+ *   owns(o, layer, L)                               does the layout place this object? (not moved by hand)
+ *   signature(line), part(node), badge(layer, node)  what else it depends on; where the badge of a closed node goes
+ *   back(h, ctx), front(h, ctx)                     what it draws behind and over its objects
+ *   hit(target), press(target, e), textBox(o, h)    parts it draws that take the pointer; where a text is edited
+ *   dragOf(objs, layerOf), snap(o, layer)           the steps of a drag, of a resize
+ *   asShapes(h), expand                             what it draws, as ordinary shapes; also in a .graffle file
+ *   ops, panel, params(L, kit), sliders, quiet, sync   the interface: its commands, its settings in the inspector
  */
 (function () {
   'use strict';
@@ -61,9 +75,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // routing 'straight': a plain graph (a Script extending `graph`): the shapes stay where they are put, the lines are straight
   const ORTHO = { type: 'orthogonal', direction: 'LR', grid: 10, minDist: 10, bendPenalty: 3, jumps: 'arc', ports: 'sides', routing: 'orthogonal' };
   const SWIM = { type: 'swimlane', kind: 'activity', orient: 'vertical', sizing: 'fixed', laneSize: 200, headerSize: 40, routing: 'orthogonal', length: 300, pad: 20 };
-  const defaultsFor = (type) => type === 'radial' ? RADIAL : type === 'orthogonal' ? ORTHO : type === 'swimlane' ? SWIM : type === 'gantt' && window.Gantt ? window.Gantt.DEFAULTS : DEFAULTS;
   const TYPES = [['hierarchical', 'Gerarchico'], ['radial', 'Radiale'], ['orthogonal', 'Ortogonale'], ['swimlane', 'Corsie'], ['stack', 'Pila (Flexbox)'], ['grid', 'Griglia']];
-  const READY = ['hierarchical', 'radial', 'orthogonal', 'swimlane', 'gantt'];
+  const strategies = new Map(), READY = [];
+  function define(type, spec) { strategies.set(type, { type, ...spec }); if (!READY.includes(type)) READY.push(type); }
+  const of = (layer) => layer && layer.layout && strategies.get(layer.layout.type) || null;
+  const defaultsFor = (type) => strategies.get(type)?.defaults || DEFAULTS;
   const isHeader = (o) => !!o && o.type !== 'line' && (o.layoutLane === 'lane' || o.layoutLane === 'pool');
 
   const config = (layer) => layer && layer.layout && READY.includes(layer.layout.type) ? { ...defaultsFor(layer.layout.type), ...layer.layout } : null;
@@ -75,12 +91,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const lines = own(layer).filter(o => o.type === 'line');
     const joined = new Set(lines.flatMap(l => [l.from, l.to]).filter(Boolean));
     // lane headers belong to the swimlane style: under any other style they are ordinary objects left where they are
-    const swim = layer.layout && layer.layout.type === 'swimlane';
+    const swim = of(layer)?.lanes;
     const nodes = own(layer).filter(o => o.type !== 'line' && !o.locked && (!o.isText || joined.has(o.id)) && (swim || !isHeader(o)));
     const ids = new Set(nodes.map(n => n.id));
     // the role of a relation of a domain profile (js/app/script.js scriptEnforce): 'ignore' is out of the layout; 'cross' does
     // not make the tree of the hierarchical and radial styles, it is drawn after them from node to node
-    const tree = !layer.layout || ['hierarchical', 'radial'].includes(layer.layout.type);
+    const tree = !layer.layout || of(layer)?.tree;
     const joins = lines.filter(l => l.from && l.to && l.from !== l.to && ids.has(l.from) && ids.has(l.to) && l.layoutRole !== 'ignore');
     const edges = joins.filter(l => !(tree && l.layoutRole === 'cross')), cross = joins.filter(l => tree && l.layoutRole === 'cross');
     const out = {}, inc = {};
@@ -353,15 +369,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   function clear(layer) { unrotate(own(layer)); unroute(own(layer)); own(layer).forEach(o => { delete o.layoutHidden; delete o.layoutPinned; delete o.layoutMsgAt; }) } // layoutPinned: left by the former force-directed style
   function apply(layer) {
     const L = config(layer); if (!L) return false;
-    if (L.type !== 'orthogonal') unroute(own(layer));
-    if (L.type === 'radial') return applyRadial(layer, L);
-    if (L.type === 'orthogonal') { // the nodes stay where the user put them (on the grid): only the lines are the layout's
-      unrotate(own(layer)); own(layer).forEach(o => { delete o.layoutHidden; });
-      return applyOrtho(layer, { ...L, free: true });
-    }
-    if (L.type === 'swimlane') return applySwim(layer, L);
-    if (L.type === 'gantt') { unrotate(own(layer)); return window.Gantt.apply(layer); } // js/gantt.js
-    return applyLayered(layer, L);
+    const S = of(layer);
+    if (!S.free) unroute(own(layer));
+    return S.apply(layer, L);
   }
   function applyLayered(layer, L) {
     unrotate(own(layer));
@@ -1019,8 +1029,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
   // Box of the visible nodes of the layout.
   function bounds(layer) {
-    if (layer.layout && layer.layout.type === 'swimlane') { const g = lanes(layer); if (g) return g.bounds; }
-    if (layer.layout && layer.layout.type === 'gantt' && window.Gantt) return window.Gantt.bounds(layer);
+    const b = of(layer)?.bounds?.(layer); if (b) return b;
     const g = graph(layer), nodes = g.nodes.filter(n => !n.layoutHidden);
     return nodes.length ? M.bbox(nodes, () => null) : null;
   }
@@ -1028,28 +1037,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // trial layouts (the width grows almost linearly with it).
   function fit(layer, w, h) {
     const L = config(layer); if (!L) return;
-    if (L.type === 'orthogonal') { // free graph: the space between the shapes spreads (or shrinks) to the new size
-      const nodes = graph(layer).nodes, b = bounds(layer); if (!b) return;
-      const mw = Math.max(...nodes.map(n => n.w)), mh = Math.max(...nodes.map(n => n.h));
-      const kx = b.w - mw > 1 ? Math.max(0, (w - mw) / (b.w - mw)) : 1, ky = b.h - mh > 1 ? Math.max(0, (h - mh) / (b.h - mh)) : 1;
-      nodes.forEach(n => { n.x = b.x + (n.x - b.x) * kx; n.y = b.y + (n.y - b.y) * ky; });
-      apply(layer); return;
-    }
-    if (L.type === 'swimlane') { // lane sizes (all in proportion, also those set by hand) and the lane length
-      const g = lanes(layer); if (!g) return;
-      const vert = g.vert, tot = vert ? g.bounds.w : g.bounds.h, k = (vert ? w : h) / Math.max(1, tot);
-      layer.layout.laneSize = Math.max(20, Math.round((L.laneSize || 200) * k));
-      laneList(layer).flat.forEach(f => { if (f.lane.layoutLaneSize) f.lane.layoutLaneSize = Math.max(20, Math.round(f.lane.layoutLaneSize * k)); });
-      layer.layout.length = Math.max(20, Math.round((vert ? h : w) - (g.bodyStart - (vert ? g.bounds.y : g.bounds.x))));
-      apply(layer); return;
-    }
-    if (L.type === 'radial') { // the size never shrinks as the ring distance grows (rings may be held apart by the nodes): bisection
-      const target = (w + h) / 2, sz = (r) => { layer.layout.radius = r; apply(layer); const b = bounds(layer); return b ? (b.w + b.h) / 2 : 0; };
-      let lo = 10, hi = Math.max(40, L.radius);
-      while (sz(hi) < target && hi < 5000) { lo = hi; hi *= 2; }
-      for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (sz(m) < target) lo = m; else hi = m; }
-      sz(Math.round(hi)); return;
-    }
+    const S = of(layer); if (S.fit) { S.fit(layer, w, h, L); return; }
     const vert = vertical(L), size = () => { apply(layer); const b = bounds(layer); return b ? (vert ? b.w : b.h) : 0; };
     const depthOf = () => { apply(layer); const b = bounds(layer); return b ? (vert ? b.h : b.w) : 0; };
     const across = vert ? h : w, along = vert ? w : h;
@@ -1064,11 +1052,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // Where the badge of a collapsed node sits: on the side its children were.
   function badgeCenter(layer, o) {
     const L = config(layer) || DEFAULTS;
-    if (L.type === 'radial') { // on the outer side of the node
-      const a = angleOf(layer, o), c = M.center(o); if (a == null) return { x: c.x, y: o.y + o.h };
-      const ux = Math.sin(a * RAD), uy = -Math.cos(a * RAD), t = Math.min(Math.abs(ux) > 1e-6 ? o.w / 2 / Math.abs(ux) : 1e9, Math.abs(uy) > 1e-6 ? o.h / 2 / Math.abs(uy) : 1e9);
-      return { x: c.x + ux * t, y: c.y + uy * t };
-    }
+    const at = of(layer)?.badge?.(layer, o); if (at) return at;
     return { TB: { x: o.x + o.w / 2, y: o.y + o.h }, BT: { x: o.x + o.w / 2, y: o.y }, LR: { x: o.x + o.w, y: o.y + o.h / 2 }, RL: { x: o.x, y: o.y + o.h / 2 } }[L.direction] || { x: o.x + o.w / 2, y: o.y + o.h };
   }
   const BADGE_R = 10;
@@ -1086,11 +1070,71 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // What the layout depends on: when it changes (a node added, resized, moved by hand…), the layer is laid out again.
   function signature(layer) {
     const L = config(layer); if (!L) return '';
-    const g = graph(layer);
-    const lane = (n) => L.type === 'swimlane' ? [n.layoutLane, n.layoutPool, n.layoutLaneSize, n.layoutLaneInset, n.layoutLaneId, isHeader(n) ? [n.text, n.font && n.font.size] : 0] : 0;
-    const msg = (e) => L.type === 'swimlane' ? [e.fromMagnet, e.toMagnet, e.layoutMsgAt, e.seqMsg] : L.type === 'gantt' ? [e.ganttDep, e.points.length] : 0;
-    return JSON.stringify([L, g.nodes.map(n => [n.id, n.x, n.y, n.w, n.h, n.rotation, n.layoutOrder, n.layoutCollapsed, lane(n), n.layoutRankKey, n.layoutBox, n.layoutLaneId, n.layoutPos, n.gantt, n.text, n.font && n.font.size]), g.edges.map(e => [e.id, e.from, e.to, e.layoutSegs, msg(e), e.layoutSides, e.layoutJoin]), g.cross.map(e => [e.id, e.from, e.to])]);
+    const g = graph(layer), S = of(layer);
+    const lane = (n) => S.lanes ? [n.layoutLane, n.layoutPool, n.layoutLaneSize, n.layoutLaneInset, n.layoutLaneId, isHeader(n) ? [n.text, n.font && n.font.size] : 0] : 0;
+    const msg = (e) => S.signature ? S.signature(e) : 0;
+    return JSON.stringify([L, g.nodes.map(n => [n.id, n.x, n.y, n.w, n.h, n.rotation, n.layoutOrder, n.layoutCollapsed, lane(n), n.layoutRankKey, n.layoutBox, n.layoutLaneId, n.layoutPos, S.part ? S.part(n) : 0, n.text, n.font && n.font.size]), g.edges.map(e => [e.id, e.from, e.to, e.layoutSegs, msg(e), e.layoutSides, e.layoutJoin]), g.cross.map(e => [e.id, e.from, e.to])]);
   }
 
-  window.Layout = { inDiagram: null, DEFAULTS, RADIAL, ORTHO, SWIM, isHeader, laneList, laneSiblings, lanes, laneAt, compact, stats, clear, TYPES, READY, BADGE_R, defaultsFor, config, graph, children, parents, siblings, hiddenBelow, badgeCenter, badgeAt, apply, signature, bounds, fit, rootOf, angleOf, unrotate };
+  // Free graph: the space between the shapes spreads (or shrinks) to the new size.
+  function fitFree(layer, w, h, L) {
+    const nodes = graph(layer).nodes, b = bounds(layer); if (!b) return;
+    const mw = Math.max(...nodes.map(n => n.w)), mh = Math.max(...nodes.map(n => n.h));
+    const kx = b.w - mw > 1 ? Math.max(0, (w - mw) / (b.w - mw)) : 1, ky = b.h - mh > 1 ? Math.max(0, (h - mh) / (b.h - mh)) : 1;
+    nodes.forEach(n => { n.x = b.x + (n.x - b.x) * kx; n.y = b.y + (n.y - b.y) * ky; });
+    apply(layer);
+  }
+  // Lane sizes (all in proportion, also those set by hand) and the lane length.
+  function fitLanes(layer, w, h, L) {
+    const g = lanes(layer); if (!g) return;
+    const vert = g.vert, tot = vert ? g.bounds.w : g.bounds.h, k = (vert ? w : h) / Math.max(1, tot);
+    layer.layout.laneSize = Math.max(20, Math.round((L.laneSize || 200) * k));
+    laneList(layer).flat.forEach(f => { if (f.lane.layoutLaneSize) f.lane.layoutLaneSize = Math.max(20, Math.round(f.lane.layoutLaneSize * k)); });
+    layer.layout.length = Math.max(20, Math.round((vert ? h : w) - (g.bodyStart - (vert ? g.bounds.y : g.bounds.x))));
+    apply(layer);
+  }
+  // The size never shrinks as the ring distance grows (rings may be held apart by the nodes): bisection.
+  function fitRadial(layer, w, h, L) {
+    const target = (w + h) / 2, sz = (r) => { layer.layout.radius = r; apply(layer); const b = bounds(layer); return b ? (b.w + b.h) / 2 : 0; };
+    let lo = 10, hi = Math.max(40, L.radius);
+    while (sz(hi) < target && hi < 5000) { lo = hi; hi *= 2; }
+    for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (sz(m) < target) lo = m; else hi = m; }
+    sz(Math.round(hi));
+  }
+  // The badge of a closed node of a radial layout: on the outer side of the node.
+  function radialBadge(layer, o) {
+    const a = angleOf(layer, o), c = M.center(o); if (a == null) return { x: c.x, y: o.y + o.h };
+    const ux = Math.sin(a * RAD), uy = -Math.cos(a * RAD), t = Math.min(Math.abs(ux) > 1e-6 ? o.w / 2 / Math.abs(ux) : 1e9, Math.abs(uy) > 1e-6 ? o.h / 2 / Math.abs(uy) : 1e9);
+    return { x: c.x + ux * t, y: c.y + uy * t };
+  }
+
+  /* ---------- the four layouts of the engine ---------- */
+  const isEdge = (o, layer) => o.type === 'line' && graph(layer).edges.includes(o);
+  define('hierarchical', { defaults: DEFAULTS, tree: true, junctions: true, apply: applyLayered,
+    ops: ['layout.add-child', 'layout.add-sibling', 'layout.collapse', 'layout.mermaid', 'diagram.convert'] });
+  define('radial', { defaults: RADIAL, tree: true, apply: applyRadial, fit: fitRadial, badge: radialBadge,
+    ops: ['layout.add-child', 'layout.add-sibling', 'layout.collapse', 'layout.branch-axis', 'layout.mermaid', 'diagram.convert'] });
+  define('orthogonal', {
+    defaults: ORTHO, free: true, reconnect: true, junctions: true, fit: fitFree, owns: isEdge,
+    ops: ['layout.add-node', 'layout.compact', 'layout.mermaid', 'diagram.convert'],
+    apply(layer, L) { // the nodes stay where the user put them (on the grid): only the lines are the layout's
+      unrotate(own(layer)); own(layer).forEach(o => { delete o.layoutHidden; });
+      return applyOrtho(layer, { ...L, free: true });
+    },
+  });
+  define('swimlane', {
+    defaults: SWIM, lanes: true, reconnect: true, panel: 'lanes', apply: applySwim, fit: fitLanes,
+    ops: ['layout.lane-add', 'layout.pool-add', 'layout.add-node', '|', 'layout.pool-remove', 'layout.lane-detach', 'layout.mermaid', 'diagram.convert'],
+    bounds: (layer) => lanes(layer)?.bounds, frame: (layer) => lanes(layer)?.bounds,
+    // the nodes move by hand inside their lanes; the headers are placed by the layout
+    owns: (o, layer, L) => o.type === 'line' ? (L.kind === 'sequence' || L.routing === 'orthogonal') && isEdge(o, layer) : isHeader(o),
+    signature: (e) => [e.fromMagnet, e.toMagnet, e.layoutMsgAt, e.seqMsg],
+    back: (h) => window.Render.layoutLanes(h), front: (h) => window.Render.layoutCrosses(h),
+  });
+  // What the layouts that draw parts of their own answer: the first that recognises the element.
+  const ask = (hook, ...a) => { for (const S of strategies.values()) { const r = S[hook] && S[hook](...a); if (r) return r; } return null; };
+  // The step of the grid a free graph moves on; 0 for the others.
+  const step = (layer) => of(layer)?.free ? Math.max(1, +config(layer).grid || 10) : 0;
+
+  window.Layout = { define, of, step, unrotate, hit: (target) => ask('hit', target), press: (target, e) => ask('press', target, e), dragOf: (objs, layerOf) => ask('dragOf', objs, layerOf), inDiagram: null, DEFAULTS, RADIAL, ORTHO, SWIM, isHeader, laneList, laneSiblings, lanes, laneAt, compact, stats, clear, TYPES, READY, BADGE_R, defaultsFor, config, graph, children, parents, siblings, hiddenBelow, badgeCenter, badgeAt, apply, signature, bounds, fit, rootOf, angleOf, unrotate };
 })();

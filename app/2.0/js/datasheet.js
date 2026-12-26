@@ -39,9 +39,7 @@
   // one undo step for each change of the table
   function write(o, cols, rows) {
     if (!o || App.isLocked?.(o)) return;
-    App.checkpoint(tr('data.title'));
-    o.computed.data = { columns: cols.map(x => ({ name: x.name, type: x.type })), rows: JSON.parse(JSON.stringify(rows)) };
-    App.changed();
+    App.edit(tr('data.title'), () => { o.computed.data = { columns: cols.map(x => ({ name: x.name, type: x.type })), rows: JSON.parse(JSON.stringify(rows)) }; });
   }
   const target = () => id && App.find(id);
 

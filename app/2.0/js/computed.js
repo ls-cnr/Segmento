@@ -900,7 +900,7 @@ end
       return col ? { type: 'single', color: col, width: Math.max(0.1, (Number.isFinite(+p.width) ? +p.width : 1) * k), pattern: dashName(p.dash) }
         : { type: 'none', color: '#000000', width: 1, pattern: 'solid' };
     };
-    const base = () => ({ ...M.defaultShapeStyle(), id: M.uid(), type: 'shape', text: '', rotation: 0 });
+    const base = () => Objects.shape();
     // a box given in local coordinates: axis-aligned on the page when the shape is not rotated, otherwise rotated with it
     const boxOf = (x, y, w, h) => {
       const ctr = page(x + w / 2, y + h / 2), W = Math.abs(w * sx), H = Math.abs(h * sy);
@@ -939,8 +939,8 @@ end
           if (stroke.type === 'none') continue;
           const lines = p.k === 'path' ? pathLines(p.d, page)
             : subs.map(sp => ({ points: simplify(sp.pts.map(q => { const r = page(q[0], q[1]); return [r.x, r.y]; })).map(([x, y]) => ({ x, y })), bezier: false }));
-          for (const ln of lines) out.push({ ...M.defaultLineStyle(), id: M.uid(), type: 'line', points: ln.points, from: null, to: null,
-            lineType: ln.bezier ? 'bezier' : 'straight', head: 'none', tail: 'none', stroke: { ...stroke } });
+          for (const ln of lines) out.push(Objects.line({ points: ln.points,
+            lineType: ln.bezier ? 'bezier' : 'straight', head: 'none', tail: 'none', stroke: { ...stroke } }));
           continue;
         }
         const pageSubs = subs.map(sp => simplify(sp.pts.map(q => { const r = page(q[0], q[1]); return [r.x, r.y]; })));
@@ -958,9 +958,9 @@ end
         const rot = +p.rotate || 0;
         if (rot) { const a = rot * Math.PI / 180, dx = cx - (+p.x || 0), dyy = cy - (+p.y || 0); cx = (+p.x || 0) + dx * Math.cos(a) - dyy * Math.sin(a); cy = (+p.y || 0) + dx * Math.sin(a) + dyy * Math.cos(a); }
         const ctr = page(cx, cy);
-        out.push({ ...M.defaultTextStyle(), id: M.uid(), type: 'shape', shape: 'Rectangle', text, font,
+        out.push(Objects.shape({ shape: 'Rectangle', text, font,
           x: ctr.x - w / 2, y: ctr.y - h / 2, w, h, rotation: ((o.rotation || 0) + rot) % 360,
-          textAlign: anchor === 0.5 ? 'center' : anchor === 1 ? 'right' : 'left', vAlign: 'middle', wrap: false, textFit: 'overflow', textPaddingX: 0, textPaddingY: 0 });
+          textAlign: anchor === 0.5 ? 'center' : anchor === 1 ? 'right' : 'left', vAlign: 'middle', wrap: false, textFit: 'overflow', textPaddingX: 0, textPaddingY: 0 }, M.defaultTextStyle()));
       }
     }
     return out;
@@ -1013,7 +1013,7 @@ end
   // The Computed shape in the registry of kinds (js/kinds.js). Its trait: the outline and the text come from the
   // script (no text editing, no Point editor: editing its points would turn it into a plain outline). Its kind (the inspector's "Computed shape"): not when it draws a node of a Script, which is that node first.
   window.Kinds?.trait('computed', { match: o => o.type !== 'line' && o.shape === 'Computed', caps: { textEdit: false, pointEdit: false, adopt: false, asSagoma: false } })
-    .kind('computed', { order: 80, match: o => o.type !== 'line' && o.shape === 'Computed' && !!o.computed && !(o.ptype && window.App?.scriptOf(o)) });
+    .kind('computed', { order: 80, match: o => o.type !== 'line' && o.shape === 'Computed' && !!o.computed && !window.App?.typedPart?.(o) });
   window.Computed = { checkProfile, hashText: (s) => cyrb53(String(s)).toString(36), API, ENGINE, LIMITS, PRESETS, starter, isComputed, hashOf, view, svg, magnets, refresh, settle, create, status, presetName, decode, series,
     template, toDrawing, asDrawing, sourceOf, schema, schemaFor, validValue, propValue, propLabel, valueLabel, columnLabel, execute, body, engine,
     // for the tests

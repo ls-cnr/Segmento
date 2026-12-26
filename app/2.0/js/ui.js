@@ -100,168 +100,129 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   /* =================== menu bar =================== */
   const has = () => App.selection.length > 0;
   const fontToggle = (k) => () => applyAll(`font.${k}`, !App.targets()[0].font?.[k]);
-  const MENUS = [
-    { label: 'menu.segmento', bold: true, items: [
-      { label: 'menu.segmento.aboutSegmento', action: () => about() },
-      { label: 'menu.segmento.checkUpdates', action: () => window.Updater?.checkNow() },
-      { label: 'menu.segmento.settings', sc: 'cmd+,', action: () => window.Settings?.open() },
-      '-',
-      { label: 'menu.segmento.keyboardShortcuts', action: () => showShortcuts() },
-      '-',
-      { label: 'menu.segmento.setCurrentAsDefaultSettings', action: () => setAsDefaults() },
-      { label: 'menu.segmento.restoreFactoryDefaultSettings', enabled: () => !!App.defaults, action: () => restoreDefaults() },
-    ] },
-    { label: 'menu.file', items: [
-      { label: 'menu.file.new', sc: 'cmd+n', action: () => App.newDocument() },
-      { label: 'menu.file.open', sc: 'cmd+o', action: () => App.openFile() },
-      { label: 'menu.file.openRecent', role: 'recentDocuments', appOnly: true },
-      { label: 'menu.file.openSampleDiagram', action: () => loadSample() },
-      '-',
-      { label: 'menu.file.close', sc: 'cmd+w', appOnly: true, action: () => (window.native && native.closeWindow ? native.closeWindow() : window.close()) },
-      { label: 'menu.file.save', sc: 'cmd+s', action: () => App.saveFile() },
-      { label: 'menu.file.saveAs', sc: 'cmd+shift+s', action: () => App.saveFile(true) },
-      { label: 'menu.file.rename', enabled: () => !App.filePath, action: () => { const t = prompt(tr('prompt.documentName'), App.doc.title); if (t) { App.doc.title = t; App.changed(); App.syncWindow(); } } },
-      '-',
-      { label: 'menu.file.export', sc: 'cmd+alt+e', action: () => Exporter.open() },
-      { label: 'menu.file.exportSelection', enabled: has, action: () => Exporter.open({ area: 'selection' }) },
-      { label: 'menu.file.exportGraffle', action: () => Exporter.open({ format: 'graffle' }) },
-      '-',
-      { label: 'menu.file.pageSetup', sc: 'cmd+shift+p', enabled: false },
-      { label: 'menu.file.print', sc: 'cmd+p', action: () => window.print() },
-    ] },
-    { label: 'menu.edit', items: [
-      { label: 'menu.edit.undo', suffix: () => App.stepName('undo'), sc: 'cmd+z', edit: 'undo', enabled: () => M.History.undo.length > 0, action: () => App.undo() },
-      { label: 'menu.edit.redo', suffix: () => App.stepName('redo'), sc: 'cmd+shift+z', edit: 'redo', enabled: () => M.History.redo.length > 0, action: () => App.redo() },
-      '-',
-      { label: 'menu.edit.cut', sc: 'cmd+x', edit: 'cut', enabled: has, action: () => App.cut() },
-      { label: 'menu.edit.copy', sc: 'cmd+c', edit: 'copy', enabled: has, action: () => App.copy() },
-      { label: 'menu.edit.paste', sc: 'cmd+v', edit: 'paste', enabled: () => !!App.clipboard, action: () => App.paste() },
-      { label: 'menu.edit.duplicate', sc: 'cmd+d', enabled: has, action: () => App.duplicate() },
-      { label: 'menu.edit.delete', enabled: has, action: () => App.deleteSelection() },
-      '-',
-      { label: 'menu.edit.selectAll', sc: 'cmd+a', edit: 'selectAll', action: () => App.selectAll() },
-      { label: 'menu.edit.deselectAll', sc: 'cmd+shift+a', action: () => App.select([]) },
-      { label: 'menu.edit.select', sub: [
-        { label: 'menu.edit.allShapes', action: () => App.select(visibleObjs().filter(o => o.type !== 'line').map(o => o.id)) },
-        { label: 'menu.edit.allLines', action: () => App.select(visibleObjs().filter(o => o.type === 'line').map(o => o.id)) },
-        { label: 'menu.edit.similarObjects', enabled: has, action: () => selectSimilar() },
-        { label: 'menu.edit.connectedObjects', enabled: has, action: () => window.SelectMore?.connected() },
-        { label: 'menu.edit.ancestors', enabled: has, action: () => window.SelectMore?.ancestors() },
-        { label: 'menu.edit.descendants', enabled: has, action: () => window.SelectMore?.descendants() },
-      ] },
-    ] },
-    { label: 'menu.format', items: [
-      { label: 'menu.format.bold', sc: 'cmd+b', action: fontToggle('bold'), checked: () => !!App.targets()[0].font?.bold },
-      { label: 'menu.format.italic', sc: 'cmd+i', action: fontToggle('italic'), checked: () => !!App.targets()[0].font?.italic },
-      { label: 'menu.format.underline', sc: 'cmd+u', action: fontToggle('underline'), checked: () => !!App.targets()[0].font?.underline },
-      { label: 'menu.format.bigger', sc: 'cmd+shift+=', action: () => applyAll('font.size', (App.targets()[0].font?.size || 12) + 1) },
-      { label: 'menu.format.smaller', sc: 'cmd+shift+-', action: () => applyAll('font.size', Math.max(4, (App.targets()[0].font?.size || 12) - 1)) },
-      '-',
-      { label: 'menu.format.text', sub: [
-        { label: 'menu.format.alignLeft', action: () => applyAll('textAlign', 'left') },
-        { label: 'menu.format.center', action: () => applyAll('textAlign', 'center') },
-        { label: 'menu.format.alignRight', action: () => applyAll('textAlign', 'right') },
-        { label: 'menu.format.justify', action: () => applyAll('textAlign', 'justify') },
-      ] },
-      { label: 'menu.format.shape', sub: M.SHAPE_NAMES.map(n => ({ label: () => M.shapeLabel(n), action: () => applyAll('shape', n) })) },
-      '-',
-      { label: 'menu.format.copyStyle', sc: 'cmd+alt+c', scWeb: 'cmd+shift+alt+c', enabled: has, action: () => { { const o0 = App.selectedObjects()[0]; App.copiedSize = o0 && o0.type !== 'line' ? { w: o0.w, h: o0.h } : null; } App.copiedStyle = App.styleOf(App.selectedObjects()[0]); flash(tr('flash.styleCopied', { keys: I18n.keys(window.native ? '⌥⌘V' : '⌥⇧⌘V') })); App.listeners.forEach(fn => fn({ selection: true })); } },
-      { label: 'menu.format.pasteStyle', sc: 'cmd+alt+v', scWeb: 'cmd+shift+alt+v', enabled: () => has() && !!App.copiedStyle, action: () => window.PasteStyle ? PasteStyle.run() : (App.checkpoint(), App.selectedObjects().forEach(o => App.applyStyle(o, App.copiedStyle)), App.changed()) },
-    ] },
-    { label: 'menu.arrange', items: [
-      { label: 'menu.arrange.bringToFront', sc: 'cmd+shift+f', enabled: has, action: () => App.arrange('front') },
-      { label: 'menu.arrange.bringForward', sc: 'cmd+alt+f', enabled: has, action: () => App.arrange('forward') },
-      { label: 'menu.arrange.sendBackward', sc: 'cmd+alt+b', enabled: has, action: () => App.arrange('backward') },
-      { label: 'menu.arrange.sendToBack', sc: 'cmd+shift+b', enabled: has, action: () => App.arrange('back') },
-      '-',
-      { label: 'menu.arrange.group', sc: 'cmd+shift+g', enabled: () => App.selectedUnits().length > 1, action: () => App.groupSelection() },
-      { label: 'menu.arrange.ungroup', sc: 'cmd+shift+u', enabled: () => App.selectedUnits().some(u => M.isGroupId(App.canvas(), u)), action: () => App.ungroupSelection() },
-      '-',
-      { label: 'menu.arrange.align', sub: [
-        { label: 'menu.arrange.leftEdges', action: () => App.align('left') },
-        { label: 'menu.arrange.horizontalCenters', action: () => App.align('hcenter') },
-        { label: 'menu.arrange.rightEdges', action: () => App.align('right') },
-        '-',
-        { label: 'menu.arrange.topEdges', action: () => App.align('top') },
-        { label: 'menu.arrange.verticalCenters', action: () => App.align('vcenter') },
-        { label: 'menu.arrange.bottomEdges', action: () => App.align('bottom') },
-        '-',
-        { label: 'menu.arrange.distributeHorizontally', action: () => App.align('spreadH') },
-        { label: 'menu.arrange.distributeVertically', action: () => App.align('spreadV') },
-      ] },
-      { label: 'menu.arrange.size', sub: [
-        { label: 'menu.arrange.makeSameWidth', action: () => sameSize('w') },
-        { label: 'menu.arrange.makeSameHeight', action: () => sameSize('h') },
-        { label: 'menu.arrange.sizeToFitText', action: () => { App.checkpoint(); App.selectedObjects().filter(o => o.type !== 'line' && !App.isLocked(o)).forEach(o => App.autosize(o)); App.changed(); } },
-      ] },
-      '-',
-      { label: 'menu.arrange.lock', sc: 'cmd+l', enabled: has, action: () => App.lockSelection(true) },
-      { label: 'menu.arrange.unlock', sc: 'cmd+alt+l', enabled: has, action: () => App.lockSelection(false) },
-    ] },
-    { label: 'menu.canvas', items: [
-      { label: 'menu.canvas.newCanvas', action: () => App.addCanvas() },
-      { label: 'menu.canvas.duplicateCanvas', action: () => App.duplicateCanvas() },
-      { label: 'menu.canvas.deleteCanvas', enabled: () => App.doc.canvases.length > 1, action: () => App.deleteCanvas() },
-      '-',
-      { label: 'menu.canvas.previousCanvas', sc: 'cmd+alt+up', enabled: () => App.ci > 0, action: () => App.switchCanvas(App.ci - 1) },
-      { label: 'menu.canvas.nextCanvas', sc: 'cmd+alt+down', enabled: () => App.ci < App.doc.canvases.length - 1, action: () => App.switchCanvas(App.ci + 1) },
-      '-',
-      { label: 'menu.canvas.newLayer', action: () => App.addLayer() },
-      { label: 'menu.canvas.duplicateLayer', action: () => App.duplicateLayer() },
-      { label: 'menu.canvas.deleteLayer', enabled: () => App.canvas().layers.length > 1, action: () => App.deleteLayer() },
-      '-',
-      { label: 'menu.canvas.sizeToFitObjects', action: () => { const c = App.canvas(); c.mode = 'flexible'; c.minPagesX = 1; c.minPagesY = 1; App.changed(); } },
-    ] },
-    { label: 'menu.view', items: [
-      { label: 'menu.view.zoomIn', sc: 'cmd+=', action: () => App.setZoom(nextZoom(1)) },
-      { label: 'menu.view.zoomOut', sc: 'cmd+-', action: () => App.setZoom(nextZoom(-1)) },
-      { label: 'menu.view.actualSize', sc: 'cmd+0', action: () => App.setZoom(1) },
-      { label: 'menu.view.zoomToFit', sc: 'cmd+alt+0', action: () => App.zoomFit() },
-      { label: 'menu.view.zoomToSelection', sc: 'cmd+alt+9', enabled: has, action: () => zoomToSelection() },
-      '-',
-      { label: 'menu.view.rulers', sc: 'cmd+r', checked: () => App.showRulers, action: () => toggleRulers() },
-      { label: 'menu.view.gridLines', sc: "cmd+'", checked: () => App.canvas().grid.show, action: () => { const g = App.canvas().grid; g.show = !g.show; App.changed(); } },
-      { label: 'menu.view.snapToGrid', sc: 'cmd+alt+;', checked: () => App.canvas().grid.snap, action: () => { const g = App.canvas().grid; g.snap = !g.snap; App.changed(); } },
-      { label: 'menu.view.pageBreaks', checked: () => App.showPageBreaks, action: () => { App.showPageBreaks = !App.showPageBreaks; App.render(); } },
-      { label: 'menu.view.smartGuides', sc: 'cmd+;', checked: () => App.smartGuidesOn, action: () => { App.smartGuidesOn = !App.smartGuidesOn; } },
-      { label: 'menu.view.magnets', checked: () => App.showMagnets, action: () => { App.showMagnets = !App.showMagnets; App.renderOverlay(); } },
-      '-',
-      { label: () => App.showSidebar ? 'menu.view.hideSidebar' : 'menu.view.showSidebar', sc: 'cmd+alt+1', action: () => toggleSidebar() },
-      { label: 'menu.view.layers', sc: 'cmd+alt+2', action: () => setSidebarTab('layers') },
-      { label: 'menu.view.guides', sc: 'cmd+alt+3', action: () => setSidebarTab('guides') },
-      { label: 'menu.view.outline', sc: 'cmd+alt+4', action: () => setSidebarTab('outline') },
-      { label: 'menu.view.selection', sc: 'cmd+alt+5', action: () => setSidebarTab('selection') },
-      '-',
-      { label: 'menu.view.enterFullScreen', action: () => document.documentElement.requestFullscreen?.() },
-    ] },
-    { label: 'menu.inspectors', items: [
-      { label: 'menu.inspectors.object', sc: 'cmd+1', action: () => setInspectorTab('object') },
-      { label: 'menu.inspectors.properties', sc: 'cmd+2', action: () => setInspectorTab('properties') },
-      { label: 'menu.inspectors.canvas', sc: 'cmd+3', action: () => setInspectorTab('canvas') },
-      { label: 'menu.inspectors.document', sc: 'cmd+4', action: () => setInspectorTab('document') },
-      { label: 'menu.inspectors.stencilBrowser', sc: 'cmd+5', action: () => setInspectorTab('stencils') },
-      '-',
-      { label: () => App.showInspector ? 'menu.inspectors.hideInspectors' : 'menu.inspectors.showInspectors', sc: 'cmd+shift+i', action: () => toggleInspector() },
-      { label: 'menu.inspectors.expandAllInspectors', action: () => { $$('.pane').forEach(p => p.classList.remove('collapsed')); savePanes(); } },
-      { label: 'menu.inspectors.collapseAllInspectors', action: () => { $$('.pane').forEach(p => p.classList.add('collapsed')); savePanes(); } },
-      '-',
-      { header: 'menu.inspectors.workspaces' },
-      { label: 'menu.inspectors.sidebar', sc: 'f2', checked: true, action: () => {} },
-      { label: 'menu.inspectors.floating', sc: 'f3', enabled: false },
-      { label: 'menu.inspectors.palettes', sc: 'f4', enabled: false },
-    ] },
-    { label: 'menu.window', items: [
-      { label: 'menu.window.minimize', enabled: false },
-      { label: 'menu.window.zoom', action: () => document.documentElement.requestFullscreen?.() },
-      '-',
-      { label: () => `${App.doc.title}`, checked: true, action: () => {} },
-    ] },
-    { label: 'menu.help', items: [
-      { label: 'menu.help.keyboardShortcuts', action: () => showShortcuts() },
-    ] },
+  // What the menus offer: each entry is a command, 'menu.edit.copy' → edit.copy (menuId where the label changes). Where
+  // they are — menus, submenus, order — is in js/menu-layout.js, by id.
+  const MENU_ITEMS = [
+    // segmento
+    { label: 'menu.segmento.aboutSegmento', action: () => about() },
+    { label: 'menu.segmento.checkUpdates', action: () => window.Updater?.checkNow() },
+    { label: 'menu.segmento.settings', sc: 'cmd+,', action: () => window.Settings?.open() },
+    { label: 'menu.segmento.keyboardShortcuts', action: () => showShortcuts() },
+    { label: 'menu.segmento.setCurrentAsDefaultSettings', action: () => setAsDefaults() },
+    { label: 'menu.segmento.restoreFactoryDefaultSettings', enabled: () => !!App.defaults, action: () => restoreDefaults() },
+    // file
+    { label: 'menu.file.new', sc: 'cmd+n', action: () => App.newDocument() },
+    { label: 'menu.file.open', sc: 'cmd+o', action: () => App.openFile() },
+    { label: 'menu.file.openRecent', role: 'recentDocuments', appOnly: true },
+    { label: 'menu.file.openSampleDiagram', action: () => loadSample() },
+    { label: 'menu.file.close', sc: 'cmd+w', appOnly: true, action: () => (window.native && native.closeWindow ? native.closeWindow() : window.close()) },
+    { label: 'menu.file.save', sc: 'cmd+s', action: () => App.saveFile() },
+    { label: 'menu.file.saveAs', sc: 'cmd+shift+s', action: () => App.saveFile(true) },
+    { label: 'menu.file.rename', enabled: () => !App.filePath, action: () => { const t = prompt(tr('prompt.documentName'), App.doc.title); if (t) { App.doc.title = t; App.changed(); App.syncWindow(); } } },
+    { label: 'menu.file.export', sc: 'cmd+alt+e', action: () => Exporter.open() },
+    { label: 'menu.file.exportSelection', enabled: has, action: () => Exporter.open({ area: 'selection' }) },
+    { label: 'menu.file.exportGraffle', action: () => Exporter.open({ format: 'graffle' }) },
+    { label: 'menu.file.pageSetup', sc: 'cmd+shift+p', enabled: false },
+    { label: 'menu.file.print', sc: 'cmd+p', action: () => window.print() },
+    // edit
+    { label: 'menu.edit.undo', suffix: () => App.stepName('undo'), sc: 'cmd+z', edit: 'undo', enabled: () => M.History.undo.length > 0, action: () => App.undo() },
+    { label: 'menu.edit.redo', suffix: () => App.stepName('redo'), sc: 'cmd+shift+z', edit: 'redo', enabled: () => M.History.redo.length > 0, action: () => App.redo() },
+    { label: 'menu.edit.cut', sc: 'cmd+x', edit: 'cut', enabled: has, action: () => App.cut() },
+    { label: 'menu.edit.copy', sc: 'cmd+c', edit: 'copy', enabled: has, action: () => App.copy() },
+    { label: 'menu.edit.paste', sc: 'cmd+v', edit: 'paste', enabled: () => !!App.clipboard, action: () => App.paste() },
+    { label: 'menu.edit.duplicate', sc: 'cmd+d', enabled: has, action: () => App.duplicate() },
+    { label: 'menu.edit.delete', enabled: has, action: () => App.deleteSelection() },
+    { label: 'menu.edit.selectAll', sc: 'cmd+a', edit: 'selectAll', action: () => App.selectAll() },
+    { label: 'menu.edit.deselectAll', sc: 'cmd+shift+a', action: () => App.select([]) },
+    { label: 'menu.edit.allShapes', action: () => App.select(visibleObjs().filter(o => o.type !== 'line').map(o => o.id)) },
+    { label: 'menu.edit.allLines', action: () => App.select(visibleObjs().filter(o => o.type === 'line').map(o => o.id)) },
+    { label: 'menu.edit.similarObjects', enabled: has, action: () => selectSimilar() },
+    { label: 'menu.edit.connectedObjects', enabled: has, action: () => window.SelectMore?.connected() },
+    { label: 'menu.edit.ancestors', enabled: has, action: () => window.SelectMore?.ancestors() },
+    { label: 'menu.edit.descendants', enabled: has, action: () => window.SelectMore?.descendants() },
+    // format
+    { label: 'menu.format.bold', sc: 'cmd+b', action: fontToggle('bold'), checked: () => !!App.targets()[0].font?.bold },
+    { label: 'menu.format.italic', sc: 'cmd+i', action: fontToggle('italic'), checked: () => !!App.targets()[0].font?.italic },
+    { label: 'menu.format.underline', sc: 'cmd+u', action: fontToggle('underline'), checked: () => !!App.targets()[0].font?.underline },
+    { label: 'menu.format.bigger', sc: 'cmd+shift+=', action: () => applyAll('font.size', (App.targets()[0].font?.size || 12) + 1) },
+    { label: 'menu.format.smaller', sc: 'cmd+shift+-', action: () => applyAll('font.size', Math.max(4, (App.targets()[0].font?.size || 12) - 1)) },
+    { label: 'menu.format.alignLeft', action: () => applyAll('textAlign', 'left') },
+    { label: 'menu.format.center', action: () => applyAll('textAlign', 'center') },
+    { label: 'menu.format.alignRight', action: () => applyAll('textAlign', 'right') },
+    { label: 'menu.format.justify', action: () => applyAll('textAlign', 'justify') },
+    { label: 'menu.format.shape', sub: M.SHAPE_NAMES.map(n => ({ label: () => M.shapeLabel(n), action: () => applyAll('shape', n) })) },
+    { label: 'menu.format.copyStyle', sc: 'cmd+alt+c', scWeb: 'cmd+shift+alt+c', enabled: has, action: () => { { const o0 = App.selectedObjects()[0]; App.copiedSize = o0 && o0.type !== 'line' ? { w: o0.w, h: o0.h } : null; } App.copiedStyle = App.styleOf(App.selectedObjects()[0]); flash(tr('flash.styleCopied', { keys: I18n.keys(window.native ? '⌥⌘V' : '⌥⇧⌘V') })); App.notify({ selection: true }); } },
+    { label: 'menu.format.pasteStyle', sc: 'cmd+alt+v', scWeb: 'cmd+shift+alt+v', enabled: () => has() && !!App.copiedStyle, action: () => window.PasteStyle ? PasteStyle.run() : (App.checkpoint(), App.selectedObjects().forEach(o => App.applyStyle(o, App.copiedStyle)), App.changed()) },
+    // arrange
+    { label: 'menu.arrange.bringToFront', sc: 'cmd+shift+f', enabled: has, action: () => App.arrange('front') },
+    { label: 'menu.arrange.bringForward', sc: 'cmd+alt+f', enabled: has, action: () => App.arrange('forward') },
+    { label: 'menu.arrange.sendBackward', sc: 'cmd+alt+b', enabled: has, action: () => App.arrange('backward') },
+    { label: 'menu.arrange.sendToBack', sc: 'cmd+shift+b', enabled: has, action: () => App.arrange('back') },
+    { label: 'menu.arrange.group', sc: 'cmd+shift+g', enabled: () => App.selectedUnits().length > 1, action: () => App.groupSelection() },
+    { label: 'menu.arrange.ungroup', sc: 'cmd+shift+u', enabled: () => App.selectedUnits().some(u => M.isGroupId(App.canvas(), u)), action: () => App.ungroupSelection() },
+    { label: 'menu.arrange.leftEdges', action: () => App.align('left') },
+    { label: 'menu.arrange.horizontalCenters', action: () => App.align('hcenter') },
+    { label: 'menu.arrange.rightEdges', action: () => App.align('right') },
+    { label: 'menu.arrange.topEdges', action: () => App.align('top') },
+    { label: 'menu.arrange.verticalCenters', action: () => App.align('vcenter') },
+    { label: 'menu.arrange.bottomEdges', action: () => App.align('bottom') },
+    { label: 'menu.arrange.distributeHorizontally', action: () => App.align('spreadH') },
+    { label: 'menu.arrange.distributeVertically', action: () => App.align('spreadV') },
+    { label: 'menu.arrange.makeSameWidth', action: () => sameSize('w') },
+    { label: 'menu.arrange.makeSameHeight', action: () => sameSize('h') },
+    { label: 'menu.arrange.sizeToFitText', action: () => App.edit(() => { App.selectedObjects().filter(o => o.type !== 'line' && !App.isLocked(o)).forEach(o => App.autosize(o)); }) },
+    { label: 'menu.arrange.lock', sc: 'cmd+l', enabled: has, action: () => App.lockSelection(true) },
+    { label: 'menu.arrange.unlock', sc: 'cmd+alt+l', enabled: has, action: () => App.lockSelection(false) },
+    // canvas
+    { label: 'menu.canvas.newCanvas', action: () => App.addCanvas() },
+    { label: 'menu.canvas.duplicateCanvas', action: () => App.duplicateCanvas() },
+    { label: 'menu.canvas.deleteCanvas', enabled: () => App.doc.canvases.length > 1, action: () => App.deleteCanvas() },
+    { label: 'menu.canvas.previousCanvas', sc: 'cmd+alt+up', enabled: () => App.ci > 0, action: () => App.switchCanvas(App.ci - 1) },
+    { label: 'menu.canvas.nextCanvas', sc: 'cmd+alt+down', enabled: () => App.ci < App.doc.canvases.length - 1, action: () => App.switchCanvas(App.ci + 1) },
+    { label: 'menu.canvas.newLayer', action: () => App.addLayer() },
+    { label: 'menu.canvas.duplicateLayer', action: () => App.duplicateLayer() },
+    { label: 'menu.canvas.deleteLayer', enabled: () => App.canvas().layers.length > 1, action: () => App.deleteLayer() },
+    { label: 'menu.canvas.sizeToFitObjects', action: () => { const c = App.canvas(); c.mode = 'flexible'; c.minPagesX = 1; c.minPagesY = 1; App.changed(); } },
+    // view
+    { label: 'menu.view.zoomIn', sc: 'cmd+=', action: () => App.setZoom(nextZoom(1)) },
+    { label: 'menu.view.zoomOut', sc: 'cmd+-', action: () => App.setZoom(nextZoom(-1)) },
+    { label: 'menu.view.actualSize', sc: 'cmd+0', action: () => App.setZoom(1) },
+    { label: 'menu.view.zoomToFit', sc: 'cmd+alt+0', action: () => App.zoomFit() },
+    { label: 'menu.view.zoomToSelection', sc: 'cmd+alt+9', enabled: has, action: () => zoomToSelection() },
+    { label: 'menu.view.rulers', sc: 'cmd+r', checked: () => App.showRulers, action: () => toggleRulers() },
+    { label: 'menu.view.gridLines', sc: "cmd+'", checked: () => App.canvas().grid.show, action: () => { const g = App.canvas().grid; g.show = !g.show; App.changed(); } },
+    { label: 'menu.view.snapToGrid', sc: 'cmd+alt+;', checked: () => App.canvas().grid.snap, action: () => { const g = App.canvas().grid; g.snap = !g.snap; App.changed(); } },
+    { label: 'menu.view.pageBreaks', checked: () => App.showPageBreaks, action: () => { App.showPageBreaks = !App.showPageBreaks; App.render(); } },
+    { label: 'menu.view.smartGuides', sc: 'cmd+;', checked: () => App.smartGuidesOn, action: () => { App.smartGuidesOn = !App.smartGuidesOn; } },
+    { label: 'menu.view.magnets', checked: () => App.showMagnets, action: () => { App.showMagnets = !App.showMagnets; App.renderOverlay(); } },
+    { menuId: 'view.toggleSidebar', label: () => App.showSidebar ? 'menu.view.hideSidebar' : 'menu.view.showSidebar', sc: 'cmd+alt+1', action: () => toggleSidebar() },
+    { label: 'menu.view.layers', sc: 'cmd+alt+2', action: () => setSidebarTab('layers') },
+    { label: 'menu.view.guides', sc: 'cmd+alt+3', action: () => setSidebarTab('guides') },
+    { label: 'menu.view.outline', sc: 'cmd+alt+4', action: () => setSidebarTab('outline') },
+    { label: 'menu.view.selection', sc: 'cmd+alt+5', action: () => setSidebarTab('selection') },
+    { label: 'menu.view.enterFullScreen', action: () => document.documentElement.requestFullscreen?.() },
+    // inspectors
+    { label: 'menu.inspectors.object', sc: 'cmd+1', action: () => setInspectorTab('object') },
+    { label: 'menu.inspectors.properties', sc: 'cmd+2', action: () => setInspectorTab('properties') },
+    { label: 'menu.inspectors.canvas', sc: 'cmd+3', action: () => setInspectorTab('canvas') },
+    { label: 'menu.inspectors.document', sc: 'cmd+4', action: () => setInspectorTab('document') },
+    { label: 'menu.inspectors.stencilBrowser', sc: 'cmd+5', action: () => setInspectorTab('stencils') },
+    { menuId: 'inspectors.toggle', label: () => App.showInspector ? 'menu.inspectors.hideInspectors' : 'menu.inspectors.showInspectors', sc: 'cmd+shift+i', action: () => toggleInspector() },
+    { label: 'menu.inspectors.expandAllInspectors', action: () => { $$('.pane').forEach(p => p.classList.remove('collapsed')); savePanes(); } },
+    { label: 'menu.inspectors.collapseAllInspectors', action: () => { $$('.pane').forEach(p => p.classList.add('collapsed')); savePanes(); } },
+    { label: 'menu.inspectors.sidebar', sc: 'f2', checked: true, action: () => {} },
+    { label: 'menu.inspectors.floating', sc: 'f3', enabled: false },
+    { label: 'menu.inspectors.palettes', sc: 'f4', enabled: false },
+    // window
+    { label: 'menu.window.minimize', enabled: false },
+    { label: 'menu.window.zoom', action: () => document.documentElement.requestFullscreen?.() },
+    { menuId: 'window.current', label: () => `${App.doc.title}`, checked: true, action: () => {} },
+    // help
+    { label: 'menu.help.keyboardShortcuts', action: () => showShortcuts() },
   ];
-  // The menu items are the commands of js/commands.js: MENUS is only the menus' layout from now on (phase C2).
-  Commands.adoptMenus(MENUS);
+  // They are the commands of js/commands.js too: the same objects (phase C2).
+  Commands.adoptMenus([{ items: MENU_ITEMS }]);
+  Menus.provide(MENU_ITEMS);
   // Their place in the command bar: icon, order from left to right, and whether they are a button (important) or in «More».
   for (const [id, props] of Object.entries({
     'edit.similarObjects': { order: 60, important: true }, 'edit.connectedObjects': { order: 61 },
@@ -293,8 +254,18 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // The rail's modes.
   Commands.define('edit.pointEditor', { label: 'rail.points', icon: 'pointEditor', order: 10, important: true, group: 'edit', applies: () => !!App.pointTarget(), checked: () => !!App.pointEdit, run: () => App.togglePointEdit() });
   Commands.define('view.guideMode', { label: 'rail.guides', icon: 'straighten', group: 'view', run: () => App.toggleGuideMode() });
-  const ALL_SHORTCUTS = [];
-  (function collect(items) { items.forEach(it => { if (it && it.sc && it.action && !(it.appOnly && !window.native)) { ALL_SHORTCUTS.push(it); window.Keymap?.register('menu:' + it.label, (!window.native && it.scWeb) || it.sc); } if (it && Array.isArray(it.sub)) collect(it.sub); }); })(MENUS.flatMap(m => m.items));
+  const MENUS = [], ALL_SHORTCUTS = []; // always these two lists, filled again when the menus change
+  function fillMenus() {
+    MENUS.splice(0, MENUS.length, ...Menus.build()); ALL_SHORTCUTS.length = 0;
+    (function collect(items) {
+      for (const it of items) {
+        if (it.sc && it.action && !(it.appOnly && !window.native)) { ALL_SHORTCUTS.push(it); window.Keymap?.register('menu:' + it.label, (!window.native && it.scWeb) || it.sc); }
+        if (Array.isArray(it.sub)) collect(it.sub);
+      }
+    })(MENUS.flatMap(m => m.items));
+  }
+  fillMenus();
+  Menus.onChange(() => { fillMenus(); if ($('#menubar .mb-item')) buildMenubar(); syncNativeMenu(); });
 
   function buildMenubar() {
     const bar = $('#menubar');
@@ -536,7 +507,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
   function objName(o) {
     if (o.name) return o.name;
-    if (o.uml) return o.uml.name || tr('uml.kinds.class');
+    const D = Kinds.drawingOf(o); if (D?.name) return D.name(o);
     if (o.text) return o.text.split('\n')[0].slice(0, 40);
     if (o.type === 'line') return tr('object.line');
     if (o.image && o.image.src) return tr('ins.image');
@@ -552,7 +523,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
   function thumb(c, idx, w, h) {
     const s = Math.min(w / c.width, h / c.height);
-    return `<svg class="thumb" viewBox="0 0 ${c.width} ${c.height}" width="${Math.max(4, c.width * s)}" height="${Math.max(4, c.height * s)}">${R.canvasSVG(c, { pfx: `t${idx}-`, zoom: s })}</svg>`;
+    return `<svg class="thumb" viewBox="0 0 ${c.width} ${c.height}" width="${Math.max(4, c.width * s)}" height="${Math.max(4, c.height * s)}">${R.canvasSVG(c, { imageURL: Images.url, pfx: `t${idx}-`, zoom: s })}</svg>`;
   }
 
   function renderSidebar() { if (window.ModernUI?.ready) ModernUI.sidebar(); }
@@ -748,7 +719,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       inp.value = kind === 'obj' ? (target.name || objName(target)) : target.name;
       n.replaceWith(inp); inp.focus(); inp.select();
       const done = (ok) => {
-        if (ok && inp.value.trim()) { App.checkpoint(); target.name = inp.value.trim(); App.changed(); } else renderSidebar();
+        if (ok && inp.value.trim()) App.edit(() => { target.name = inp.value.trim(); }); else renderSidebar();
       };
       inp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') done(true); if (ev.key === 'Escape') done(false); ev.stopPropagation(); });
       inp.addEventListener('blur', () => done(true));
@@ -874,7 +845,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const done = (ok) => {
         if (over) return; over = true;
         const v = inp.value.trim();
-        if (ok && v && v !== areaName(c)) { App.checkpoint(); c.name = v; App.changed(); }
+        if (ok && v && v !== areaName(c)) App.edit(() => { c.name = v; });
         areaSig = ''; refreshAreaBar();
       };
       inp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') done(true); if (ev.key === 'Escape') done(false); ev.stopPropagation(); });
@@ -1068,7 +1039,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     },
   };
   document.body.classList.toggle('color-marks', ViewPrefs.colorMarks());
-  App.listeners.push((e) => { if (e && e.zoom) kept.set(LAST_ZOOM, String(Math.round(App.zoom * 1000) / 1000)); });
+  App.on('view', ({ zoom }) => kept.set(LAST_ZOOM, String(Math.round(zoom * 1000) / 1000)));
 
   /* =================== defaults =================== */
   function setAsDefaults() {
@@ -1096,7 +1067,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   function sameSize(k) {
     const sel = App.selectedObjects().filter(o => o.type !== 'line' && !App.isLocked(o));
     if (sel.length < 2) return;
-    App.checkpoint(); sel.forEach(o => { o[k] = sel[0][k]; }); App.changed();
+    App.edit(() => sel.forEach(o => { o[k] = sel[0][k]; }));
   }
   /* =================== context menus (right-click / ⌃-click) =================== */
   const LINE_TYPES = [['straight', 'Straight'], ['curved', 'Curved'], ['orthogonal', 'Orthogonal'], ['bezier', 'Bézier']];
@@ -1120,7 +1091,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     { label: 'Move to Layer', sub: App.canvas().layers.map(l => ({ label: l.name, checked: () => App.selectedObjects().every(o => App.layerOf(o.id) === l), action: () => moveSelectionToLayer(l.id) })) },
   ];
   const styleItems = () => [
-    { label: 'Copy Style', sc: 'cmd+alt+c', scWeb: 'cmd+shift+alt+c', action: () => { { const o0 = App.selectedObjects()[0]; App.copiedSize = o0 && o0.type !== 'line' ? { w: o0.w, h: o0.h } : null; } App.copiedStyle = App.styleOf(App.selectedObjects()[0]); flash(tr('flash.styleCopied', { keys: I18n.keys(window.native ? '⌥⌘V' : '⌥⇧⌘V') })); App.listeners.forEach(fn => fn({ selection: true })); } },
+    { label: 'Copy Style', sc: 'cmd+alt+c', scWeb: 'cmd+shift+alt+c', action: () => { { const o0 = App.selectedObjects()[0]; App.copiedSize = o0 && o0.type !== 'line' ? { w: o0.w, h: o0.h } : null; } App.copiedStyle = App.styleOf(App.selectedObjects()[0]); flash(tr('flash.styleCopied', { keys: I18n.keys(window.native ? '⌥⌘V' : '⌥⇧⌘V') })); App.notify({ selection: true }); } },
     { label: 'Paste Style', sc: 'cmd+alt+v', scWeb: 'cmd+shift+alt+v', enabled: () => !!App.copiedStyle, action: () => window.PasteStyle ? PasteStyle.run() : (App.checkpoint(), App.selectedObjects().forEach(o => App.applyStyle(o, App.copiedStyle)), App.changed()) },
   ];
   const lockItem = () => App.selectedObjects().some(o => o.locked)
@@ -1134,7 +1105,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       '-', ...editItems(),
       { label: 'Export Selection…', action: () => Exporter.open({ area: 'selection' }) }, '-',
       { label: 'Shape', sub: M.SHAPE_NAMES.map(n => ({ label: n, checked: o.shape === n, action: () => applyAll('shape', n) })) },
-      { label: 'Size to Fit Text', enabled: () => !!o.text, action: () => { App.checkpoint(); App.selectedObjects().filter(x => x.type !== 'line' && !App.isLocked(x)).forEach(x => App.autosize(x)); App.changed(); } },
+      { label: 'Size to Fit Text', enabled: () => !!o.text, action: () => App.edit(() => { App.selectedObjects().filter(x => x.type !== 'line' && !App.isLocked(x)).forEach(x => App.autosize(x)); }) },
       { label: 'Rotate', sub: [0, 45, 90, 180, 270].map(a => ({ label: `${a}°`, checked: (o.rotation || 0) === a, action: () => applyAll('rotation', a) })) },
       ...arrangeItems(), lockItem(), '-', ...styleItems(), '-',
       { label: 'Inspect Object', sc: 'cmd+1', action: () => setInspectorTab('object') },
@@ -1150,7 +1121,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       { label: 'Line Type', sub: LINE_TYPES.map(([v, l]) => ({ label: l, checked: o.lineType === v, action: () => App.setLineType(v, [o]) })) },
       { label: 'Head', sub: [['none', 'None'], ['filledArrow', 'Filled Arrow'], ['openArrow', 'Open Arrow'], ['hollowArrow', 'Hollow Arrow'], ['filledDiamond', 'Filled Diamond'], ['filledCircle', 'Filled Ball'], ['crowFoot', 'Crow’s Foot']].map(([v, l]) => ({ label: l, checked: o.head === v, action: () => applyAll('head', v) })) },
       { label: 'Reverse Direction', action: () => Commands.run('line.reverse') },
-      { label: 'Detach Ends', enabled: !!(o.from || o.to) && !App.laidOut(o), action: () => { App.checkpoint(); if (o.from) App.detachEnd(o, 0); if (o.to) App.detachEnd(o, 1); App.changed(); } },
+      { label: 'Detach Ends', enabled: !!(o.from || o.to) && !App.laidOut(o), action: () => App.edit(() => { if (o.from) App.detachEnd(o, 0); if (o.to) App.detachEnd(o, 1); }) },
       '-',
       { label: o.text ? 'Edit Label' : 'Add Label', action: () => App.beginTextEdit(o) },
       '-', ...editItems(),
@@ -1167,9 +1138,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       { label: 'Delete Point', sc: 'backspace', enabled: !end, action: () => App.removeLinePoint(o, i) },
       { label: 'Sharp Corner', checked: !!pt.corner, enabled: curvy && !end, action: () => App.setLinePointCorner(true, o, i) },
       { label: 'Smooth', checked: curvy && !pt.corner, enabled: curvy && !end, action: () => App.setLinePointCorner(false, o, i) },
-      { label: 'Retract Handles', enabled: o.lineType === 'bezier', action: () => { App.checkpoint(); M.ensureHandles(o, App.find); Object.assign(o.points[i].h, { ix: 0, iy: 0, ox: 0, oy: 0 }); o.points[i].corner = true; App.changed(); } },
+      { label: 'Retract Handles', enabled: o.lineType === 'bezier', action: () => App.edit(() => { M.ensureHandles(o, App.find); Object.assign(o.points[i].h, { ix: 0, iy: 0, ox: 0, oy: 0 }); o.points[i].corner = true; }) },
       '-',
-      { label: 'Detach from Shape', enabled: ((i === 0 && !!o.from) || (i === n - 1 && !!o.to)) && !App.laidOut(o), action: () => { App.checkpoint(); App.detachEnd(o, i === 0 ? 0 : 1); App.changed(); } },
+      { label: 'Detach from Shape', enabled: ((i === 0 && !!o.from) || (i === n - 1 && !!o.to)) && !App.laidOut(o), action: () => App.edit(() => { App.detachEnd(o, i === 0 ? 0 : 1); }) },
       { label: 'Line Type', sub: LINE_TYPES.map(([v, l]) => ({ label: l, checked: o.lineType === v, action: () => App.setLineType(v, [o]) })) },
       { label: 'Remove All Points', enabled: n > 2, action: () => App.straightenLine(o) },
     ];
@@ -1183,8 +1154,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       { label: 'New Shape Here', enabled: () => !!App.writableLayer(), action: () => { if (!App.writableLayer()) return; App.checkpoint(); const s = App.styles.shape; const o = App.addObject(App.makeShape(p.x - s.w / 2, p.y - s.h / 2, s.w, s.h)); App.selection = [o.id]; App.changed(); } },
       { label: 'New Text Here', enabled: () => !!App.writableLayer(), action: () => { if (!App.writableLayer()) return; App.checkpoint(); const t = App.addObject(App.makeShape(p.x, p.y - 10, 40, 20, 'text', { isText: true })); App.selection = [t.id]; App.changed(); App.beginTextEdit(t); } },
       { label: 'New Guide', sub: [
-        { label: 'Horizontal Guide Here', action: () => { App.checkpoint(); c.guides.push({ axis: 'h', pos: p.y }); App.changed(); } },
-        { label: 'Vertical Guide Here', action: () => { App.checkpoint(); c.guides.push({ axis: 'v', pos: p.x }); App.changed(); } },
+        { label: 'Horizontal Guide Here', action: () => App.edit(() => { c.guides.push({ axis: 'h', pos: p.y }); }) },
+        { label: 'Vertical Guide Here', action: () => App.edit(() => { c.guides.push({ axis: 'v', pos: p.x }); }) },
       ] },
       '-',
       { label: 'Grid Lines', sc: "cmd+'", checked: c.grid.show, action: () => { c.grid.show = !c.grid.show; App.changed(); } },
@@ -1212,8 +1183,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       { header: 'Ruler Units' },
       ...Object.entries(M.UNITS).map(([k, u]) => ({ label: u.label, checked: c.units === k, action: () => setCanvas('units', k) })),
       '-',
-      { label: axis === 'h' ? 'New Vertical Guide Here' : 'New Horizontal Guide Here', action: () => { App.checkpoint(); c.guides.push(axis === 'h' ? { axis: 'v', pos: p.x } : { axis: 'h', pos: p.y }); App.changed(); } },
-      { label: 'Remove All Guides', enabled: c.guides.length > 0, action: () => { App.checkpoint(); c.guides = []; App.changed(); } },
+      { label: axis === 'h' ? 'New Vertical Guide Here' : 'New Horizontal Guide Here', action: () => App.edit(() => { c.guides.push(axis === 'h' ? { axis: 'v', pos: p.x } : { axis: 'h', pos: p.y }); }) },
+      { label: 'Remove All Guides', enabled: c.guides.length > 0, action: () => App.edit(() => { c.guides = []; }) },
       '-',
       { label: 'Hide Rulers', sc: 'cmd+r', action: () => toggleRulers() },
     ];
@@ -1235,7 +1206,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   }
   function layerRowMenu(lid) {
     const c = App.canvas(), l = c.layers.find(x => x.id === lid), i = c.layers.indexOf(l);
-    const toggle = (k) => () => { App.checkpoint(); l[k] = !l[k]; App.changed(); };
+    const toggle = (k) => () => App.edit(() => { l[k] = !l[k]; });
     return [
       { label: 'Rename Layer', action: () => startRename(`.layer-row[data-layer="${lid}"] [data-rename]`) },
       '-',
@@ -1348,7 +1319,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const c = d.canvases[0];
     const L = c.layers[0];
     // the sample keeps white shapes and arrowheads, whatever the defaults for new objects
-    const sh = (x, y, w, h, text, extra = {}) => Object.assign({ id: M.uid(), type: 'shape', shape: 'Rectangle', x, y, w, h, text, rotation: 0 }, M.defaultShapeStyle(), { fill: { type: 'solid', color: '#ffffff', color2: '#b8c8dc', angle: 90 } }, extra);
+    const sh = (x, y, w, h, text, extra = {}) => Objects.shape({ shape: 'Rectangle', x, y, w, h, text, fill: { type: 'solid', color: '#ffffff', color2: '#b8c8dc', angle: 90 }, ...extra });
     const blue = { fill: { type: 'solid', color: '#e3eefc', color2: '#b8c8dc', angle: 90 }, stroke: { type: 'single', color: '#4a86d0', width: 1, pattern: 'solid' } };
     const start = sh(228, 60, 120, 44, tr('sample.start'), Object.assign({ radius: 22 }, M.clone(blue)));
     const read = sh(213, 150, 150, 60, tr('sample.read'), { shape: 'Parallelogram' });
@@ -1358,7 +1329,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const db = sh(243, 500, 90, 80, tr('sample.store'), { shape: 'Cylinder', fill: { type: 'linear', color: '#f4f8fd', color2: '#c9dbf1', angle: 90 } });
     const note = sh(40, 380, 130, 90, tr('sample.note'), { shape: 'Note', fill: { type: 'solid', color: '#fff4a3', color2: '#fff', angle: 90 }, stroke: { type: 'single', color: '#d6b400', width: 1, pattern: 'solid' }, textAlign: 'left', vAlign: 'top', font: Object.assign(M.defaultShapeStyle().font, { size: 11 }), shadow: { type: 'drop', color: '#000000', opacity: .2, blur: 5, distance: 3, angle: 270, spread: 0 } });
     const title = Object.assign(sh(40, 24, 160, 30, tr('sample.heading'), { isText: true }), M.defaultTextStyle(), { font: { family: 'Helvetica Neue', size: 22, color: '#1d1d1f', bold: true, italic: false }, isText: true, text: tr('sample.heading'), x: 40, y: 24, w: 140, h: 30 });
-    const ln = (a, b, extra = {}) => Object.assign({ id: M.uid(), type: 'line', points: [M.center(a), M.center(b)], from: a.id, to: b.id }, M.defaultLineStyle(), { head: 'filledArrow' }, extra);
+    const ln = (a, b, extra = {}) => Objects.line({ points: [M.center(a), M.center(b)], from: a.id, to: b.id, head: 'filledArrow', ...extra });
     L.objects.push(title, start, read, dec, proc, err, db, note,
       ln(start, read), ln(read, dec), ln(dec, proc, { text: tr('sample.yes') }), ln(dec, err, { text: tr('sample.no') }), ln(proc, db),
       ln(err, read, { lineType: 'curved', stroke: { type: 'single', color: '#d05a5a', width: 1, pattern: 'dash' } }));

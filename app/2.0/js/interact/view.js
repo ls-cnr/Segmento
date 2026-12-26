@@ -23,7 +23,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   function end_guide(d, p, e, I, K) {
     App.ghost = '';
     if (d.kind === 'guide-new' && !d.moved) { App.selectGuide(null); return; }
-    if (!d.moved) { if (d.kind !== 'guide-new') M.History.undo.pop(); App.renderOverlay(); return; }
+    if (!d.moved) { if (d.kind !== 'guide-new') App.dropStep(); App.renderOverlay(); return; }
     if (d.overRuler) { App.canvas().guides.splice(d.index, 1); App.selGuide = null; }
     App.showGuideBar(); App.changed();
   }

@@ -90,10 +90,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     let pendingFocus;
 
     const save = (object, rows, focusIndex) => {
-      App.checkpoint();
-      object.data = rows;
       if (focusIndex != null) pendingFocus = { id: object.id, row: focusIndex };
-      App.changed();
+      App.edit(() => { object.data = rows; });
     };
 
     const currentObject = element => {
@@ -186,11 +184,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const pair = letters.value, value = Math.round(amount.valueAsNumber);
       if (!validPair(pair) || !value) return;
       const targets = selected().filter(object => editable(object) && object.kernPairs?.[pair] !== value);
-      if (targets.length) {
-        App.checkpoint();
-        targets.forEach(object => App.setKernPair(object, pair, value));
-        App.changed();
-      }
+      if (targets.length) App.edit(() => targets.forEach(object => App.setKernPair(object, pair, value)));
       letters.value = '';
       letters.focus();
     };
@@ -222,11 +216,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           if (button.hasAttribute('data-kern-add')) addPair(list);
           else {
             const object = rowObject(list), entry = entries(object)[+button.dataset.kernDel];
-            if (entry) {
-              App.checkpoint();
-              App.setKernPair(object, entry[0], 0);
-              App.changed();
-            }
+            if (entry) App.edit(() => App.setKernPair(object, entry[0], 0));
           }
           return true;
         },
@@ -251,11 +241,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
             input.value = editingPair ? oldPair : oldAmount;
             return true;
           }
-          if (pair !== oldPair || amount !== oldAmount) {
-            App.checkpoint();
-            App.setKernPair(object, pair, amount, oldPair);
-            App.changed();
-          }
+          if (pair !== oldPair || amount !== oldAmount) App.edit(() => App.setKernPair(object, pair, amount, oldPair));
           return true;
         },
       },
