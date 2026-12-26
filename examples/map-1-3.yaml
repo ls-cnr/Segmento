@@ -1,0 +1,39 @@
+id: map-goals
+name: Map goals
+version: 1
+extends: graph
+nodes:
+  Goal:
+    text: "{name}"
+    attributes:
+      name: { type: text, required: true }
+  Task:
+    text: "{name}"
+    attributes:
+      name: { type: text, required: true }
+edges:
+  realizes:
+    from: [Task]
+    to: [Goal]
+rules:
+  - node: Task
+    min_outgoing:
+      edge: realizes
+      count: 1
+    severity: warning
+    message: "Connect each task to at least 1 goal."
+themes:
+  default:
+    nodes:
+      Goal: { shape: Rectangle, radius: 16, fill: "#bedaff", stroke: "#5375bc" }
+      Task: { shape: Hexagon, fill: "#a9e8d5", stroke: "#367867" }
+    edges:
+      realizes: { head: filledArrow, stroke: "#486383" }
+sample:
+  nodes:
+    - { id: bikes, type: Goal, at: [0, 0], size: [220, 72], attrs: { name: "Find a bike" } }
+    - { id: docks, type: Goal, at: [268, 0], size: [220, 72], attrs: { name: "Find a free dock" } }
+    - { id: map, type: Task, at: [124, 184], size: [240, 76], attrs: { name: "Show a live map" } }
+  edges:
+    - { type: realizes, from: map, to: bikes }
+    - { type: realizes, from: map, to: docks }

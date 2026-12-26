@@ -1,44 +1,180 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Meet Segmento: a free and open-source vector diagram editor with editable complex objects and automatic layouts. Watch the introduction, try the web app and read the English manual.">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Segmento">
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Segmento 2.0 · One canvas, many ways to draw</title>
+<meta name="description" content="Draw technical diagrams, model software and plan projects with Segmento 2.0. Free and open source for macOS, Windows, Linux and the web.">
 <meta property="og:title" content="Segmento 2.0 · One canvas. Many ways to draw.">
-<meta property="og:description" content="A free, open-source diagram editor for macOS, Windows, Linux and the browser. Layouts that arrange themselves, Gantt charts, formulas and Mermaid.">
+<meta property="og:image" content="https://ls-cnr.github.io/Segmento/share.png">
 <meta property="og:url" content="https://ls-cnr.github.io/Segmento/">
-<meta property="og:image" content="https://ls-cnr.github.io/Segmento/social.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Segmento 2.0 — One canvas. Many ways to draw. Free and open source.">
+<meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="2.0/images/app-icon.png">
-<title>Segmento · Free diagram editor for macOS, Windows, Linux and the web</title>
-<style>
-:root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.6;color:#193247;background:#f8fafc}*{box-sizing:border-box}main{max-width:960px;margin:32px auto;padding:24px}header{display:flex;align-items:center;gap:16px}header img{border-radius:14px}h1{font-size:clamp(2rem,6vw,3rem);line-height:1.15;letter-spacing:-.03em;margin:0}p{color:#607285}a{color:#1768b2;text-underline-offset:3px}a:focus-visible{outline:3px solid #609ee7;outline-offset:5px}.version{display:block;color:inherit;text-decoration:none;background:white;border:1px solid #dfe6ee;border-radius:14px;padding:26px;margin:30px 0}.version:hover{border-color:#1768b2}.version h2{margin:0 0 8px;font-size:1.4rem}.version p{margin:0 0 14px}.read{color:#1768b2;font-weight:600}.presentation{margin:28px 0 32px}.presentation h2{font-size:clamp(1.5rem,4vw,2rem);line-height:1.2;letter-spacing:-.02em;margin:0 0 16px}.video-frame{aspect-ratio:16/9;background:#101d33;border-radius:16px;overflow:hidden}.video-frame iframe{display:block;width:100%;height:100%;border:0}.presentation figcaption{font-size:.9rem;margin-top:10px}footer{border-top:1px solid #dfe6ee;padding-top:20px;margin-top:48px;font-size:.85rem}
-.actions{display:flex;flex-wrap:wrap;gap:12px;margin:24px 0}.actions a{padding:11px 20px;border-radius:10px;border:1px solid #1768b2;font-weight:600;text-decoration:none;background:white}.actions a.main{background:#1768b2;color:white}.news h2{font-size:clamp(1.5rem,4vw,2rem);line-height:1.2;letter-spacing:-.02em;margin:44px 0 16px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}.card{background:white;border:1px solid #dfe6ee;border-radius:14px;overflow:hidden}.card img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-bottom:1px solid #dfe6ee}.card h3{margin:16px 20px 4px;font-size:1.1rem}.card p{margin:0 20px 18px}</style>
-</head>
-<body><main>
-<header><img src="2.0/images/app-icon.png" width="64" height="64" alt=""><h1>Segmento</h1></header>
-<p>A free and open-source vector diagram editor with editable complex objects and automatic layouts. Draw freely, build structured diagrams and turn ideas into clear connections.</p>
-<nav class="actions" aria-label="Get Segmento"><a class="main" href="app/2.0/">Open in the browser</a><a href="https://github.com/ls-cnr/Segmento/releases/latest">Download</a><a href="2.0/">Manual</a></nav>
-<figure class="presentation" aria-labelledby="presentation-title">
-<h2 id="presentation-title">Big ideas. Clear connections.</h2>
-<div class="video-frame"><iframe src="https://www.youtube-nocookie.com/embed/ha3rw-VMzz8" title="Meet Segmento — Big ideas. Clear connections." loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>
-<figcaption>See Segmento in action. <a href="https://youtu.be/ha3rw-VMzz8">Watch the introduction on YouTube</a>.</figcaption>
+<link rel="icon" href="app-icon.png"><link rel="stylesheet" href="site.css">
+<nav id="top"><a class="brand" href="#"><picture><source media="(prefers-color-scheme: dark)" srcset="app-icon-dark.png"><img src="app-icon.png" width="40" height="40" alt=""></picture>Segmento</a><a href="#new">Features</a><a href="#tour">Diagram tour</a><a href="academy/index.html">Academy</a><a href="2.0/index.html">Manual</a><a href="#versions" class="pill">Get Segmento</a></nav>
+<main><header><h1>Segmento <span>2.0</span></h1>
+<p>Free, open-source diagramming for macOS, Windows, Linux and the web.</p>
+<div class="quick"><a class="pill" href="app/2.0/index.html">Open web app ↗</a><a href="#film"><b>▶</b> Discover Segmento <small>0:57</small></a></div>
+</header>
+<figure class="workspace" data-motion="9">
+<svg viewBox="0 0 1152 480" role="img" aria-label="Create and style two shapes, type their labels, connect them with an arrow and move them together."></svg>
 </figure>
-<section class="news" aria-labelledby="news-title"><h2 id="news-title">New in Segmento 2.0</h2>
-<div class="cards">
-<div class="card"><img src="2.0/images/gantt.jpg" alt="A Gantt chart with resources and dependencies" loading="lazy"><h3>Gantt charts</h3><p>Summaries, milestones, dependencies and resources, with Excel export.</p></div>
-<div class="card"><img src="2.0/images/import.jpg" alt="A Mermaid diagram in the import window" loading="lazy"><h3>Mermaid, in and out</h3><p>Import nine kinds of Mermaid diagram as editable objects, and export seven.</p></div>
-<div class="card"><img src="2.0/images/text.jpg" alt="Three shapes with simple text, rich text and a formula" loading="lazy"><h3>Rich text and formulas</h3><p>Formatted text and LaTeX formulas, in shapes and on lines.</p></div>
+<div class="start-links"><a class="pill" href="app/2.0/index.html?example=basics" target="_blank" rel="noopener">Edit this drawing ↗</a><a href="#tour">Explore the bike-sharing canvas →</a></div>
+<section id="new"><h2>Advanced Features</h2>
+<section class="chapter" id="uml"><h3><span>01</span>UML diagrams</h3><article class="example-row"><div><h4>Classes</h4><p>Define riders, trips and bikes. List their attributes and operations, then connect the classes with associations.</p><a target="_blank" rel="noopener" href="app/2.0/index.html?example=classes">Edit the classes ↗</a></div><figure><svg viewBox="48 165 1056 360" role="img" aria-label="Rider, Trip and Bike classes with attributes and operations"><image href="examples/classes.svg" width="1152" height="733"/></svg></figure></article>
+<article class="example-row"><div><h4>Sequences</h4><p>Follow a request from the rider to the lock and back. Edit messages on each lifeline to describe how the system responds.</p><a target="_blank" rel="noopener" href="app/2.0/index.html?example=sequence">Edit the sequence ↗</a></div><figure><svg viewBox="24 152 1104 548" role="img" aria-label="Six messages between the rider, app, trip API and lock"><image href="examples/sequence.svg" width="1152" height="733"/></svg></figure></article>
+<article class="example-row"><div><h4>Activities</h4><p>Separate responsibilities into swimlanes. Trace each step from scanning a code to riding away.</p><a target="_blank" rel="noopener" href="app/2.0/index.html?example=activity">Edit the activity ↗</a></div><figure><svg viewBox="42 84 1068 550" role="img" aria-label="A bike rental workflow across three swimlanes"><image href="examples/activity.svg" width="1152" height="733"/></svg></figure></article>
+</section><section class="chapter" id="gantt"><h3><span>02</span>Gantt charts</h3><article class="example-row"><div><h4>Plan a six-week pilot</h4><p>Link tasks, assign resources and mark milestones. Export the schedule to Excel to share it with your team.</p><a target="_blank" rel="noopener" href="app/2.0/index.html?example=gantt">Edit the timeline ↗</a></div><figure data-motion="0"><svg viewBox="57 196 778 436" role="img" aria-label="A Gantt chart showing app development and dock installation in parallel, followed by testing and launch"><image href="examples/gantt.svg" width="1152" height="733"/></svg></figure></article>
+</section><section class="chapter" id="math"><h3><span>03</span>Math formulas in diagrams</h3><article class="example-row"><div><h4>Explain how the bike count changes</h4><p>Write LaTeX in shapes and on connectors. Use rich text to explain each term alongside the drawing.</p><a target="_blank" rel="noopener" href="app/2.0/index.html?example=station">Edit the formula ↗</a></div><figure data-motion="1"><svg viewBox="0 148 1152 585" role="img" aria-label="Station balance equation with two returns and five departures. Twelve bikes become nine."><image href="examples/station.svg" width="1152" height="733"/></svg></figure></article>
+</section><section class="chapter" id="charts"><h3><span>04</span>Charts and functions made easy</h3><div class="deck"><div class="controls"><button aria-label="Previous example">←</button><output></output><button aria-label="Next example">→</button></div><article class="example-row"><div><h4>Turn data into a pie chart</h4><p>Edit the fleet counts in the data table to recalculate the share of bikes in each group.</p><a target="_blank" rel="noopener" href="app/2.0/index.html?example=fleet">Open in Segmento ↗</a></div><figure><figcaption>Fleet status · 120 bikes</figcaption><svg viewBox="0 148 1152 585" aria-hidden="true"><image href="examples/fleet.svg" width="1152" height="733"/></svg></figure></article>
+<article class="example-row"><div><h4>Compare ride durations</h4><p>Group trips into ten-minute intervals to see which ride lengths are most common.</p><a target="_blank" rel="noopener" href="app/2.0/index.html?example=bars">Open in Segmento ↗</a></div><figure><figcaption>Ride duration · minutes</figcaption><svg viewBox="57 100 1038 534" aria-hidden="true"><image href="examples/bars.svg" width="1152" height="733"/></svg></figure></article>
+<article class="example-row"><div><h4>Plot a function</h4><p>Enter a formula and set the range of x. See how the peaks of a sine wave shrink as x increases.</p><a target="_blank" rel="noopener" href="app/2.0/index.html?example=function">Open in Segmento ↗</a></div><figure><figcaption>sin(x) × exp(−x / 5)</figcaption><svg viewBox="57 100 1038 534" aria-hidden="true"><image href="examples/function.svg" width="1152" height="733"/></svg></figure></article>
+</div></section><section class="chapter" id="yours"><h3><span>05</span>Scripted objects</h3><article class="example-row"><div><h4>Write your own Lua scripts</h4><p>Turn a bike count into a reusable station display. One Lua script draws the bicycle, updates the labels and fills the dock indicators.</p><a target="_blank" rel="noopener" href="app/2.0/index.html?example=docks">Edit the station ↗</a><a href="examples/docks.lua" download>Download Lua ↓</a></div><figure data-motion="10"><svg viewBox="0 148 1152 585" role="img" aria-label="Lua script and Riverside station with eight bikes and four free docks"></svg></figure></article>
+<details class="practice"><summary>Try it · Customize a bike station</summary><div class="studio">
+<div class="station-preview"><svg id="station-art" viewBox="18 230 540 272" role="img"></svg></div>
+<div class="studio-controls">
+<small>LUA SCRIPT</small>
+<h3>Build a bike station</h3>
+<p>Adjust the bike count and choose an accent. Open your version in Segmento to edit the Lua script.</p>
+<label for="bike-count">Available bikes <output for="bike-count" id="bike-number">8 / 12</output></label>
+<input id="bike-count" type="range" min="0" max="12" value="8">
+<fieldset><legend>Accent</legend><div class="accents">
+<label><input type="radio" name="accent" value="Mint" checked><span>Mint</span></label>
+<label><input type="radio" name="accent" value="Sky"><span>Sky</span></label>
+<label><input type="radio" name="accent" value="Lilac"><span>Lilac</span></label>
+</div></fieldset>
+<div class="studio-actions"><a class="pill" id="open-station" target="_blank" rel="noopener" href="app/2.0/index.html?example=docks">Open in Segmento ↗</a><a href="examples/docks.lua" download>Download Lua ↓</a></div>
+</div></div>
+</details></section><section class="chapter" id="models"><h3><span>06</span>Model with metamodels</h3><article class="example-row"><div><h4>Define the rules for your models</h4><p>Use YAML to specify node types, relationships and constraints. This profile warns you when a task has no goal.</p><a target="_blank" rel="noopener" href="app/2.0/index.html?example=goal">Open the goal model ↗</a><a href="examples/goal-model.yaml" download>Download YAML ↓</a></div><figure data-motion="4"><svg viewBox="0 148 1152 585" role="img" aria-label="Three goals linked by AND, each with a task that fulfills it"><image href="examples/goal.svg" width="1152" height="733"/></svg></figure></article>
+<details class="practice"><summary>Try it · Change the rules of the map</summary><div id="rules" class="studio rule-lab">
+<div class="studio-controls">
+<small>YAML METAMODEL</small>
+<h3>Set the rules for a live map</h3>
+<p>How many goals should each task support? Set a minimum, then choose what riders can find on the map.</p>
+<fieldset><legend>Minimum goals per task</legend>
+<div class="accents">
+<label><input name="minimum" type="radio" value="1"><span>One goal</span></label>
+<label><input name="minimum" type="radio" value="2" checked><span>Two goals</span></label>
+</div></fieldset>
+<fieldset class="map-links"><legend>Connect “Show a live map” to</legend>
+<label><input type="checkbox" id="link-bikes" checked> Find a bike</label>
+<label><input type="checkbox" id="link-docks"> Find a free dock</label>
+</fieldset>
+<div class="studio-actions"><a class="pill" id="open-map" target="_blank" rel="noopener">Open in Segmento ↗</a><a id="save-map" download>Download YAML ↓</a></div>
 </div>
-<p>Also new: native apps for Windows and Linux, charts and shapes written in Lua, imported styles, and updates from inside the app. <a href="https://github.com/ls-cnr/Segmento/releases/latest">Read the release notes</a>.</p></section>
-<a class="version" href="app/2.0/"><h2>Open Segmento 2.0 in your browser</h2><p>No installation · Desktop browsers on Windows, macOS and Linux · English and Italian</p><span class="read">Open the web app →</span></a>
-<a class="version" href="https://github.com/ls-cnr/Segmento/releases/latest"><h2>Download the application</h2><p>macOS, Windows and Linux</p><span class="read">Go to the downloads →</span></a>
-<a class="version" href="2.0/"><h2>Read the 2.0 manual</h2><p>English · 15 illustrated chapters</p><span class="read">Open the manual →</span></a>
-<p>Still using version 1.0? Its <a href="1.0/">manual</a> and its <a href="app/1.0/">web app</a> are still here.</p>
-<footer><p>Requirements, design and development lead: Luca Sabatucci. Development agents: Claude and ChatGPT.</p><p>Copyright © 2026 Luca Sabatucci · <a href="2.0/license.txt">GNU GPL v3.0 or later</a> · <a href="https://github.com/ls-cnr/Segmento">Source repository and releases</a></p></footer>
-</main></body></html>
+<div class="map-preview">
+<div class="map-code"><span>map-goals.yaml</span><pre>min_outgoing:
+  edge: realizes
+  count: <strong id="rule-count">2</strong></pre></div>
+<svg id="map-art" viewBox="22 204 532 304" role="img"></svg>
+<div class="rule-status" role="status"></div>
+</div>
+</div>
+</details></section><section class="chapter" id="formats"><h3><span>07</span>Import and export</h3><p class="exchange">Keep working with your current tools or move your diagrams to Segmento. Some features may change during conversion. Check the import report before sharing a drawing.</p><div class="deck"><div class="controls"><button aria-label="Previous example">←</button><output></output><button aria-label="Next example">→</button></div><article class="example-row"><div><h4>Open an OmniGraffle file in Segmento</h4><p>Edit shapes, labels and connections. Save a separate Segmento document to keep the original drawing intact.</p><a target="_blank" rel="noopener" href="app/2.0/index.html?example=bike-sharing">Open in Segmento ↗</a><a href="examples/bike-sharing.graffle" download>Download GRAFFLE ↓</a></div><figure><figcaption>.graffle → Segmento</figcaption><svg viewBox="0 148 1152 585" aria-hidden="true"><image href="examples/architecture.svg" width="1152" height="733"/></svg></figure></article>
+<article class="example-row"><div><h4>Open an SVG file in Segmento</h4><p>Choose Import → SVG to bring vector artwork into your drawing. Try it with this bike-sharing diagram.</p><a href="examples/basics.svg" download>Download SVG ↓</a></div><figure><figcaption>SVG → Segmento</figcaption><svg viewBox="0 116 1152 500" aria-hidden="true"><image href="examples/basics.svg" width="1152" height="733"/></svg></figure></article>
+<article class="example-row"><div><h4>Import a CAD drawing</h4><p>Choose model space or a layout, check units and preview the drawing. Segmento converts DWG to DXF before import.</p></div><figure><figcaption>DXF / DWG → Segmento</figcaption><svg viewBox="0 0 900 450" role="img" aria-label="Illustrative bike rack plan with five docking points"><defs><pattern id="cad-grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0V25" fill="none" stroke="#304261"/></pattern></defs><rect width="900" height="450" fill="#172238"/><rect width="900" height="450" fill="url(#cad-grid)"/><g stroke="#abeedc" fill="none" stroke-width="2"><path d="M88 127V55M812 127V55M88 76H382M518 76H812M78 86L98 66M802 86L822 66"/><rect x="88" y="130" width="724" height="208" stroke-dasharray="10 6"/><g transform="translate(160 164)"><rect x="-46" y="-19" width="92" height="38" rx="6"/><path d="M-12 0V126a12 12 0 0 0 24 0V0Z"/><circle r="5" cx="-32"/><circle r="5" cx="32"/></g><g transform="translate(305 164)"><rect x="-46" y="-19" width="92" height="38" rx="6"/><path d="M-12 0V126a12 12 0 0 0 24 0V0Z"/><circle r="5" cx="-32"/><circle r="5" cx="32"/></g><g transform="translate(450 164)"><rect x="-46" y="-19" width="92" height="38" rx="6"/><path d="M-12 0V126a12 12 0 0 0 24 0V0Z"/><circle r="5" cx="-32"/><circle r="5" cx="32"/></g><g transform="translate(595 164)"><rect x="-46" y="-19" width="92" height="38" rx="6"/><path d="M-12 0V126a12 12 0 0 0 24 0V0Z"/><circle r="5" cx="-32"/><circle r="5" cx="32"/></g><g transform="translate(740 164)"><rect x="-46" y="-19" width="92" height="38" rx="6"/><path d="M-12 0V126a12 12 0 0 0 24 0V0Z"/><circle r="5" cx="-32"/><circle r="5" cx="32"/></g></g><g text-anchor="middle" fill="#ddf5ff" font-family="monospace" font-size="24"><text x="450" y="84">6.00 m</text><text x="450" y="395">RIVERSIDE · 05 DOCKS</text></g></svg></figure></article>
+<article class="example-row"><div><h4>Bring in a Graphviz graph</h4><p>Paste DOT text or choose a .dot or .gv file to turn nodes and edges into a drawing.</p></div><figure><figcaption>Graphviz DOT → Segmento</figcaption><pre>digraph Ride {
+  Rider -> App
+  App -> API
+  API -> Lock
+}</pre></figure></article>
+<article class="example-row"><div><h4>Edit a diagram from text</h4><p>Paste Mermaid or load .mmd, .mermaid or .md files. Import flowcharts, mind maps, sequences, classes, state diagrams and entity relationships.</p><a target="_blank" rel="noopener" href="app/2.0/index.html?example=activity">Open in Segmento ↗</a></div><figure><figcaption>Mermaid → Diagrams</figcaption><svg viewBox="42 84 1068 550" aria-hidden="true"><image href="examples/activity.svg" width="1152" height="733"/></svg></figure></article>
+<article class="example-row"><div><h4>Turn text into a chart</h4><p>Import Gantt schedules, pie charts and xychart-beta data. XY charts become bars, or lines for a line-only series.</p><a target="_blank" rel="noopener" href="app/2.0/index.html?example=fleet">Open in Segmento ↗</a></div><figure><figcaption>Mermaid → Charts</figcaption><pre>pie title Fleet
+  "Docked" : 72
+  "Riding" : 36
+  "Repair" : 12</pre></figure></article>
+<article class="example-row"><div><h4>Use your spreadsheet data</h4><p>Import a delimited table into the data editor. Use the rows to drive a chart or a scripted object.</p><a target="_blank" rel="noopener" href="app/2.0/index.html?example=bars">Open in Segmento ↗</a></div><figure><figcaption>CSV / TSV / TXT → Data</figcaption><svg viewBox="57 100 1038 534" aria-hidden="true"><image href="examples/bars.svg" width="1152" height="733"/></svg></figure></article>
+<article class="example-row"><div><h4>Add an image to a shape</h4><p>Choose PNG, JPEG, GIF, WebP or SVG. The image picker also accepts AVIF, APNG, BMP, ICO, TIFF, HEIC and HEIF when your system can decode them.</p><a target="_blank" rel="noopener" href="app/2.0/index.html?example=station">Open in Segmento ↗</a></div><figure><figcaption>Images → Inspector</figcaption><svg viewBox="0 148 1152 585" aria-hidden="true"><image href="examples/station.svg" width="1152" height="733"/></svg></figure></article>
+<article class="example-row"><div><h4>Save as OmniGraffle</h4><p>Export your drawing as a .graffle file so a colleague can continue editing it in OmniGraffle.</p><a target="_blank" rel="noopener" href="app/2.0/index.html?example=classes">Open in Segmento ↗</a></div><figure><figcaption>Segmento → .graffle</figcaption><svg viewBox="48 75 1056 540" aria-hidden="true"><image href="examples/classes.svg" width="1152" height="733"/></svg></figure></article>
+<article class="example-row"><div><h4>Export a PDF</h4><p>Share a printable copy of the sequence diagram with people who don’t have Segmento.</p><a target="_blank" rel="noopener" href="app/2.0/index.html?example=sequence">Open in Segmento ↗</a></div><figure><figcaption>Segmento → PDF</figcaption><svg viewBox="24 152 1104 548" aria-hidden="true"><image href="examples/sequence.svg" width="1152" height="733"/></svg></figure></article>
+<article class="example-row"><div><h4>Export vector artwork</h4><p>Send a selection to a vector editor as SVG or export an EPS for a print layout.</p><a target="_blank" rel="noopener" href="app/2.0/index.html?example=basics">Open in Segmento ↗</a></div><figure><figcaption>Segmento → SVG / EPS</figcaption><svg viewBox="0 116 1152 500" aria-hidden="true"><image href="examples/basics.svg" width="1152" height="733"/></svg></figure></article>
+<article class="example-row"><div><h4>Share an image</h4><p>Choose PNG or GIF for transparency, or set the JPEG quality. Export the document, a canvas or just the selection.</p><a target="_blank" rel="noopener" href="app/2.0/index.html?example=fleet">Open in Segmento ↗</a></div><figure><figcaption>Segmento → PNG / JPEG / GIF</figcaption><svg viewBox="0 148 1152 585" aria-hidden="true"><image href="examples/fleet.svg" width="1152" height="733"/></svg></figure></article>
+<article class="example-row"><div><h4>Prepare a bitmap</h4><p>Set the output resolution for a TIFF or BMP. Choose TIFF if you need a transparent background.</p><a target="_blank" rel="noopener" href="app/2.0/index.html?example=activity">Open in Segmento ↗</a></div><figure><figcaption>Segmento → TIFF / BMP</figcaption><svg viewBox="42 84 1068 550" aria-hidden="true"><image href="examples/activity.svg" width="1152" height="733"/></svg></figure></article>
+<article class="example-row"><div><h4>Keep layers in Photoshop</h4><p>Export a PSD to work on individual layers as raster images in Photoshop.</p><a target="_blank" rel="noopener" href="app/2.0/index.html?example=architecture">Open in Segmento ↗</a></div><figure><figcaption>Segmento → Photoshop PSD</figcaption><svg viewBox="0 148 1152 585" aria-hidden="true"><image href="examples/architecture.svg" width="1152" height="733"/></svg></figure></article>
+<article class="example-row"><div><h4>Export a hierarchy to Mermaid</h4><p>Export a hierarchy as a flowchart or a radial diagram as a mind map. Classes, sequences, activities, statecharts and ER models also export to Mermaid.</p></div><figure><figcaption>Diagrams → Mermaid</figcaption><pre>flowchart TD
+  Fleet --> Riverside
+  Fleet --> Central
+  Riverside --> Bikes
+  Riverside --> Docks</pre></figure></article>
+<article class="example-row"><div><h4>Export a Gantt chart to Excel</h4><p>Export an .xlsx workbook with task data and coloured bars across the timeline.</p><a target="_blank" rel="noopener" href="app/2.0/index.html?example=gantt">Open in Segmento ↗</a></div><figure><figcaption>Gantt → Excel (.xlsx)</figcaption><svg viewBox="57 196 778 436" aria-hidden="true"><image href="examples/gantt.svg" width="1152" height="733"/></svg></figure></article>
+<article class="example-row"><div><h4>Save an editable document</h4><p>Open and save native .oc documents. Share the entire bike-sharing canvas or reopen a legacy .ogclone file.</p><a target="_blank" rel="noopener" href="app/2.0/index.html?example=overview">Open in Segmento ↗</a></div><figure><figcaption>Segmento ↔ .oc</figcaption><svg viewBox="48 75 1056 540" aria-hidden="true"><image href="examples/classes.svg" width="1152" height="733"/></svg></figure></article>
+<article class="example-row"><div><h4>Share styles and shapes</h4><p>Exchange a style kit as .ocstyle or custom shapes as .ocshapes. You can also import shapes from a Segmento document or an SVG.</p><a target="_blank" rel="noopener" href="app/2.0/index.html?example=basics">Open in Segmento ↗</a></div><figure><figcaption>Styles ↔ .ocstyle / .ocshapes</figcaption><svg viewBox="0 116 1152 500" aria-hidden="true"><image href="examples/basics.svg" width="1152" height="733"/></svg></figure></article>
+<article class="example-row"><div><h4>Reuse modelling rules</h4><p>Export a YAML profile as an .ocprofile file. Import it into another library or apply it to a Script.</p><a target="_blank" rel="noopener" href="app/2.0/index.html?example=goal">Open in Segmento ↗</a></div><figure><figcaption>Profiles ↔ .ocprofile</figcaption><svg viewBox="0 148 1152 585" aria-hidden="true"><image href="examples/goal.svg" width="1152" height="733"/></svg></figure></article>
+</div></section>
+</section><section id="learn"><div><strong>Segmento Academy</strong><h2>Learn by drawing.</h2><p>Start with a blank station sign or explore a complete UML model. Choose from 24 exercises with editable files.</p></div><div><a class="pill" href="academy/index.html">Explore exercises →</a><a href="2.0/index.html">Read the manual ↗</a></div></section>
+<section id="open-source" aria-labelledby="open-title">
+<div class="open-panel">
+<div class="open-copy">
+<h2 id="open-title">Free and open source</h2>
+<p>Use Segmento for free. Explore how it works, adapt it to your projects and share your changes under the GNU GPL v3&nbsp;or&nbsp;later.</p>
+<div class="open-actions">
+<a class="pill" href="https://github.com/ls-cnr/Segmento" target="_blank" rel="noopener">View on GitHub ↗</a>
+<a href="https://github.com/ls-cnr/Segmento/blob/main/LICENSE" target="_blank" rel="noopener">Read the license ↗</a>
+</div>
+</div>
+<div class="open-map" role="group" aria-label="Ways to get involved">
+<svg viewBox="0 0 200 240" preserveAspectRatio="none" aria-hidden="true" fill="none" stroke-width="2">
+<g stroke-linecap="round">
+<path stroke="#bedaff" d="M90 82 H117 Q136 82 136 51 Q136 32 155 32 H200"/>
+<path stroke="#d6c5ff" d="M92 120 H200"/>
+<path stroke="#a9e8d5" d="M90 158 H117 Q136 158 136 189 Q136 208 155 208 H200"/>
+</g>
+<rect x="1" y="71" width="98" height="98" rx="24" fill="#172238" stroke="#45577a"/>
+<g stroke-width="12" stroke-linecap="round">
+<path stroke="#bedaff" d="M25 105L75 87"/>
+<path stroke="#d6c5ff" d="M25 129L75 111"/>
+<path stroke="#a9e8d5" d="M25 153L75 135"/>
+</g>
+</svg>
+<div class="open-nodes">
+<a href="https://github.com/ls-cnr/Segmento#build-from-source" target="_blank" rel="noopener">Run from source <span>↗</span></a>
+<a href="https://github.com/ls-cnr/Segmento/issues/new?title=Bug%20report%3A%20&amp;body=Segmento%20version%20and%20platform%3A%0A%0ASteps%20to%20reproduce%3A%0A%0AExpected%20result%3A%0A%0AActual%20result%3A%0A" target="_blank" rel="noopener">Report a bug <span>↗</span></a>
+<a href="https://github.com/ls-cnr/Segmento/issues/new?title=Feature%20request%3A%20&amp;body=What%20I%20want%20to%20draw%3A%0A%0AWhat%20would%20help%3A%0A" target="_blank" rel="noopener">Suggest a feature <span>↗</span></a>
+</div>
+</div>
+</div>
+</section>
+</main>
+<footer id="footer">
+<div class="foot-wrap">
+<div class="foot-grid">
+<div class="signature">
+<a href="#top" class="brand"><img src="app-icon-dark.png" alt="" width="45" height="45">Segmento</a>
+<p>One canvas. Many ways to draw.</p>
+<a class="logo-story" href="app/2.0/index.html?example=logo" target="_blank" rel="noopener">Even our logo was drawn in Segmento. <strong>Open it ↗</strong></a>
+</div>
+<div class="foot-links"><h2>Explore</h2>
+<a href="academy/index.html">Academy exercises</a><a href="#tour">Diagram tour</a><a href="#new">Advanced Features</a><a href="#yours">Scripted objects</a><a href="#versions">Get Segmento</a></div>
+<div class="foot-links"><h2>Project</h2>
+<a href="https://github.com/ls-cnr/Segmento">GitHub ↗</a><a href="https://github.com/ls-cnr/Segmento/issues">Issues ↗</a><a href="https://github.com/ls-cnr/Segmento/releases">Releases ↗</a><a href="2.0/index.html">2.0 manual ↗</a></div>
+<div class="foot-credits"><h2>Credits</h2><p>Design and development lead<br><strong>Luca Sabatucci</strong></p><p>Development agents<br><strong>Claude and ChatGPT</strong></p></div>
+</div>
+<div class="foot-base"><span>© 2026 Luca Sabatucci</span><a href="https://github.com/ls-cnr/Segmento/blob/main/LICENSE">GNU GPL v3 or later</a><a href="https://github.com/ls-cnr/Segmento/blob/main/NOTICE.md">Third-party notices</a><a href="#top">Back to top ↑</a></div>
+</div>
+</footer>
+<dialog id="tour-dialog" aria-label="Diagram tour"><form method="dialog"><button aria-label="Close">Close ×</button></form><section id="tour" class="viewer" aria-label="Interactive diagram tour" tabindex="0">
+<div class="stage">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5184 2932" id="world" aria-hidden="true">
+<g class="layer" data-layer="lmxejumgr3" id="scene0"><g class="obj" data-id="omxejumgr4" transform="translate(0 0)"><defs /><g><g><path class="hit" d="M14 0 H5170 A14 14 0 0 1 5184 14 V2918 A14 14 0 0 1 5170 2932 H14 A14 14 0 0 1 0 2918 V14 A14 14 0 0 1 14 0 Z" fill="var(--cffffff)" stroke="none" /></g></g></g><g class="obj line" data-id="omxejumgr5"><defs /><g><path d="M2172 1226 C1950.3333333333333 1198.9333333333334 1728.6666666666667 1193.1333333333332 1507 1144.8 C1285.3333333333333 1096.4666666666667 1063.6666666666667 1005.6 842 936" fill="none" stroke="var(--ce6edf8)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" /></g></g><g class="obj" data-id="omxejumgr6" transform="translate(833 927)"><defs /><g><g><path class="hit" d="M9 0 H9 A9 9 0 0 1 18 9 V9 A9 9 0 0 1 9 18 H9 A9 9 0 0 1 0 9 V9 A9 9 0 0 1 9 0 Z" fill="var(--ce4efff)" stroke="none" /></g></g></g><g class="obj" data-id="omxejumgr7" transform="translate(72 60)"><defs /><g><g><path class="hit" d="M24 0 H1516 A24 24 0 0 1 1540 24 V842 A24 24 0 0 1 1516 866 H24 A24 24 0 0 1 0 842 V24 A24 24 0 0 1 24 0 Z" fill="var(--cfbfcff)" stroke="var(--ce4eaf3)" stroke-width="1.5" stroke-linejoin="miter" stroke-linecap="butt" /></g></g></g><g class="obj line" data-id="omxejumgr8"><defs /><g><path d="M2592 1226 C2592 1198.9333333333334 2592 1193.1333333333332 2592 1144.8 C2592 1096.4666666666667 2592 1005.6 2592 936" fill="none" stroke="var(--ce6edf8)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" /></g></g><g class="obj" data-id="omxejumgr9" transform="translate(2583 927)"><defs /><g><g><path class="hit" d="M9 0 H9 A9 9 0 0 1 18 9 V9 A9 9 0 0 1 9 18 H9 A9 9 0 0 1 0 9 V9 A9 9 0 0 1 9 0 Z" fill="var(--ceee7ff)" stroke="none" /></g></g></g><g class="obj" data-id="omxejumgra" transform="translate(1822 60)"><defs /><g><g><path class="hit" d="M24 0 H1516 A24 24 0 0 1 1540 24 V842 A24 24 0 0 1 1516 866 H24 A24 24 0 0 1 0 842 V24 A24 24 0 0 1 24 0 Z" fill="var(--cfbfcff)" stroke="var(--ce4eaf3)" stroke-width="1.5" stroke-linejoin="miter" stroke-linecap="butt" /></g></g></g><g class="obj line" data-id="omxejumgrb"><defs /><g><path d="M3012 1226 C3233.6666666666665 1198.9333333333334 3455.3333333333335 1193.1333333333332 3677 1144.8 C3898.6666666666665 1096.4666666666667 4120.333333333333 1005.6 4342 936" fill="none" stroke="var(--ce6edf8)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" /></g></g><g class="obj" data-id="omxejumgrc" transform="translate(4333 927)"><defs /><g><g><path class="hit" d="M9 0 H9 A9 9 0 0 1 18 9 V9 A9 9 0 0 1 9 18 H9 A9 9 0 0 1 0 9 V9 A9 9 0 0 1 9 0 Z" fill="var(--cdaf4eb)" stroke="none" /></g></g></g><g class="obj" data-id="omxejumgrd" transform="translate(3572 60)"><defs /><g><g><path class="hit" d="M24 0 H1516 A24 24 0 0 1 1540 24 V842 A24 24 0 0 1 1516 866 H24 A24 24 0 0 1 0 842 V24 A24 24 0 0 1 24 0 Z" fill="var(--cfbfcff)" stroke="var(--ce4eaf3)" stroke-width="1.5" stroke-linejoin="miter" stroke-linecap="butt" /></g></g></g><g class="obj line" data-id="omxejumgre"><defs /><g><path d="M3012 1706 C3233.6666666666665 1733.0666666666666 3455.3333333333335 1738.8666666666668 3677 1787.2 C3898.6666666666665 1835.5333333333333 4120.333333333333 1926.4 4342 1996" fill="none" stroke="var(--ce6edf8)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" /></g></g><g class="obj" data-id="omxejumgrf" transform="translate(4333 1987)"><defs /><g><g><path class="hit" d="M9 0 H9 A9 9 0 0 1 18 9 V9 A9 9 0 0 1 9 18 H9 A9 9 0 0 1 0 9 V9 A9 9 0 0 1 9 0 Z" fill="var(--ce4efff)" stroke="none" /></g></g></g><g class="obj" data-id="omxejumgrg" transform="translate(3572 2006)"><defs /><g><g><path class="hit" d="M24 0 H1516 A24 24 0 0 1 1540 24 V842 A24 24 0 0 1 1516 866 H24 A24 24 0 0 1 0 842 V24 A24 24 0 0 1 24 0 Z" fill="var(--cfbfcff)" stroke="var(--ce4eaf3)" stroke-width="1.5" stroke-linejoin="miter" stroke-linecap="butt" /></g></g></g><g class="obj line" data-id="omxejumgrh"><defs /><g><path d="M2592 1706 C2592 1733.0666666666666 2592 1738.8666666666668 2592 1787.2 C2592 1835.5333333333333 2592 1926.4 2592 1996" fill="none" stroke="var(--ce6edf8)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" /></g></g><g class="obj" data-id="omxejumgri" transform="translate(2583 1987)"><defs /><g><g><path class="hit" d="M9 0 H9 A9 9 0 0 1 18 9 V9 A9 9 0 0 1 9 18 H9 A9 9 0 0 1 0 9 V9 A9 9 0 0 1 9 0 Z" fill="var(--cdaf4eb)" stroke="none" /></g></g></g><g class="obj" data-id="omxejumgrj" transform="translate(1822 2006)"><defs /><g><g><path class="hit" d="M24 0 H1516 A24 24 0 0 1 1540 24 V842 A24 24 0 0 1 1516 866 H24 A24 24 0 0 1 0 842 V24 A24 24 0 0 1 24 0 Z" fill="var(--cfbfcff)" stroke="var(--ce4eaf3)" stroke-width="1.5" stroke-linejoin="miter" stroke-linecap="butt" /></g></g></g><g class="obj line" data-id="omxejumgrk"><defs /><g><path d="M2172 1706 C1950.3333333333333 1733.0666666666666 1728.6666666666667 1738.8666666666668 1507 1787.2 C1285.3333333333333 1835.5333333333333 1063.6666666666667 1926.4 842 1996" fill="none" stroke="var(--ce6edf8)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" /></g></g><g class="obj" data-id="omxejumgrl" transform="translate(833 1987)"><defs /><g><g><path class="hit" d="M9 0 H9 A9 9 0 0 1 18 9 V9 A9 9 0 0 1 9 18 H9 A9 9 0 0 1 0 9 V9 A9 9 0 0 1 9 0 Z" fill="var(--cfff0d6)" stroke="none" /></g></g></g><g class="obj" data-id="omxejumgrm" transform="translate(72 2006)"><defs /><g><g><path class="hit" d="M24 0 H1516 A24 24 0 0 1 1540 24 V842 A24 24 0 0 1 1516 866 H24 A24 24 0 0 1 0 842 V24 A24 24 0 0 1 24 0 Z" fill="var(--cfbfcff)" stroke="var(--ce4eaf3)" stroke-width="1.5" stroke-linejoin="miter" stroke-linecap="butt" /></g></g></g></g><g id="diagrams"></g><g transform="translate(1900 1466)" font-family="Arial,sans-serif">
+<g transform="translate(156 0) rotate(-20)" stroke-width="46" stroke-linecap="round">
+<path d="M-94 -80H94" stroke="var(--blue)"/><path d="M-94 0H94" stroke="var(--lilac)"/><path d="M-94 80H94" stroke="var(--mint)"/></g>
+<text x="340" y="77" font-weight="700" font-size="239" letter-spacing="-13" fill="var(--ink)">Segmento</text></g>
+</svg></div>
+<div class="controls">
+<button id="play" class="pill">▶ Play tour</button>
+<button id="back" aria-label="Previous view">←</button>
+<span id="label" aria-live="polite">Overview</span>
+<button id="next" aria-label="Next view">→</button>
+<button id="all" title="Show the whole canvas" aria-label="Show overview">⊞</button>
+<button id="expand" aria-label="Expand tour" title="Expand tour">⛶</button>
+</div><div class="examples"><span id="hint">Edit all six diagrams together in Segmento 2.0.</span><a id="edit" class="pill" target="_blank" rel="noopener">Open in Segmento ↗</a><a id="download" download>Download .oc ↓</a></div></section>
+<div class="jump" aria-label="Views"></div>
+</dialog><dialog id="versions-dialog" aria-label="Get Segmento"><form method="dialog"><button aria-label="Close">Close ×</button></form><section id="versions" aria-labelledby="get-title">
+<h2 id="get-title">Get Segmento</h2>
+<div class="get-preview">
+<picture><source media="(prefers-color-scheme: dark)" srcset="app-icon-dark.png"><img src="app-icon.png" width="72" height="72" alt=""></picture>
+<div><small>FREE AND OPEN SOURCE</small><h3>Segmento for the web</h3><p>Open a blank canvas or explore six editable bike-sharing diagrams.</p></div>
+<div class="get-actions"><a class="pill" href="app/2.0/index.html" target="_blank" rel="noopener">Open web app ↗</a><a href="app/2.0/index.html?example=overview" target="_blank" rel="noopener">Open sample canvas ↗</a></div>
+</div>
+<h3 class="stable-heading">Download for desktop <span>2.0.0</span></h3>
+<div class="editions"><div><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 10C10 6 5 11 6 18S11 30 15 27Q17 26 20 27Q24 29 27 21Q19 17 26 11Q22 7 16 10M16 7Q17 2 21 2Q21 6 16 7"/></svg><h4>macOS</h4><p>macOS 12 or later</p><div class="files"><a href="https://github.com/ls-cnr/Segmento/releases/download/v2.0.0/Segmento-2.0.0-macOS-arm64.dmg">Apple silicon ↓</a><a href="https://github.com/ls-cnr/Segmento/releases/download/v2.0.0/Segmento-2.0.0-macOS-x64.dmg">Intel ↓</a></div></div><div><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 6L29 2V30L3 26ZM15 4V28M3 16H29"/></svg><h4>Windows</h4><p>Windows 10 or 11</p><div class="files"><a href="https://github.com/ls-cnr/Segmento/releases/download/v2.0.0/Segmento-2.0.0-Windows-x64-setup.exe">Windows x64 ↓</a></div></div><div><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 15C9 5 11 3 16 3S23 9 22 15L27 24L21 28H11L5 24ZM13 12L16 14L19 12L16 10ZM14 8H14.1M18 8H18.1"/></svg><h4>Linux</h4><p>64-bit Linux</p><div class="files"><a href="https://github.com/ls-cnr/Segmento/releases/download/v2.0.0/Segmento-2.0.0-Linux-x64.AppImage">AppImage ↓</a><a href="https://github.com/ls-cnr/Segmento/releases/download/v2.0.0/Segmento-2.0.0-Linux-x64.deb">Debian / Ubuntu ↓</a></div></div></div>
+<div class="get-more"><a href="2.0/desktop-app.html">Installation guide ↗</a><a href="https://github.com/ls-cnr/Segmento/releases/download/v2.0.0/Segmento-2.0.0-web.zip">Offline web app ↓</a><a href="https://github.com/ls-cnr/Segmento/releases/download/v2.0.0/Segmento-2.0.0-manual-en.zip">English manual ↓</a><a href="https://github.com/ls-cnr/Segmento/releases">All releases ↗</a></div>
+</section>
+</dialog><dialog id="film-dialog" aria-label="Discover Segmento"><form method="dialog"><button aria-label="Close">Close ×</button></form><video controls playsinline preload="none" poster="share.png" src="discover.mp4"><track kind="captions" src="data:text/vtt;base64,V0VCVlRUCgowMDowMC40MjAgLS0+IDAwOjAzLjE3OQpIb3cgZmFyIGNhbiBhIGZyZWUgZGlhZ3JhbW1pbmcgYXBwIHRha2UKeW91PwoKMDA6MDQuMDQ5IC0tPiAwMDowNi4yNDUKTmVlZCB0byBkcmF3IGEgdGVjaG5pY2FsIGRpYWdyYW0/CgowMDowNi40MDUgLS0+IDAwOjA3LjY5NQpTZWdtZW50byBkb2VzIGl0LgoKMDA6MDguNTY1IC0tPiAwMDoxMS4wNzgKTmVlZCB0byBwcm90b3R5cGUgYSBkaWFncmFtIGZhc3Q/CgowMDoxMS4yMzggLS0+IDAwOjEyLjU4NgpTZWdtZW50byBkb2VzIGl0LgoKMDA6MTMuNDU2IC0tPiAwMDoxNS45MDgKTmVlZCB0byBlZGl0IFVNTCBkaWFncmFtcz8KCjAwOjE2LjA2OCAtLT4gMDA6MTcuNDcwClNlZ21lbnRvIGRvZXMgaXQuCgowMDoxOC4zNDAgLS0+IDAwOjIxLjI0MApOZWVkIHRvIHBsYW4gYSBwcm9qZWN0IGFuZCB0cmFjawpkZXBlbmRlbmNpZXM/CgowMDoyMS40MDAgLS0+IDAwOjIyLjgwMQpTZWdtZW50byBkb2VzIGl0LgoKMDA6MjMuNjcxIC0tPiAwMDoyNi4wMDkKTmVlZCB0byB0dXJuIG51bWJlcnMgaW50byBjaGFydHM/CgowMDoyNi4xNjkgLS0+IDAwOjI3LjU2MQpTZWdtZW50byBkb2VzIGl0LgoKMDA6MjguNDMxIC0tPiAwMDozMS4zNjQKTmVlZCB0byBwdXQgYSBmb3JtdWxhIHJpZ2h0IGluc2lkZSBhCmRpYWdyYW0/CgowMDozMS41MjQgLS0+IDAwOjMyLjkxNgpTZWdtZW50byBkb2VzIGl0LgoKMDA6MzMuNzg2IC0tPiAwMDozNy4yMzcKTmVlZCBhIHJldXNhYmxlIGNvbXBvbmVudCBkcml2ZW4gYnkgeW91cgpvd24gZGF0YT8KCjAwOjM3LjM5NyAtLT4gMDA6MzkuMTgwClNlZ21lbnRvIGRvZXMgaXQgd2l0aCBMdWEuCgowMDo0MC4wNTAgLS0+IDAwOjQyLjQ5NApOZWVkIHRvIGRlZmluZSB5b3VyIG93biBtb2RlbGluZyBydWxlcz8KCjAwOjQyLjY1NCAtLT4gMDA6NDQuNDQ2ClNlZ21lbnRvIGRvZXMgaXQgd2l0aCBZQU1MLgoKMDA6NDUuNTM2IC0tPiAwMDo0Ny42MzQKRmVhdHVyZXMgeW91J2QgZXhwZWN0IHRvIHBheSBmb3IuCgowMDo0Ny43OTQgLS0+IDAwOjQ5LjY3MgpBbmQgdGhlIGZyZWVkb20gdG8gYnVpbGQgeW91ciBvd24uCgowMDo1MC43NjIgLS0+IDAwOjUzLjExNApEaXNjb3ZlciBTZWdtZW50byAyLjAuCgowMDo1My4yNzQgLS0+IDAwOjU1LjgwOQpGcmVlIGFuZCBvcGVuIHNvdXJjZS4gVHJ5IGl0IHRvZGF5Lgo=" srclang="en" label="English"></video></dialog><script src="examples/docks-art.js"></script><script src="examples/map-art.js"></script><script src="map.js"></script><script src="station.js"></script><script src="tour.js"></script><script src="motion-art.js"></script><script src="frames.js"></script><script src="custom.js"></script><script src="workspace.js"></script><script src="deck.js"></script><script src="motion.js"></script></html>

@@ -1,0 +1,67 @@
+{
+  "format": "segmento-style",
+  "version": 1,
+  "name": "Discover Segmento",
+  "colors": {
+    "mode": "shared",
+    "shared": [
+      "#bedaff",
+      "#d0baff",
+      "#a9e8d5",
+      "#172238",
+      "#486383",
+      "#ffffff",
+      "#f6f9ff"
+    ],
+    "fill": [
+      "#bedaff",
+      "#d0baff",
+      "#a9e8d5",
+      "#172238",
+      "#486383",
+      "#ffffff",
+      "#f6f9ff"
+    ],
+    "stroke": [
+      "#bedaff",
+      "#d0baff",
+      "#a9e8d5",
+      "#172238",
+      "#486383",
+      "#ffffff",
+      "#f6f9ff"
+    ],
+    "text": [
+      "#bedaff",
+      "#d0baff",
+      "#a9e8d5",
+      "#172238",
+      "#486383",
+      "#ffffff",
+      "#f6f9ff"
+    ]
+  },
+  "names": {
+    "#bedaff": "Sky",
+    "#d0baff": "Lilac",
+    "#a9e8d5": "Mint",
+    "#172238": "Midnight",
+    "#486383": "Slate",
+    "#ffffff": "White",
+    "#f6f9ff": "Paper"
+  },
+  "fonts": [
+    "Helvetica",
+    "Menlo"
+  ],
+  "shapes": [
+    "Rectangle",
+    "Circle",
+    "Diamond",
+    "Hexagon",
+    "Cylinder",
+    "Document",
+    "Arrow",
+    "Note"
+  ]
+}
