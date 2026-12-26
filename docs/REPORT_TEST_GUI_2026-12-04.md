@@ -3656,3 +3656,16 @@ Non provata nell'app impacchettata (Tauri), menu nativo compreso.
 | webkit | 1212 | 0 | 1 | 1213 |
 
 Non provata nell'app impacchettata (Tauri).
+
+## 2026-12-26 — Versione 2.0.1
+
+- **Contenuto:** correzione di Annulla (F0), fasi F1–F4, gruppo in modifica conservato cambiando scheda (`js/documents.js`).
+- **Test 70.1** (nuovo). **Test esistenti modificati:** 51.1 e 51.9, che contenevano il numero di versione 2.0.0 e 2.0.1.
+- **App impacchettata:** l'autoverifica (`js/selftest.js`) controlla ora anche un'immagine: indirizzo `blob:` sullo schermo, Annulla e Ripeti, file salvato e riaperto, PNG esportato. Su macOS (Apple silicon) riesce, con il menu nativo completo.
+
+**Suite completa**, quattro parti in parallelo:
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1213 | 0 | 1 | 1214 |
+| webkit | 1213 | 0 | 1 | 1214 |
