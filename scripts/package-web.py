@@ -16,8 +16,8 @@ target = root / 'dist/web' / name
 if target.exists():
     shutil.rmtree(target)
 target.mkdir(parents=True)
-# Repository-only media (README thumbnail) stays out of the app package.
-REPO_ONLY = ['.DS_Store', '._*', '__pycache__', 'segmento-promo-thumbnail.jpg']
+# Repository-only media (README pictures and examples) stays out of the app package.
+REPO_ONLY = ['.DS_Store', '._*', '__pycache__', 'segmento-promo-thumbnail.jpg', 'readme']
 for item in ['index.html', 'css', 'js', 'assets', 'LICENSE', 'NOTICE.md']:
     source = root / item
     if source.is_dir():

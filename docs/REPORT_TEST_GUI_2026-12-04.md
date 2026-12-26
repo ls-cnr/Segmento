@@ -3567,3 +3567,5 @@ Dopo la correzione: 3.11.15 e 3.7.3 rilanciati passano in entrambi i browser; la
 |---|---:|---:|---:|---:|
 | chromium | 1171 | 0 | 1 | 1172 |
 | webkit | 1171 | 0 | 1 | 1172 |
+
+**Dopo la pubblicazione:** aggiornamento dall'app dalla 2.0.0-beta.1 alla 2.0.0 riuscito sul Mac di Luca. Immagini ed esempi del README (`assets/readme`) restano fuori dall'app e dallo zip web; zip web identico a quello pubblicato. I tre esempi `.oc` del README si aprono senza errori.

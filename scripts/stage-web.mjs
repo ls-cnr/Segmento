@@ -21,7 +21,9 @@ execFileSync(process.execPath, [join(root, 'scripts/sync-version.mjs'), '--check
 const out = join(root, 'web-dist');
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out);
-for (const p of ['index.html', 'css', 'js', 'assets', 'LICENSE', 'NOTICE.md']) cpSync(join(root, p), join(out, p), { recursive: true });
+// the README's pictures and examples stay out of the app
+const REPO_ONLY = ['assets/readme', 'assets/segmento-promo-thumbnail.jpg'].map((p) => join(root, p));
+for (const p of ['index.html', 'css', 'js', 'assets', 'LICENSE', 'NOTICE.md']) cpSync(join(root, p), join(out, p), { recursive: true, filter: (f) => !REPO_ONLY.includes(f) });
 // a build for trying an update before publishing it checks another latest.json (scripts/dist.mjs)
 if (process.env.SEGMENTO_UPDATE_URL) appendFileSync(join(out, 'js/version.js'), `window.SEGMENTO_UPDATE_URL = ${JSON.stringify(process.env.SEGMENTO_UPDATE_URL)};\n`);
 // …and with SEGMENTO_UPDATE_AUTOINSTALL=1 installs what it finds by itself, to try the whole path unattended
