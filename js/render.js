@@ -742,11 +742,15 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const objs = (ctx.onlyIds ? l.objects.filter(o => ctx.onlyIds.has(o.id)) : l.objects).filter(o => !o.layoutHidden);
       const hosts = window.App && App.diagramHosts && (ctx.preview || c === App.canvas()) ? App.diagramHosts(c).filter(h => h.layer === l && window.Layout && Layout.config(h)) : []; // complex objects in this layer
       const inside = [], put = (key, svg) => { if (svg) inside.push({ key, svg }); };
+      const drops = ctx.onlyIds ? [] : Kinds.backdropsOf(l, c); // drawn from the objects of the layer (js/kinds.js)
+      const drop = (side) => drops.forEach(b => { const r = b[side]?.(l, c, ctx); (Array.isArray(r) ? r : [{ key: '', svg: r }]).forEach(p => put(`${side}:${b.name}:${p.key}`, p.svg)); });
+      drop('back');
       hosts.forEach(h => put('lanes:' + h.id, Layout.of(h).back?.(h, ctx)));
       for (const o of objs) {
         put('o:' + o.id, objectSVG(o, { ...ctx, underLines }));
         if (o.type === 'line' && o.stroke?.type !== 'none' && o.stroke?.width > 0) underLines.push(o);
       }
+      drop('front');
       hosts.forEach(h => put('junctions:' + h.id, layoutJunctions(h)));
       hosts.forEach(h => put('marks:' + h.id, Layout.of(h).front?.(h, ctx)));
       if (!ctx.clean) hosts.forEach(h => put('badges:' + h.id, layoutBadges(h)));

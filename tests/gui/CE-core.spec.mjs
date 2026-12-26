@@ -145,3 +145,29 @@ omniTest('71.9 scegliere un file: l\'elemento resta nella pagina fino alla scelt
   await expect(page.locator('body > input[type=file]')).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => App.doc.title)).toBe('Cripta');
 });
+
+omniTest('71.10 un fondale (Kinds.backdrop): disegnato dagli oggetti del livello, anche mentre si trascina, mai nel file', async ({ omni, page }) => {
+  await omni.drawShape(100, 100, 120, 80);
+  await page.evaluate(() => {
+    window.calls = [];
+    Kinds.backdrop('prova', { match: l => l.objects.some(o => o.fondale),
+      back: l => l.objects.map(o => ({ key: o.id, svg: `<rect class="fondale" x="${o.x - 10}" y="${o.y - 10}" width="${o.w + 20}" height="${o.h + 20}" fill="#ccc"/>` })),
+      front: () => '<path class="sopra" d="M0 0H9"/>', settle: (l, c, live) => { calls.push(live); } });
+    App.render();
+  });
+  await expect(page.locator('.fondale')).toHaveCount(0); // il livello non lo chiede
+  await page.evaluate(() => App.edit('x', () => { App.canvas().layers[0].objects[0].fondale = true; }));
+  await expect(page.locator('.fondale')).toHaveAttribute('x', '90'); await expect(page.locator('.sopra')).toHaveCount(1);
+  expect(await page.evaluate(() => { const k = [...document.querySelector('.layer').children].map(n => n.getAttribute('class')); return [k.indexOf('fondale') < k.indexOf('obj'), k.indexOf('sopra') > k.indexOf('obj'), calls.includes(false)]; })).toEqual([true, true, true]);
+  const a = await omni.pt(160, 140), b = await omni.pt(220, 200);
+  await page.mouse.move(a.x, a.y); await page.mouse.down(); await page.mouse.move(b.x, b.y, { steps: 5 });
+  const live = await page.evaluate(() => [+document.querySelector('.fondale').getAttribute('x') + 10, App.canvas().layers[0].objects[0].x]);
+  expect(live[0]).toBe(live[1]); expect(live[1]).toBeGreaterThan(130);
+  await page.mouse.up();
+  const r = await page.evaluate(async () => {
+    const z = OgClone.zipRead(await App.documentBytes()), doc = new TextDecoder().decode(await OgClone.entryBytes(z.get('document.json')));
+    const opt = { area: 'document', transparent: false, includeNonPrinting: false, resolution: 72, resUnit: 'in', quality: .8, notes: false, pretty: false, sizes: [{ scale: 100, suffix: '' }], format: 'svg' };
+    return { inFile: /class=/.test(doc), svg: /class="fondale"/.test(new TextDecoder().decode((await Exporter.generate(opt))[0].data)) };
+  });
+  expect(r).toEqual({ inFile: false, svg: true });
+});

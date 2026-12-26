@@ -3691,3 +3691,14 @@ Non provata nell'app impacchettata (Tauri).
 - **Test 71.8 e 71.9** (nuovi). Nessun test esistente modificato.
 - **Difetto corretto:** nel browser senza `showOpenFilePicker`, «Apri» a volte non apriva la finestra di scelta. Il caso 6.10 falliva 8 volte su 48 (anche sul codice precedente), dopo la correzione 0 su 60.
 - **Suite completa:** 1221 OK, 1 DIFETTO, 1 NON IMPL su 1223 in ciascun browser. Il difetto era il 5.11: `pickFile` metteva un attributo `accept` vuoto. Corretto; rilanciati i 10 file di test che scelgono un file, 231 su 231 in Chromium e in WebKit. La suite intera non è stata ripetuta dopo questa correzione di una riga.
+
+## 2026-12-26 — Fondali generati dagli oggetti di un livello (branch `core`)
+
+- **Contenuto:** `Kinds.backdrop` (js/kinds.js): disegno sotto e sopra un livello, calcolato dai suoi oggetti anche durante il trascinamento, mai salvato nel file. Lo usa SegmentoMap per muri e tratteggi; Segmento non ne registra.
+- **Test 71.10** (nuovo). Nessun test esistente modificato.
+- **Non provata** l'app installata.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1223 | 0 | 1 | 1224 |
+| webkit | 1223 | 0 | 1 | 1224 |

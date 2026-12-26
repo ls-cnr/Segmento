@@ -34,6 +34,12 @@
  *   - DRAWINGS: objects drawn in their own way inside their outline.
  *       Kinds.drawing('uml', { match, text(o, ctx), over(o, d, pfx), look(o), name(o), fixedText, oneLine, fieldAt(o, p), edit(o, field), commit(o, field, text) })
  *
+ *   - BACKDROPS: what is drawn under and over a layer from the objects in it (walls around rooms, a coast around land).
+ *     It is worked out at every drawing, also during a drag, and is never in the file.
+ *       Kinds.backdrop('walls', { match(l, c), back(l, c, ctx), front(l, c, ctx), settle(l, c, live) })
+ *     back and front give SVG, or a list of { key, svg }: only the pieces that differ are drawn again. settle puts in
+ *     place the objects that follow others (live: during a gesture). An export of the selection leaves them out.
+ *
  * Capabilities (the names the app asks for):
  *   textEdit    the object's text is typed into the drawing (double click, Return)
  *   pointEdit   the Point editor may open on it
@@ -48,7 +54,7 @@
  */
 (function () {
   'use strict';
-  const kinds = [], traits = new Map(), groups = [], layouts = new Map(), bars = new Map(), diagrams = new Map(), drawings = [];
+  const kinds = [], traits = new Map(), groups = [], layouts = new Map(), bars = new Map(), diagrams = new Map(), drawings = [], backdrops = new Map();
   const byOrder = (list) => list.sort((a, b) => b.order - a.order);
   const test = (fn, x) => { try { return !!fn(x); } catch (e) { return false; } };
 
@@ -110,6 +116,9 @@
     },
     drawing(name, spec) { drawings.push({ name, ...spec }); return Kinds; },
     drawingOf(o) { if (o) for (const d of drawings) if (d.match(o)) return d; return null; },
+
+    backdrop(name, spec) { backdrops.set(name, { name, ...spec }); return Kinds; },
+    backdropsOf(l, c) { return backdrops.size ? [...backdrops.values()].filter(b => b.match(l, c)) : []; },
 
     ofGroup(g) { if (!g) return null; for (const k of groups) if (test(k.match, g)) return k; return null; },
     canGroup(g, cap) { const k = Kinds.ofGroup(g); if (!k) return false; const v = k.caps[cap]; return !(v === false || (typeof v === 'function' && !v(g))); },

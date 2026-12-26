@@ -69,6 +69,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     App.doc.canvases.forEach(c => M.cleanupGroups(c));
     if (App.focusGroup && !M.groupById(App.canvas(), App.focusGroup)) App.focusGroup = null;
     App.runLayerLayouts();
+    App.settleBackdrops(false);
     return App.fitCanvas();
   }
   function draw(shift) {

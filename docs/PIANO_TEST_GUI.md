@@ -1202,3 +1202,4 @@ File: `tests/gui/CE-core.spec.mjs`. Codice: `core.json`, `js/shell.js`, `js/segm
 | 71.7 | In Segmento: misure uguali nel riquadro e coordinate nella barra di stato |
 | 71.8 | Un'altra app (`window.PRODUCT`): nome nei file, estensione, preferenze proprie; quelle di Segmento restano |
 | 71.9 | La finestra di scelta di un file: l'elemento resta nella pagina fino alla scelta, poi sparisce |
+| 71.10 | Un fondale (`Kinds.backdrop`): generato dagli oggetti del livello, sotto e sopra, vivo durante il trascinamento, assente dal file e presente nell'esportazione |

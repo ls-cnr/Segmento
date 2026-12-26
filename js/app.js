@@ -148,17 +148,20 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       // written only when they change: WebKit draws the whole area again at every write
       for (const [k, v] of [['width', c.width * z], ['height', c.height * z], ['viewBox', `0 0 ${c.width} ${c.height}`]]) if (svg.getAttribute(k) !== String(v)) svg.setAttribute(k, v);
       this._translationPreview = null;
+      this.settleBackdrops(true);
       Scene.draw($('#content'), R.canvasParts(c, { imageURL: Images.url, zoom: z, showGrid: this.showGrid, showPageBreaks: this.showPageBreaks, editingId: this.editingId, editingField: this.editField })); // only what changed (js/scene.js)
       this.markFocus();
       this.markGridCopy();
       this.renderOverlay();
     },
+    // Objects that follow others of their layer, for what is drawn from it (Kinds.backdrop).
+    settleBackdrops(live) { const c = this.canvas(); for (const l of c.layers) for (const b of Kinds.backdropsOf(l, c)) b.settle?.(l, c, live); },
     // A free translation changes positions and connected routes, not shape geometry.
     // Keep existing shape/filter nodes so WebKit can reuse its shadow surfaces.
     renderTranslation(objects) {
       if (!objects.length) { this.render(); return; }
       const c = this.canvas(), content = $('#content');
-      if (this.diagramHosts(c).length || c.layers.some(l => l.layout)) { this.render(); return; }
+      if (this.diagramHosts(c).length || c.layers.some(l => l.layout || Kinds.backdropsOf(l, c).length)) { this.render(); return; }
       const ids = new Set(objects.map(o => o.id));
       const wholeLayer = c.layers.find(l => l.visible && l.objects.length === objects.length && l.objects.every(o => o.type !== 'line' && !o.layoutHidden && ids.has(o.id)));
       if (wholeLayer) {
