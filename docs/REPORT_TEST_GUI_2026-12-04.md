@@ -3602,3 +3602,20 @@ Il DIFETTO in Chromium è il caso 7.7, che ha superato i 30 secondi con il compu
 | webkit | 1184 | 0 | 1 | 1185 |
 
 **Nota sul metodo:** la suite va eseguita con le tracce della configurazione (`retain-on-failure`). Con `--trace=off` alcuni casi (3.1.geo-8, quadrante del gradiente, 34.2, 62.4 e altri) diventano instabili, anche sul codice precedente a F1.
+
+## 2026-12-26 — F2, immagini condivise e ridisegno parziale (branch `ottimizzazione`)
+
+- **Moduli nuovi:** `js/images.js` (una copia di ogni immagine; passi di Annulla senza immagini) e `js/scene.js` (si sostituiscono solo gli oggetti il cui disegno è cambiato). Formato dei file ed esportazione invariati.
+- **Misure** prima e dopo in `ANALISI_DUE_PRODOTTI.md` §5, ripetibili con `node scripts/misura-disegno.mjs`. Con 200 oggetti e la stessa texture, un cambio di colore passa da 351 a 25 ms in Chromium e da 1 214 a 17 ms in WebKit; un passo di Annulla da 57–82 MB a 140 KB. Il ridisegno completo di 10 000 forme in Chromium peggiora da 125 a 146 ms.
+- **Verifica estesa** (`SCENE_CHECK=1`, tutti i casi in Chromium): dopo ogni disegno lo schermo è uguale a un ridisegno completo, nessuna differenza. Con questa opzione 8.2.1 e 8.2.2 falliscono per l'avviso dell'iframe protetto, che rifiuta anche lo script della verifica; senza, passano.
+- **Test esistente modificato:** 0.5.3 (pinch) contava le riscritture di `#content` e ne voleva una alla fine del gesto. Ora un disegno senza differenze non riscrive nulla: il caso conta le chiamate a `App.render()`, con lo stesso intento (nessuna durante il gesto, una alla fine).
+- **Test 67.1–67.10** (nuovi).
+
+**Suite completa**, quattro parti in parallelo:
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1194 | 0 | 1 | 1195 |
+| webkit | 1194 | 0 | 1 | 1195 |
+
+Non provata nell'app impacchettata (Tauri), dove le immagini sullo schermo usano ora indirizzi `blob:`.

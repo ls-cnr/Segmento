@@ -420,19 +420,20 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const missingImage = (w, h) => `<g class="missing-image"><rect width="${w}" height="${h}" fill="#d9d9de"/><path d="M0 0L${w} ${h}M${w} 0L0 ${h}" stroke="#bdbdc4" stroke-width="1"/>` +
     `<text x="${w / 2}" y="${h / 2}" text-anchor="middle" dominant-baseline="central" font-family="Helvetica, Arial, sans-serif" font-size="${Math.max(7, Math.min(12, w / 9))}" fill="#6e6e73">${esc(tr('render.missingImage'))}</text></g>`;
   const isMissing = (src) => typeof src === 'string' && src.startsWith('asset:');
-  function imageSVG(o, pfx) {
+  function imageSVG(o, pfx, ctx) {
     const im = o.image; if (!im || !im.src) return '';
+    const href = ctx.imageURL ? ctx.imageURL(im.src) : im.src; // on screen a short address (js/images.js), in a file the image itself
     const clip = `${pfx}c-${o.id}`;
     const d = M.SHAPES[o.shape] ? M.SHAPES[o.shape](o.w, o.h, o.radius, o) : '';
     let body;
     if (isMissing(im.src)) body = missingImage(o.w, o.h);
     else if (im.placement === 'tile') {
-      body = `<defs><pattern id="${pfx}ip-${o.id}" x="${+im.ox || 0}" y="${+im.oy || 0}" width="${im.nw * im.scale}" height="${im.nh * im.scale}" patternUnits="userSpaceOnUse"><image href="${im.src}" width="${im.nw * im.scale}" height="${im.nh * im.scale}"/></pattern></defs><rect width="${o.w}" height="${o.h}" fill="url(#${pfx}ip-${o.id})"/>`;
+      body = `<defs><pattern id="${pfx}ip-${o.id}" x="${+im.ox || 0}" y="${+im.oy || 0}" width="${im.nw * im.scale}" height="${im.nh * im.scale}" patternUnits="userSpaceOnUse"><image href="${href}" width="${im.nw * im.scale}" height="${im.nh * im.scale}"/></pattern></defs><rect width="${o.w}" height="${o.h}" fill="url(#${pfx}ip-${o.id})"/>`;
     } else if (im.placement === 'natural') {
       const w = im.nw * im.scale, h = im.nh * im.scale;
-      body = `<image href="${im.src}" x="${(o.w - w) / 2 + (+im.ox || 0)}" y="${(o.h - h) / 2 + (+im.oy || 0)}" width="${w}" height="${h}"/>`; // moved inside the shape (js/app/imagepan.js)
+      body = `<image href="${href}" x="${(o.w - w) / 2 + (+im.ox || 0)}" y="${(o.h - h) / 2 + (+im.oy || 0)}" width="${w}" height="${h}"/>`; // moved inside the shape (js/app/imagepan.js)
     } else {
-      body = `<image href="${im.src}" width="${o.w}" height="${o.h}" preserveAspectRatio="none"/>`;
+      body = `<image href="${href}" width="${o.w}" height="${o.h}" preserveAspectRatio="none"/>`;
     }
     return `<clipPath id="${clip}"><path d="${d}"/></clipPath><g clip-path="url(#${clip})" opacity="${im.opacity ?? 1}">${body}</g>`;
   }
@@ -457,7 +458,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // would give a blurred frame whose corners, where two sides meet, come out darker
     const solid = (o.shape !== 'Custom' || o.closed !== false) && ((o.fill && o.fill.type !== 'none') || (st && st.type !== 'none' && +st.width > 0) || o.image);
     // a see-through fill casts a lighter shadow (as much as it covers)
-    const silhouette = `<g ${flip}><path d="${d}" fill="${solid ? '#000' : fillAttr(o,pfx)}"${fillOpacityAttr(o)} ${st && st.type === 'double' ? 'stroke="none"' : strokeAttrs(st)}/>${imageSVG(o,pfx)}${strokes}</g>`;
+    const silhouette = `<g ${flip}><path d="${d}" fill="${solid ? '#000' : fillAttr(o,pfx)}"${fillOpacityAttr(o)} ${st && st.type === 'double' ? 'stroke="none"' : strokeAttrs(st)}/>${imageSVG(o, pfx, ctx)}${strokes}</g>`;
     const shadow = sh ? `<g ${sh} pointer-events="none">${silhouette}</g>` : '';
     const mainStroke = st && st.type === 'double' ? 'stroke="none"' : strokeAttrs(st);
     const innerOnly = (!o.fill || o.fill.type === 'none') && !o.image; // no fill: the inner shadow is drawn on its own
@@ -466,7 +467,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       (o.shadow?.type !== 'front' ? shadow : '') +
       (innerShadowOn(o) && innerOnly ? `<g class="inner-shadow" filter="url(#${pfx}is-${o.id})" pointer-events="none"><g ${flip}><path d="${d}" fill="#fff" stroke="none"/></g></g>` : '') +
       `<g${innerShadowOn(o) && !innerOnly ? ` class="inner-shadow" filter="url(#${pfx}is-${o.id})"` : ''}><g ${flip}><path class="hit" d="${d}" fill="${fillAttr(o, pfx)}"${fillOpacityAttr(o)} ${mainStroke}/>` +
-      `${imageSVG(o, pfx)}${strokes}</g></g>` + (o.shadow?.type === 'front' ? shadow : '') +
+      `${imageSVG(o, pfx, ctx)}${strokes}</g></g>` + (o.shadow?.type === 'front' ? shadow : '') +
       (o.fill && o.fill.type === 'none' && !ctx.clean ? `<path d="${d}" fill="transparent" stroke="none" class="hitfill"/>` : '') +
       ganttProgress(o, d, pfx) +
       (o.gantt ? '' : o.uml ? umlSVG(o, ctx.editingId === o.id ? ctx.editingField : null) : ctx.svgText ? textSVG(o, pfx) : textHTML(o, ctx.editingId === o.id)) + `</g>`;
@@ -795,24 +796,30 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     return s ? `<g class="pagebreaks" stroke="#9aa7b8" stroke-width="${1 / zoom}" stroke-dasharray="${4 / zoom} ${4 / zoom}" pointer-events="none">${s}</g>` : '';
   }
 
-  // Full canvas content (used for main view, thumbnails and SVG export).
-  function canvasSVG(c, ctx) {
-    const find = (id) => { for (const l of c.layers) { const o = l.objects.find(x => x.id === id); if (o) return o; } return null; };
+  // Full canvas content (used for thumbnails and SVG export).
+  const joined = (parts) => parts.map(p => p.parts ? p.open + joined(p.parts) + '</g>' : p.svg).join('');
+  const canvasSVG = (c, ctx) => joined(canvasParts(c, ctx));
+  // The same as a list of pieces, for the main view (js/scene.js): { key, svg }, or { key, open, parts } for a layer.
+  function canvasParts(c, ctx) {
+    const byId = new Map(); for (const l of c.layers) for (const o of l.objects) if (!byId.has(o.id)) byId.set(o.id, o);
+    const find = (id) => byId.get(id) || null;
     ctx = Object.assign({ find, canvasFill: c.fill.color }, ctx);
+    const parts = [], add = (key, svg) => { if (svg) parts.push({ key, svg }); };
     let body = '';
     const fill = c.fill.type === 'none' ? 'none' : c.fill.color;
     if (!ctx.noBackground) body += `<rect class="canvas-bg" width="${c.width}" height="${c.height}" fill="${fill}"/>`;
     if (c.background && isMissing(c.background.src)) body += `<g pointer-events="none">${missingImage(c.width, c.height)}</g>`;
     else if (c.background && c.background.src) {
       // a fixed area of several pages may repeat the image on every page (background.repeat 'page'); otherwise one image over the area
-      const b = c.background, img = (x, y, w, h) => `<image href="${b.src}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="${b.mode === 'stretch' ? 'none' : 'xMidYMid meet'}" opacity="${b.opacity ?? 1}" pointer-events="none"/>`;
+      const b = c.background, href = ctx.imageURL ? ctx.imageURL(b.src) : b.src, img = (x, y, w, h) => `<image href="${href}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="${b.mode === 'stretch' ? 'none' : 'xMidYMid meet'}" opacity="${b.opacity ?? 1}" pointer-events="none"/>`;
       if (b.repeat === 'page' && c.mode === 'fixed' && (c.pagesX > 1 || c.pagesY > 1)) {
         const pg = M.pageSize(c);
         for (let j = 0; j < c.pagesY; j++) for (let i = 0; i < c.pagesX; i++) body += img(i * pg.w, j * pg.h, pg.w, pg.h);
       } else body += img(0, 0, c.width, c.height);
     }
-    if (ctx.showGrid && (ctx.printGrid || ctx.forPrint || c.grid.show) && !c.grid.front) body += gridSVG(c, ctx.zoom || 1);
-    if (ctx.showPageBreaks) body += pageBreaksSVG(c, ctx.zoom || 1);
+    add('background', body);
+    if (ctx.showGrid && (ctx.printGrid || ctx.forPrint || c.grid.show) && !c.grid.front) add('grid', gridSVG(c, ctx.zoom || 1));
+    if (ctx.showPageBreaks) add('breaks', pageBreaksSVG(c, ctx.zoom || 1));
     const underLines=[];
     // layers are listed top→bottom in the sidebar; draw bottom first.
     for (let i = c.layers.length - 1; i >= 0; i--) {
@@ -821,10 +828,19 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (ctx.forPrint && !l.printable) continue;
       const objs = (ctx.onlyIds ? l.objects.filter(o => ctx.onlyIds.has(o.id)) : l.objects).filter(o => !o.layoutHidden);
       const hosts = window.App && App.diagramHosts && (ctx.preview || c === App.canvas()) ? App.diagramHosts(c).filter(h => h.layer === l && window.Layout && Layout.config(h)) : []; // complex objects in this layer
-      body += `<g class="layer" data-layer="${l.id}">${hosts.map(h => layoutLanes(h, ctx) + ganttGrid(h)).join('')}${objs.map(o => {const svg=objectSVG(o,{...ctx,underLines});if(o.type==='line'&&o.stroke?.type!=='none'&&o.stroke?.width>0)underLines.push(o);return svg;}).join('')}${hosts.map(h => layoutJunctions(h)).join('')}${hosts.map(h => layoutCrosses(h) + ganttBarLabels(h, ctx)).join('')}${ctx.clean ? '' : hosts.map(h => layoutBadges(h)).join('')}</g>`;
+      const inside = [], put = (key, svg) => { if (svg) inside.push({ key, svg }); };
+      hosts.forEach(h => put('lanes:' + h.id, layoutLanes(h, ctx) + ganttGrid(h)));
+      for (const o of objs) {
+        put('o:' + o.id, objectSVG(o, { ...ctx, underLines }));
+        if (o.type === 'line' && o.stroke?.type !== 'none' && o.stroke?.width > 0) underLines.push(o);
+      }
+      hosts.forEach(h => put('junctions:' + h.id, layoutJunctions(h)));
+      hosts.forEach(h => put('marks:' + h.id, layoutCrosses(h) + ganttBarLabels(h, ctx)));
+      if (!ctx.clean) hosts.forEach(h => put('badges:' + h.id, layoutBadges(h)));
+      parts.push({ key: 'layer:' + l.id, open: `<g class="layer" data-layer="${l.id}">`, parts: inside });
     }
-    if (ctx.showGrid && (ctx.printGrid || ctx.forPrint || c.grid.show) && c.grid.front) body += gridSVG(c, ctx.zoom || 1);
-    return body;
+    if (ctx.showGrid && (ctx.printGrid || ctx.forPrint || c.grid.show) && c.grid.front) add('grid-front', gridSVG(c, ctx.zoom || 1));
+    return parts;
   }
 
   // Collapsed nodes of an automatic layout: a badge with the number of hidden nodes; a click expands the node.
@@ -1110,5 +1126,5 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     g.stroke();
   }
 
-  window.Render = { TEXT_SHADOW, textSVG, fitSize, STANDARD_SIZES, latexSize, markdownSize, textModeOf: modeOf, umlLayout, umlSections, umlFieldAt, umlSectionBox, umlFields, canvasSVG, objectSVG, overlaySVG, drawRuler, shapeSVG, lineSVG, lineLabelBox, labelAnchor, labelTrack, trackAt, textShadowOf, kernedHTML, textPad, runWidth, outlineSpan, esc, hexA, strokeAttrs, pathFromGeometry, arrowHead, measureText, fontCSS };
+  window.Render = { TEXT_SHADOW, textSVG, fitSize, STANDARD_SIZES, latexSize, markdownSize, textModeOf: modeOf, umlLayout, umlSections, umlFieldAt, umlSectionBox, umlFields, canvasParts, canvasSVG, objectSVG, overlaySVG, drawRuler, shapeSVG, lineSVG, lineLabelBox, labelAnchor, labelTrack, trackAt, textShadowOf, kernedHTML, textPad, runWidth, outlineSpan, esc, hexA, strokeAttrs, pathFromGeometry, arrowHead, measureText, fontCSS };
 })();

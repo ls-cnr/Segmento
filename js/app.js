@@ -165,11 +165,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const c = this.canvas();
       const svg = $('#paper');
       const z = this.zoom;
-      svg.setAttribute('width', c.width * z);
-      svg.setAttribute('height', c.height * z);
-      svg.setAttribute('viewBox', `0 0 ${c.width} ${c.height}`);
+      // written only when they change: WebKit draws the whole area again at every write
+      for (const [k, v] of [['width', c.width * z], ['height', c.height * z], ['viewBox', `0 0 ${c.width} ${c.height}`]]) if (svg.getAttribute(k) !== String(v)) svg.setAttribute(k, v);
       this._translationPreview = null;
-      $('#content').innerHTML = R.canvasSVG(c, { zoom: z, showGrid: this.showGrid, showPageBreaks: this.showPageBreaks, editingId: this.editingId, editingField: this.editField });
+      Scene.draw($('#content'), R.canvasParts(c, { imageURL: Images.url, zoom: z, showGrid: this.showGrid, showPageBreaks: this.showPageBreaks, editingId: this.editingId, editingField: this.editField })); // only what changed (js/scene.js)
       this.markFocus();
       this.markGridCopy();
       this.renderOverlay();
@@ -194,7 +193,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           if (positions?.length === objects.length && positions.every(Boolean)) {
             const wrapper = document.createElementNS('http://www.w3.org/2000/svg', 'g');
             wrapper.style.willChange = 'transform';
-            layerNode.append(wrapper); wrapper.append(...children);
+            layerNode.append(wrapper); wrapper.append(...children); Scene.reset(); // the next render() draws it all again
             preview = this._translationPreview = { wrapper, positions, layer: wholeLayer, ids: [...ids].join(',') };
           }
         }
@@ -208,20 +207,19 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           }
         }
       }
-      const nodes = new Map([...content.querySelectorAll('.obj[data-id]')].map(el => [el.dataset.id, el]));
-      if (objects.some(o => !nodes.has(o.id))) { this.render(); return; } // first frame of a duplicate
+      if (objects.some(o => !Scene.has(o.id))) { this.render(); return; } // first frame of a duplicate
       for (const o of objects) if (o.type !== 'line') {
         let xf = `translate(${o.x} ${o.y})`;
         if (o.rotation) xf += ` rotate(${o.rotation} ${o.w / 2} ${o.h / 2})`;
-        nodes.get(o.id).setAttribute('transform', xf);
+        Scene.move(o.id, xf);
       }
-      const underLines = [], ctx = { zoom: this.zoom, canvasFill: c.fill.color, find: this.find,
+      const underLines = [], ctx = { imageURL: Images.url, zoom: this.zoom, canvasFill: c.fill.color, find: this.find,
         editingId: this.editingId, editingField: this.editField, underLines };
       for (const layer of [...c.layers].reverse()) if (layer.visible) for (const o of layer.objects) {
         if (o.type !== 'line' || o.layoutHidden) continue;
-        const node = nodes.get(o.id); if (!node) { this.render(); return; }
+        if (!Scene.has(o.id)) { this.render(); return; }
         // Refresh all routes: jumps can change even on an unselected crossing line.
-        node.outerHTML = R.objectSVG(o, ctx);
+        Scene.replace(o.id, R.objectSVG(o, ctx));
         if (o.stroke?.type !== 'none' && o.stroke?.width > 0) underLines.push(o);
       }
       this.markFocus(); this.markGridCopy(); this.renderOverlay();
@@ -233,7 +231,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // Focus: everything outside the edited group fades.
     markFocus() {
       document.body.classList.toggle('group-focus', !!this.focusGroup);
-      if (!this.focusGroup) return;
+      if (!this.focusGroup) { $$('#content .out-of-focus').forEach(g => g.classList.remove('out-of-focus')); return; }
       const inside = new Set(M.groupObjects(this.canvas(), this.focusGroup).map(o => o.id));
       $$('#content .obj').forEach(g => g.classList.toggle('out-of-focus', !inside.has(g.dataset.id)));
     },

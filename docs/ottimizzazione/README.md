@@ -28,3 +28,23 @@ Una modifica del documento è una funzione passata a `App.edit(nome, fn)` (`js/a
 ![F1 – sequenza](F1-sequenza-spessore.svg)
 
 **Convertiti:** inspector, livelli, stili, sagome, parametri dei layout, Computed e tabella dei dati. Le chiamate a `checkpoint()` nel resto del codice sono 128 e possono solo diminuire: lo controlla il test 66.10. Menu e strumenti si convertono in F3, i layout in F4.
+
+---
+
+## F2 – Immagini condivise e ridisegno parziale
+
+Due moduli nuovi, senza cambi nel documento né nei file.
+
+- **`js/images.js` (Flyweight):** ogni immagine esiste una volta sola. I passi di Annulla ne tengono il nome (`shared-image:n`) e lo schermo la disegna da un indirizzo breve (`blob:`). Salvataggio ed esportazione usano sempre i dati veri. Quando si chiude una scheda, le immagini che nessuno usa più si dimenticano.
+- **`js/scene.js`:** `Render.canvasParts()` descrive l'area come elenco di pezzi, uno per oggetto. `Scene.draw()` sostituisce solo quelli il cui SVG è cambiato. Così si aggiornano da sé anche le linee collegate, i salti e gli oggetti spostati da un layout, senza sapere in anticipo che cosa è cambiato.
+- **Chi tocca i nodi a mano** lo dichiara con `move`, `replace` o `reset`.
+
+**I due moduli e chi li usa** — [F2-disegno-classi.oc](F2-disegno-classi.oc)
+
+![F2 – disegno](F2-disegno-classi.svg)
+
+**Cambiare un colore** — [F2-sequenza-colore.oc](F2-sequenza-colore.oc)
+
+![F2 – sequenza](F2-sequenza-colore.svg)
+
+**Verifica:** con `SCENE_CHECK=1` ogni caso della suite confronta, dopo ogni disegno, lo schermo con un ridisegno completo. Le misure prima e dopo sono in [ANALISI_DUE_PRODOTTI.md](../ANALISI_DUE_PRODOTTI.md) §5 e si ripetono con `node scripts/misura-disegno.mjs`.

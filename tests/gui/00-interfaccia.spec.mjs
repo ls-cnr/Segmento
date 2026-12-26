@@ -145,9 +145,8 @@ test.describe('0 Interfaccia generale', () => {
       await omni.drawShape(100, 100, 120, 80);
       const state = await page.evaluate(async () => {
         const sc = document.querySelector('#scroller'), content = document.querySelector('#content'), node = content.firstChild;
-        let changes = 0;
-        const observer = new MutationObserver(list => { changes += list.filter(m => m.target === content).length; });
-        observer.observe(content, { childList: true });
+        let changes = 0; // disegni chiesti: dalla fase F2 un disegno sostituisce solo i nodi cambiati, che qui possono essere nessuno
+        const render = App.render; App.render = function (...a) { changes++; return render.apply(this, a); };
         const gesture = (type, scale) => {
           const e = new Event(type, { bubbles: true, cancelable: true });
           Object.defineProperty(e, 'scale', { value: scale }); sc.dispatchEvent(e);
@@ -157,7 +156,7 @@ test.describe('0 Interfaccia generale', () => {
         await new Promise(requestAnimationFrame); await new Promise(requestAnimationFrame);
         const intermediate = App.zoom, stable = content.firstChild === node, liveChanges = changes;
         gesture('gestureend', 1.8);
-        await new Promise(resolve => setTimeout(resolve, 300)); observer.disconnect();
+        await new Promise(resolve => setTimeout(resolve, 300)); App.render = render;
         return { intermediate, stable, liveChanges, final: App.zoom, changes };
       });
       expect(state.intermediate).toBeGreaterThan(1); expect(state.intermediate).toBeLessThan(1.8);

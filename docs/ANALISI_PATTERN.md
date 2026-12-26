@@ -245,7 +245,7 @@ Il piano è uno solo e sta in [ANALISI_DUE_PRODOTTI.md](ANALISI_DUE_PRODOTTI.md)
 |---|---|
 | **F0** Difetto di Annulla (fatta) | – |
 | **F1** Transazioni e avvisi (fatta) | Command con Memento (§5.2), Observer (§5.3) |
-| **F2** Immagini e ridisegno | Flyweight (§5.7), Observer |
+| **F2** Immagini e ridisegno (fatta) | Flyweight (§5.7), Observer |
 | **F3** Strumenti e menu | State (§5.4) |
 | **F4** Layout, tipi e Factory | Strategy (§5.5), Factory e Builder (§5.6) |
 | **F5** Editor come oggetto | istanze al posto del Singleton (§5.1) |

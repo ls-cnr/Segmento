@@ -1124,3 +1124,22 @@ File: `tests/gui/C9-transazioni.spec.mjs`. Codice: `js/app/edit.js` (`edit`, `be
 | 66.8 | Un clic su una maniglia senza trascinare non svuota Ripeti |
 | 66.9 | Inspector: lo stesso valore non crea passi, uno nuovo ne crea uno col suo nome |
 | 66.10 | Nessun `checkpoint()` nell'inspector e nei suoi pannelli; altrove al massimo 128; nessun `History.undo.pop()` |
+
+## 67. F2, immagini condivise e ridisegno parziale (branch `ottimizzazione`, 2026-12-26)
+
+File: `tests/gui/CA-immagini-ridisegno.spec.mjs`. Codice: `js/images.js`, `js/scene.js`, `Render.canvasParts`.
+
+| # | Caso |
+|---|---|
+| 67.1 | Un passo di Annulla non contiene immagini; Annulla e Ripeti le rimettono su oggetti e sfondo |
+| 67.2 | Una modifica che fallisce rimette le immagini; l'avviso riconosce l'oggetto che ha cambiato immagine |
+| 67.3 | Sullo schermo un solo indirizzo breve per immagine, e l'immagine si vede (tre posizionamenti) |
+| 67.4 | SVG esportato, documento salvato e riaperto contengono le immagini vere |
+| 67.5 | Un cambio di colore ridisegna un solo oggetto; senza cambi nulla; Annulla solo quello |
+| 67.6 | Spostare una forma ridisegna le linee collegate e non le altre |
+| 67.7 | Ordine, livelli, eliminazione, copia, Annulla, Ripeti e zoom: schermo uguale al ridisegno completo |
+| 67.8 | Trascinamento con una linea e di tutto il livello: nessun nodo doppio |
+| 67.9 | Chiusa una scheda si dimenticano solo le sue immagini, anche quelle usate dalla sola storia restano |
+| 67.10 | Finita la modifica di un gruppo nessun oggetto resta sbiadito |
+
+**Verifica estesa:** `SCENE_CHECK=1 npx playwright test` confronta lo schermo con un ridisegno completo dopo ogni disegno, in tutti i casi.

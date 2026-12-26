@@ -31,7 +31,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 (function () {
   const App = window.App, M = window.Model, H = M.History;
   const $ = (s) => document.querySelector(s);
-  const state = () => JSON.stringify({ doc: App.doc, ci: App.ci });
+  // the state of the document as text, with the names of its images in place of the images (js/images.js)
+  const state = () => Images.pack(App.doc, () => JSON.stringify({ doc: App.doc, ci: App.ci }));
+  const restore = (step) => { const s = JSON.parse(plain(step)); Images.unpack(s.doc); return s; };
   const named = (name, s) => (name ? '#' + name + '\n' : '') + s;
   const plain = (s) => s[0] === '#' ? s.slice(s.indexOf('\n') + 1) : s; // a step without its name
   let open = null; // the edit() in progress: { opts, shift }
@@ -45,7 +47,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const canvases = doc.canvases.map(c => ({ ...c, layers: c.layers.map(l => ({ ...l, objects: l.objects.map(o => { objects.set(o.id, JSON.stringify(o)); return o.id; }) })) }));
       return { objects, frame: { ...doc, canvases } };
     };
-    const was = read(JSON.parse(before).doc), now = read(App.doc);
+    const was = read(JSON.parse(before).doc), now = read(JSON.parse(state()).doc);
     // the frames are compared without the objects added and removed, which are told apart
     const frame = (a, b) => JSON.stringify({ ...a.frame, canvases: a.frame.canvases.map(c => ({ ...c, layers: c.layers.map(l => ({ ...l, objects: l.objects.filter(id => b.objects.has(id)) })) })) });
     return { all: false,
@@ -90,7 +92,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // One undo or redo: the state now goes to the other list.
   function travel(from, to, step) {
     if (!H[from].length) return;
-    const name = App.stepName(from), now = state(), s = JSON.parse(plain(H[from].at(-1)));
+    const name = App.stepName(from), now = state(), s = restore(H[from].at(-1));
     H[from].pop(); H[to].push(named(name, now));
     App.doc = s.doc; App.ci = Math.min(s.ci, App.doc.canvases.length - 1);
     App.selection = App.selection.filter(id => App.find(id));
@@ -115,7 +117,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         result = fn();
         mine.shift = plus(mine.shift, settle());
       } catch (error) {
-        const s = JSON.parse(plain(top));
+        const s = restore(top);
         open = null; App.dropStep();
         App.doc = s.doc; App.ci = s.ci; App.selection = App.selection.filter(id => App.find(id));
         App.changed({ clean: true });
@@ -144,6 +146,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (last && H.undo.at(-1) === last.top) { H.undo.splice(0, H.undo.length, ...last.undo); H.redo.splice(0, H.redo.length, ...last.redo); }
       else H.undo.pop();
       last = null;
+    },
+    // After a tab is closed: the images only it had. others: the open tabs, { doc, undo, redo }.
+    forgetImages(others) {
+      Images.prune([App.doc, ...others.map(t => t.doc)], [...H.undo, ...H.redo, ...(last ? [...last.undo, ...last.redo] : []), ...others.flatMap(t => [...t.undo, ...t.redo])]);
     },
     stepName(which = 'undo') { const s = H[which].at(-1); return s?.[0] === '#' ? s.slice(1, s.indexOf('\n')) : ''; },
     undo() { travel('undo', 'redo', 'undo'); },

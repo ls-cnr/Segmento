@@ -552,7 +552,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
   function thumb(c, idx, w, h) {
     const s = Math.min(w / c.width, h / c.height);
-    return `<svg class="thumb" viewBox="0 0 ${c.width} ${c.height}" width="${Math.max(4, c.width * s)}" height="${Math.max(4, c.height * s)}">${R.canvasSVG(c, { pfx: `t${idx}-`, zoom: s })}</svg>`;
+    return `<svg class="thumb" viewBox="0 0 ${c.width} ${c.height}" width="${Math.max(4, c.width * s)}" height="${Math.max(4, c.height * s)}">${R.canvasSVG(c, { imageURL: Images.url, pfx: `t${idx}-`, zoom: s })}</svg>`;
   }
 
   function renderSidebar() { if (window.ModernUI?.ready) ModernUI.sidebar(); }

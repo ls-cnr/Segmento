@@ -164,9 +164,27 @@ I punti 2, 3 e 4 riguardano anche Segmento, per chi usa molte immagini: corregge
 - **Ridisegno parziale:** si aggiornano solo i nodi degli oggetti cambiati. `renderTranslation` lo fa già per gli spostamenti semplici.
 - **Terreni come aree, non come caselle:** un prato è una forma con una texture, non mille quadretti.
 
+### Dopo la fase F2
+
+Stessa macchina, `node scripts/misura-disegno.mjs`, tempi in ms fino al fotogramma, prima e dopo. La «mappa» ha 3 000 elementi tutti visibili: forme, linee, etichette e 6 texture su un oggetto ogni cinque.
+
+| Prova | Chromium | WebKit |
+|---|---:|---:|
+| Un colore, 5 000 forme | 84 → 37 | 117 → 30 |
+| Un colore, 10 000 forme | 155 → 69 | 229 → 45 |
+| Un colore, 200 con la stessa texture | 351 → 25 | 1 214 → 17 |
+| Un colore, mappa | 1 180 → 30 | 3 737 → 24 |
+| Ridisegno completo, 10 000 forme | 125 → 146 | 207 → 195 |
+| Ridisegno completo, mappa | 972 → 78 | 3 571 → 457 |
+| Passo di Annulla, 200 con la stessa texture | 57 MB → 140 KB | 82 MB → 140 KB |
+| Passo di Annulla, mappa | 171 → 1,8 MB | 247 → 1,8 MB |
+
+- **I `<pattern>` condivisi non servono:** provati a parte, non sono più veloci di un indirizzo breve (`blob:`) in ogni oggetto.
+- **Il ridisegno completo resta** quando si apre un documento, si cambia area o scheda e alla fine del trascinamento di un intero livello. In Chromium, con molte forme semplici, costa circa il 15% in più di prima.
+
 ### Cosa la prova non copre
 
-Non ho misurato la mappa intera visibile a zoom basso, le ombre, i testi, Windows e Linux, né l'app impacchettata. La fase F2 deve ripetere la misura con una mappa realistica.
+Non ho misurato la mappa intera visibile a zoom basso, le ombre, i testi, Windows e Linux, né l'app impacchettata. La mappa intera visibile è stata poi misurata nella fase F2 (tabella qui sopra).
 
 ---
 
@@ -214,7 +232,7 @@ Valgono le regole del refactoring (ANALISI_REFACTORING §10.1): fasi piccole, su
 |---|---|---|---|---|
 | **F0 Difetto di Annulla** | la storia resta intatta dopo un documento di prova | piccolo | sì | **fatta** (2026-12-26), test 65.1 e 65.2 |
 | **F1 Transazioni e avvisi** | `edit()` al posto di `checkpoint()` e `changed()`; l'avviso dice che cosa è cambiato; prime conversioni | medio | sì | **fatta** (2026-12-26): le modifiche dell'inspector passano da `edit()`; un'azione senza effetto non crea un passo |
-| **F2 Immagini e ridisegno** | una sola copia di ogni immagine; `<pattern>` condivisi; ridisegno dei soli oggetti cambiati; misura ripetibile in `scripts/` | medio | sì | un passo di Annulla non contiene immagini; un cambio di colore ridisegna un solo oggetto |
+| **F2 Immagini e ridisegno** | una sola copia di ogni immagine; ridisegno dei soli oggetti cambiati; misura ripetibile in `scripts/misura-disegno.mjs` | medio | sì | **fatta** (2026-12-26): un passo di Annulla non contiene immagini; un cambio di colore ridisegna un solo oggetto (misure nel §5) |
 | **F3 Strumenti e menu** | ogni strumento è un oggetto con il suo stato; menu composti da id di comandi | medio | sì | aggiungere uno strumento non tocca `app.js`, `ui.js` o `modern.js` |
 | **F4 Layout, tipi e Factory** | layout e disegno dei tipi come strategie registrate; Factory degli oggetti; Gantt, UML, profili e Mermaid diventano moduli; controllo del confine | medio | sì | il motore parte e disegna senza quei moduli |
 | **F5 Editor come oggetto** | documento, selezione, storia e strumento in un `Editor`, non più in un solo `App` globale | **alto** | in parte | schede e anteprime usano editor distinti; `inScratch` non esiste più |

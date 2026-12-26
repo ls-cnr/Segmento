@@ -231,12 +231,30 @@ export class Omni {
   async contextMenuAt(p) { await this.mouse.click(p.x, p.y, { button: 'right' }); return this.page.locator('.ctx-menu, .popup-menu, .menu-popup').last(); }
 }
 
+/** Con SCENE_CHECK=1: dopo ogni ridisegno parziale (js/scene.js) lo schermo è uguale a un ridisegno completo.
+ *  Con questa opzione 8.2.1 e 8.2.2 falliscono per l'avviso dell'iframe protetto, che rifiuta anche questo script. */
+function checkScene() {
+  document.addEventListener('DOMContentLoaded', () => {
+    const draw = Scene.draw, NS = 'http://www.w3.org/2000/svg';
+    const plain = (el) => { const c = el.cloneNode(true); c.querySelectorAll('.out-of-focus, .grid-excluded').forEach(n => n.classList.remove('out-of-focus', 'grid-excluded')); return c.innerHTML; };
+    const joined = (parts) => parts.map(p => p.parts ? p.open + joined(p.parts) + '</g>' : p.svg).join('');
+    Scene.draw = (el, parts) => {
+      draw.call(Scene, el, parts);
+      const full = document.createElementNS(NS, 'g'); full.innerHTML = joined(parts);
+      const a = plain(el), b = full.innerHTML; if (a === b) return;
+      let i = 0; while (a[i] === b[i]) i++;
+      console.error('SCENE_CHECK: ' + a.slice(Math.max(0, i - 80), i + 80) + ' ≠ ' + b.slice(Math.max(0, i - 80), i + 80));
+    };
+  });
+}
+
 export const test = base.extend({
   omni: [async ({ page }, use) => {
     const errors = [];
     page.on('pageerror', e => { const at = (e.stack || '').split('\n').find(l => /\.js:\d+/.test(l)) || ''; const msg = 'pageerror: ' + e.message + (at ? ' @ ' + at.trim().replace(/^at\s+/, '').replace(/https?:\/\/[^/]+\//, '') : ''); if (!errors.includes(msg)) errors.push(msg); });
     page.on('console', m => { if (m.type() === 'error' && !/favicon/.test(m.text())) errors.push('console: ' + m.text()); });
     page.on('dialog', d => d.dismiss().catch(() => {}));
+    if (process.env.SCENE_CHECK) await page.addInitScript(checkScene);
     await page.goto('/index.html');
     // I casi esistenti descrivono l'interfaccia italiana: la lingua si fissa qui (quella predefinita è l'inglese).
     // Lo zoom iniziale è 100%, come quando i casi sono stati scritti (il predefinito è adatta alla finestra, sezione 43).

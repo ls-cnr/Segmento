@@ -89,10 +89,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     }
     const index=entries.indexOf(tab);if(index<0)return false;
     if(id===active){
-      if(entries.length===1){entries=[];active=null;newTab();return true;}
+      if(entries.length===1){entries=[];active=null;newTab();A.forgetImages(entries);return true;}
       // Do not write the just-closed state back when activating the next tab.
       entries.splice(index,1);active=null;activate(entries[Math.min(index,entries.length-1)].id);
     }else{entries.splice(index,1);refresh();}
+    A.forgetImages(entries);
     return true;
   }
   async function saveAllBeforeClose(){
