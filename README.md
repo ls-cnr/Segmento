@@ -1,4 +1,4 @@
-<a href="https://ls-cnr.github.io/Segmento/app/2.0/">
+<a href="https://ls-cnr.github.io/Segmento/">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/Segmento-2.0-Launch-Night.png">
     <img alt="Segmento 2.0 — One canvas. Many ways to draw. Free and open source." src="assets/readme/Segmento-2.0-Launch.png" width="100%">
@@ -6,7 +6,7 @@
 </a>
 
 <p align="center">
-  <strong><a href="https://ls-cnr.github.io/Segmento/app/2.0/">Try Segmento in your browser</a></strong>　 · 　<a href="https://github.com/ls-cnr/Segmento/releases/latest">Download for desktop</a>　 · 　<a href="https://ls-cnr.github.io/Segmento/2.0/">Read the manual</a>
+  <strong><a href="https://ls-cnr.github.io/Segmento/">Website</a></strong>　·　<a href="https://ls-cnr.github.io/Segmento/app/2.0/">Try online</a>　·　<a href="https://github.com/ls-cnr/Segmento/releases/latest">Download</a>　·　<a href="https://ls-cnr.github.io/Segmento/2.0/">Manual</a>　·　<a href="https://ls-cnr.github.io/Segmento/academy/">Academy</a>
 </p>
 
 Segmento is a free, open-source diagram editor for **macOS, Windows, Linux and the web**. Sketch an idea by hand, turn it into a UML model or plan a project with a Gantt chart. When you change the structure, Segmento can rearrange the diagram for you.
