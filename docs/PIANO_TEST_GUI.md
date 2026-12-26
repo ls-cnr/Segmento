@@ -1098,3 +1098,12 @@ File: `tests/gui/C7-windows-linux.spec.mjs`. Il sistema è simulato nella pagina
 | 64.4 | App per Windows: «Apri recente» e «Salva col nome» nei Comandi |
 | 64.5 | Pacchetti: icona `.ico`, macOS 12, i quattro obiettivi in `latest.json` |
 | 64.6 | Una scorciatoia senza la posizione del tasto (tastiera su schermo, desktop remoto) si riconosce dal carattere |
+
+## 65. Annulla e documenti di prova (branch `refactoring`, 2026-12-26)
+
+File: `tests/gui/C8-annulla-documento-di-prova.spec.mjs`. Codice: `inScratch` e `diagramPreview` in `js/app/diagrams.js`.
+
+| # | Caso |
+|---|---|
+| 65.1 | Dopo le anteprime dello strumento Modello la storia è la stessa, con 20 passi e con 200 (piena); ⌘Z torna indietro di un passo |
+| 65.2 | Importare da Mermaid un diagramma ER con la storia piena aggiunge un solo passo; ⌘Z toglie il diagramma e lascia il disegno |

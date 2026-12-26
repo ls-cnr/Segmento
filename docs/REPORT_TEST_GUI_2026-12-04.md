@@ -3569,3 +3569,19 @@ Dopo la correzione: 3.11.15 e 3.7.3 rilanciati passano in entrambi i browser; la
 | webkit | 1171 | 0 | 1 | 1172 |
 
 **Dopo la pubblicazione:** aggiornamento dall'app dalla 2.0.0-beta.1 alla 2.0.0 riuscito sul Mac di Luca. Immagini ed esempi del README (`assets/readme`) restano fuori dall'app e dallo zip web; zip web identico a quello pubblicato. I tre esempi `.oc` del README si aprono senza errori.
+
+## 2026-12-26 — Annulla dopo un documento di prova (branch `refactoring`)
+
+- **Difetto della 2.0.0:** con la storia di Annulla piena (200 passi), aprire l'elenco dello strumento Modello o importare da Mermaid un diagramma ER lasciava nella storia un passo del documento di prova; ⌘Z mostrava quello al posto del disegno, che restava fra i passi di Ripeti.
+- **Causa:** `inScratch` e `diagramPreview` ripristinavano la lunghezza della storia e non il contenuto; a 200 passi la lunghezza non cambia.
+- **Correzione** in `js/app/diagrams.js`: si conserva una copia della storia; `diagramPreview` passa da `inScratch`, senza più codice doppio.
+- **Test 65.1 e 65.2** (nuovi): i casi a storia piena falliscono sul codice precedente e passano con la correzione, in Chromium e WebKit.
+
+**Suite completa**, con i due browser in parallelo:
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1173 | 1 | 1 | 1175 |
+| webkit | 1174 | 0 | 1 | 1175 |
+
+Il DIFETTO in Chromium è il caso 7.7, che ha superato i 30 secondi con il computer molto carico. Ripetuto da solo passa 5 volte su 5 in circa un secondo, e passa l'intero file `61-omnigraffle` (19 casi): nessun difetto del codice.
