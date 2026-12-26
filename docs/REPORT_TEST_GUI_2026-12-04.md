@@ -3555,3 +3555,15 @@ Dopo la correzione: 3.11.15 e 3.7.3 rilanciati passano in entrambi i browser; la
 |---|---:|---:|---:|---:|
 | chromium | 1171 | 0 | 1 | 1172 |
 | webkit | 1171 | 0 | 1 | 1172 |
+
+## 2026-12-26 — Versione 2.0.0
+
+- Versione portata a 2.0.0; note della release completate, con una pagina separata per GitHub (`docs/release-notes/2.0.0.release.md`) e lo zip del manuale (`scripts/package-manual.py`).
+- Pagina del sito: pulsanti in alto, novità della 2.0, anteprima per i social. Vista a larghezza da computer e da telefono; manuale e web app 1.0 invariati.
+
+**Suite completa:** nessun difetto.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1171 | 0 | 1 | 1172 |
+| webkit | 1171 | 0 | 1 | 1172 |

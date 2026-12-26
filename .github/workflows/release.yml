@@ -82,6 +82,7 @@ jobs:
           v="$(node -p "require('./package.json').version")"; d="dist/release-v$v"
           mkdir -p "$d"; cp in/* "$d/"
           python3 scripts/package-web.py
+          python3 scripts/package-manual.py
           if ls "$d"/*.sig >/dev/null 2>&1; then node scripts/latest-json.mjs "$d/latest.json"; fi
           (cd "$d" && rm -f SHA256SUMS && sha256sum * > ../SHA256SUMS && mv ../SHA256SUMS .)
           test -f "docs/release-notes/$v.md" || { echo "missing docs/release-notes/$v.md"; exit 1; }
@@ -92,5 +93,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           v="${GITHUB_REF_NAME#v}"; d="dist/release-v$v"; notes="docs/release-notes/$v.md"
+          # $v.md is also shown by the app's update sheet; $v.release.md, when there is one, is the page on GitHub
+          if [ -f "docs/release-notes/$v.release.md" ]; then notes="docs/release-notes/$v.release.md"; fi
           pre=""; case "$v" in *-*) pre="--prerelease --latest=false";; esac
           gh release create "$GITHUB_REF_NAME" "$d"/* --draft $pre --title "Segmento $v" --notes-file "$notes"

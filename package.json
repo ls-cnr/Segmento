@@ -1,7 +1,7 @@
 {
   "name": "segmento",
   "productName": "Segmento",
-  "version": "2.0.0-beta.1",
+  "version": "2.0.0",
   "description": "A cross operating system vectorial diagram application.",
   "private": true,
   "scripts": {
