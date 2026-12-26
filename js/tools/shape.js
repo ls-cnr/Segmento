@@ -23,7 +23,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // A shape drawn by a script: the button also opens the list of the scripts (js/chooser.js).
   Tools.define('computed', {
     order: 9, key: null, icon: 'computed', extra: true, drag: 'create', writes: true, deselects: true, chooser: () => 'script',
-    rail: { order: 90, svg: () => Icons.computed, popup: true, press(button, choose) { choose(); window.Chooser?.flyout('script', button); } },
+    rail: { order: 90, svg: () => Icons.computed, popup: true, press(button, choose) { choose(); Shell.choose('script', button); } },
     down(p, e, I, K) { create(p, K, { computed: true }); },
   });
   // A click on a shape adds a child below it, joined by a line; elsewhere a shape, as with the Shape tool.

@@ -42,10 +42,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       { order: 70, icon: 'schema', attr: 'data-rail-object', text: 'rail.object', popup: true, active: () => !model(), press(button, choose, ui) { flyout(button, ui); } },
       // the tool is on with the last choice, and the list of what it inserts opens next to the button
       { order: 80, svg: () => Icons.model, attr: 'data-rail-model', text: 'rail.model', popup: true, active: model,
-        press(button, choose) { App.objectKind = 'script'; choose(); window.Chooser?.flyout('meta', button); } },
+        press(button, choose) { App.objectKind = 'script'; choose(); Shell.choose('meta', button); } },
     ],
     down(p, e, I, K) {
-      if (model() && window.Chooser) Chooser.placeMetamodel(K.snapPt(p)); else App.createDiagram(App.objectKind || 'hierarchical', K.snapPt(p));
+      if (!model() || !Shell.placeModel(K.snapPt(p))) App.createDiagram(App.objectKind || 'hierarchical', K.snapPt(p));
       App.toolDone();
     },
   });

@@ -62,7 +62,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       return { ok: true, took };
     },
     reset() { try { localStorage.removeItem(KEYS); } catch (e) { /* ignore */ } this.changed(); },
-    changed() { window.CommandBar?.render?.(); window.UI?.refreshShortcuts?.(); },
+    changed() { Shell.keysChanged(); },
   };
   window.Keymap = Keymap;
 })();

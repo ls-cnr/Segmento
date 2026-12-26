@@ -26,8 +26,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // Read a file's bytes: an .oc document, or an .graffle file to import (res.imported). Throws an Error whose
     // message completes "“name” …" (e.ogclone / e.graffle) when the file cannot be read.
     async readBytes(bytes, name) {
-      if (window.Graffle && Graffle.sniff(bytes)) return Graffle.read(bytes, baseName(name));
-      return window.OgClone.read(bytes);
+      return Shell.readOther(bytes, baseName(name)) || window.OgClone.read(bytes);
     },
     // Read an .oc file (bytes) and open it in this window; an .graffle file opens as a new, unsaved document.
     // Returns true when it opened.
@@ -124,9 +123,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       this.syncWindow();
       this.applyStartZoom();
     },
-    // The zoom of a new document, from the Settings (js/ui.js, StartZoom); after the page is drawn
+    // The zoom of a new document, from the Settings (Shell.startZoom); after the page is drawn
     // (only if that document is still the one shown: opening a file first makes an empty tab)
-    applyStartZoom() { const d = this.doc, c = this.ci; setTimeout(() => { if (window.StartZoom && this.doc === d && this.ci === c) StartZoom.apply(); }, 0); },
+    applyStartZoom() { const d = this.doc, c = this.ci; setTimeout(() => { if (this.doc === d && this.ci === c) Shell.startZoom(); }, 0); },
     newDocument() {
       if (window.native) { native.newWindow(); return; }
       if (this.dirty && !confirm(tr('doc.discardConfirm'))) return;
@@ -134,7 +133,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     },
     async openFile() {
       if (window.native) { await native.open(); return; } // the app routes the file to a window
-      const openIt = (bytes, h, name) => window.Documents?.ready ? Documents.open(bytes, null, h, name) : this.openBytes(bytes, null, h, name);
+      const openIt = (bytes, h, name) => Shell.open(bytes, null, h, name);
       if (window.showOpenFilePicker) {
         try {
           const [h] = await window.showOpenFilePicker({ types: [{ description: tr('file.segmentoDocument'), accept: { [window.OgClone.MIME]: ['.oc', '.ogclone'] } }, { description: tr('file.graffleDocument'), accept: { 'application/octet-stream': ['.graffle'] } }] });

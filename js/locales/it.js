@@ -1176,6 +1176,7 @@ SegmentoLocales.it = {
   "guides.hint": "Trascina sul foglio per tracciare una linea guida · ⇧ angoli di 15° · clic su una linea per selezionarla",
   "guides.dragMove": "Trascina per spostare",
   "guides.dragRotate": "Trascina per ruotare (⇧ angoli di 15°)",
+  "badge.sameSize": " = {n} oggetti",
   "gridCopy.title": "Copia multipla",
   "gridCopy.rowsTitle": "Copie in verticale",
   "gridCopy.rows": "Righe",

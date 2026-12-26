@@ -1176,6 +1176,7 @@ SegmentoLocales.en = {
   "guides.hint": "Drag on the sheet to draw a guide line · ⇧ 15° angles · click a line to select it",
   "guides.dragMove": "Drag to move",
   "guides.dragRotate": "Drag to rotate (⇧ 15° angles)",
+  "badge.sameSize": " = {n} objects",
   "gridCopy.title": "Multiple copy",
   "gridCopy.rowsTitle": "Vertical copies",
   "gridCopy.rows": "Rows",

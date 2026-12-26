@@ -451,9 +451,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     }
     if (d.view && (typeof d.view !== 'object' || !d.canvases.some(c => c.id === d.view.canvas))) delete d.view;
     // custom shapes (§19): invalid definitions go; a shape whose definition is missing keeps its outline but not the link
-    if (d.shapes !== undefined && window.ShapeLib) {
+    if (d.shapes !== undefined && Shell.cleanShape) {
       const list = Array.isArray(d.shapes) ? d.shapes : [], seen = new Set();
-      const ok = list.map(ShapeLib.clean).filter(x => x && !seen.has(x.id) && seen.add(x.id));
+      const ok = list.map(s => Shell.cleanShape(s)).filter(x => x && !seen.has(x.id) && seen.add(x.id));
       for (let i = Math.max(Array.isArray(d.shapes) ? 0 : 1, list.length - ok.length); i > 0; i--) tally('shapes');
       if (ok.length) d.shapes = ok; else delete d.shapes;
     }
@@ -470,7 +470,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         if (ok.length && o.type !== 'line') o.outlineMagnets = ok; else delete o.outlineMagnets;
       }
     }
-    if (d.styleKit && window.StyleKit && StyleKit.sanitize) { try { d.styleKit = StyleKit.sanitize(d.styleKit); } catch (e) { delete d.styleKit; tally('style'); } }
+    if (d.styleKit && Shell.cleanStyles) { try { d.styleKit = Shell.cleanStyles(d.styleKit); } catch (e) { delete d.styleKit; tally('style'); } }
     const MSG = {
       dup: (n) => tr('oc.w.dup', { n }),
       noid: (n) => tr('oc.w.noid', { n }),

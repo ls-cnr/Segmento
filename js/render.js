@@ -929,8 +929,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         `<rect class="handle" data-handle="layout-resize" data-layer="${ll.id}" x="${x + w - k / 2}" y="${y + h - k / 2}" width="${k}" height="${k}" rx="${2 / z}" fill="#fff" stroke="#7a4dd8" stroke-width="${1.5 / z}" style="cursor:nwse-resize"><title>${esc(tr('render.resizeDiagram'))}</title></rect>`) + `</g>`;
     }
     if (app.ghost) s += app.ghost;
-    if(window.ModernUI?.ready)s+=ModernUI.overlay();
-    return s;
+    return s + Shell.overlay();
   }
   // Magnets of an object: dots, plus a ring for the centre (always a magnet); the one under the pointer is highlighted.
   function magnetsSVG(o, z, app) {

@@ -33,7 +33,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       this.imagePan = next && movable(o) && !this.isLocked(o) ? o.id : null;
       this.renderOverlay();
       this.notify({ selection: true });
-      window.CommandBar?.render();
+      Shell.refreshBar();
     },
     // The dashed outline of the whole image and the surface that takes the drag (drawn over the shape's handles).
     imagePanOverlay() {

@@ -106,3 +106,29 @@ Il motore non sa più che cosa sono un Gantt, una classe UML, un profilo o Merma
 - **la palette dei tipi di uno Script** negli stencil, che compare solo se il modulo c'è.
 
 La Factory con tipi registrati (`Objects.define`) e il Builder previsti dall'analisi non sono stati fatti: oggi nessuno li userebbe. Si valutano con le stanze di SegmentoMap.
+
+---
+
+## F6 – Il core senza interfaccia
+
+Il core è l'insieme dei file che SegmentoMap importerà. L'elenco è in [core.json](../../core.json): 52 script e un foglio di stile.
+
+- **`Shell` (`js/shell.js`):** tutto ciò che il core chiede all'applicazione sta in un oggetto solo: scorciatoie, barra, pannelli, schede, altri formati, scelte degli strumenti. Ogni voce ha una risposta predefinita innocua, quindi il core funziona anche da solo.
+- **Le risposte di Segmento** sono in `js/segmento-shell.js`. SegmentoMap avrà un file uguale, con le sue.
+- **`js/inspector-objects.js`:** le sezioni dell'inspector per connessioni multiple e oggetti complessi, prima dentro `js/app/multipart.js` e `js/app/diagrams.js`.
+- **`css/core.css`:** gli stili dell'area di disegno, prima in `app.css` e `modern.css`.
+- **Righelli facoltativi,** e file caricati a richiesta (formule, script) cercati accanto al core, in qualunque cartella sia.
+
+**Il core e le due applicazioni** — [F6-core-classi.oc](F6-core-classi.oc)
+
+![F6 – core](F6-core-classi.svg)
+
+**Una scorciatoia e un modo con la sua barra** — [F6-sequenza-shell.oc](F6-sequenza-shell.oc)
+
+![F6 – sequenza](F6-sequenza-shell.svg)
+
+**Verifica:** in una pagina con la sola area di disegno si disegna, sposta, scrive, annulla, dispone, esporta, salva e riapre. Gli stili calcolati di 970 elementi, in chiaro e in scuro, sono identici a prima. Un test controlla che nessun file del core nomini un oggetto definito fuori.
+
+**Cambia per chi usa Segmento:** nel riquadro delle misure, «= 3 oggetti» è ora tradotto in inglese. Era scritto sempre in italiano.
+
+**Restano fuori dal core:** l'inspector e i suoi campi (`js/inspector.js`, `js/fields.js`), utili anche a SegmentoMap ma ancora legati agli stili di Segmento; il pannello di esportazione, che sta in `js/export.js` ma senza gli stili di Segmento non è presentabile; l'importazione; i parametri dei layout in `js/modern.js` e i menu del clic destro in `js/ui.js`, che sono interfaccia.

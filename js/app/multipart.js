@@ -27,6 +27,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     label: '<path d="M2 9h24" stroke="#86868b" stroke-width="1.2"/><rect x="6" y="4" width="16" height="10" rx="2" fill="#fff" stroke="currentColor" stroke-width="1.2"/><path d="M9.5 9h9" stroke="currentColor" stroke-width="1.2"/>',
   };
   Object.assign(App, {
+    HUB_STYLES, HUB_PREVIEW,
     /* ----- multipart connections ----- */
     // A multipart connection is a centre node (a small shape with `multipart`, drawn as a dark dot, or as a pill with
     // its label) and branches: ordinary lines from it to the shapes it joins. One branch may be the source
@@ -147,41 +148,4 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   Commands.define('multipart.addBranch', { label: 'multipart.add', group: 'structure', applies: (sel) => sel.length === 1 && App.isHub(sel[0]), run: (sel) => App.multipartAdd(sel[0]) });
   Commands.define('multipart.join', { label: 'multipart.join', group: 'structure', applies: (sel) => sel.filter(o => o.type !== 'line' && !o.multipart).length >= 2, run: () => App.multipartJoin() });
   Commands.decorate('multipart.addBranch', { icon: 'plus', order: 35, important: true }).decorate('multipart.join', { icon: 'multipart', order: 35, important: true });
-
-  // The inspector's sections and layouts of multipart connections (js/inspector.js, js/kinds.js); in js/inspector-sections.js until
-  // phase C6 of the refactoring.
-  {
-    const { tr, tx, ta, esc, $, $$ } = Inspector.helpers;
-    const A = () => window.App, M = () => window.Model, objName = (o) => window.UI.parts.objName(o);
-    Inspector
-      // ---- the centre node of a multipart connection: its label, the heads of its branches, new branches ----------
-      // Declared (catalogue §2): the style with its preview; label and outline only for the «label» style
-      .section('multipart', {
-        target: ctx => ctx.o && A().isHub(ctx.o) ? ctx.o : null,
-        fields: [
-          { label: 'multipart.style', type: 'select/preview', property: 'style', params: {
-            binding: 'model', popupId: 'field-choice-hub-style', options: HUB_STYLES.map(key => [key, 'multipart.style.' + key]),
-            preview: key => `<svg viewBox="0 0 28 18" width="36" height="16" aria-hidden="true">${HUB_PREVIEW[key]}</svg>`,
-            bind: { read: o => A().hubStyle(o), write: (o, value) => A().setHub(o, 'style', value) } } },
-          { label: 'multipart.label', type: 'text', property: 'label', visible: o => A().hubStyle(o) === 'label',
-            active: o => !A().typedPart(o) || tr('multipart.labelFromScript'),
-            params: { binding: 'model', placeholderKey: 'multipart.labelNone', attrs: { 'data-hub-label-row': '' },
-              bind: { read: o => o.text || '', write: (o, value) => A().setHub(o, 'label', value) } } },
-          { label: 'multipart.outlineRow', type: 'checkbox', property: 'outline', visible: o => A().hubStyle(o) === 'label',
-            params: { binding: 'model', text: 'multipart.outline', bind: { read: o => o.multipart.outline !== false, write: (o, value) => A().setHub(o, 'outline', value) } } },
-          { type: 'readout', bare: true, property: 'count', params: { tag: 'p', className: 'hint', binding: 'model', attrs: { 'data-hub-count': '' },
-            bind: { read: o => tr('multipart.branches', { n: A().hubBranches(o).length }) } } },
-        ],
-      });
-    // the centre with its fill and stroke, and the text of a label; in a Script the profile gives fill and text
-    const free = ctx => !A().typedPart(ctx.o);
-    Inspector.box('multipartBox', ['multipart', ['fill', free], 'stroke', ['text', ctx => free(ctx) && ctx.sel.every(o => A().isHub(o) && A().hubStyle(o) === 'label')]], { title: 'pane.multipart', main: 'multipart' });
-    Kinds
-      // the centre node of a multipart connection
-      .layout('hub', {
-        sections: [['multipartBox', 'open'], ['data', 'opt'], ['note', 'opt']],
-        heading: ctx => ({ title: tr('pane.multipart'), subtitle: tr('ins.multipartSubtitle', { n: A().hubBranches(ctx.o).length }), glyph: 'multipart' }),
-      })
-      .bar('hub', { shown: ['multipart.addBranch', '@order', '@style'] });
-  }
 })();

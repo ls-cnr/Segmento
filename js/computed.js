@@ -480,7 +480,7 @@ end
   const sourceOf = (c) => c.preset ? PRESETS[c.preset]?.source : c.source;
 
   /* ---------- the engine ---------- */
-  const base = () => new URL('js/vendor/', document.baseURI).href;
+  const base = () => Shell.file('js/vendor/');
   let enginePromise = null, deadline = Infinity, font = fontOf({});
   function loadScript(file, global) {
     if (window[global]) return Promise.resolve(window[global]);
@@ -656,7 +656,7 @@ end
   const MEMO_MAX = 300;
   const remember = (h, r) => { memo.delete(h); memo.set(h, r); if (memo.size > MEMO_MAX) memo.delete(memo.keys().next().value); };
   let running = null, frame = 0;
-  const redraw = () => { if (frame) return; frame = requestAnimationFrame(() => { frame = 0; if (window.App && App.doc) App.render(); if (window.ModernUI?.ready) ModernUI.inspector(); }); };
+  const redraw = () => { if (frame) return; frame = requestAnimationFrame(() => { frame = 0; if (window.App && App.doc) App.render(); Shell.refreshPanels(); }); };
   function schedule(o, h) {
     if (queued.has(h) || errors.has(h)) return;
     queued.set(h, o);
@@ -705,7 +705,7 @@ end
   // The series colours: the document palette (Stili) without greys, or the built-in set.
   function series() {
     let cols = [];
-    try { cols = (window.StyleKit && StyleKit.colorsFor ? StyleKit.colorsFor('fill') : []) || []; } catch (e) { cols = []; }
+    try { cols = Shell.colors(); } catch (e) { cols = []; }
     const sat = (hex) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return 0; const n = parseInt(m[1], 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b); return mx ? (mx - mn) / mx : 0; };
     const out = cols.filter(c => sat(c) > 0.25);
     return out.length >= 3 ? out : SERIES;

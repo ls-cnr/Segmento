@@ -44,7 +44,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     onKey(e) {
       if (!App.pen) return false;
       if (e.key === 'Enter') { App.finishPen(false); return true; }
-      if (e.key === 'Escape') { App.pen = null; App.ghost = ''; App.renderOverlay(); window.CommandBar?.render(); return true; }
+      if (e.key === 'Escape') { App.pen = null; App.ghost = ''; App.renderOverlay(); Shell.refreshBar(); return true; }
       return false;
     },
     leave() { if (App.pen) App.finishPen(false); },

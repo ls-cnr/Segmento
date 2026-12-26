@@ -33,7 +33,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         options: { enableMenu: false, enableAssistiveMml: false },
       };
       const s = document.createElement('script');
-      s.src = new URL(VENDOR, document.baseURI).href; s.async = true;
+      s.src = Shell.file(VENDOR); s.async = true;
       s.onload = () => {
         const p = window.MathJax && window.MathJax.startup && window.MathJax.startup.promise;
         (p || Promise.resolve()).then(() => { ready = !!(window.MathJax && window.MathJax.tex2svg); failed = !ready; res(ready); if (ready) listeners.forEach(f => { try { f(); } catch (e) { console.error(e); } }); });

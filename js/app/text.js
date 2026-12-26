@@ -186,7 +186,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // texts sized to their content were measured on the source: measure them again on the formula
     for (const c of App.doc?.canvases || []) for (const l of c.layers || []) for (const o of l.objects || []) if (M.autoText(o) && (R.latexSize(o) || (o.textMode === 'markdown' && Markdown.hasMath(o.text)))) App.autosize(o);
     App.render();
-    window.UI?.kit?.impl?.refreshInspectorValues?.(); // the Text pane says whether the formula has an error
+    Shell.refreshPanels('values'); // the Text pane says whether the formula has an error
   });
   document.addEventListener('input', (e) => { if (e.target && e.target.id === 'text-editor' && App.editingId) { const o = App.find(App.editingId); if (o && R.textModeOf(o) === 'latex') App.latexPreview(o); } });
 })();

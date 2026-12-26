@@ -1184,3 +1184,19 @@ File: `tests/gui/CD-schede-gruppo.spec.mjs`. Codice: `js/documents.js`.
 | # | Caso |
 |---|---|
 | 70.1 | Cambiando scheda e tornando si è ancora dentro il gruppo, con la stessa selezione; la scheda nuova non lo eredita |
+
+---
+
+## 71. F6, il core senza interfaccia (branch `core`, 2026-12-26)
+
+File: `tests/gui/CE-core.spec.mjs`. Codice: `core.json`, `js/shell.js`, `js/segmento-shell.js`, `js/inspector-objects.js`, `css/core.css`.
+
+| # | Caso |
+|---|---|
+| 71.1 | Pagina con la sola area di disegno: disegno, spostamento, testo, Annulla, oggetto complesso, zoom, PNG, senza errori |
+| 71.2 | Un `.oc` scritto dal core si riapre nel core |
+| 71.3 | Con il core in un'altra cartella, formule e script si caricano |
+| 71.4 | Un'altra interfaccia risponde con `Shell.use`; una voce sconosciuta è un errore |
+| 71.5 | `core.json`: file esistenti, stesso ordine di `index.html` |
+| 71.6 | Il confine: nessun file del core nomina un oggetto definito fuori dal core |
+| 71.7 | In Segmento: misure uguali nel riquadro e coordinate nella barra di stato |

@@ -253,4 +253,40 @@ export const diagrams = [
       { from: 'Modello', to: 'Editor di prova', text: 'svg()' },
     ],
   },
+  /* ---------------- F6 — Il core senza interfaccia ---------------- */
+  {
+    name: 'F6-core-classi', kind: 'class',
+    title: 'F6 · Il core e le due applicazioni',
+    note: 'Giallo: il core, con Shell. Blu: Segmento. Verde: SegmentoMap, che importa il core e risponde a modo suo. Nessuna freccia parte dal core verso un\'applicazione.',
+    classes: [
+      { name: 'Interfaccia di Segmento', x: 0, y: 0, color: MOD, stereotype: 'ui, modern, inspector…', ops: ['barra, pannelli, schede'] },
+      { name: 'segmento-shell.js', x: 0, y: 180, color: MOD, ops: ['Shell.use({ … })'] },
+      { name: 'Shell', x: 400, y: 160, color: REG, stereotype: 'js/shell.js', ops: ['+ use(risposte)', '+ shortcut(e)', '+ refreshBar(), placeBar(el)', '+ refreshPanels()', '+ open(), saveAll()', '+ overlay(), sizeNote()'] },
+      { name: 'App, Render, Layout, Tools…', x: 400, y: 440, color: REG, stereotype: 'core.json: 52 file', ops: ['disegno, gesti, Annulla', 'file .oc, esportazione'] },
+      { name: 'Interfaccia delle mappe', x: 800, y: 0, color: USE, stereotype: 'SegmentoMap', ops: ['stanze, muri, porte'] },
+      { name: 'segmentomap-shell.js', x: 800, y: 180, color: USE, stereotype: 'SegmentoMap', ops: ['Shell.use({ … })'] },
+    ],
+    relations: [
+      { from: 'segmento-shell.js', to: 'Interfaccia di Segmento', type: 'dependency' },
+      { from: 'segmento-shell.js', to: 'Shell', type: 'dependency' },
+      { from: 'App, Render, Layout, Tools…', to: 'Shell', type: 'dependency' },
+      { from: 'segmentomap-shell.js', to: 'Interfaccia delle mappe', type: 'dependency' },
+      { from: 'segmentomap-shell.js', to: 'Shell', type: 'dependency' },
+    ],
+  },
+  {
+    name: 'F6-sequenza-shell', kind: 'sequence',
+    title: 'F6 · Un tasto premuto sul foglio',
+    note: 'Il core usa i suoi tasti, poi chiede a Shell. Che cosa succede dopo lo decide l\'applicazione.',
+    lifelines: ['Tastiera', 'App (core)', 'Shell', 'Segmento'],
+    laneSize: 200,
+    messages: [
+      { from: 'Tastiera', to: 'App (core)', text: 'keydown' },
+      { from: 'App (core)', to: 'Shell', text: 'shortcut(e)' },
+      { from: 'Shell', to: 'Segmento', text: 'UI.handleShortcut(e)' },
+      { from: 'Segmento', to: 'App (core)', text: 'edit(nome, fn)' },
+      { from: 'App (core)', to: 'Shell', text: 'refreshBar()' },
+      { from: 'Shell', to: 'Segmento', text: 'CommandBar.render()' },
+    ],
+  },
 ];

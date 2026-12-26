@@ -948,7 +948,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const f = fmtOf(o.format);
     const title = safe(App.doc.title);
     if (f.native) { // for .graffle 7: the whole document, the current area or the selection, as sheets
-      const out = await window.Graffle.write(nativeDoc(o));
+      const out = await Shell.writeOther(nativeDoc(o));
       return [{ name: `${title}.${f.ext}`, data: out.data, warnings: out.warnings, preview: out.preview }];
     }
     const pages = planPages(o);
@@ -1264,7 +1264,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           else download(`${safe(App.doc.title)} (${f.label}).zip`, zip(unique), 'application/zip');
           done = true;
         }
-        if (done) { close(); if (window.UI && UI.flash) UI.flash(unique.length === 1 ? tr('export.done1', { name: unique[0].name }) : tr('export.doneN', { n: unique.length })); }
+        if (done) { close(); Shell.say(unique.length === 1 ? tr('export.done1', { name: unique[0].name }) : tr('export.doneN', { n: unique.length })); }
       } catch (err) {
         if (err.name !== 'AbortError') { const e = $('.ex-error', back); e.classList.add('err'); e.textContent = tr('export.failed', { message: err.message }); }
       } finally { if (btn.isConnected) btn.disabled = false; }

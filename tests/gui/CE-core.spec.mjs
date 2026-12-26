@@ -1,0 +1,117 @@
+// Sezione 71 – F6: il core da solo, senza l'interfaccia di Segmento (core.json, js/shell.js)
+import { test as base, expect } from '@playwright/test';
+import { test as omniTest } from './support/omni.mjs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const read = (f) => readFileSync(root + f, 'utf8');
+const core = JSON.parse(read('core.json'));
+const html = (dir = '', more = '') => `<!DOCTYPE html><html><head><meta charset="utf-8"><base href="/">
+  ${core.styles.map(f => `<link rel="stylesheet" href="${dir}${f}">`).join('')}<style>html,body{height:100%;margin:0}</style></head>
+  <body data-tool="select"><div id="scroller" class="scroller" style="position:absolute;inset:0"><div id="stage" class="stage">
+  <svg id="paper" xmlns="http://www.w3.org/2000/svg"><g id="content"></g><g id="overlay"></g></svg>
+  <div id="text-editor" class="text-editor" contenteditable="true" spellcheck="false"></div></div></div><div id="measure" class="measure"></div>
+  ${core.scripts.map(f => `<script src="${dir}${f}"></script>`).join('')}<script>${more};App.init()</script></body></html>`;
+
+// La pagina con la sola area di disegno; gli errori non attesi fanno fallire il caso
+const test = base.extend({
+  open: async ({ page }, use) => {
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('dialog', d => d.accept());
+    await use(async (dir, more) => {
+      await page.route('**/solo-core.html', r => r.fulfill({ contentType: 'text/html', body: html(dir, more) }));
+      if (dir) await page.route(`**/${dir}**`, r => r.fulfill({ path: root + new URL(r.request().url()).pathname.slice(1 + dir.length) }));
+      await page.goto('/solo-core.html'); await page.waitForFunction(() => window.App?.doc);
+    });
+    expect(errors).toEqual([]);
+  },
+});
+const drag = async (page, a, b) => { await page.mouse.move(...a); await page.mouse.down(); await page.mouse.move(...b, { steps: 5 }); await page.mouse.up(); };
+
+test.describe('71 Il core senza interfaccia', () => {
+  test('71.1 con la sola area di disegno: si disegna, si sposta, si scrive, si annulla, si dispone e si esporta', async ({ page, open }) => {
+    await open();
+    expect(await page.evaluate(() => ['UI', 'ModernUI', 'Inspector', 'CommandBar', 'Documents', 'Gantt', 'Profile'].filter(k => k in window))).toEqual([]);
+    await page.evaluate(() => App.setTool('shape')); await drag(page, [200, 200], [320, 280]);
+    const box = () => page.evaluate(() => { const o = App.allObjects()[0]; return [o.x, o.y, o.w, o.h]; });
+    const was = await box(); expect(was.slice(2)).toEqual([120, 80]);
+    await drag(page, [260, 240], [360, 300]);
+    const now = await box(); expect(now[0]).toBeGreaterThan(was[0] + 80); expect(now[1]).toBeGreaterThan(was[1] + 40);
+    await page.mouse.dblclick(360, 300); await page.keyboard.type('ciao'); await page.keyboard.press('Escape');
+    expect(await page.evaluate(() => App.allObjects()[0].text)).toBe('ciao');
+    await page.evaluate(() => { App.undo(); App.undo(); }); expect(await box()).toEqual(was);
+    // la linea, la penna con Esc, la copia in griglia non hanno bisogno di barre
+    await page.evaluate(() => App.setTool('pen')); await page.mouse.click(500, 200); await page.keyboard.press('Escape');
+    const n = await page.evaluate(() => { App.createDiagram('hierarchical', { x: 300, y: 300 }); App.setZoom(1.5); return App.allObjects().length; });
+    expect(n).toBe(6); await expect(page.locator('#content .obj')).toHaveCount(6);
+    const files = await page.evaluate(async () => (await Exporter.generate({ format: 'png', area: 'document', transparent: false, includeNonPrinting: false, resolution: 72, resUnit: 'in', quality: .8, notes: false, pretty: false, sizes: [{ scale: 100, suffix: '' }] })).map(f => f.data.length));
+    expect(files).toHaveLength(1); expect(files[0]).toBeGreaterThan(1000);
+  });
+
+  test('71.2 un documento .oc scritto dal core si riapre nel core', async ({ page, open }) => {
+    await open();
+    const r = await page.evaluate(async () => {
+      App.addObject(App.makeShape(50, 60, 70, 80)); App.createDiagram('radial', { x: 300, y: 300 });
+      const before = App.allObjects().map(o => o.id), bytes = await App.documentBytes();
+      App.blankDocument(); const empty = App.allObjects().length;
+      await Shell.open(bytes, null, null, 'prova.oc'); return { before, empty, after: App.allObjects().map(o => o.id) };
+    });
+    expect(r.empty).toBe(0); expect(r.after).toEqual(r.before);
+  });
+
+  test('71.3 il core in un\'altra cartella trova da solo formule e script', async ({ page, open }) => {
+    await open('nucleo/');
+    await page.evaluate(() => {
+      const t = App.addObject(App.makeShape(40, 40, 160, 80)); t.textMode = 'latex'; t.text = 'x^2';
+      App.addObject(Object.assign(App.makeShape(260, 40, 160, 120), Computed.create('template'))); App.changed();
+    });
+    await expect.poll(() => page.evaluate(() => [!!window.MathJax?.tex2svg, !!window.wasmoon]), { timeout: 20000 }).toEqual([true, true]);
+  });
+
+  test('71.4 un\'altra interfaccia risponde al core con Shell.use; una voce sconosciuta è un errore', async ({ page, open }) => {
+    await open('', `window.log=[];Shell.use({ shortcut(e){ if(e.key!=='j')return false; log.push('j'); return true; }, sizeNote:(b)=>' ['+Math.round(b.w)+']',
+      overlay:()=>'<circle id="mio" r="3"/>', pointer:(t)=>{window.where=t}, refreshBar(){log.push('bar')} })`);
+    await expect(page.locator('#overlay #mio')).toHaveCount(1);
+    await page.keyboard.press('j'); await page.evaluate(() => App.setTool('shape'));
+    await page.mouse.move(200, 200); await page.mouse.down(); await page.mouse.move(300, 260, { steps: 4 });
+    await expect(page.locator('#overlay text', { hasText: '[100]' })).toHaveCount(1); await page.mouse.up();
+    expect(await page.evaluate(() => where)).toMatch(/\d+, \d+/);
+    await page.evaluate(() => App.setTool('pen')); await page.mouse.click(500, 200); await page.keyboard.press('Escape');
+    expect(await page.evaluate(() => log)).toEqual(['j', 'bar']);
+    expect(await page.evaluate(() => { try { Shell.use({ sbagliata() {} }); } catch (e) { return e.message; } })).toContain('sbagliata');
+  });
+
+  test('71.5 core.json: i file esistono e hanno lo stesso ordine di index.html', () => {
+    const scripts = [...read('index.html').matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
+    expect(core.scripts).toEqual(scripts.filter(f => core.scripts.includes(f)));
+    for (const f of [...core.scripts, ...core.styles, ...core.lazy]) expect(existsSync(root + f), f).toBe(true);
+    const styles = [...read('index.html').matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(m => m[1]);
+    expect(styles.slice(0, core.styles.length)).toEqual(core.styles);
+  });
+
+  test('71.6 il confine: nessun file del core nomina un oggetto definito fuori dal core', () => {
+    const all = ['js', 'js/app', 'js/interact', 'js/tools'].flatMap(d => readdirSync(root + d).filter(f => f.endsWith('.js')).map(f => `${d}/${f}`));
+    const names = new Set();
+    for (const f of all) if (!core.scripts.includes(f)) for (const m of read(f).matchAll(/window\.([A-Z]\w+)\s*=(?!=)/g)) names.add(m[1]);
+    for (const f of core.scripts) if (!f.includes('/vendor/')) for (const m of read(f).matchAll(/window\.([A-Z]\w+)\s*=(?!=)/g)) names.delete(m[1]); // of the core too
+    names.delete('APP_VERSION'); // each application has its own
+    expect(names.size).toBeGreaterThan(20);
+    const word = new RegExp(`(?<![\\w.'"])(?:window\\.)?(${[...names].join('|')})(?=\\??\\.|\\()|window\\.(${[...names].join('|')})\\b`), out = [];
+    for (const f of core.scripts) if (!/vendor|locales/.test(f)) for (const [i, l] of read(f).replace(/\/\*[\s\S]*?\*\//g, c => c.replace(/[^\n]/g, '')).split('\n').entries()) {
+      const code = l.replace(/(^|\s)\/\/.*$/, ''); if (word.test(code)) out.push(`${f}:${i + 1} ${code.trim().slice(0, 100)}`);
+    }
+    expect(out).toEqual([]);
+  });
+});
+
+omniTest('71.7 in Segmento le risposte sono le sue: la barra dei Comandi, le misure uguali nel riquadro', async ({ omni, page }) => {
+  await omni.drawShape(100, 100, 120, 80);
+  await page.evaluate(() => App.setTool('shape'));
+  const a = await omni.pt(300, 300), b = await omni.pt(420, 380);
+  await page.mouse.move(a.x, a.y); await page.mouse.down(); await page.mouse.move(b.x, b.y, { steps: 6 });
+  await expect(page.locator('#overlay text', { hasText: /= \d+ oggetti/ })).toHaveCount(1);
+  await page.mouse.up();
+  await expect(page.locator('#status-coords')).toHaveText(/\d+, \d+/);
+});

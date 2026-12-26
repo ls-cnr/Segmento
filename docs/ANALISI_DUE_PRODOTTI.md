@@ -236,7 +236,7 @@ Valgono le regole del refactoring (ANALISI_REFACTORING §10.1): fasi piccole, su
 | **F3 Strumenti e menu** | ogni strumento è un oggetto con il suo stato; menu composti da id di comandi | medio | sì | **fatta** (2026-12-26): un test definisce da fuori uno strumento e una voce di menu e li usa, senza toccare `app.js`, `ui.js` o `modern.js` |
 | **F4 Layout, tipi e Factory** | layout e disegno dei tipi come strategie registrate; Factory degli oggetti; Gantt, UML, profili e Mermaid diventano moduli; controllo del confine | medio | sì | **fatta** (2026-12-26): senza quei moduli il motore parte e disegna, e un test lo controlla insieme al confine |
 | **F5 Editor come oggetto** (rimandata, 2026-12-26) | documento, selezione, storia e strumento in un `Editor`, non più in un solo `App` globale | **alto** | in parte | schede e anteprime usano editor distinti; `inScratch` non esiste più |
-| **F6 Interfaccia fuori dal motore** | finestra, barre, pannelli e menu appartengono all'applicazione e modificano solo con comandi e transazioni | **alto** | no | il motore funziona in una pagina con la sola area di disegno |
+| **F6 Interfaccia fuori dal motore** | il core chiede all'applicazione ciò che gli serve con `Shell` (`js/shell.js`) e non nomina barre, pannelli o finestre; l'elenco dei suoi file è `core.json` | medio | no | **fatta** (2026-12-26): il core funziona in una pagina con la sola area di disegno, anche da un'altra cartella; test 71.1–71.7 |
 | **F7 Identità e cartelle** | nome, prefisso dei dati, aggiornamenti e menu nativi dalla configurazione; poi `engine/`, `modules/`, `apps/` | medio | no | una seconda applicazione vuota si installa accanto a Segmento senza toccarne i dati; i pacchetti di Segmento sono equivalenti a prima |
 | **F8 Prototipo di SegmentoMap** | §7, con un'interfaccia sua | medio | – | criteri di §7 |
 
@@ -245,8 +245,8 @@ flowchart LR
   F1[F1 Transazioni e avvisi] --> F2[F2 Immagini e ridisegno]
   F1 --> F3[F3 Strumenti e menu]
   F3 --> F4[F4 Layout, tipi, Factory]
-  F4 --> F5[F5 Editor]
-  F5 --> F6[F6 Interfaccia]
+  F4 --> F6[F6 Core senza interfaccia]
+  F4 -.-> F5[F5 Editor, rimandata]
   F6 --> F7[F7 Identità e cartelle]
   F7 --> F8[F8 Prototipo]
   F2 --> F8
@@ -259,9 +259,9 @@ Il lavoro si svolge sul branch `ottimizzazione`, con i diagrammi di ogni fase in
 - **F1 è la prima** perché le altre ci si appoggiano: il ridisegno parziale deve sapere che cosa è cambiato, e strumenti e layout nuovi nascono già con il modo nuovo di modificare il documento.
 - **F2 non è un prerequisito di F3–F5.** Riguarda velocità e memoria, e può scambiarsi con F3. La parte delle immagini non dipende nemmeno da F1: si può anticipare se qualcuno segnala problemi con documenti pieni di immagini.
 - **F5 è la più importante e la più costosa**, quindi viene dopo F1, F3 e F4, che la semplificano. Quando modifiche, strumenti e layout passano da pochi punti, togliere l'`App` globale significa cambiare quei punti, non 39 moduli.
-- **F6 si appoggia a F5,** ma ne bastano i primi tre passi (F5a–F5c): vedi [ANALISI_EDITOR.md](ANALISI_EDITOR.md), con diagrammi, rischi e vantaggi.
+- **F6 non richiede F5** (corretto il 2026-12-26): vedi [ANALISI_EDITOR.md](ANALISI_EDITOR.md) per che cosa darebbe F5, con rischi e vantaggi.
 
-**Aggiornamento del 2026-12-26.** F1–F4 escono con la 2.0.1. F5 è rimandata: SegmentoMap ha la sua pagina e quindi la sua `App`, e non ha bisogno di più editor insieme. F6 non la richiede e si fa insieme al prototipo (F8), che mostra dove passa il confine; poi F7.
+**Aggiornamento del 2026-12-26.** F1–F4 escono con la 2.0.1. F5 è rimandata: SegmentoMap ha la sua pagina e quindi la sua `App`, e non ha bisogno di più editor insieme. F6 non la richiede: è stata fatta subito dopo, perché decide quali file si importano in SegmentoMap (§9). Poi F7, per la parte che serve al prototipo, e F8. Il branch di F6 è `core`.
 
 **Dopo F4 ci si ferma a valutare:** fino a lì ogni fase serve comunque a Segmento. F5–F7 si affrontano se SegmentoMap è confermato.
 
@@ -367,16 +367,30 @@ Il clone collegato è praticabile e risolve meglio la parte pubblica: due prodot
 
 La proposta resta il repository unico con la vetrina. **La scelta però può aspettare:** F1–F4 si fanno in Segmento e sono uguali nei due casi. Dopo F4 si può provare un clone, contare i conflitti veri e decidere. Passare poi dal repository unico al clone è facile; il contrario costa di più, perché vanno riconciliate le differenze accumulate.
 
+### Il core importato (scelta del 2026-12-26)
+
+Nelle prossime settimane si lavora soprattutto a SegmentoMap, e Segmento si tocca per le funzioni del core. Con un verso solo, da Segmento a SegmentoMap, i due repository reggono. Rispetto al clone cambia una cosa: **si importa solo il core**, non tutto Segmento, quindi interfaccia, Gantt e UML non arrivano e non creano conflitti.
+
+- **Che cosa è il core:** i file elencati in `core.json`, nell'ordine in cui si caricano.
+- **Come si importa:** uno script di SegmentoMap (`npm run core:update`) legge `core.json` a un commit di Segmento, ne estrae i file con `git archive` in `core/` e annota il commit e le impronte dei file.
+- **Regola 1:** in SegmentoMap il core non si modifica. Un test ricalcola le impronte e fallisce se un file è diverso.
+- **Regola 2:** le funzioni del core si fanno in Segmento, con i suoi test, poi si importano. Vale anche per i difetti trovati lavorando alle mappe. Non serve aspettare una release.
+- **Regola 3:** le regole stanno in un `CLAUDE.md` in ciascun repository, non nella memoria di chi ci lavora.
+
+Se le importazioni diventano un peso, le due cartelle si possono riunire in un repository solo.
+
+**Da separare in F7,** perché il core lo scrive ancora come Segmento: il nome dell'app nei file `.oc` (`generator`), le chiavi in `localStorage` (`segmento.*`, `omniclone.*`) e il nome del ponte nativo. Le chiavi contano anche sul web: due app sotto `ls-cnr.github.io` condividono lo stesso `localStorage`.
+
 ---
 
 ## 10. Decisioni aperte
 
 | N. | Domanda | Proposta |
 |---|---|---|
-| D1 | Codice in un repository unico o in un clone collegato (§9)? | repository unico, orientamento condiviso il 2026-12-26; conferma dopo F4 |
+| D1 | Codice in un repository unico o in due (§9)? | **due repository** (2026-12-26): SegmentoMap importa solo il core di Segmento, vedi «Il core importato» nel §9 |
 | D2 | Estensione delle mappe | `.ocmap`, con lo stesso contenuto di `.oc` |
 | D3 | Da quale fase cominciare | deciso: F1, transazioni e avvisi |
 | D4 | Ramo di lavoro dopo la 2.0.0 | deciso il 2026-12-26: `refactoring` è chiuso, le fasi F1–F8 si fanno sul branch `ottimizzazione` |
 | D5 | Chiave di firma degli aggiornamenti | la stessa per le due applicazioni: un solo segreto da custodire |
 | D6 | Lingue di SegmentoMap | italiano e inglese dall'inizio, come Segmento |
-| D7 | README, sito e release di SegmentoMap | un repository vetrina `ls-cnr/SegmentoMap`, senza codice (§4); non serve con il clone collegato |
+| D7 | README, sito e release di SegmentoMap | nel suo repository `ls-cnr/SegmentoMap`, che ora contiene anche il codice: la vetrina separata non serve più |

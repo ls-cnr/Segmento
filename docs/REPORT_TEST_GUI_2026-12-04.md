@@ -3669,3 +3669,18 @@ Non provata nell'app impacchettata (Tauri).
 |---|---:|---:|---:|---:|
 | chromium | 1213 | 0 | 1 | 1214 |
 | webkit | 1213 | 0 | 1 | 1214 |
+
+## 2026-12-26 — F6, il core senza interfaccia (branch `core`)
+
+- **Contenuto:** `core.json`, `js/shell.js`, `js/segmento-shell.js`, `js/inspector-objects.js`, `css/core.css`.
+- **Test 71.1–71.7** (nuovi). Il 71.6 è stato provato anche al contrario: una chiamata a `CommandBar` aggiunta in un file del core lo fa fallire. Nessun test esistente modificato.
+- **Stili:** quelli calcolati di 970 elementi dell'area di disegno, in chiaro e in scuro, identici prima e dopo.
+- **Corretto:** «= N oggetti» nel riquadro delle misure era in italiano anche con l'interfaccia in inglese.
+- **Non provata** l'app impacchettata.
+
+**Suite completa**, quattro parti in parallelo:
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1220 | 0 | 1 | 1221 |
+| webkit | 1220 | 0 | 1 | 1221 |

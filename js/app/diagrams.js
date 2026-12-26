@@ -583,21 +583,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   Commands.define('diagram.convert', { label: 'diagram.convert', group: 'structure', applies: () => !!App.selectedDiagram(), enabled: () => !App.selectedDiagram()?.locked, run: () => App.convertDiagram(App.selectedDiagram()) });
   Commands.decorate('diagram.editParts', { icon: 'pencil', order: 10, important: true }).decorate('diagram.exitParts', { order: 11, important: true }).decorate('diagram.convert', { order: 80, important: true });
 
-  // The inspector's sections and layouts of complex objects (js/inspector.js, js/kinds.js); in js/inspector-sections.js until
-  // phase C6 of the refactoring.
-  {
-    const { tr, tx, ta, esc, $, $$ } = Inspector.helpers;
-    const A = () => window.App, M = () => window.Model, objName = (o) => window.UI.parts.objName(o);
-    Kinds
-      // the operations of its layout are the first panel of the bar (js/commandbar.js), Convert to drawing among them
-      .bar('diagram', { shown: ['@order'], more: ['@style'] })
-      .layout('diagram', {
-        // a kind may add its own first (a Script the box of its profile)
-        sections: () => [...(A().hook(A().selectedDiagram(), 'sections') || []), ['geometry', 'open'], ['stroke', 'closed'], ['fill', 'closed'], ['text', 'closed'], ['shadow', 'closed']],
-        heading: ctx => { const h = ctx.diagram, kind = A().diagramKind(h.layout); return { title: tr('ins.diagramTitle', { kind: A().diagramLabel(kind) }), subtitle: tr('ins.diagramSubtitle', { name: h.diagram.name, n: ctx.sel.length }), glyph: 'schema' }; },
-      });
-  }
-
   // The names of the kinds, in the current language: one for each kind declared so far.
   Object.defineProperty(App, 'DIAGRAM_KINDS', { configurable: true, get: () => Object.fromEntries(Kinds.diagrams().map(d => [d.name, App.diagramLabel(d.name)])) });
 

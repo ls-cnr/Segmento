@@ -229,7 +229,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     drawRulers() {
       if (!this.showRulers) return;
       const paper = $('#paper').getBoundingClientRect();
-      const hr = $('#ruler-h'), vr = $('#ruler-v');
+      const hr = $('#ruler-h'), vr = $('#ruler-v'); if (!hr || !vr) return; // a page may have no rulers
       const hb = hr.getBoundingClientRect(), vb = vr.getBoundingClientRect();
       const sel = M.bbox(this.selectedObjects(), this.find);
       const c = this.canvas();
@@ -626,7 +626,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       sc.scrollTop += (paper.top + p.y * z) - (rect.top + ay);
       this.drawRulers();
       if (preview) {
-        const label = $('#zoom-pop'); if (label) label.textContent = `${Math.round(z * 100)}%`;
+        Shell.zooming(z);
       } else this.notify({ zoom: true });
     },
     zoomFit() {
@@ -784,14 +784,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   }
 
   function isOverRuler(e, axis) {
-    const r = (axis === 'h' ? $('#ruler-h') : $('#ruler-v')).getBoundingClientRect();
+    const r = $(axis === 'h' ? '#ruler-h' : '#ruler-v')?.getBoundingClientRect(); if (!r) return false;
     return axis === 'h' ? e.clientY < r.bottom : e.clientX < r.right;
   }
 
   function sizeBadge(x, y, w, h) {
     const z = App.zoom, u = M.measure(App.canvas());
-    const matches=window.ModernUI?.ready?ModernUI.sizeMatches({x,y,w,h}).length:0;
-    const t = `${fmt(w / u.f)} × ${fmt(h / u.f)} ${u.abbr}${matches?` = ${matches} oggetti`:''}`;
+    const note = Shell.sizeNote({ x, y, w, h });
+    const t = `${fmt(w / u.f)} × ${fmt(h / u.f)} ${u.abbr}${note}`;
     return `<g transform="translate(${x + 8 / z} ${y + 8 / z}) scale(${1 / z})"><rect rx="4" width="${t.length * 6.2 + 12}" height="18" fill="rgba(40,40,40,.82)"/><text x="6" y="12.5" font-size="10.5" font-family="-apple-system, Helvetica" fill="#fff">${t}</text></g>`;
   }
   const fmt = (v) => (Math.round(v * 100) / 100).toString();
@@ -909,8 +909,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
   function updateCoords(p) {
     const u = M.measure(App.canvas());
-    const el = $('#status-coords');
-    if (el) el.textContent = `${fmt(p.x / u.f)}, ${fmt(p.y / u.f)} ${u.abbr}`;
+    Shell.pointer(`${fmt(p.x / u.f)}, ${fmt(p.y / u.f)} ${u.abbr}`);
   }
 
   /* ---------- keyboard ---------- */
@@ -936,7 +935,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if(e.key==='Escape'&&drag?.kind==='create'){drag=null;App.previewBox=null;App.ghost='';App.smartGuides=null;App.select([]);App.setTool(Tools.HOME);e.preventDefault();return;}
     const mod = e.metaKey || e.ctrlKey;
     if (e.key === ' ' && !spaceDown) { spaceDown = true; document.body.classList.add('space-pan'); e.preventDefault(); return; }
-    if (window.UI && UI.handleShortcut(e)) { e.preventDefault(); return; }
+    if (Shell.shortcut(e)) { e.preventDefault(); return; }
     if (mod || e.altKey) return;
     if (e.key === 'Escape' && App.gridCopy) { App.cancelGridCopy(); return; } if (e.key === 'Escape' && App.imagePan) { App.toggleImagePan(false); return; }
     if (e.key === 'Enter' && App.gridCopy) { e.preventDefault(); App.confirmGridCopy(); return; }
@@ -977,8 +976,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     this.doc = M.newDocument();
     this.activeLayerId = this.canvas().layers[0].id;
     if (window.native) {
-      native.onOpen(({ path, data }) => { const b = Uint8Array.from(atob(data || ''), c => c.charCodeAt(0)); return window.Documents?.ready ? Documents.open(b, path) : App.openBytes(b, path); });
-      native.onSaveBeforeClose(async () => { if (await (window.Documents?.ready ? Documents.saveAllBeforeClose() : this.saveFile())) native.closeOK(); else native.cancelClose(); });
+      native.onOpen(({ path, data }) => { const b = Uint8Array.from(atob(data || ''), c => c.charCodeAt(0)); return Shell.open(b, path); });
+      native.onSaveBeforeClose(async () => { if (await Shell.saveAll()) native.closeOK(); else native.cancelClose(); });
     } else {
       window.addEventListener('beforeunload', (e) => { if (this.dirty) { e.preventDefault(); e.returnValue = ''; } });
     }
@@ -1078,7 +1077,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
     // drag guides out of rulers
     ['#ruler-h', '#ruler-v'].forEach(sel => {
-      $(sel).addEventListener('pointerdown', (e) => {
+      $(sel)?.addEventListener('pointerdown', (e) => {
         if (e.button !== 0) return;
         const axis = sel === '#ruler-h' ? 'h' : 'v';
         App.checkpoint();
