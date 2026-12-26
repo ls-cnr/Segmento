@@ -235,7 +235,7 @@ Valgono le regole del refactoring (ANALISI_REFACTORING §10.1): fasi piccole, su
 | **F2 Immagini e ridisegno** | una sola copia di ogni immagine; ridisegno dei soli oggetti cambiati; misura ripetibile in `scripts/misura-disegno.mjs` | medio | sì | **fatta** (2026-12-26): un passo di Annulla non contiene immagini; un cambio di colore ridisegna un solo oggetto (misure nel §5) |
 | **F3 Strumenti e menu** | ogni strumento è un oggetto con il suo stato; menu composti da id di comandi | medio | sì | **fatta** (2026-12-26): un test definisce da fuori uno strumento e una voce di menu e li usa, senza toccare `app.js`, `ui.js` o `modern.js` |
 | **F4 Layout, tipi e Factory** | layout e disegno dei tipi come strategie registrate; Factory degli oggetti; Gantt, UML, profili e Mermaid diventano moduli; controllo del confine | medio | sì | **fatta** (2026-12-26): senza quei moduli il motore parte e disegna, e un test lo controlla insieme al confine |
-| **F5 Editor come oggetto** | documento, selezione, storia e strumento in un `Editor`, non più in un solo `App` globale | **alto** | in parte | schede e anteprime usano editor distinti; `inScratch` non esiste più |
+| **F5 Editor come oggetto** (rimandata, 2026-12-26) | documento, selezione, storia e strumento in un `Editor`, non più in un solo `App` globale | **alto** | in parte | schede e anteprime usano editor distinti; `inScratch` non esiste più |
 | **F6 Interfaccia fuori dal motore** | finestra, barre, pannelli e menu appartengono all'applicazione e modificano solo con comandi e transazioni | **alto** | no | il motore funziona in una pagina con la sola area di disegno |
 | **F7 Identità e cartelle** | nome, prefisso dei dati, aggiornamenti e menu nativi dalla configurazione; poi `engine/`, `modules/`, `apps/` | medio | no | una seconda applicazione vuota si installa accanto a Segmento senza toccarne i dati; i pacchetti di Segmento sono equivalenti a prima |
 | **F8 Prototipo di SegmentoMap** | §7, con un'interfaccia sua | medio | – | criteri di §7 |
@@ -260,6 +260,8 @@ Il lavoro si svolge sul branch `ottimizzazione`, con i diagrammi di ogni fase in
 - **F2 non è un prerequisito di F3–F5.** Riguarda velocità e memoria, e può scambiarsi con F3. La parte delle immagini non dipende nemmeno da F1: si può anticipare se qualcuno segnala problemi con documenti pieni di immagini.
 - **F5 è la più importante e la più costosa**, quindi viene dopo F1, F3 e F4, che la semplificano. Quando modifiche, strumenti e layout passano da pochi punti, togliere l'`App` globale significa cambiare quei punti, non 39 moduli.
 - **F6 si appoggia a F5,** ma ne bastano i primi tre passi (F5a–F5c): vedi [ANALISI_EDITOR.md](ANALISI_EDITOR.md), con diagrammi, rischi e vantaggi.
+
+**Aggiornamento del 2026-12-26.** F1–F4 escono con la 2.0.1. F5 è rimandata: SegmentoMap ha la sua pagina e quindi la sua `App`, e non ha bisogno di più editor insieme. F6 non la richiede e si fa insieme al prototipo (F8), che mostra dove passa il confine; poi F7.
 
 **Dopo F4 ci si ferma a valutare:** fino a lì ogni fase serve comunque a Segmento. F5–F7 si affrontano se SegmentoMap è confermato.
 

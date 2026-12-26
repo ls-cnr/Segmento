@@ -1,5 +1,7 @@
 # F5: da una sola `App` a un Editor per documento
 
+> **Decisione (2026-12-26):** F5 è rimandata; si prosegue con F6 insieme al prototipo di SegmentoMap.
+
 Spiegazione e valutazione della fase F5 del [piano](ANALISI_DUE_PRODOTTI.md) (§8). È una proposta: il codice non è cambiato. Misure del 2026-12-26 sul ramo `ottimizzazione`, dopo F4. I diagrammi sono fatti in Segmento; accanto a ogni SVG c'è il suo `.oc`.
 
 ## 1. Com'è oggi
@@ -22,7 +24,7 @@ Poiché di `App` ce n'è una sola, chi ha bisogno di un secondo documento deve *
 Ogni campo dimenticato è un difetto. È già successo due volte:
 
 1. **Annulla faceva sparire il disegno** dopo un'anteprima, a storia piena (corretto in F0).
-2. **Il gruppo in modifica si perde cambiando scheda:** `focusGroup` non è fra i 17 campi. Tornando alla scheda si è fuori dal gruppo. Verificato oggi, piccolo e non ancora corretto.
+2. **Il gruppo in modifica si perde cambiando scheda:** `focusGroup` non è fra i 17 campi. Tornando alla scheda si è fuori dal gruppo. Corretto nella 2.0.1 aggiungendo il campo che mancava.
 
 ## 2. Che trasformazione è
 
