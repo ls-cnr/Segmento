@@ -14,7 +14,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 (function(){
   const A=App,M=Model,R=Render,I=Icons,$=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
   // the layout operations as tiles of the command bar: their icons, and their names without the leading sign
-  const LB_ICON={'add-node':'plus','add-child':'addChild','add-sibling':'addSibling','lane-add':'lane','pool-add':'lanes','pool-remove':'poolOff','compact':'compact','branch-axis':'branchAxis','collapse':'collapse','lane-detach':'laneDetach','gantt-task':'ganttTask','gantt-summary':'ganttSummary','gantt-milestone':'ganttMilestone','gantt-excel':'ganttExcel','mermaid':'mermaid','gantt-collapse':'collapse'};
+  const LB_ICON={'add-node':'plus','add-child':'addChild','add-sibling':'addSibling','lane-add':'lane','pool-add':'lanes','pool-remove':'poolOff','compact':'compact','branch-axis':'branchAxis','collapse':'collapse','lane-detach':'laneDetach','mermaid':'mermaid','gantt-collapse':'collapse'};
   const opText=(t)=>String(t).replace(/^[＋+⇲⤒⇹]\s*/,'');
   const esc=R.esc,icon=n=>`<span class="ms" aria-hidden="true">${n}</span>`;
   const P=()=>UI.parts;
@@ -457,9 +457,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         grid:['lb.slider.grid',2,40,1,'len','lb.slider.grid.t'],minDist:['lb.slider.minDist',0,40,1,'len','lb.slider.minDist.t'],
         bendPenalty:['lb.slider.bendPenalty',0,10,.5,'','lb.slider.bendPenalty.t'],
         laneSize:['lb.slider.laneSize',40,400,10,'len','lb.slider.laneSize.t'],
-        unitWidth:['lb.slider.unitWidth',6,80,1,'pt','lb.slider.unitWidth.t'],rowHeight:['lb.slider.rowHeight',16,60,1,'pt','lb.slider.rowHeight.t'],nameWidth:['lb.slider.nameWidth',0,400,10,'pt','lb.slider.nameWidth.t'],resourceWidth:['lb.slider.resourceWidth',40,400,10,'len','lb.slider.resourceWidth.t'],
-        gap:['lb.slider.gap',0,30,1,'°','lb.slider.gap.t'],rotation:['lb.slider.rotation',-180,180,1,'°','lb.slider.rotation.t']};
-      const key=JSON.stringify([I18n.lang,layer.id,Object.fromEntries(Object.entries(L).filter(([k])=>!SLIDERS[k]&&!['origin','center','startDate','totalUnits'].includes(k)))]);
+        gap:['lb.slider.gap',0,30,1,'°','lb.slider.gap.t'],rotation:['lb.slider.rotation',-180,180,1,'°','lb.slider.rotation.t'],...Layout.of(layer).sliders};
+      const key=JSON.stringify([I18n.lang,layer.id,Object.fromEntries(Object.entries(L).filter(([k])=>!SLIDERS[k]&&!['origin','center',...(Layout.of(layer).quiet||[])].includes(k)))]);
       if(bar._key!==key){
         const focus = document.activeElement;
         const focusedCheckbox = params?.contains(focus) && focus.matches('input[type="checkbox"][data-layout-k]')
@@ -493,24 +492,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
               value: this.sliderText(L[key], unit), attrs: { value: L[key], 'data-unit': unit } };
           }),
         } }]);
-        const ganttVisibility = () => {
-          const items = ['nameCol', 'barLabels', 'resources', 'dates', 'percent'].map(property => {
-            const text = 'lb.' + property;
-            return { property, text, tooltip: text + '.t', checked: property === 'nameCol' ? L.nameCol !== false : !!L[property] };
-          });
-          return Fields.inspectorControl({ type: 'subgroup', params: {
-            title: 'lb.visibility', className: 'lb-item', fields: [
-              { type: 'checkbox/group', params: { ariaLabel: 'lb.visibilityOptions', binding: 'layout-k', items } },
-            ],
-          } });
-        };
-        const ganttPeriods = () => {
-          const periods = Gantt.MAJORS[L.unit] || Gantt.MAJORS.day;
-          return periods.map(period => {
-            const title = 'lb.major.' + period, short = 'lb.major.short.' + period;
-            return [period, periods.length === 4 && I18n.has(short) ? short : title, title, title];
-          });
-        };
         // how two lines that meet are drawn: a menu with a drawing for each choice
         const JUMPS = {
           none: '<path d="M3 9h22M14 2v14"/>',
@@ -522,20 +503,13 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           options: Object.keys(JUMPS).map(k => [k, 'lb.jumps.' + k]),
           preview: k => `<svg viewBox="0 0 28 18" width="28" height="18" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">${JUMPS[k]}</svg>` });
         // the operations are tiles like the commands above: an icon, the name without its leading sign (＋ ⇲ ⤒ ⇹)
-        const op=(o,label,title,data='')=>`<button class="cb-tile" data-layout-op="${o}" title="${esc(title)}"><span class="cb-icon" aria-hidden="true">${window.Icons[LB_ICON[o]||'dot']}</span><span class="cb-label"${data}>${esc(opText(label))}</span></button>`,sep='<span class="lb-sep"></span>';
+        const op=(o,label,title,data='')=>`<button class="cb-tile" data-layout-op="${o}" title="${esc(title)}"><span class="cb-icon" aria-hidden="true">${window.Icons[LB_ICON[o]||Commands.get('layout.'+o)?.icon||'dot']}</span><span class="cb-label"${data}>${esc(opText(label))}</span></button>`,sep='<span class="lb-sep"></span>';
         const grow=op('add-child',tr('lb.op.add-child'),tr('lb.op.add-child.t'))+op('add-sibling',tr('lb.op.add-sibling'),tr('lb.op.add-sibling.t'));
         const collapse=op('collapse',tr('lb.op.collapse'),tr('lb.op.collapse.t'),' data-collapse-label');
         const title=(name)=>`<strong class="lb-title" title="${esc(tr(L.type==='orthogonal'?'lb.title.orthogonal.t':L.type==='swimlane'?'lb.title.swimlane.t':'lb.title.tree.t'))}">${icon('schema')}${esc(tr(name))} <small>${esc(this.layerName(layer))}</small></strong>`;
-        bar.innerHTML=L.type==='gantt'
-          ? `<div class="lb-row">${title('lb.title.gantt')}`+
-            seg('unit', 'lb.label.unit', [['day',tr('lb.unit.day'),tr('lb.unit.day.t')],['week',tr('lb.unit.week'),tr('lb.unit.week.t')],['month',tr('lb.unit.month'),tr('lb.unit.month.t')]])+
-            sliderGroup('lb.gridSize', ['unitWidth','rowHeight',...(L.nameCol!==false?['nameWidth']:[])])+ganttVisibility()+
-            (L.resources?Fields.inspectorRows([numberSlider('resourceWidth', true)]):'')+
-            parameter('lb.show', 'lb.major.t', 'checkbox', 'majorOn', { text: 'lb.major', checked: L.majorOn })+
-            (L.majorOn?seg('major', 'lb.label.majorEvery', ganttPeriods(), Gantt.majorOf(L)):'')+
-            parameter('lb.label.totalUnits', 'lb.totalUnits.t', 'number/single', 'totalUnits', { min: 1, max: 2000, step: 1, unit: tr('lb.totalUnits.' + (L.unit || 'day')), placeholderKey: 'lb.totalUnits.auto', validation: { min: 1, message: 'ins.needPositive' }, attrs: { value: +L.totalUnits || '' } })+
-            parameter('lb.label.startDate', 'lb.startDate.t', 'date', 'startDate', { optional: true, attrs: { value: L.startDate || '' } })+'</div>'+
-            `<div class="lb-row lb-ops">${op('gantt-task',tr('gantt.add.task'),tr('gantt.add.task.t'))+op('gantt-summary',tr('gantt.add.summary'),tr('gantt.add.summary.t'))+op('gantt-milestone',tr('gantt.add.milestone'),tr('gantt.add.milestone.t'))+sep+op('gantt-collapse',tr('gantt.collapse'),tr('gantt.collapse.t'),' data-gantt-collapse-label')+sep+op('gantt-excel',tr('gantt.excel.short'),tr('gantt.excel.t'))}</div>`
+        const kit={L,seg,sliderGroup,parameter,numberSlider,title,op,sep};
+        const own=Layout.of(layer).params;
+        bar.innerHTML=own?own(L,kit)
           : L.type==='swimlane'
           ? `<div class="lb-row">${title('lb.title.swimlane')}`+
             (L.kind==='script'?'':seg('kind', 'lb.label.diagram', [['activity',tr('lb.kind.activity'),tr('lb.kind.activity.t')],['sequence',tr('lb.kind.sequence'),tr('lb.kind.sequence.t')]]))+
@@ -578,7 +552,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         }
       }
       const pr=params||bar;
-      if (L.type === 'gantt') Fields.syncDate($('[data-date-input][data-layout-k="startDate"]', pr), L.startDate || '');
+      Layout.of(layer).sync?.(pr, L);
       for (const range of $$('input:is([data-layout-k], [data-layout-range])[type="range"]', pr)) {
         const key = range.dataset.layoutRange ?? range.dataset.layoutK;
         const value = A.layoutParamTarget(layer, key).value ?? L[key];

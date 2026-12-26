@@ -10,7 +10,8 @@ Segmento is distributed WITHOUT ANY WARRANTY; without even the implied warranty
 of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 */
 
-/* Segmento — complex objects: kinds, hosts, creation and conversion, the layout bar, swimlanes, new parents.
+/* Segmento — complex objects: hosts, creation and conversion, the layout bar, swimlanes, new parents. Their kinds
+ * are registered (Kinds.diagram): what only one of them does is in its module, asked with App.hook.
  * Part of the App object (js/app.js): these methods were in js/app.js until the refactoring split it by domain
  * (docs/ANALISI_REFACTORING.md §10, phase C6). Loaded right after js/app.js. */
 (function () {
@@ -26,13 +27,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       Layout.inDiagram = (o) => !!this.diagramOf(o);
       for (const l of this.diagramHosts()) { // only complex objects have an automatic layout
         if (!Layout.config(l)) { delete this._layoutSigs[l.id]; continue; }
-        if (this.isClassDiagram(l)) this.umlEnforce(l);
-        if (this.isSequenceDiagram(l)) this.seqEnforce(l);
-        if (this.isScript(l)) this.scriptEnforce(l);
+        this.hook(l, 'enforce', l); // the rules of its kind (UML, messages, a profile)
         const sig = Layout.signature(l);
         if (this._layoutSigs[l.id] === sig) continue;
         Layout.apply(l);
-        if (this.isScript(l)) this.scriptReadBack(l);
+        this.hook(l, 'settle', l);
         this._layoutSigs[l.id] = Layout.signature(l);
       }
       if (this.selection.some(id => this.find(id)?.layoutHidden)) this.selection = this.selection.filter(id => !this.find(id)?.layoutHidden);
@@ -45,9 +44,16 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
      * A group with a layout of its own ({ id, parent, name, layout }) is a diagram placed among the other objects of a
      * layer. The layout engine sees it through a host: an object shaped like a layer whose objects are the group's
      * members (host.diagram is the group, host.layer the layer it lives in). */
-    DIAGRAM_KINDS: Object.defineProperties({}, Object.fromEntries(['hierarchical', 'radial', 'orthogonal', 'class', 'activity', 'sequence', 'gantt', 'script'].map(k => [k, { enumerable: true, get: () => tr('diagram.kind.' + k) }]))),
     diagramLabel(k) { return I18n.has('diagram.kind.' + k) ? tr('diagram.kind.' + k) : k; },
-    diagramKind(L) { return L ? L.kind === 'script' ? 'script' : (L.type === 'swimlane' ? (L.kind === 'sequence' ? 'sequence' : 'activity') : L.type === 'orthogonal' && L.kind === 'class' ? 'class' : L.type) : null; },
+    diagramKind(L) { return L ? Kinds.diagramOf(L)?.name || L.type : null; },
+    // Asks the module of a complex object (Kinds.diagram, js/kinds.js): undefined when it has nothing to say.
+    hook(h, name, ...args) { const D = h && Kinds.diagramOf(h.layout); return D && D[name] ? D[name].apply(this, args) : undefined; },
+    // … and every module, when the object is not known yet: the first answer.
+    anyHook(name, ...args) { for (const D of Kinds.diagrams()) { const r = D[name] && D[name].apply(this, args); if (r) return r; } return null; },
+    // A part whose text comes from the rules of its complex object (a node or relation of a Script).
+    typedPart(o) { return !!this.anyHook('typed', o); },
+    typeNew(h, o, src) { this.hook(h, 'typeNew', h, o, src); },
+    hostOf(o) { const g = o && this.diagramOf(o); return g ? this.host(g.id) : null; },
     diagramOf(o, c = this.canvas()) { const g = o && o.group ? M.groupById(c, o.group) : null; return g && g.layout ? g : null; },
     host(gid, c = this.canvas()) {
       const g = M.groupById(c, gid); if (!g || !g.layout) return null;
@@ -100,78 +106,28 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // A new complex object at p, with a few shapes to start from; it is selected.
     createDiagram(kind, p) {
       const layer = this.writableLayer(); if (!layer || !this.DIAGRAM_KINDS[kind] || !window.Layout) return null;
-      // a Script starts from the profile of a service architecture: the library that reads it first
-      if (kind === 'script' && !window.YAML) { Profile.load().then(() => this.createDiagram(kind, p), (e) => this.toast ? this.toast(e.message) : alert(e.message)); return null; }
+      const D = Kinds.diagram(kind);
+      // a kind that needs a library first (a Script, the one that reads its profile)
+      if (D.ready && !D.ready()) { D.load().then(() => this.createDiagram(kind, p), (e) => this.toast ? this.toast(e.message) : alert(e.message)); return null; }
       this.checkpoint();
       const c = this.canvas(), gid = M.uid();
-      let type = kind === 'activity' || kind === 'sequence' ? 'swimlane' : kind === 'class' ? 'orthogonal' : kind;
-      let L;
-      if (kind === 'script') {
-        const source = typeof p.source === 'string' ? p.source : Profile.template(), res = Profile.parse(source);
-        L = { ...this.scriptLayout(null, res, source), origin: { x: Math.round(p.x), y: Math.round(p.y) } };
-        type = L.type;
-      } else L = { ...Layout.defaultsFor(type), type, origin: { x: Math.round(p.x), y: Math.round(p.y) } };
-      if (type === 'swimlane' && kind !== 'script') L.kind = kind;
-      if (kind === 'class') L.kind = kind;
+      const origin = { x: Math.round(p.x), y: Math.round(p.y) };
+      const L = D.layout ? { ...D.layout.call(this, p), origin } : { ...Layout.defaultsFor(D.type), type: D.type, origin };
+      if (D.sub) L.kind = kind;
       (c.groups = c.groups || []).push({ id: gid, parent: null, name: this.DIAGRAM_KINDS[kind], layout: L });
       const put = (o) => { o.group = gid; layer.objects.push(o); return o; };
       const node = (x, y, text) => { const o = this.makeShape(p.x + x, p.y + y, 100, 50); o.text = text; return put(o); };
       const link = (a, b) => put(this.makeLine(M.center(a), M.center(b), a.id, b.id));
-      const SP = kind === 'script' ? Profile.parse(L.profile.source).profile : null;
-      if (SP && SP.sample && SP.sample.nodes.length) { // the profile's own starting diagram
-        const h = this.host(gid), made = {};
-        // a value may be given per language ({ en: …, it: … })
-        const loc = (a) => Object.fromEntries(Object.entries(a || {}).map(([k, v]) => [k, v && typeof v === 'object' && !Array.isArray(v) && ('en' in v || 'it' in v) ? (v[I18n.lang] ?? v.en ?? v.it) : v]));
-        // lanes: made from the nodes when the profile says which attribute picks the lane (lane_by), three otherwise
-        if (type === 'swimlane' && !(SP.layout && SP.layout.lane_by)) for (let i = 0; i < 3; i++) { const hd = this.laneHeader(tr('diagram.lane', { n: i + 1 })); Object.assign(hd, { layoutOrder: i, x: p.x + i * 200, y: p.y, w: 200, h: 40 }); put(hd); }
-        for (const n of SP.sample.nodes) {
-          const o = put(this.makeShape(p.x + n.at[0], p.y + n.at[1], 120, 60));
-          o.pattrs = { ...Profile.defaults(SP.nodes[n.type]), ...loc(n.attrs) };
-          this.scriptTypeShape(h, SP, o, n.type);
-          o.pattrs = { ...o.pattrs, ...loc(n.attrs) };
-          if (n.size) { o.w = n.size[0]; o.h = n.size[1]; }
-          const T = SP.nodes[n.type]; if (T && T.text) { o.text = Profile.render(T.text, o.pattrs); o._ptext = o.text; }
-          made[n.id] = o;
-        }
-        for (const e of SP.sample.edges) for (const t of e.to) {
-          const a = made[e.from], b = made[t]; if (!a || !b) continue;
-          const E = SP.edges[e.type], l = link(a, b); l.ptype = e.type; l.pattrs = { ...Profile.defaults(E), ...loc(e.attrs) };
-          if (E.label) l.text = Profile.render(E.label, l.pattrs);
-        }
-      } else if (SP) { // a node of the first type that starts a tree relation, and two of the types it leads to
-        const h = this.host(gid), tree = Object.values(SP.edges).find(e => e.role === 'tree' && e.from.length && e.to.length) || Object.values(SP.edges).find(e => e.from.length && e.to.length);
-        const typed = (type, x, y) => { const o = put(this.makeShape(p.x + x, p.y + y, 120, 60)); this.scriptTypeShape(h, SP, o, type); return o; };
-        if (type === 'swimlane') for (let i = 0; i < 3; i++) { const hd = this.laneHeader(tr('diagram.lane', { n: i + 1 })); Object.assign(hd, { layoutOrder: i, x: p.x + i * 200, y: p.y, w: 200, h: 40 }); put(hd); }
-        if (tree) {
-          const r = typed(tree.from[0], 0, 0), kids = [tree.to[0], tree.to[1] || tree.to[0]];
-          kids.forEach((t, i) => { const k = typed(t, i * 160, 140), l = link(r, k); l.ptype = tree.name; l.pattrs = Profile.defaults(tree); if (tree.label) l.text = Profile.render(tree.label, l.pattrs); });
-        } else if (SP.concrete.length) typed(SP.concrete[0], 0, 0);
-      } else if (type === 'swimlane') {
-        for (let i = 0; i < 3; i++) { const h = this.laneHeader(tr('diagram.lane', { n: i + 1 })); Object.assign(h, { layoutOrder: i, x: p.x + i * 200, y: p.y, w: 200, h: 40 }); put(h); }
-      } else if (kind === 'gantt') { // a summary with two tasks and a milestone (docs/ANALISI_GANTT.md)
-        const el = (k, text, g) => { const o = put(this.ganttElement(k, 0, 0)); o.text = text; Object.assign(o.gantt, g); return o; };
-        const s = el('summary', tr('diagram.gantt.project'), { order: 0 });
-        const a = el('task', tr('diagram.gantt.analysis'), { parent: s.id, order: 0, start: 0, duration: 3, progress: 100 });
-        const d = el('task', tr('diagram.gantt.development'), { parent: s.id, order: 1, start: 3, duration: 5, progress: 40 });
-        const m = el('milestone', tr('diagram.gantt.release'), { parent: s.id, order: 2, start: 8 });
-        for (const [p, q] of [[a, d], [d, m]]) put(this.makeLine(M.center(p), M.center(q), p.id, q.id)).ganttDep = 'FS';
-        L.totalUnits = 10; // the «Project length» field shows the length of the grid, not 0
-      } else if (kind === 'class') { // two classes, one attribute and one operation each, and an association between them
-        const x = Math.round(p.x / 10) * 10, y = Math.round(p.y / 10) * 10;
-        const a = put(this.umlClass(x, y, { name: tr('diagram.uml.classA'), attrs: '-id : Integer', ops: '+ operation() : void' }));
-        const b = put(this.umlClass(x + 260, y, { name: tr('diagram.uml.classB'), attrs: '-id : Integer', ops: '+ operation() : void' }));
-        link(a, b).umlRel = 'association';
-      } else if (type === 'orthogonal') {
-        const a = node(0, 0, tr('diagram.sample.a')), b = node(220, 0, tr('diagram.sample.b')); link(a, b);
-      } else {
-        const r = node(0, 0, tr(type === 'radial' ? 'diagram.sample.center' : 'diagram.sample.root'));
-        (type === 'radial' ? ['one', 'two', 'three', 'four'].map(k => tr('diagram.sample.' + k)) : [1, 2].map(n => tr('diagram.sample.child', { n }))).forEach((t, i) => link(r, node(i * 120, 120, t)));
-      }
+      D.create.call(this, { p, L, gid, put, node, link });
       this.selection = this.host(gid).objects.map(o => o.id);
       this.changed();
       this.selection = this.host(gid).objects.map(o => o.id); // with the parts the layout made (lanes from the nodes)
       this.changed();
       return gid;
+    },
+    // The three lanes an Activity or a Sequence starts with.
+    startLanes(p, put) {
+      for (let i = 0; i < 3; i++) { const h = this.laneHeader(tr('diagram.lane', { n: i + 1 })); Object.assign(h, { layoutOrder: i, x: p.x + i * 200, y: p.y, w: 200, h: 40 }); put(h); }
     },
     // fn() run in a scratch document (made, laid out and drawn by the app as usual) without touching the real one: its
     // history, edited state and view come back as they were. For the Mermaid import (js/mermaid.js) and the pictures of
@@ -193,7 +149,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // The picture of a metamodel's starting diagram (its sample), for the Model tool's list: the diagram is made and
     // laid out in a scratch document, drawn to SVG, and the real document comes back untouched (history, edited state).
     async diagramPreview(source, pfx = 'pv-', kind = 'script') {
-      if (!window.YAML) await Profile.load();
+      { const D = Kinds.diagram(kind); if (!D) return ''; if (D.ready && !D.ready()) await D.load(); }
       return this.inScratch(() => {
         if (!this.createDiagram(kind, { x: 40, y: 40, source })) return '';
         const c = this.canvas(), body = R.canvasSVG(c, { noBackground: true, pfx, zoom: 1 });
@@ -220,162 +176,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       this.selection = h.objects.map(o => o.id);
       this.changed(); return true;
     },
-    isGantt(h) { return !!(h && h.layout && h.layout.type === 'gantt'); },
-    // A new element of a Gantt: its kind, its look (a task light, a summary dark, a milestone a black diamond)
-    ganttElement(kind, x, y) {
-      const o = this.makeShape(x, y, 72, 14);
-      o.gantt = { kind, start: 0, duration: kind === 'milestone' ? 0 : 1, progress: 0, order: 0 };
-      o.text = ''; o.radius = kind === 'milestone' ? 0 : 3;
-      const look = { task: ['#d6e6ff', '#3a5a8c'], summary: ['#3a5a8c', '#24406b'], milestone: ['#1d1d1f', '#1d1d1f'] }[kind];
-      o.fill = { ...o.fill, type: 'solid', color: look[0] }; o.stroke = { ...o.stroke, color: look[1], width: 1 };
-      if (kind === 'milestone') o.shape = 'Diamond';
-      o.font = { ...o.font, bold: false }; // in the column of the names a summary is bold anyway
-      return o;
-    },
-    isSequenceDiagram(h) { return !!(h && h.layout && h.layout.type === 'swimlane' && h.layout.kind === 'sequence'); },
-    // The sequence diagram a message belongs to.
-    // The end of a message dragged in a sequence diagram (js/interact/edit.js): dropped on the lifeline of another
-    // object, or (for a destruction) on one of its activations, it destroys that object there. true when handled.
-    seqDropEnd(o, p) {
-      const A0 = this.find(o.from), sd = A0 && this.sequenceDiagramOf(A0); if (!sd || !A0.layoutPos || A0.layoutLane) return false;
-      const t = o.to && this.find(o.to), vert = sd.layout.orient !== 'horizontal', g = Layout.lanes(sd); if (!g) return false;
-      let lane = g.lanes.find(ln => ln.id !== A0.layoutLaneId && (vert ? Math.abs(p.x - ln.line.x1) <= 10 && p.y >= ln.line.y1 && p.y <= ln.line.y2 + 30 : Math.abs(p.y - ln.line.y1) <= 10 && p.x >= ln.line.x1 && p.x <= ln.line.x2 + 30));
-      // on an activation: an ordinary message attaches to it; a destruction destroys its object
-      if (t && !t.layoutLane) { if (o.seqMsg !== 'destroy' || !t.layoutLaneId || t.layoutLaneId === A0.layoutLaneId) return false; lane = g.lanes.find(ln => ln.id === t.layoutLaneId); }
-      if (!lane) return false;
-      o.to = lane.id; o.seqMsg = 'destroy'; delete o.toMagnet;
-      o.layoutMsgAt = Math.max(0, Math.min(vert ? A0.h : A0.w, vert ? p.y - A0.y : p.x - A0.x));
-      o.points = [o.points[0], o.points[o.points.length - 1]];
-      return true;
-    },
-    sequenceDiagramOf(o) { const g = this.diagramOf(o), h = g && this.host(g.id); return this.isSequenceDiagram(h) ? h : null; },
-    // The kind a message of a sequence diagram must have: create to the head of an object, self between two
-    // activations of the same lifeline, otherwise the one chosen (sync when none). null: not a message.
-    seqKindOf(l) {
-      const a = this.find(l.from), b = this.find(l.to);
-      if (l.type !== 'line' || !a || !b || a === b || Layout.isHeader(a)) return null;
-      if (Layout.isHeader(b)) return b.layoutLane === 'lane' && a.layoutLaneId !== b.id ? (l.seqMsg === 'destroy' ? 'destroy' : 'create') : null; // to the head: creation; to the lifeline: destruction
-      if (a.layoutLaneId === b.layoutLaneId) return 'self';
-      if (['sync', 'async', 'reply', 'destroy'].includes(l.seqMsg)) return l.seqMsg;
-      if (l.seqMsg) return 'sync';
-      return l.head === 'openArrow' ? (l.stroke && l.stroke.pattern === 'dash' ? 'reply' : 'async') : 'sync'; // drawn before the kinds
-    },
-    // Every message shows its kind: head, dashes, and «create» / «destroy» above its label.
-    seqEnforce(h) {
-      for (const l of h.objects) {
-        const k = l.type === 'line' ? this.seqKindOf(l) : null;
-        if (!k) { if (l.seqMsg) delete l.seqMsg; continue; }
-        const r = M.SEQ_MSGS[k];
-        l.seqMsg = k; l.head = r.head; l.tail = 'none';
-        if (!l.stroke || l.stroke.pattern !== r.pattern) l.stroke = { ...l.stroke, pattern: r.pattern };
-        const bare = String(l.text || '').replace(/^«(create|destroy)»\s*/, '');
-        const text = r.stereo ? (bare ? r.stereo + '\n' + bare : r.stereo) : bare;
-        if ((l.text || '') !== text) l.text = text;
-      }
-    },
-    ganttOf(o) { const h = o && this.autoLayer(o); return this.isGantt(h) ? h : null; },
-    // Closes or opens a summary of a Gantt (its triangle, the command bar's Close/Open)
-    ganttToggle(id) {
-      const o = this.find(id); if (!o || !o.gantt || Gantt.kindOf(o) !== 'summary') return;
-      const h = this.ganttOf(o); if (!h || h.locked) return;
-      this.checkpoint(); o.gantt.collapsed = !o.gantt.collapsed; if (!o.gantt.collapsed) delete o.gantt.collapsed;
-      this.changed();
-    },
-    // + Task, + Summary, + Milestone: a new element after the selected one (Gantt.placeNew), selected
-    ganttAdd(kind) {
-      const h = this.workingLayoutLayer(); if (!this.isGantt(h) || h.locked) return;
-      const sel = this.selectedObjects().filter(o => o.gantt && o.type !== 'line');
-      this.checkpoint();
-      const at = Gantt.placeNew(h, sel.length === 1 ? sel[0] : null), o = this.ganttElement(kind, 0, 0);
-      o.text = tr('gantt.new.' + kind);
-      Object.assign(o.gantt, { order: at.order, start: at.start }); if (at.parent) o.gantt.parent = at.parent;
-      if (kind === 'task') o.gantt.duration = 2;
-      const ref = this.find(h.objects.find(x => x.gantt)?.id); if (ref) o.font = M.clone(ref.font);
-      this.addObject(o, h); this.selection = [o.id]; this.changed();
-    },
-    // Start, duration or progress of an element of a Gantt, from the inspector (a summary's are derived)
-    setGanttField(o, k, v) {
-      if (!o || !o.gantt || this.isLocked(o) || !this.ganttOf(o) || Gantt.kindOf(o) === 'summary' || !['start', 'duration', 'progress'].includes(k)) return;
-      let n = Math.round(+v); if (!Number.isFinite(n)) return;
-      n = k === 'progress' ? Math.max(0, Math.min(100, n)) : k === 'duration' ? Math.max(Gantt.kindOf(o) === 'task' ? 1 : 0, n) : Math.max(0, n);
-      if (n === +o.gantt[k]) { this.changed(); return; }
-      this.checkpoint(); o.gantt[k] = n; this.changed();
-    },
-    // «Export as Excel»: the working Gantt (or the one of the selection) as an .xlsx table, downloaded
-    async ganttExcel() {
-      const h = this.workingLayoutLayer && this.workingLayoutLayer();
-      if (!this.isGantt(h) || !window.GanttXlsx) return null;
-      const data = await GanttXlsx.build(h), base = String(h.name || this.doc.title || 'Gantt').replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'Gantt';
-      this.download(base + '.xlsx', data, GanttXlsx.MIME);
-      return data;
-    },
-    // «Mermaid»: the working complex object (or the one of the selection) as Mermaid text, downloaded as .mmd
-    mermaidExport() {
-      const h = this.workingLayoutLayer && this.workingLayoutLayer();
-      const text = h && window.MermaidIO && MermaidIO.write && MermaidIO.write(h); if (!text) return null;
-      const base = String(h.name || this.doc.title || 'Diagram').replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'Diagram';
-      this.download(base + '.mmd', text, 'text/plain;charset=utf-8');
-      return text;
-    },
-    // A press on a name in the column of a Gantt: selects its element; a second press soon after edits the name (the
-    // first redraws the name, so the browser sends no dblclick). The press must not take the focus from the editor.
-    ganttNameClick(id, e) {
-      const o = this.find(id), h = o && this.ganttOf(o); if (!o || !h) return;
-      const last = this._ganttNameClick, now = performance.now(); this._ganttNameClick = { id: o.id, t: now };
-      if (last && last.id === o.id && now - last.t < 450) { e.preventDefault(); this._ganttNameClick = null; this.beginTextEdit(o); return; }
-      if (this.focusGroup !== h.id) this.enterFocus(h.id);
-      this.selection = [o.id]; this.changed();
-    },
-    // The name of an element of a Gantt (the inspector's Name field); one line
-    setGanttName(o, v) {
-      if (!o || !o.gantt || this.isLocked(o) || !this.ganttOf(o)) return;
-      const t = String(v || '').replace(/\s*\n\s*/g, ' ').trim(); if (t === (o.text || '')) return;
-      this.checkpoint(); o.text = t; this.changed();
-    },
-    // The resources assigned to an element of a Gantt: a list of names, without repeats
-    setGanttResources(o, list) {
-      if (!o || !o.gantt || o.gantt.kind !== 'task' || this.isLocked(o) || !this.ganttOf(o)) return;
-      const r = [...new Set((list || []).map(x => String(x).trim()).filter(Boolean))];
-      if (JSON.stringify(r) === JSON.stringify(o.gantt.resources || [])) return;
-      this.checkpoint(); if (r.length) o.gantt.resources = r; else delete o.gantt.resources; this.changed();
-    },
-    setGanttDep(line, k) {
-      if (!line || this.isLocked(line) || !Gantt.DEPS.includes(k) || line.ganttDep === k || !this.ganttOf(line)) return;
-      this.checkpoint(); line.ganttDep = k; this.changed();
-    },
-    setSeqMsg(line, k) {
-      if (!line || this.isLocked(line) || !['sync', 'async', 'reply', 'destroy'].includes(k)) return;
-      const now = this.seqKindOf(line); if (!now || M.SEQ_MSGS[now].auto || now === k) return;
-      const to = this.find(line.to); if (to && Layout.isHeader(to)) return; // a destruction on the lifeline stays one (redraw it to an activation for another kind)
-      this.checkpoint(); line.seqMsg = k;
-      // a destruction ends on the lifeline of the object (where the X is), not on its activation
-      if (k === 'destroy' && to && to.layoutLaneId) { const hd = this.find(to.layoutLaneId); if (hd) { line.to = hd.id; delete line.toMagnet; } }
-      this.changed();
-    },
     // The lanes of a swimlane layout as ordinary shapes, drawn as the layout draws them.
-    // What a Gantt draws by itself (frame, header, grid, ticks, column of the names) as shapes and lines of a drawing:
-    // for «Convert to Drawing» and for the .graffle export (the same picture as js/render.js ganttGrid)
-    ganttAsShapes(h) {
-      if (!this.isGantt(h) || !window.Gantt) return [];
-      const P = Gantt.picture(h), g = P.g, out = [];
-      const rect = (x, y, w, hh, fill, stroke) => { const s = this.makeShape(x, y, w, hh); s.text = ''; s.fill = fill && fill !== 'none' ? { ...s.fill, type: 'solid', color: fill } : { ...s.fill, type: 'none' }; s.stroke = stroke && stroke !== 'none' ? { ...s.stroke, color: stroke, width: 1 } : { ...s.stroke, type: 'none' }; out.push(s); return s; };
-      const seg = (x1, y1, x2, y2, color, width) => { const l = this.makeLine({ x: x1, y: y1 }, { x: x2, y: y2 }); l.stroke = { ...l.stroke, color, width, pattern: 'solid' }; l.head = 'none'; l.tail = 'none'; l.lineType = 'straight'; out.push(l); };
-      const text = (x, y, w, hh, str, font, align = 'left') => { const s = rect(x, y, w, hh, null, 'none'); s.text = str; s.font = { ...s.font, bold: false, italic: false, ...font }; s.textAlign = align; s.vAlign = 'middle'; s.wrap = false; s.margin = 0; return s; };
-      for (const r of P.rects) rect(r.x, r.y, r.w, r.h, r.fill, r.stroke);
-      for (const q of P.lines) seg(q.x1, q.y1, q.x2, q.y2, q.color, q.width);
-      for (const t of P.texts) text(t.x, t.y, t.w, t.h, t.text, t.font, t.align);
-      // the names in the bars, over the bars (the caller moves these in front)
-      if (g.barLabels) for (const r of g.rows) {
-        const o = r.o, f = o.font || {}, size = Math.min(+f.size || 12, g.R * .6), name = String(o.text || '').split('\n')[0]; if (!name) continue;
-        const font = { family: f.family || 'Helvetica', size, bold: r.kind === 'summary' || !!f.bold, italic: !!f.italic };
-        const pad = r.summary && o.w >= 14 ? 16 : 4, w = R.measureText ? R.measureText(name, font).width : name.length * size * .55, inside = r.kind !== 'milestone' && w + pad + 4 <= o.w;
-        text(inside ? o.x + pad : o.x + o.w + 5, r.y, Math.max(w + 6, 20), g.R, name, { ...font, color: inside && r.kind === 'summary' ? '#ffffff' : (f.color || '#1d1d1f') }).layoutFront = true;
-      }
-      return out;
-    },
-
     lanesAsShapes(h) {
-      if (this.isGantt(h)) return this.ganttAsShapes(h);
+      const S = Layout.of(h); if (S?.asShapes) return S.asShapes(h);
       const g = window.Layout && Layout.lanes(h); if (!g) return [];
       const col = (o) => o.stroke && o.stroke.type !== 'none' ? o.stroke.color : '#9aa3b2', sw = (o) => Math.max(1, (o.stroke && o.stroke.width) || 1);
       const tint = (o) => { // the header's colour at 18%, over white
@@ -404,7 +207,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // The whole complex object moves: its origin (or, for a free graph, its shapes).
     shiftDiagram(h, dx, dy) {
       const L = h.layout;
-      if (L.type === 'orthogonal') this.shiftFreeGraph(h, dx, dy);
+      if (Layout.of(h)?.free) this.shiftFreeGraph(h, dx, dy);
       else if (L.origin) L.origin = { x: L.origin.x + dx, y: L.origin.y + dy };
       if (L.center) L.center = { x: L.center.x + dx, y: L.center.y + dy };
     },
@@ -420,7 +223,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // Move a complex object by (dx, dy) from where a drag found it (start: its origin then): the layout keeps its shape.
     shiftHost(h, start, dx, dy, applied) {
       const L = h.layout;
-      if (Layout.config(h).type === 'orthogonal') {
+      if (Layout.of(h).free) {
         const ddx = dx - applied.x, ddy = dy - applied.y;
         this.shiftFreeGraph(h, ddx, ddy);
         if (L.center) L.center = { x: L.center.x + ddx, y: L.center.y + ddy };
@@ -444,12 +247,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     laidOut(o) {
       const l = this.autoLayer(o); if (!l) return false;
       const L = Layout.config(l);
-      if (L.type === 'orthogonal') return o.type === 'line' && Layout.graph(l).edges.includes(o); // free graph: the shapes are the user's, the lines the layout's
-      if (L.type === 'gantt') return o.type === 'line' && !!o.ganttDep; // the elements are moved and stretched by hand, the Gantt puts them on the grid; the dependencies are its
-      if (L.type === 'swimlane') { // the nodes move by hand inside their lanes; the headers are placed by the layout
-        if (o.type === 'line') return (L.kind === 'sequence' || L.routing === 'orthogonal') && Layout.graph(l).edges.includes(o);
-        return Layout.isHeader(o);
-      }
+      const S = Layout.of(l); if (S.owns) return S.owns(o, l, L);
       return o.type === 'line' ? Layout.graph(l).edges.includes(o) : Layout.graph(l).ids.has(o.id);
     },
     // The layer the layout bar works on: the one of the selection, or the drawing layer when nothing is selected.
@@ -487,7 +285,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (k === 'startDate') v = /^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? String(v) : '';
       if (['span', 'rotation'].includes(k)) v = +v || 0;
       const t = this.layoutParamTarget(layer, k);
-      this.checkpoint(); t.obj[t.key] = v; this.changed();
+      this.edit(() => { t.obj[t.key] = v; });
     },
     // Swimlanes: the first lanes of a layer, over the shapes already there (each joins the lane above it)
     laneHeader(text, src) {
@@ -587,21 +385,20 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     layoutNode() { const l = this.workingLayoutLayer(), sel = this.selectedObjects(); return l && sel.length === 1 && Layout.graph(l).ids.has(sel[0].id) ? sel[0] : null; },
     layoutOp(op) {
       const layer = this.workingLayoutLayer(); if (!layer || layer.locked) return;
-      if (Layout.config(layer).type === 'orthogonal' && op === 'add-node') {
-        const G = Math.max(1, +Layout.config(layer).grid || 10), src = this.selectedObjects().find(o => Layout.graph(layer).ids.has(o.id)), nodes = Layout.graph(layer).nodes;
-        const o = this.isClassDiagram(layer) ? this.umlClass(0, 0) // a class diagram: a new class
-          : this.makeShape(0, 0, src ? src.w : 120, src ? src.h : 60, 'shape', src ? { shape: src.shape, fill: M.clone(src.fill), stroke: M.clone(src.stroke), font: M.clone(src.font), radius: src.radius } : {});
-        if (o.uml && src) { o.font = M.clone(src.font); o.stroke = M.clone(src.stroke); o.fill = M.clone(src.fill); this.fitUml(o); }
+      if (Layout.of(layer).free && op === 'add-node') {
+        const G = Layout.step(layer), src = this.selectedObjects().find(o => Layout.graph(layer).ids.has(o.id)), nodes = Layout.graph(layer).nodes;
+        const o = this.hook(layer, 'newNode', src) // a node of its kind (a class)
+          || this.makeShape(0, 0, src ? src.w : 120, src ? src.h : 60, 'shape', src ? { shape: src.shape, fill: M.clone(src.fill), stroke: M.clone(src.stroke), font: M.clone(src.font), radius: src.radius } : {});
         const b = nodes.length ? M.bbox(nodes, this.find) : null;
         o.x = src ? src.x + src.w + 6 * G : b ? b.x + b.w + 6 * G : 80; o.y = src ? src.y : b ? b.y : 80;
         const hit = () => nodes.some(n => o.x < n.x + n.w + 2 * G && o.x + o.w + 2 * G > n.x && o.y < n.y + n.h + 2 * G && o.y + o.h + 2 * G > n.y);
         while (hit()) o.y += o.h + 4 * G;
         this.checkpoint(); this.addObject(o, layer);
         if (src) this.addObject(this.makeLine(M.center(src), M.center(o), src.id, o.id), layer);
-        this.scriptTypeNew(layer, o, src);
+        this.typeNew(layer, o, src);
         this.selection = [o.id]; this.changed(); return;
       }
-      if (Layout.config(layer).type === 'swimlane') { this.checkpoint(); const from = this.layoutNode(), made = this.swimOp(layer, op); if (made) { this.scriptTypeNew(layer, made, from); this.selection = [made.id]; } this.changed(); return; }
+      if (Layout.of(layer).lanes) { this.edit(() => { const from = this.layoutNode(), made = this.swimOp(layer, op); if (made) { this.typeNew(layer, made, from); this.selection = [made.id]; } }); return; }
       const n = this.layoutNode(), sel = this.selectedObjects();
       const like = (src) => this.makeShape(0, 0, src ? src.w : 120, src ? src.h : 60, 'shape', src ? { shape: src.shape, fill: M.clone(src.fill), stroke: M.clone(src.stroke), font: M.clone(src.font), radius: src.radius } : {});
       const at = (src) => src ? { x: src.x, y: src.y } : (() => { const b = M.bbox(Layout.graph(layer).nodes, this.find); return b ? { x: b.x + b.w + 40, y: b.y } : { x: 80, y: 80 }; })();
@@ -659,7 +456,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           break;
         }
       }
-      if (created) { this.scriptTypeNew(layer, created, n); this.selection = [created.id]; } // selected, not in text editing: the structure can grow at once
+      if (created) { this.typeNew(layer, created, n); this.selection = [created.id]; } // selected, not in text editing: the structure can grow at once
       this.changed();
     },
     // Drag and drop in a hierarchical layout: the node becomes a child of the target (its line from the parent moves).
@@ -673,20 +470,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // own that builds the tree, or a rule the new relation would break ('' if it may).
     layoutDropBlock(o, target, asSibling = false) {
       // a tree has a single root: nothing goes beside it
-      if (asSibling && target && this.autoLayer(o) && !Layout.parents(this.autoLayer(o), target.id).length && ['hierarchical', 'radial'].includes(Layout.config(this.autoLayer(o)).type)) return tr('layout.noSecondRoot');
-      const layer = target && this.autoLayer(o), h = layer && this.scriptOf(o); if (!h || !o.ptype) return '';
-      const P = this.scriptP(h), parent = asSibling ? Layout.parents(layer, target.id)[0] || null : target;
-      if (!P || !parent || !parent.ptype || parent === o) return '';
-      const tree = Profile.edgesFor(P, parent.ptype, o.ptype).filter(k => !['cross-link', 'ignore'].includes(P.edges[k].role));
-      if (!tree.length) return tr('rule.noTreeRelation', { from: Profile.typeLabel(P.nodes[parent.ptype] || { name: parent.ptype }), to: Profile.typeLabel(P.nodes[o.ptype] || { name: o.ptype }) });
-      const g = Layout.graph(layer); if (g.inc[o.id].includes(parent.id)) return '';
-      return this.scriptBlocks(parent.id, o.id);
+      if (asSibling && target && this.autoLayer(o) && !Layout.parents(this.autoLayer(o), target.id).length && Layout.of(this.autoLayer(o)).tree) return tr('layout.noSecondRoot');
+      const layer = target && this.autoLayer(o); return (layer && this.hook(this.hostOf(o), 'dropBlock', o, target, asSibling)) || '';
     },
     // A free shape (in no group) dragged over a node of a tree-shaped complex object: that object and node, or null.
     freeDropTarget(o, p) {
       if (!o || !Kinds.can(o, 'adopt')) return null; // a free shape: not a line, a text, a Computed shape, locked or in a group
       for (const h of [...this.diagramHosts()].reverse()) {
-        if (h.locked || !h.layer || h.layer.locked || h.layer.hidden || !['hierarchical', 'radial'].includes(Layout.config(h).type)) continue;
+        if (h.locked || !h.layer || h.layer.locked || h.layer.hidden || !Layout.of(h)?.tree) continue;
         const n = Layout.graph(h).nodes.find(x => x !== o && !x.layoutHidden && p.x >= x.x && p.x <= x.x + x.w && p.y >= x.y && p.y <= x.y + x.h);
         if (n) return { host: h, node: n };
       }
@@ -695,14 +486,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // A shape drawn inside a tree (hierarchical, radial) that already has its root: the last child of the nearest node,
     // never a second root. The first shape of an empty tree is its root.
     joinNearest(o, h) {
-      if (!o || o.type === 'line' || o.isText || !window.Layout || !['hierarchical', 'radial'].includes(Layout.config(h)?.type)) return;
+      if (!o || o.type === 'line' || o.isText || !window.Layout || !Layout.of(h)?.tree) return;
       const nodes = Layout.graph(h).nodes.filter(n => n.id !== o.id && !n.layoutHidden); if (!nodes.length) return;
       const c = M.center(o), dist = (n) => Math.hypot(Math.max(n.x - c.x, 0, c.x - n.x - n.w), Math.max(n.y - c.y, 0, c.y - n.y - n.h));
       const node = nodes.reduce((a, b) => dist(b) < dist(a) ? b : a), kids = Layout.children(h, node.id);
       this.addObject(this.makeLine(M.center(node), c, node.id, o.id), h);
       o.layoutOrder = Math.max(-1, ...kids.map(k => k.layoutOrder ?? 0)) + 1;
       delete node.layoutCollapsed;
-      this.scriptTypeNew(h, o, node);
+      this.typeNew(h, o, node);
     },
     // The free shape joins the complex object as the last child of the node (inside the undo step already open).
     adoptChild(o, h, node) {
@@ -713,9 +504,19 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       this.addObject(this.makeLine(M.center(node), M.center(o), node.id, o.id), h);
       o.layoutOrder = Math.max(-1, ...kids.map(k => k.layoutOrder ?? 0)) + 1;
       delete node.layoutCollapsed;
-      this.scriptTypeNew(h, o, node);
+      this.typeNew(h, o, node);
       this.selection = [o.id];
       return true;
+    },
+    // Why a line may not join two objects, by the rules of their complex object ('' if it may), and the tip that says it.
+    linkBlock(fromId, toId) { return this.anyHook('blocks', fromId, toId) || ''; },
+    // The reason a rule refuses what is being drawn, beside the cursor (e: the pointer event; null hides it).
+    ruleTip(e, msg) {
+      let tip = document.getElementById('rule-tip');
+      if (!e || !msg) { if (tip) tip.hidden = true; return; }
+      if (!tip) { tip = document.createElement('div'); tip.id = 'rule-tip'; tip.className = 'rule-tip'; tip.setAttribute('role', 'status'); document.body.append(tip); }
+      tip.textContent = msg; tip.hidden = false;
+      tip.style.left = (e.clientX + 14) + 'px'; tip.style.top = (e.clientY + 18) + 'px';
     },
     // asSibling (⌥ held while dragging): the node joins the target's parent, right after the target; with a root target it becomes a root
     layoutReparent(o, target, asSibling = false) {
@@ -730,11 +531,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (parent && !(g.inc[o.id].includes(parent.id) && only)) {
         if (line) {
           line.from = parent.id; line.points = [M.center(parent), M.center(o)]; delete line.fromMagnet;
-          const h = this.scriptOf(o), P = h && this.scriptP(h);
-          if (P && line.ptype && parent.ptype && o.ptype && !Profile.edgesFor(P, parent.ptype, o.ptype).includes(line.ptype)) {
-            const k = Profile.edgesFor(P, parent.ptype, o.ptype).find(x => !['cross-link', 'ignore'].includes(P.edges[x].role));
-            if (k) { line.ptype = k; line.pattrs = Object.fromEntries(Object.entries(line.pattrs || {}).filter(([a]) => P.edges[k].attributes[a])); }
-          }
+          this.hook(this.hostOf(o), 'relink', line, parent, o);
         }
         else this.addObject(this.makeLine(M.center(parent), M.center(o), parent.id, o.id), layer);
       } else if (!parent && line) { const rl = layer.diagram ? layer.layer : layer; rl.objects.splice(rl.objects.indexOf(line), 1); }
@@ -763,8 +560,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const node = () => App.layoutNode(), kidsOf = (n) => (n ? Layout.children(wl(), n.id).length : 0);
   const isType = (...ts) => () => { const L = wcfg(); return !!L && ts.includes(L.type); };
   const LOPS = {
-    'add-node': { applies: () => { const L = wcfg(); return !!L && (L.type === 'orthogonal' || L.type === 'swimlane'); },
-      label: () => { const L = wcfg(); return L && L.type === 'swimlane' ? (L.kind === 'sequence' ? 'lb.op.add-activation' : 'lb.op.add-activity') : L && L.kind === 'class' ? 'lb.op.add-node2' : 'lb.op.add-node'; },
+    'add-node': { applies: () => { const L = wcfg(); return !!L && !Layout.of(wl()).tree && !!Layout.of(wl()).ops?.includes('layout.add-node'); },
+      label: () => { const L = wcfg(); return L && L.type === 'swimlane' ? (L.kind === 'sequence' ? 'lb.op.add-activation' : 'lb.op.add-activity') : Kinds.diagramOf(L)?.addLabel || 'lb.op.add-node'; },
       icon: 'plus' },
     'add-child': { applies: isType('hierarchical', 'radial'), enabled: () => !!node(), icon: 'addChild' },
     'add-sibling': { applies: isType('hierarchical', 'radial'), enabled: () => { const n = node(); return !!n && Layout.parents(wl(), n.id).length > 0; }, icon: 'addSibling' },
@@ -782,15 +579,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   for (const [op, d] of Object.entries(LOPS))
     Commands.define('layout.' + op, { label: d.label || 'lb.op.' + op, group: 'structure', applies: d.applies, icon: d.icon,
       enabled: () => writable() && (!d.enabled || d.enabled()), run: () => App.layoutOp(op) });
-  const ganttSummary = () => { const s = App.selectedObjects(), o = s.length === 1 && s[0].gantt && s[0].type !== 'line' ? s[0] : null; return o && Gantt.kindOf(o) === 'summary' ? o : null; };
-  for (const k of ['task', 'summary', 'milestone']) Commands.define('layout.gantt-' + k, { label: 'gantt.add.' + k, group: 'structure', icon: 'gantt' + k[0].toUpperCase() + k.slice(1), applies: isType('gantt'), enabled: writable, run: () => App.ganttAdd(k) });
-  Commands.define('layout.mermaid', { label: 'mermaid.export', icon: 'mermaidExport', group: 'structure', applies: () => !!(window.MermaidIO && MermaidIO.exportKind && MermaidIO.exportKind(wl())), run: () => App.mermaidExport() });
-  Commands.define('layout.gantt-excel', { label: 'gantt.excel', icon: 'excelExport', group: 'structure', applies: isType('gantt'), run: () => App.ganttExcel() });
-  Commands.define('layout.gantt-collapse', { label: () => (ganttSummary()?.gantt.collapsed ? 'gantt.expand' : 'gantt.collapse'), icon: 'collapse', group: 'structure', applies: isType('gantt'),
-    enabled: () => { const sum = ganttSummary(); return writable() && !!sum && wl().objects.some(x => x.gantt && x.gantt.parent === sum.id); },
-    run: () => { const o = App.selectedObjects()[0]; if (o) App.ganttToggle(o.id); } });
-  Kinds.trait('gantttask', { match: o => !!o.gantt && o.type !== 'line' && Gantt.kindOf(o) === 'task', caps: { resizeAcross: false } })
-    .trait('ganttfixed', { match: o => !!o.gantt && o.type !== 'line' && Gantt.kindOf(o) !== 'task', caps: { resize: false } });
   Commands.define('layout.set', { label: 'layout.set', group: 'structure', run: (sel, k, v) => App.setLayoutParam(App.workingLayoutLayer(), k, v) });
   Commands.define('diagram.convert', { label: 'diagram.convert', group: 'structure', applies: () => !!App.selectedDiagram(), enabled: () => !App.selectedDiagram()?.locked, run: () => App.convertDiagram(App.selectedDiagram()) });
   Commands.decorate('diagram.editParts', { icon: 'pencil', order: 10, important: true }).decorate('diagram.exitParts', { order: 11, important: true }).decorate('diagram.convert', { order: 80, important: true });
@@ -800,42 +588,24 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   {
     const { tr, tx, ta, esc, $, $$ } = Inspector.helpers;
     const A = () => window.App, M = () => window.Model, objName = (o) => window.UI.parts.objName(o);
-    Inspector
-      // ---- a complex object: a Script shows its profile (js/profile-ui.js); Edit parts and Convert are in the command bar
-      .section('diagram', {
-        fields: [
-          { type: 'slot', bare: true, params: { className: 'script-profile', attrs: { 'data-script-profile': '', hidden: '' }, fields: [
-            { type: 'slot', bare: true, params: { className: 'sp-head', fields: [
-              { type: 'slot', bare: true, params: { tag: 'span', className: 'sp-label', text: 'script.profile' } },
-              { type: 'slot', bare: true, params: { tag: 'strong', attrs: { 'data-sp': 'name' } } },
-              { type: 'readout', bare: true, property: 'id', params: { binding: 'sp', className: 'sp-id' } },
-            ] } },
-            { type: 'slot', bare: true, params: { className: 'sp-state', attrs: { 'data-sp': 'state' } } },
-            { type: 'slot', bare: true, params: { tag: 'ul', className: 'sp-errors', attrs: { 'data-sp': 'errors' } } },
-            { label: 'script.theme', type: 'select/text', property: 'theme', className: 'sp-theme',
-              attrs: { 'data-sp': 'theme-row', hidden: '' }, params: { binding: 'sp' } },
-            // the problems of the diagram against its profile: a heading and the list, written by ProfileUI.profilePane
-            { type: 'slot', bare: true, params: { className: 'sp-problems-head', attrs: { 'data-sp': 'problems-head' } } },
-            { type: 'slot', bare: true, params: { tag: 'ul', className: 'sp-problems', attrs: { 'data-sp': 'problems' } } },
-            { type: 'slot', bare: true, params: { className: 'sp-update', attrs: { 'data-sp': 'update', hidden: '' }, fields: [
-              { type: 'readout', bare: true, property: 'update-text', params: { binding: 'sp' } },
-            ] } },
-            { type: 'slot', bare: true, params: { className: 'computed-actions', fields: [
-              { type: 'buttons/one', bare: true, property: 'script-restyle', params: {
-                binding: 'modern-action', title: 'script.restyleTitle', text: 'script.restyle', attrs: { hidden: '' },
-              } },
-            ] } },
-          ] } },
-        ],
-        update(dp) { const h = A().selectedDiagram(); if (!h) return; window.ProfileUI?.profilePane(dp, h); },
-      });
     Kinds
       // the operations of its layout are the first panel of the bar (js/commandbar.js), Convert to drawing among them
-      .bar('diagram', { shown: ['@order'], more: ['script.restyle', 'script.updateProfile', 'script.saveToLibrary', 'script.exportProfile', '@style'] })
+      .bar('diagram', { shown: ['@order'], more: ['@style'] })
       .layout('diagram', {
-        // the box of the profile only for a Script: the other complex objects have nothing to show there
-        sections: () => [...(A().isScript(A().selectedDiagram()) ? [['diagram', 'open']] : []), ['geometry', 'open'], ['stroke', 'closed'], ['fill', 'closed'], ['text', 'closed'], ['shadow', 'closed']],
+        // a kind may add its own first (a Script the box of its profile)
+        sections: () => [...(A().hook(A().selectedDiagram(), 'sections') || []), ['geometry', 'open'], ['stroke', 'closed'], ['fill', 'closed'], ['text', 'closed'], ['shadow', 'closed']],
         heading: ctx => { const h = ctx.diagram, kind = A().diagramKind(h.layout); return { title: tr('ins.diagramTitle', { kind: A().diagramLabel(kind) }), subtitle: tr('ins.diagramSubtitle', { name: h.diagram.name, n: ctx.sel.length }), glyph: 'schema' }; },
       });
   }
+
+  // The names of the kinds, in the current language: one for each kind declared so far.
+  Object.defineProperty(App, 'DIAGRAM_KINDS', { configurable: true, get: () => Object.fromEntries(Kinds.diagrams().map(d => [d.name, App.diagramLabel(d.name)])) });
+
+  // The complex objects of the engine; the others are modules (UML, Gantt, profiles).
+  const tree = (centre, kids) => ({ node, link }) => { const r = node(0, 0, tr(centre)); kids().forEach((t, i) => link(r, node(i * 120, 120, t))); };
+  Kinds
+    .diagram('hierarchical', { order: 10, type: 'hierarchical', list: 'object', create: tree('diagram.sample.root', () => [1, 2].map(n => tr('diagram.sample.child', { n }))) })
+    .diagram('radial', { order: 20, type: 'radial', list: 'object', create: tree('diagram.sample.center', () => ['one', 'two', 'three', 'four'].map(k => tr('diagram.sample.' + k))) })
+    .diagram('orthogonal', { order: 30, type: 'orthogonal', list: 'object', create({ node, link }) { link(node(0, 0, tr('diagram.sample.a')), node(220, 0, tr('diagram.sample.b'))); } })
+    .diagram('activity', { order: 50, type: 'swimlane', sub: true, list: 'model', panel: 'activity', create({ p, put }) { this.startLanes(p, put); } });
 })();

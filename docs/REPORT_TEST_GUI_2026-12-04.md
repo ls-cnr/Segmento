@@ -3637,3 +3637,22 @@ Non provata nell'app impacchettata (Tauri), dove le immagini sullo schermo usano
 | webkit | 1201 | 0 | 1 | 1202 |
 
 Non provata nell'app impacchettata (Tauri), menu nativo compreso.
+
+## 2026-12-26 — F4, layout, tipi e moduli (branch `ottimizzazione`)
+
+- **Layout:** `Layout.define` in `js/layout.js`; i quattro del motore e il Gantt si registrano allo stesso modo.
+- **Tipi:** `Kinds.diagram` e `Kinds.drawing` in `js/kinds.js`. Gantt (`js/gantt-app.js`), UML e sequenze (`js/uml.js`, `js/app/uml.js`), profili (`js/app/script.js`) e Mermaid (`js/mermaid*.js`) sono moduli: tolti dalla pagina, l'app parte e disegna.
+- **Factory:** `js/objects.js`; nessun altro file crea forme, testi o linee da sé.
+- **Confronto prima e dopo:** documento, SVG, schermo, barra e inspector degli otto tipi, in più momenti, sono identici in Chromium; cambia solo l'ordine interno di registrazione di comandi e tipi.
+- **`checkpoint()`:** da 112 a 103.
+- **Test esistente modificato:** solo il limite del 66.10, abbassato da 112 a 103.
+- **Test 69.1–69.8** (nuovi, 11 casi: il 69.2 ne ha uno per modulo).
+
+**Suite completa**, quattro parti in parallelo:
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1212 | 0 | 1 | 1213 |
+| webkit | 1212 | 0 | 1 | 1213 |
+
+Non provata nell'app impacchettata (Tauri).

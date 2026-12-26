@@ -99,31 +99,13 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     style: { title: 'cb.panel.style', members: ['format.copyStyle', 'format.pasteStyle'] },
     computed: { title: 'cb.panel.computed', members: ['computed.editScript', 'computed.saveToLibrary', 'computed.convert'] },
   };
-  // The complex object being worked on: its operations as a panel, first in the row, named after its kind. A Script's
-  // «+ Type» take the place of the generic + Node, + Child, + Sibling.
-  const LAYOUT_OPS = {
-    hierarchical: ['layout.add-child', 'layout.add-sibling', 'layout.collapse', 'layout.mermaid', 'diagram.convert'],
-    radial: ['layout.add-child', 'layout.add-sibling', 'layout.collapse', 'layout.branch-axis', 'layout.mermaid', 'diagram.convert'],
-    orthogonal: ['layout.add-node', 'layout.compact', 'layout.mermaid', 'diagram.convert'],
-    swimlane: ['layout.lane-add', 'layout.pool-add', 'layout.add-node', '|', 'layout.pool-remove', 'layout.lane-detach', 'layout.mermaid', 'diagram.convert'],
-    gantt: ['layout.gantt-task', 'layout.gantt-summary', 'layout.gantt-milestone', '|', 'layout.gantt-collapse', 'layout.gantt-excel', 'diagram.convert'],
-  };
-  const GROW = ['layout.add-node', 'layout.add-child', 'layout.add-sibling'];
+  // The complex object being worked on: its operations as a panel, first in the row, named after its kind (which may
+  // change them: a Script puts its «+ Type» in place of the generic ones).
   function layoutPanel() {
     const App = A(), layer = App.workingLayoutLayer && App.workingLayoutLayer(), L = layer && window.Layout && Layout.config(layer);
-    if (!L || !LAYOUT_OPS[L.type]) return null;
-    let members = LAYOUT_OPS[L.type], name = null;
-    if (App.isScript && App.isScript(layer)) {
-      // a Script: the profile's «+ Type», the layout's other operations, then Script and To library before To drawing;
-      // the panel takes the metamodel's name (Goal model, Statechart…)
-      const k6 = [0, 1, 2, 3, 4, 5], ops = members.filter(id => !GROW.includes(id) && id !== 'diagram.convert');
-      members = [...k6.map(k => 'script.grow.' + k), ...k6.map(k => 'script.add.' + k), ...ops, 'script.editProfile', 'script.saveToLibrary', 'diagram.convert'];
-      const P = App.scriptP && App.scriptP(layer), n = P && P.name;
-      name = (n && typeof n === 'object' ? n[I18n.lang] || n.en || Object.values(n)[0] : n) || (P && P.id) || null;
-    }
-    const title = 'cb.panel.' + (L.type === 'orthogonal' ? (L.kind === 'class' ? 'class' : 'orthogonal')
-      : L.type === 'swimlane' ? (L.kind === 'sequence' || L.kind === 'activity' ? L.kind : 'lanes') : L.type);
-    return { id: 'layout', title, name, members, layout: true };
+    const S = L && Layout.of(layer); if (!S || !S.ops) return null;
+    const D = Kinds.diagramOf(L), title = 'cb.panel.' + ((D && D.name === L.kind && D.panel) || S.panel || L.type);
+    return { id: 'layout', title, name: App.hook(layer, 'panelName', layer) || null, members: App.hook(layer, 'members', S.ops) || S.ops, layout: true };
   }
   // At the end of every bar, always in view: Duplicate (with the grid of copies), Lock or Unlock, Delete.
   const END = ['edit.duplicateGrid', 'arrange.lock', 'arrange.unlock', 'edit.delete'];
@@ -280,7 +262,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       // 0. what the Metamodel or Computed tool will insert
       let ch = $('#command-choose', bar);
       if (!ch) { ch = document.createElement('div'); ch.id = 'command-choose'; ch.className = 'cb-row cb-chooser'; $('.cb-commands', bar).before(ch); ch.addEventListener('change', (e) => { if (e.target.dataset.choose) Chooser.change(e.target); }); ch.addEventListener('click', (e) => { const b = e.target.closest('[data-choose-act]'); if (b) Chooser.act(b.dataset.chooseAct); }); ch.addEventListener('keydown', (e) => e.stopPropagation()); }
-      const ckey = JSON.stringify([I18n.lang, choosing, choosing && window.ProfileLib ? ProfileLib.list().length : 0]);
+      const ckey = JSON.stringify([I18n.lang, choosing, choosing ? Chooser.metamodels().length : 0]);
       if (ch._key !== ckey) { ch._key = ckey; ch.innerHTML = choosing ? Chooser.html(choosing) : ''; }
       ch.hidden = !choosing;
       // 1. the commands

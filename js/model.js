@@ -1012,57 +1012,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     }
   }
 
-  /* ---------- UML class diagrams ----------
-   * A class node is a shape with o.uml = { kind, name, stereotype, attrs, ops, showAttrs }: attrs and ops hold one
-   * member per line ("- nome : String", "+ paga(importo : Double) : Boolean"); "{static}" underlines a member,
-   * "{abstract}" sets it in italics. A relation is a line with o.umlRel; its look (head, dashes) follows from the kind
-   * and the symbol always sits at the target end: A → B reads "A is part of / specialises / realises / depends on B". */
-  const UML_KINDS = Object.defineProperties({}, Object.fromEntries(['class', 'abstract', 'interface', 'enum'].map(k => [k, { enumerable: true, get: () => tr('uml.kinds.' + k) }])));
-  const UML_STEREOTYPES = { class: '', abstract: '«abstract»', interface: '«interface»', enum: '«enumeration»' };
-  const UML_RELS = {
-    association: { head: 'none', pattern: 'solid', scale: 1, ends: true },
-    aggregation: { head: 'openDiamond', pattern: 'solid', scale: 1.5, ends: true },
-    composition: { head: 'filledDiamond', pattern: 'solid', scale: 1.5, ends: true },
-    generalization: { head: 'hollowArrow', pattern: 'solid', scale: 1.8 },
-    realization: { head: 'hollowArrow', pattern: 'dash', scale: 1.8 },
-    dependency: { head: 'openArrow', pattern: 'dash', scale: 1.5 },
-  };
-  /* Messages of a sequence diagram (a line between activations, line.seqMsg): the kind gives the look. Sync, async,
-   * reply and destroy are chosen; create (to the head of an object) and self (between two activations of the same
-   * lifeline) follow from where the line goes. */
-  const SEQ_MSGS = {
-    sync: { head: 'filledArrow', pattern: 'solid' },
-    async: { head: 'openArrow', pattern: 'solid' },
-    reply: { head: 'openArrow', pattern: 'dash' },
-    destroy: { head: 'filledArrow', pattern: 'solid', stereo: '«destroy»' },
-    create: { head: 'openArrow', pattern: 'dash', stereo: '«create»', auto: true },
-    self: { head: 'openArrow', pattern: 'solid', auto: true },
-  };
-  // label and hint in the current language (js/locales: uml.rels.<kind>, uml.relHints.<kind>)
-  for (const [k, r] of Object.entries(UML_RELS)) Object.defineProperties(r, { label: { get: () => tr('uml.rels.' + k) }, hint: { get: () => tr('uml.relHints.' + k) } });
-  // Optional ends of an association (also aggregation, composition): line.umlEnds = { from: { mult, role }, to: { mult, role } },
-  // written next to the class at that end. Common multiplicities, offered as suggestions:
-  const UML_MULTS = ['1', '0..1', '*', '0..*', '1..*'];
-  // Why a relation cannot join two nodes (null when it can). a and b are the uml data of source and target.
-  function umlRelProblem(rel, a, b, self) {
-    if (!a || !b || !UML_RELS[rel]) return null;
-    const family = (k) => k === 'interface' ? 'interface' : k === 'enum' ? 'enum' : 'class';
-    if (rel === 'generalization') {
-      if (self) return tr('uml.problem.selfSpecialize');
-      if (a.kind === 'enum' || b.kind === 'enum') return tr('uml.problem.enumSpecialize');
-      if (family(a.kind) !== family(b.kind)) return tr('uml.problem.familySpecialize');
-    }
-    if (rel === 'realization') {
-      if (self) return tr('uml.problem.selfRealize');
-      if (b.kind !== 'interface') return tr('uml.problem.realizeInterface');
-      if (a.kind === 'interface') return tr('uml.problem.interfaceRealize');
-    }
-    if ((rel === 'aggregation' || rel === 'composition') && family(b.kind) !== 'class') return tr('uml.problem.wholeClass');
-    return null;
-  }
-  // The relation a new line between two nodes starts as.
-  const umlDefaultRel = (a, b) => b && b.kind === 'interface' ? (a && a.kind === 'interface' ? 'generalization' : 'realization') : 'association';
-
   /* ---------- history ---------- */
   const History = {
     undo: [], redo: [],
@@ -1081,7 +1030,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     autoText: (o) => !!o.isText && (o.textFit || 'resize') === 'resize',
     CORNER_SHAPES, hasCorners, customPath, shapeVertices, MAGNET_SETS, magnetPoints, magnetCenter, nearestOnOutline, pagePolyline, outlineSamples: outline, shapePolygons, shapeOperation, normalisePolygons, canOperate, outlineMidpoint, routeMidpoint, shapeLocalToPage,
     SHADOW, INNER_SHADOW, shadowOffset, upgradeShadows,
-    UML_KINDS, UML_STEREOTYPES, UML_RELS, UML_MULTS, umlRelProblem, umlDefaultRel, SEQ_MSGS,
     groupById, groupChain, groupAncestry, unitOf, isGroupId, groupObjects, unitObjects, groupChildren, cleanupGroups,
   };
 })();

@@ -17,6 +17,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const App = window.App, M = window.Model, R = window.Render;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const tr = (k, p) => I18n.t(k, p);
+  const A = () => window.App;
   Object.assign(App, {
     /* ----- Script complex objects: programmed by a domain profile (js/profile.js, docs/PROFILO_LINGUAGGIO.md) ----- */
     // The layout of a Script is the layout its profile extends (type), with kind 'script' and the profile itself:
@@ -327,7 +328,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     },
     setScriptTheme(h, name) {
       const P = this.isScript(h) && this.scriptP(h); if (!P || h.locked || !P.themes[name] || this.scriptTheme(h, P) === name) return;
-      this.checkpoint(); h.layout.theme = name; this.changed();
+      this.edit(() => { h.layout.theme = name; });
     },
     // A style key of the theme language read from or written on an object (§8 of docs/PROFILO_LINGUAGGIO.md).
     styleGet(o, k) {
@@ -428,7 +429,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // The theme's style again on parts of a Script (all of them without ids): what the user changed by hand goes.
     scriptRestyle(h, ids) {
       const os = h.objects.filter(o => o.pown && (!ids || ids.includes(o.id)) && !this.isLocked(o)); if (!os.length) return;
-      this.checkpoint(); for (const o of os) { delete o.pown; delete o._plook; } this.changed();
+      this.edit(() => { for (const o of os) { delete o.pown; delete o._plook; } });
     },
     // The nodes and relations of a Script as the rules see them (lane headers and free texts are not part of it).
     scriptGraph(h) {
@@ -573,14 +574,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const tpl = o.type === 'line' ? T.label : T.text; if (tpl) { o.text = Profile.render(tpl, o.pattrs); o._ptext = o.text; }
       this.changed();
     },
-    // The reason a rule refuses what is being drawn, beside the cursor (e: the pointer event; null hides it).
-    ruleTip(e, msg) {
-      let tip = document.getElementById('rule-tip');
-      if (!e || !msg) { if (tip) tip.hidden = true; return; }
-      if (!tip) { tip = document.createElement('div'); tip.id = 'rule-tip'; tip.className = 'rule-tip'; tip.setAttribute('role', 'status'); document.body.append(tip); }
-      tip.textContent = msg; tip.hidden = false;
-      tip.style.left = (e.clientX + 14) + 'px'; tip.style.top = (e.clientY + 18) + 'px';
-    },
     // The Script whose node types the palette shows: the selected one, the one being edited, or the one of the selection.
     paletteScript() {
       const d = this.selectedDiagram && this.selectedDiagram(); if (this.isScript(d)) return d;
@@ -637,5 +630,113 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       .bar('pline', { shown: ['line.reverse', 'script.restyle'], more: ['edit.connectedObjects'] })
       .bar('phub', { shown: ['multipart.addBranch'] })
       .layout('phub', { sections: [['ptype', 'open'], ['multipartBox', 'open'], ['data', 'opt'], ['note', 'opt']], heading: scriptHeading });
+  }
+
+  // The Script among the kinds of complex objects: any layout, with the types and the rules of its profile.
+  Kinds.diagram('script', {
+    order: 80, list: 'script', match: L => L.kind === 'script',
+    ready: () => !!window.YAML, load: () => Profile.load(), // the library that reads the profiles
+    // it starts from the profile of a service architecture, or from the one given
+    layout(p) { const source = typeof p.source === 'string' ? p.source : Profile.template(); return this.scriptLayout(null, Profile.parse(source), source); },
+    create({ p, L, gid, put, link }) {
+      const SP = Profile.parse(L.profile.source).profile, type = L.type;
+      if (SP && SP.sample && SP.sample.nodes.length) { // the profile's own starting diagram
+        const h = this.host(gid), made = {};
+        // a value may be given per language ({ en: …, it: … })
+        const loc = (a) => Object.fromEntries(Object.entries(a || {}).map(([k, v]) => [k, v && typeof v === 'object' && !Array.isArray(v) && ('en' in v || 'it' in v) ? (v[I18n.lang] ?? v.en ?? v.it) : v]));
+        // lanes: made from the nodes when the profile says which attribute picks the lane (lane_by), three otherwise
+        if (type === 'swimlane' && !(SP.layout && SP.layout.lane_by)) this.startLanes(p, put);
+        for (const n of SP.sample.nodes) {
+          const o = put(this.makeShape(p.x + n.at[0], p.y + n.at[1], 120, 60));
+          o.pattrs = { ...Profile.defaults(SP.nodes[n.type]), ...loc(n.attrs) };
+          this.scriptTypeShape(h, SP, o, n.type);
+          o.pattrs = { ...o.pattrs, ...loc(n.attrs) };
+          if (n.size) { o.w = n.size[0]; o.h = n.size[1]; }
+          const T = SP.nodes[n.type]; if (T && T.text) { o.text = Profile.render(T.text, o.pattrs); o._ptext = o.text; }
+          made[n.id] = o;
+        }
+        for (const e of SP.sample.edges) for (const t of e.to) {
+          const a = made[e.from], b = made[t]; if (!a || !b) continue;
+          const E = SP.edges[e.type], l = link(a, b); l.ptype = e.type; l.pattrs = { ...Profile.defaults(E), ...loc(e.attrs) };
+          if (E.label) l.text = Profile.render(E.label, l.pattrs);
+        }
+      } else if (SP) { // a node of the first type that starts a tree relation, and two of the types it leads to
+        const h = this.host(gid), tree = Object.values(SP.edges).find(e => e.role === 'tree' && e.from.length && e.to.length) || Object.values(SP.edges).find(e => e.from.length && e.to.length);
+        const typed = (type, x, y) => { const o = put(this.makeShape(p.x + x, p.y + y, 120, 60)); this.scriptTypeShape(h, SP, o, type); return o; };
+        if (type === 'swimlane') this.startLanes(p, put);
+        if (tree) {
+          const r = typed(tree.from[0], 0, 0), kids = [tree.to[0], tree.to[1] || tree.to[0]];
+          kids.forEach((t, i) => { const k = typed(t, i * 160, 140), l = link(r, k); l.ptype = tree.name; l.pattrs = Profile.defaults(tree); if (tree.label) l.text = Profile.render(tree.label, l.pattrs); });
+        } else if (SP.concrete.length) typed(SP.concrete[0], 0, 0);
+      }
+    },
+    enforce(h) { this.scriptEnforce(h); },
+    settle(h) { this.scriptReadBack(h); },
+    typed(o) { return !!(o && o.ptype && this.scriptOf(o)); },
+    typeNew(h, o, src) { this.scriptTypeNew(h, o, src); },
+    // parts pasted from another Script: the types its profile does not have are cleared
+    pasted(h, ids) { const P = this.scriptP(h); if (P) this.scriptRetype(h, P, ids); },
+    blocks(fromId, toId) { return this.scriptBlocks(fromId, toId); },
+    // no relation of the profile from the parent's type to its own that builds the tree, or a rule the new relation breaks
+    dropBlock(o, target, asSibling) {
+      const layer = this.autoLayer(o), h = this.scriptOf(o); if (!h || !o.ptype) return '';
+      const P = this.scriptP(h), parent = asSibling ? Layout.parents(layer, target.id)[0] || null : target;
+      if (!P || !parent || !parent.ptype || parent === o) return '';
+      const tree = Profile.edgesFor(P, parent.ptype, o.ptype).filter(k => !['cross-link', 'ignore'].includes(P.edges[k].role));
+      if (!tree.length) return tr('rule.noTreeRelation', { from: Profile.typeLabel(P.nodes[parent.ptype] || { name: parent.ptype }), to: Profile.typeLabel(P.nodes[o.ptype] || { name: o.ptype }) });
+      const g = Layout.graph(layer); if (g.inc[o.id].includes(parent.id)) return '';
+      return this.scriptBlocks(parent.id, o.id);
+    },
+    // the line from the new parent: a relation of the profile that may join the two types
+    relink(line, parent, o) {
+      const h = this.scriptOf(o), P = h && this.scriptP(h);
+      if (P && line.ptype && parent.ptype && o.ptype && !Profile.edgesFor(P, parent.ptype, o.ptype).includes(line.ptype)) {
+        const k = Profile.edgesFor(P, parent.ptype, o.ptype).find(x => !['cross-link', 'ignore'].includes(P.edges[x].role));
+        if (k) { line.ptype = k; line.pattrs = Object.fromEntries(Object.entries(line.pattrs || {}).filter(([a]) => P.edges[k].attributes[a])); }
+      }
+    },
+    sections() { return [['diagram', 'open']]; }, // the box of its profile
+    // its bar: the profile's «+ Type» in place of the layout's + Node, + Child, + Sibling; then the layout's other
+    // operations, Script and To library before To drawing; the name is the metamodel's (Goal model, Statechart…)
+    members(ids) {
+      const GROW = ['layout.add-node', 'layout.add-child', 'layout.add-sibling'], k6 = [0, 1, 2, 3, 4, 5];
+      return [...k6.map(k => 'script.grow.' + k), ...k6.map(k => 'script.add.' + k), ...ids.filter(id => !GROW.includes(id) && id !== 'diagram.convert'), 'script.editProfile', 'script.saveToLibrary', 'diagram.convert'];
+    },
+    panelName(h) {
+      const P = this.scriptP(h), n = P && P.name;
+      return (n && typeof n === 'object' ? n[I18n.lang] || n.en || Object.values(n)[0] : n) || (P && P.id) || null;
+    },
+  });
+  if (window.Inspector) {
+    Inspector
+      // ---- a complex object: a Script shows its profile (js/profile-ui.js); Edit parts and Convert are in the command bar
+      .section('diagram', {
+        fields: [
+          { type: 'slot', bare: true, params: { className: 'script-profile', attrs: { 'data-script-profile': '', hidden: '' }, fields: [
+            { type: 'slot', bare: true, params: { className: 'sp-head', fields: [
+              { type: 'slot', bare: true, params: { tag: 'span', className: 'sp-label', text: 'script.profile' } },
+              { type: 'slot', bare: true, params: { tag: 'strong', attrs: { 'data-sp': 'name' } } },
+              { type: 'readout', bare: true, property: 'id', params: { binding: 'sp', className: 'sp-id' } },
+            ] } },
+            { type: 'slot', bare: true, params: { className: 'sp-state', attrs: { 'data-sp': 'state' } } },
+            { type: 'slot', bare: true, params: { tag: 'ul', className: 'sp-errors', attrs: { 'data-sp': 'errors' } } },
+            { label: 'script.theme', type: 'select/text', property: 'theme', className: 'sp-theme',
+              attrs: { 'data-sp': 'theme-row', hidden: '' }, params: { binding: 'sp' } },
+            // the problems of the diagram against its profile: a heading and the list, written by ProfileUI.profilePane
+            { type: 'slot', bare: true, params: { className: 'sp-problems-head', attrs: { 'data-sp': 'problems-head' } } },
+            { type: 'slot', bare: true, params: { tag: 'ul', className: 'sp-problems', attrs: { 'data-sp': 'problems' } } },
+            { type: 'slot', bare: true, params: { className: 'sp-update', attrs: { 'data-sp': 'update', hidden: '' }, fields: [
+              { type: 'readout', bare: true, property: 'update-text', params: { binding: 'sp' } },
+            ] } },
+            { type: 'slot', bare: true, params: { className: 'computed-actions', fields: [
+              { type: 'buttons/one', bare: true, property: 'script-restyle', params: {
+                binding: 'modern-action', title: 'script.restyleTitle', text: 'script.restyle', attrs: { hidden: '' },
+              } },
+            ] } },
+          ] } },
+        ],
+        update(dp) { const h = A().selectedDiagram(); if (!h) return; window.ProfileUI?.profilePane(dp, h); },
+      });
+    Kinds.barOf('diagram').more.unshift('script.restyle', 'script.updateProfile', 'script.saveToLibrary', 'script.exportProfile');
   }
 })();

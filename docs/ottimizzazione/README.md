@@ -70,3 +70,39 @@ Due registri. Chi li usa non nomina nessuno strumento e nessuna posizione di men
 **Verifica:** menu, scorciatoie, elenco degli strumenti, comandi e pulsanti della barra, estratti dall'app prima e dopo, sono identici. Le chiamate a `checkpoint()` scendono da 128 a 112.
 
 **Restano fuori:** la modalità Linee guida, che è un modo e non uno strumento, e i menu contestuali, ancora scritti in `ui.js`.
+
+---
+
+## F4 – Layout, tipi e moduli
+
+Il motore non sa più che cosa sono un Gantt, una classe UML, un profilo o Mermaid: chiede a tre registri.
+
+- **`Layout.define(tipo, …)` (Strategy, `js/layout.js`):** un layout dichiara come dispone gli oggetti, che cosa disegna dietro e davanti, i passi del trascinamento, i suoi comandi e i suoi parametri. I quattro del motore si registrano allo stesso modo del Gantt.
+- **`Kinds.diagram(nome, …)` e `Kinds.drawing(nome, …)` (`js/kinds.js`):** i tipi di oggetto complesso, con il diagramma di partenza e le regole, e gli oggetti con un disegno proprio, come una classe UML. Elenchi, barra dei Comandi e anteprime ne derivano. `App.hook(oggetto, nome, …)` chiede al modulo del tipo.
+- **`Objects` (Factory, `js/objects.js`):** l'unico punto che dà a un oggetto nuovo id, campi obbligatori e stile. Lo usano strumenti, importatori, Computed e stencil.
+
+**Il motore e i moduli** — [F4-moduli-classi.oc](F4-moduli-classi.oc)
+
+![F4 – moduli](F4-moduli-classi.svg)
+
+**Una modifica in un Gantt** — [F4-sequenza-disegno.oc](F4-sequenza-disegno.oc)
+
+![F4 – sequenza](F4-sequenza-disegno.svg)
+
+| Modulo | File | Senza |
+|---|---|---|
+| Gantt | `js/gantt.js`, `gantt-app.js`, `gantt-xlsx.js` | le barre restano forme, senza griglia |
+| UML | `js/uml.js`, `js/app/uml.js` | le classi restano rettangoli, senza scomparti |
+| Profili | `js/profile*.js`, `js/app/script.js` | uno Script resta un diagramma con il suo layout |
+| Mermaid | `js/mermaid.js`, `js/mermaid-export.js` | un grafo DOT entra come forme |
+
+**Verifica:** per ognuno degli otto tipi, documento, SVG, schermo, barra e inspector sono stati estratti prima e dopo in sette momenti (creazione, aggiunte, spostamento, conversione…): identici. Cambia solo l'ordine interno in cui si registrano comandi e tipi. Le chiamate a `checkpoint()` scendono da 112 a 103.
+
+**Restano nel motore:**
+
+- **le regole delle sequenze dentro il layout a corsie** (`js/layout.js`, `js/render.js`): linee di vita e attivazioni sono intrecciate al calcolo delle corsie, e separarle ora costerebbe più di quanto rende;
+- **i parametri dei quattro layout** nell'inspector (`js/modern.js`), che passano con l'interfaccia in F6;
+- **il formato `.oc`** (`js/ogclone.js`), che deve conoscere Gantt e Script per scrivere la versione giusta del file;
+- **la palette dei tipi di uno Script** negli stencil, che compare solo se il modulo c'è.
+
+La Factory con tipi registrati (`Objects.define`) e il Builder previsti dall'analisi non sono stati fatti: oggi nessuno li userebbe. Si valutano con le stanze di SegmentoMap.

@@ -24,7 +24,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (d.kind === 'move') App._freezeCanvas = false;
     if (d.kind === 'point' && d.moved && d.reattach) {
       const o = d.o, key = d.index === 0 ? 'from' : 'to', t = App.find(o[key]);
-      if (key === 'to' && App.seqDropEnd(o, p)) {} // a message of a sequence: onto another lifeline it destroys that object
+      if (key === 'to' && App.hook(App.hostOf(App.find(o.from)), 'dropEnd', o, p)) {} // the rules of its complex object (a message onto another lifeline destroys that object)
       else if (!t || t.type === 'line' || Layout.isHeader(t) || App.autoLayer(t) !== App.autoLayer(o)) { o.from = d.reattach.from; o.to = d.reattach.to; o.points = d.reattach.points; }
     }
     if(d.kind==='point'&&d.moved)App.ensureSelfLoop(d.o);
@@ -70,9 +70,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
             drag.origIds = drag.objs.map(o => o.id);
             drag.objs = copies; App.selection = copies.map(c => c.id);
           }
-          // Gantt: a summary takes what it contains; the steps are one unit across and one row down
-          drag.gantt = window.Gantt ? Gantt.dragOf(drag.objs, (o) => App.autoLayer(o)) : null;
-          if (drag.gantt && drag.gantt.more.length) drag.objs = [...drag.objs, ...drag.gantt.more];
+          // a layout with its own steps (a Gantt: one unit across, one row down; a summary takes what it contains)
+          drag.steps = Layout.dragOf(drag.objs, (o) => App.autoLayer(o));
+          if (drag.steps && drag.steps.more.length) drag.objs = [...drag.objs, ...drag.steps.more];
           drag.start = drag.objs.map(o => o.type === 'line' ? null : { x: o.x, y: o.y }); delete drag.squares;
           drag.hostStart = hosts.map(h => ({ ...(h.layout.origin || { x: 0, y: 0 }) }));
           drag.bb0 = M.bbox([...drag.objs, ...hosts.flatMap(h => h.objects)], App.find);drag.applied={x:0,y:0};
@@ -97,9 +97,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         if (I.constrain && !square) { if (dy === 0) ny = bb.y; else nx = bb.x; }
         const desired={x:nx-bb.x,y:ny-bb.y};
         // free orthogonal graph: shapes move in grid steps, the lines are routed again at every step
-        if (drag.orthoG === undefined) { const ls = [...drag.objs.map(o => App.autoLayer(o)), ...hosts].filter(l => l && Layout.config(l).type === 'orthogonal'); drag.orthoG = ls.length ? Math.max(1, +Layout.config(ls[0]).grid || 10) : 0; }
+        if (drag.orthoG === undefined) { drag.orthoG = Layout.step([...drag.objs.map(o => App.autoLayer(o)), ...hosts].find(l => Layout.step(l))); }
         if (drag.orthoG) { desired.x = Math.round(desired.x / drag.orthoG) * drag.orthoG; desired.y = Math.round(desired.y / drag.orthoG) * drag.orthoG; }
-        if (drag.gantt) { desired.x = Math.round(dx / drag.gantt.U) * drag.gantt.U; desired.y = Math.round(dy / drag.gantt.R) * drag.gantt.R; App.smartGuides = null; }
+        if (drag.steps) { desired.x = Math.round(dx / drag.steps.U) * drag.steps.U; desired.y = Math.round(dy / drag.steps.R) * drag.steps.R; App.smartGuides = null; }
         App.moveObjects(drag.objs,desired.x-drag.applied.x,desired.y-drag.applied.y);
         hosts.forEach((h, i) => App.shiftHost(h, drag.hostStart[i], desired.x, desired.y, drag.applied));
         drag.applied=desired;

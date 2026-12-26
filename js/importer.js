@@ -103,14 +103,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const stroke = (color = '#000000', width = 1, pattern = 'solid', extra = {}) => Object.assign({ type: 'single', color, width: round(width, 3), pattern }, extra);
   const noStroke = () => ({ type: 'none', color: '#000000', width: 1, pattern: 'solid' });
   function shapeObj(x, y, w, h, extra = {}) {
-    return Object.assign(M.defaultShapeStyle(), { id: M.uid(), type: 'shape', shape: 'Rectangle', x: round(x, 3), y: round(y, 3), w: round(Math.max(w, 0.5), 3), h: round(Math.max(h, 0.5), 3), rotation: 0, text: '' }, extra);
+    return Objects.shape({ shape: 'Rectangle', x: round(x, 3), y: round(y, 3), w: round(Math.max(w, 0.5), 3), h: round(Math.max(h, 0.5), 3), ...extra });
   }
   function lineObj(points, extra = {}) {
-    return Object.assign(M.defaultLineStyle(), { id: M.uid(), type: 'line', points, from: null, to: null, fromMagnet: null, toMagnet: null, text: '', font: font() }, extra);
+    return Objects.line({ points, fromMagnet: null, toMagnet: null, text: '', font: font(), ...extra });
   }
   function textObj(x, y, text, f, extra = {}) {
     const m = measure(text, f);
-    return Object.assign(M.defaultTextStyle(), { id: M.uid(), type: 'shape', shape: 'Rectangle', isText: true, x: round(x, 3), y: round(y, 3), w: round(m.w + 4, 3), h: round(m.h + 2, 3), rotation: 0, text, font: f, wrap: false, textFit: 'resize', textPadding: 1 }, extra);
+    return Objects.text({ x: round(x, 3), y: round(y, 3), w: round(m.w + 4, 3), h: round(m.h + 2, 3), text, font: f, wrap: false, textFit: 'resize', textPadding: 1, ...extra });
   }
   // A closed outline (page points) → a Custom shape in its box.
   function ringShape(ring, extra = {}) {
@@ -1001,11 +1001,13 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     { id: 'dot', label: 'DOT', name: 'DOT (Graphviz)', ext: ['dot', 'gv'], text: true, color: '#6741d9' },
     { id: 'mermaid', label: 'Mermaid', tag: 'MMD', name: 'Mermaid', ext: ['mmd', 'mermaid', 'md'], text: true, color: '#d6336c' },
   ];
+  // Mermaid is a module (js/mermaid.js): without it the panel has the other formats, and a DOT graph becomes shapes
+  const MM = () => window.MermaidIO, formats = () => FORMATS.filter(f => f.id !== 'mermaid' || MM());
   const fmtOf = (id) => FORMATS.find(f => f.id === id) || FORMATS[0];
   const isDWG = (b) => b && b.length > 6 && String.fromCharCode(...b.subarray(0, 4)) === 'AC10';
   function detect(name, bytes) {
     const ext = (String(name).split('.').pop() || '').toLowerCase();
-    const f = FORMATS.find(x => x.ext.includes(ext) && ext !== 'md');
+    const f = formats().find(x => x.ext.includes(ext) && ext !== 'md');
     if (f) return f.id;
     if (isDWG(bytes)) return 'dxf';
     const head = decode(bytes.subarray(0, 2000));
@@ -1036,7 +1038,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const back = document.createElement('div');
     back.className = 'modal-back import-back';
     back.innerHTML = `<div class="export-sheet import-sheet" role="dialog" aria-modal="true" aria-label="${esc(tr('imp.title'))}" tabindex="-1">
-      <div class="ex-formats">${FORMATS.map(f => `<button class="ex-fmt im-fmt" data-fmt="${f.id}" title="${esc(tr('imp.importFormat', { name: f.name }))}">${window.Exporter?.fileIcon ? Exporter.fileIcon(f) : FILE_ICON}<span>${esc(f.label)}</span></button>`).join('')}</div>
+      <div class="ex-formats">${formats().map(f => `<button class="ex-fmt im-fmt" data-fmt="${f.id}" title="${esc(tr('imp.importFormat', { name: f.name }))}">${window.Exporter?.fileIcon ? Exporter.fileIcon(f) : FILE_ICON}<span>${esc(f.label)}</span></button>`).join('')}</div>
       <div class="ex-main">
         <div class="ex-left im-left"></div>
         <div class="ex-right">
@@ -1099,7 +1101,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     function predictTarget() {
       try {
         if (st.fmt === 'mermaid') { if ((MermaidIO.kindOf(st.texts.mermaid) || 'flowchart') !== 'flowchart') return null; return MermaidIO.flowTarget(MermaidIO.parse(st.texts.mermaid)); }
-        return st.dotGraph ? MermaidIO.flowTarget({ ...st.dotGraph, subgraphs: [] }) : null;
+        return st.dotGraph && MM() ? MermaidIO.flowTarget({ ...st.dotGraph, subgraphs: [] }) : null;
       } catch (e) { return null; }
     }
     function renderGraphOpts() {
@@ -1107,9 +1109,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const mm = st.fmt === 'mermaid', kind = mm ? MermaidIO.kindOf(st.texts.mermaid) || 'flowchart' : 'flowchart'; // empty: as a flowchart
       st.mmKind = kind;
       if (mm && kind !== 'flowchart') { box.innerHTML = ['sequence', 'class', 'state', 'er', 'gantt', 'mindmap', 'pie', 'xy'].includes(kind) ? `<div class="ex-row gap"><span class="hint">${esc(tr('imp.mm.' + kind + 'Hint'))}</span></div>` : ''; return; }
-      const target = st.target = predictTarget(), complex = st.graph.result === 'complex';
+      const target = st.target = predictTarget(), complex = MM() && st.graph.result === 'complex';
       const asObj = target ? tr('imp.result.complexAs', { name: window.App ? App.diagramLabel(target === 'hierarchical' ? 'hierarchical' : target) : target }) : tr('imp.result.complex');
-      let h = `<div class="ex-row gap"><span class="ex-label">${esc(tr('imp.label.result'))}</span>${sel('graph.result', st.graph.result, [['complex', asObj], ['shapes', tr('imp.result.shapes')]])}</div>`;
+      let h = `<div class="ex-row gap"><span class="ex-label">${esc(tr('imp.label.result'))}</span>${sel('graph.result', st.graph.result, [...(MM() ? [['complex', asObj]] : []), ['shapes', tr('imp.result.shapes')]])}</div>`;
       if (complex) {
         const dirs = target === 'hierarchical' ? ['TB', 'BT', 'LR', 'RL'] : ['TB', 'LR']; // Orthogonal and the lanes of Activity: down or across
         if (st.graph.direction !== 'file' && !dirs.includes(st.graph.direction)) st.graph.direction = 'file';
@@ -1173,10 +1175,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           frag = fromDXF(st.dxf, { ...st.dxfOpt, unit: st.dxfOpt.unit || st.dxf.unit, layer: st.layer }, title, page);
           if (st.fromDWG) frag.notes.warn(tr('imp.w.dwgConverted'));
         } else {
-          const opt = st.graph.result === 'shapes' ? { result: 'shapes', engine: 'hierarchical', direction: 'file', edges: 'connectors' } : { ...st.graph, edges: 'connectors' };
+          const opt = st.graph.result === 'shapes' || !MM() ? { result: 'shapes', engine: 'hierarchical', direction: 'file', edges: 'connectors' } : { ...st.graph, edges: 'connectors' };
           if (st.fmt === 'dot') {
             const g = await parseDOT(st.texts.dot), seen = st.dotGraph; st.dotGraph = g;
-            if (my === gen && (!seen || MermaidIO.flowTarget({ ...seen, subgraphs: [] }) !== MermaidIO.flowTarget({ ...g, subgraphs: [] }))) renderGraphOpts();
+            if (my === gen && MM() && (!seen || MermaidIO.flowTarget({ ...seen, subgraphs: [] }) !== MermaidIO.flowTarget({ ...g, subgraphs: [] }))) renderGraphOpts();
             const notes = [...(g.notes || []), ...(g.clusters ? [tr('imp.w.subgraphs')] : []), ...(g.extra > 0 ? [tr('imp.w.manyGraphs')] : [])];
             frag = opt.result === 'shapes' ? fromGraph(g, opt, title, g.notes) : MermaidIO.fromFlowchart({ ...g, subgraphs: [], notes }, opt, title);
           } else frag = await MermaidIO.build(MermaidIO.parse(st.texts.mermaid), opt, title);

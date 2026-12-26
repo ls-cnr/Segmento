@@ -64,11 +64,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const A = window.App; if (!A || A.selection.length) return null;
       return Tools.current?.chooser?.() || null;
     },
-    // The models of the Model tool: the UML diagrams (laid out by the application), the metamodels of the library
+    // The models of the Model tool: the UML diagrams and the Gantt (laid out by the application), the metamodels of the library
     // (Scripts, marked with the script badge), and the empty metamodel.
     metamodels() {
       const lib = window.ProfileLib ? ProfileLib.list().filter(e => e.id) : [];
-      const uml = ['class', 'activity', 'sequence', 'gantt'].map(k => ({ id: 'uml:' + k, kind: k, name: window.App ? App.diagramLabel(k) : k }));
+      const uml = Kinds.diagrams().filter(d => d.list === 'model').map(({ name: k }) => ({ id: 'uml:' + k, kind: k, name: window.App ? App.diagramLabel(k) : k }));
+      if (!Kinds.diagram('script')) return uml; // without the profiles, only the models the application lays out
       return [...uml, ...lib.map(e => ({ id: e.id, name: e.name || e.id, source: e.source, script: true })), { id: EMPTY, name: tr('chooser.emptyMeta'), source: emptyProfile(), script: true }];
     },
     scripts() {

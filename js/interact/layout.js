@@ -45,8 +45,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           }
           if (!I.free) { const gs = App.guideSnapBox({ x: nx, y: ny, w: bb.w, h: bb.h }); if (gs) { nx += gs.dx; ny += gs.dy; App.smartGuides = null; } }
           if (I.constrain) { if (Math.abs(dx) > Math.abs(dy)) ny = bb.y; else nx = bb.x; }
-          if (L.type === 'orthogonal') { // positions are the user's: everything shifts, in grid steps
-            const gs = L.type === 'orthogonal' ? Math.max(1, +L.grid || 10) : 1, ax = Math.round((nx - bb.x) / gs) * gs, ay = Math.round((ny - bb.y) / gs) * gs, ddx = ax - (drag.applied?.x || 0), ddy = ay - (drag.applied?.y || 0);
+          if (Layout.of(drag.layer).free) { // positions are the user's: everything shifts, in grid steps
+            const gs = Layout.step(drag.layer), ax = Math.round((nx - bb.x) / gs) * gs, ay = Math.round((ny - bb.y) / gs) * gs, ddx = ax - (drag.applied?.x || 0), ddy = ay - (drag.applied?.y || 0);
             App.shiftFreeGraph(drag.layer, ddx, ddy);
             if (L.center) L.center = { x: L.center.x + ddx, y: L.center.y + ddy };
             drag.applied = { x: ax, y: ay };
@@ -57,14 +57,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           // plain: only the distances change (the arrows get longer); with ⌥ the nodes scale too
           const b = drag.box, w = Math.max(20, b.w + dx), h = Math.max(20, b.h + dy);
           drag.last = { clientX: e.clientX, clientY: e.clientY };
-          drag.sizes.forEach(([n, w0, h0, x0, y0]) => { n.w = w0; n.h = h0; if (L.type !== 'swimlane') { n.x = x0; n.y = y0; } }); // swimlane nodes keep their place in the lane
+          drag.sizes.forEach(([n, w0, h0, x0, y0]) => { n.w = w0; n.h = h0; if (!Layout.of(drag.layer).lanes) { n.x = x0; n.y = y0; } }); // swimlane nodes keep their place in the lane
           drag.laneSizes.forEach(([h, v]) => { if (v == null) delete h.layoutLaneSize; else h.layoutLaneSize = v; });
           for (const [k, v] of Object.entries(drag.seps)) if (v != null) L[k] = v;
           if (I.alternate) {
             const sx = w / b.w, sy = h / b.h, vert = L.direction === 'TB' || L.direction === 'BT';
             drag.sizes.forEach(([n, w0, h0]) => { n.w = Math.max(4, Math.round(w0 * sx)); n.h = Math.max(4, Math.round(h0 * sy)); });
             if (L.type === 'radial') L.radius = Math.max(10, Math.round(drag.seps.radius * (sx + sy) / 2));
-            else if (L.type === 'orthogonal') Layout.fit(drag.layer, w, h);
+            else if (Layout.of(drag.layer).free) Layout.fit(drag.layer, w, h);
             else if (L.type === 'swimlane') { const sv = L.orient !== 'horizontal'; L.laneSize = Math.max(20, Math.round(drag.seps.laneSize * (sv ? sx : sy))); L.length = Math.max(20, Math.round(drag.seps.length * (sv ? sy : sx))); drag.laneSizes.forEach(([h, v]) => { if (v) h.layoutLaneSize = Math.max(20, Math.round(v * (sv ? sx : sy))); }); }
             else { L.rankSep = Math.max(0, Math.round(drag.seps.rankSep * (vert ? sy : sx))); L.nodeSep = Math.max(0, Math.round(drag.seps.nodeSep * (vert ? sx : sy))); }
           } else Layout.fit(drag.layer, w, h);

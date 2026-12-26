@@ -18,8 +18,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   function down(p, e, I, K) {
     const { objAt } = K, target = e.target;
     let drag;
-    if (target.dataset.ganttTwisty) { App.ganttToggle(target.dataset.ganttTwisty); return; } // a summary of a Gantt: closes or opens
-    if (target.dataset.ganttName) { App.ganttNameClick(target.dataset.ganttName, e); return; } // a name in the column of a Gantt
+    if (Layout.press(target, e)) return; // a part drawn by a layout (a name or a triangle of a Gantt)
     if (target.dataset.multiHandle) {
       const objs=App.selectedObjects().filter(o=>!App.isLocked(o));if(!objs.length)return;
       App.checkpoint();drag = K.start({kind:'multi-resize',h:target.dataset.handle,p0:p,box:M.bbox(objs,App.find),objs,originals:M.clone(objs),moved:false});return;
@@ -74,7 +73,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       // the centre of a multipart does not resize; a branch's end at the centre stays there
       if (target.dataset.handle && target.dataset.handle.length <= 2 && o.type !== 'line' && !Kinds.can(o, 'resize') && target.dataset.handle !== 'pt' && target.dataset.handle !== 'bz') return;
       if (o.type === 'line' && target.dataset.handle === 'pt' && +target.dataset.index === 0 && !Kinds.can(o, 'detachFrom')) return;
-      const reconnect = o.type === 'line' && target.dataset.handle === 'pt' && ['orthogonal', 'swimlane'].includes(Layout.config(App.autoLayer(o) || {})?.type) && [0, o.points.length - 1].includes(+target.dataset.index);
+      const reconnect = o.type === 'line' && target.dataset.handle === 'pt' && Layout.of(App.autoLayer(o))?.reconnect && [0, o.points.length - 1].includes(+target.dataset.index);
       if (o.type === 'line' && App.laidOut(o) && !reconnect) return;
       App.checkpoint();
       if (target.dataset.handle === 'pt') {
@@ -84,7 +83,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           // Option-drag on a Bézier point pulls out a fresh pair of symmetric handles
           M.ensureHandles(o, App.find);
           drag = K.start({ kind: 'pull', o, index, moved: false, pulled: true });
-        } else drag = K.start({ kind: 'point', o, index, moved: false, reattach: reconnect && Layout.config(App.autoLayer(o)).type === 'swimlane' ? { from: o.from, to: o.to, points: M.clone(o.points) } : null });
+        } else drag = K.start({ kind: 'point', o, index, moved: false, reattach: reconnect && Layout.of(App.autoLayer(o)).lanes ? { from: o.from, to: o.to, points: M.clone(o.points) } : null });
         App.renderOverlay();
         App.notify({ selection: true });
       } else if (target.dataset.handle === 'bz') {
@@ -120,7 +119,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         else App.select(unitIds, true, { raw: true });
       } else if (!App.selection.includes(o.id)) App.select(o.id);
       const sl = App.selection.length === 1 && App.selection[0] === o.id && !I.alternate && !App.isLocked(o) && App.autoLayer(o);
-      if (sl && !sl.locked && Layout.config(sl).type === 'swimlane' && Layout.graph(sl).ids.has(o.id)) {
+      if (sl && !sl.locked && Layout.of(sl).lanes && Layout.graph(sl).ids.has(o.id)) {
         App.checkpoint();
         drag = K.start(Layout.isHeader(o) ? { kind: 'layout-lane-order', o, layer: sl, p0: p, moved: false } : { kind: 'layout-lane', o, layer: sl, p0: p, start: { x: o.x, y: o.y }, lane0: o.layoutLaneId, moved: false });
         return;
@@ -169,7 +168,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       return !!badge;
     },
     down,
-    dblclick(p, e, target, o) { if (!onLine(p, e, target, o) && o) App.beginTextEdit(o, o.uml ? R.umlFieldAt(o, p) : undefined); },
+    dblclick(p, e, target, o) { if (!onLine(p, e, target, o) && o) App.beginTextEdit(o, Kinds.drawingOf(o)?.fieldAt?.(o, p)); },
   });
   Tools.define('point', { order: 6, key: 'f', num: '6', icon: 'pointEditor', extra: true, down, dblclick: onLine, press: () => App.togglePointEdit() });
   Tools.define('divider', { order: 7, key: null, num: '7', icon: 'divider', extra: true, down });

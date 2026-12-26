@@ -135,6 +135,6 @@ test.describe('66 Transazioni e avvisi (F1)', () => {
         all: count(/\.checkpoint\(/g), loops: count(/listeners\??\.forEach\(fn/g), pops: count(/History\.undo\.pop\(/g) };
     });
     expect(r.panels).toBe(0); expect(r.loops).toBe(0); expect(r.pops).toBe(0);
-    expect(r.all).toBeLessThanOrEqual(112); // 128 alla fine di F1, 112 dopo F3: chi converte altri punti lo abbassa
+    expect(r.all).toBeLessThanOrEqual(103); // 128 alla fine di F1, 112 dopo F3, 103 dopo F4: chi converte altri punti lo abbassa
   });
 });

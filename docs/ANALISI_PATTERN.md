@@ -247,7 +247,7 @@ Il piano è uno solo e sta in [ANALISI_DUE_PRODOTTI.md](ANALISI_DUE_PRODOTTI.md)
 | **F1** Transazioni e avvisi (fatta) | Command con Memento (§5.2), Observer (§5.3) |
 | **F2** Immagini e ridisegno (fatta) | Flyweight (§5.7), Observer |
 | **F3** Strumenti e menu (fatta) | State (§5.4) |
-| **F4** Layout, tipi e Factory | Strategy (§5.5), Factory e Builder (§5.6) |
+| **F4** Layout, tipi e Factory (fatta; il Builder no, vedi [ottimizzazione](ottimizzazione/README.md)) | Strategy (§5.5), Factory e Builder (§5.6) |
 | **F5** Editor come oggetto | istanze al posto del Singleton (§5.1) |
 | **F6** Interfaccia fuori dal motore | separazione MVC (§4) |
 | **F7** Identità e cartelle | Adapter e Facade (§5.7) |
@@ -273,8 +273,8 @@ Se SegmentoMap si fermasse, F1–F4 resterebbero utili a Segmento. F5–F7 si gi
 | Coppie di moduli che si usano a vicenda | 32 | 0 fra motore e interfaccia |
 | `checkpoint()` nei file dell'interfaccia | circa 60 | 0 |
 | Righe con `tool === '…'` | 28 (dopo F3: 0) | 0 fuori dagli strumenti |
-| File che confrontano il tipo di layout | 15 | solo i moduli dei layout |
-| File che creano oggetti senza Factory | 5 | 0 |
+| File che confrontano il tipo di layout | 15 (dopo F4: Gantt solo nei suoi file e nel formato `.oc`; gli altri quattro in 6 file, oltre a `layout.js` e ai moduli) | solo i moduli dei layout |
+| File che creano oggetti senza Factory | 5 (dopo F4: 0) | 0 |
 | Cambio di colore con 3 000 oggetti, disegno in WebKit | 30 ms | tempo quasi indipendente dal numero di oggetti |
 
 ---

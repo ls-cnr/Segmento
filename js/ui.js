@@ -507,7 +507,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
   function objName(o) {
     if (o.name) return o.name;
-    if (o.uml) return o.uml.name || tr('uml.kinds.class');
+    const D = Kinds.drawingOf(o); if (D?.name) return D.name(o);
     if (o.text) return o.text.split('\n')[0].slice(0, 40);
     if (o.type === 'line') return tr('object.line');
     if (o.image && o.image.src) return tr('ins.image');
@@ -1319,7 +1319,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const c = d.canvases[0];
     const L = c.layers[0];
     // the sample keeps white shapes and arrowheads, whatever the defaults for new objects
-    const sh = (x, y, w, h, text, extra = {}) => Object.assign({ id: M.uid(), type: 'shape', shape: 'Rectangle', x, y, w, h, text, rotation: 0 }, M.defaultShapeStyle(), { fill: { type: 'solid', color: '#ffffff', color2: '#b8c8dc', angle: 90 } }, extra);
+    const sh = (x, y, w, h, text, extra = {}) => Objects.shape({ shape: 'Rectangle', x, y, w, h, text, fill: { type: 'solid', color: '#ffffff', color2: '#b8c8dc', angle: 90 }, ...extra });
     const blue = { fill: { type: 'solid', color: '#e3eefc', color2: '#b8c8dc', angle: 90 }, stroke: { type: 'single', color: '#4a86d0', width: 1, pattern: 'solid' } };
     const start = sh(228, 60, 120, 44, tr('sample.start'), Object.assign({ radius: 22 }, M.clone(blue)));
     const read = sh(213, 150, 150, 60, tr('sample.read'), { shape: 'Parallelogram' });
@@ -1329,7 +1329,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const db = sh(243, 500, 90, 80, tr('sample.store'), { shape: 'Cylinder', fill: { type: 'linear', color: '#f4f8fd', color2: '#c9dbf1', angle: 90 } });
     const note = sh(40, 380, 130, 90, tr('sample.note'), { shape: 'Note', fill: { type: 'solid', color: '#fff4a3', color2: '#fff', angle: 90 }, stroke: { type: 'single', color: '#d6b400', width: 1, pattern: 'solid' }, textAlign: 'left', vAlign: 'top', font: Object.assign(M.defaultShapeStyle().font, { size: 11 }), shadow: { type: 'drop', color: '#000000', opacity: .2, blur: 5, distance: 3, angle: 270, spread: 0 } });
     const title = Object.assign(sh(40, 24, 160, 30, tr('sample.heading'), { isText: true }), M.defaultTextStyle(), { font: { family: 'Helvetica Neue', size: 22, color: '#1d1d1f', bold: true, italic: false }, isText: true, text: tr('sample.heading'), x: 40, y: 24, w: 140, h: 30 });
-    const ln = (a, b, extra = {}) => Object.assign({ id: M.uid(), type: 'line', points: [M.center(a), M.center(b)], from: a.id, to: b.id }, M.defaultLineStyle(), { head: 'filledArrow' }, extra);
+    const ln = (a, b, extra = {}) => Objects.line({ points: [M.center(a), M.center(b)], from: a.id, to: b.id, head: 'filledArrow', ...extra });
     L.objects.push(title, start, read, dec, proc, err, db, note,
       ln(start, read), ln(read, dec), ln(dec, proc, { text: tr('sample.yes') }), ln(dec, err, { text: tr('sample.no') }), ln(proc, db),
       ln(err, read, { lineType: 'curved', stroke: { type: 'single', color: '#d05a5a', width: 1, pattern: 'dash' } }));

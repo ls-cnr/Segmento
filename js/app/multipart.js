@@ -143,7 +143,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   Kinds.trait('hub', { match: o => o.type !== 'line' && !!o.multipart, caps: { pointEdit: false, resize: false } })
     // a branch: its end at the centre does not move by hand
     .trait('branch', { match: o => o.type === 'line' && !!o.from && !!window.App && App.isHub(App.find(o.from)), caps: { detachFrom: false } })
-    .kind('hub', { order: 90, match: o => Kinds.is(o, 'hub') && !(o.ptype && App.scriptOf(o)) });
+    .kind('hub', { order: 90, match: o => Kinds.is(o, 'hub') && !App.typedPart(o) });
   Commands.define('multipart.addBranch', { label: 'multipart.add', group: 'structure', applies: (sel) => sel.length === 1 && App.isHub(sel[0]), run: (sel) => App.multipartAdd(sel[0]) });
   Commands.define('multipart.join', { label: 'multipart.join', group: 'structure', applies: (sel) => sel.filter(o => o.type !== 'line' && !o.multipart).length >= 2, run: () => App.multipartJoin() });
   Commands.decorate('multipart.addBranch', { icon: 'plus', order: 35, important: true }).decorate('multipart.join', { icon: 'multipart', order: 35, important: true });
@@ -164,7 +164,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
             preview: key => `<svg viewBox="0 0 28 18" width="36" height="16" aria-hidden="true">${HUB_PREVIEW[key]}</svg>`,
             bind: { read: o => A().hubStyle(o), write: (o, value) => A().setHub(o, 'style', value) } } },
           { label: 'multipart.label', type: 'text', property: 'label', visible: o => A().hubStyle(o) === 'label',
-            active: o => !(o.ptype && A().scriptOf(o)) || tr('multipart.labelFromScript'),
+            active: o => !A().typedPart(o) || tr('multipart.labelFromScript'),
             params: { binding: 'model', placeholderKey: 'multipart.labelNone', attrs: { 'data-hub-label-row': '' },
               bind: { read: o => o.text || '', write: (o, value) => A().setHub(o, 'label', value) } } },
           { label: 'multipart.outlineRow', type: 'checkbox', property: 'outline', visible: o => A().hubStyle(o) === 'label',
@@ -174,7 +174,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         ],
       });
     // the centre with its fill and stroke, and the text of a label; in a Script the profile gives fill and text
-    const free = ctx => !(ctx.o?.ptype && A().scriptOf(ctx.o));
+    const free = ctx => !A().typedPart(ctx.o);
     Inspector.box('multipartBox', ['multipart', ['fill', free], 'stroke', ['text', ctx => free(ctx) && ctx.sel.every(o => A().isHub(o) && A().hubStyle(o) === 'label')]], { title: 'pane.multipart', main: 'multipart' });
     Kinds
       // the centre node of a multipart connection

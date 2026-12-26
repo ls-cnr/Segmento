@@ -1157,3 +1157,20 @@ File: `tests/gui/CB-strumenti-menu.spec.mjs`. Codice: `js/tools/*.js` (`Tools`),
 | 68.5 | Una voce nuova entra in un menu con la sua scorciatoia; una si toglie e il comando resta; menu sconosciuto: errore |
 | 68.6 | Pennello, timbro, multipart e polilinea: lo stato si azzera cambiando strumento |
 | 68.7 | Pennello: un passo di Annulla; sullo stesso stile nessuno |
+
+---
+
+## 69. F4, layout, tipi e moduli (branch `ottimizzazione`, 2026-12-26)
+
+File: `tests/gui/CC-layout-moduli.spec.mjs`. Codice: `Layout.define`, `Kinds.diagram`, `Kinds.drawing`, `js/objects.js`, `js/gantt-app.js`, `js/uml.js`.
+
+| # | Caso |
+|---|---|
+| 69.1 | Senza Gantt, UML, profili e Mermaid: l'app parte, disegna, dispone, converte e annulla, senza errori |
+| 69.2 | Senza uno solo dei quattro moduli gli altri oggetti complessi funzionano (un caso per modulo) |
+| 69.3 | Un documento con Gantt, classi e Script si apre senza i loro moduli; oggetti e dati restano |
+| 69.4 | Un layout e un tipo definiti dal test: posizioni, sfondo, comandi, parametri, Annulla, conversione |
+| 69.5 | Un oggetto con un disegno proprio definito dal test: testo, aspetto, nome nella barra laterale |
+| 69.6 | La Factory: campi, id, stile copiato; nessun altro file crea oggetti da sé |
+| 69.7 | Il confine: i file del motore non nominano Gantt, profili, Mermaid né i tipi UML |
+| 69.8 | Senza Mermaid l'importazione non lo offre e un grafo DOT entra come forme |

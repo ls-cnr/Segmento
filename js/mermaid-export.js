@@ -230,4 +230,18 @@
   }
 
   Object.assign(window.MermaidIO = window.MermaidIO || {}, { exportKind, write });
+
+  /* ---------- in the application ---------- */
+  Object.assign(App, {
+    // «Mermaid»: the working complex object (or the one of the selection) as Mermaid text, downloaded as .mmd
+    mermaidExport() {
+      const h = this.workingLayoutLayer && this.workingLayoutLayer();
+      const text = h && window.MermaidIO && MermaidIO.write && MermaidIO.write(h); if (!text) return null;
+      const base = String(h.name || this.doc.title || 'Diagram').replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'Diagram';
+      this.download(base + '.mmd', text, 'text/plain;charset=utf-8');
+      return text;
+    },
+  });
+  const wl = () => App.workingLayoutLayer(), isAuto = () => App.isAutoLayer(wl());
+  Commands.define('layout.mermaid', { label: 'mermaid.export', icon: 'mermaidExport', group: 'structure', applies: () => !!(window.MermaidIO && MermaidIO.exportKind && MermaidIO.exportKind(wl())), run: () => App.mermaidExport() });
 })();

@@ -440,7 +440,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     }
     async shape(g, ctx) {
       const b = rect(g.Bounds), st = g.Style || {};
-      const o = { id: M.uid(), type: 'shape', x: b.x, y: b.y, w: Math.max(1, b.w), h: Math.max(1, b.h), rotation: num(g.Rotation, 0) % 360, text: '' };
+      const o = Objects.shape({ x: b.x, y: b.y, w: Math.max(1, b.w), h: Math.max(1, b.h), rotation: num(g.Rotation, 0) % 360 }, {}); // its style is in the file
       if (yes(g.HFlip)) o.flipH = true;
       if (yes(g.VFlip)) o.flipV = true;
       let name = g.Shape || 'Rectangle';
@@ -475,7 +475,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const st = g.Style || {}, s = st.stroke || {};
       const pts = (g.Points || []).map(point);
       if (pts.length < 2) { this.warn(tr('og.w.linesNoPoints')); return null; }
-      const o = { id: M.uid(), type: 'line', points: pts.map(p => ({ x: p.x, y: p.y })), text: '' };
+      const o = Objects.line({ points: pts.map(p => ({ x: p.x, y: p.y })), text: '' }, {});
       o.lineType = yes(s.Bezier) ? 'bezier' : num(s.LineType, 0) === 2 ? 'orthogonal' : num(s.LineType, 0) === 1 ? 'curved' : 'straight';
       if (o.lineType === 'bezier' && Array.isArray(g.ControlPoints)) {
         const cp = g.ControlPoints.map(point);
@@ -1119,16 +1119,16 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (empty) this.warn(tr('og.w.computedEmpty'), empty);
       return { ...c, layers, groups };
     }
-    // A Gantt draws its grid, header and column of the names by itself: in the .graffle they become shapes of its group,
-    // behind its bars (App.ganttAsShapes)
-    expandGantt(c) {
-      if (!window.App || !App.ganttAsShapes) return c;
-      const hosts = (c.groups || []).filter(g => g && g.layout && g.layout.type === 'gantt');
+    // What a layout draws by itself (the grid, header and column of the names of a Gantt) becomes shapes of its group in
+    // the .graffle, behind its objects
+    expandDrawn(c) {
+      if (!window.Layout) return c;
+      const hosts = (c.groups || []).filter(g => g && Layout.of(g)?.expand);
       if (!hosts.length) return c;
       const layers = c.layers.map(l => ({ ...l, objects: [...l.objects] }));
       for (const g of hosts) {
         const layer = layers.find(l => l.objects.some(o => o.group === g.id)); if (!layer) continue;
-        const drawn = App.ganttAsShapes({ ...g, objects: layer.objects.filter(o => o.group === g.id) });
+        const drawn = Layout.of(g).asShapes({ ...g, objects: layer.objects.filter(o => o.group === g.id) });
         drawn.forEach(o => { o.group = g.id; });
         const front = drawn.filter(o => o.layoutFront); front.forEach(o => { delete o.layoutFront; });
         layer.objects.splice(layer.objects.findIndex(o => o.group === g.id), 0, ...drawn.filter(o => !front.includes(o)));
@@ -1139,7 +1139,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     async sheet(c, index) {
       const original = c.layers.flatMap(l => l.objects);
       c = await this.expandComputed(c);
-      c = this.expandGantt(c);
+      c = this.expandDrawn(c);
       const all = c.layers.flatMap(l => l.objects);
       // the Computed shapes stay findable, so that the lines connected to them keep their route
       const byId = new Map([...original, ...all].map(o => [o.id, o])), find = (id) => byId.get(id);
