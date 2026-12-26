@@ -1174,3 +1174,13 @@ File: `tests/gui/CC-layout-moduli.spec.mjs`. Codice: `Layout.define`, `Kinds.dia
 | 69.6 | La Factory: campi, id, stile copiato; nessun altro file crea oggetti da sé |
 | 69.7 | Il confine: i file del motore non nominano Gantt, profili, Mermaid né i tipi UML |
 | 69.8 | Senza Mermaid l'importazione non lo offre e un grafo DOT entra come forme |
+
+---
+
+## 70. Schede e gruppo in modifica (2.0.1, 2026-12-26)
+
+File: `tests/gui/CD-schede-gruppo.spec.mjs`. Codice: `js/documents.js`.
+
+| # | Caso |
+|---|---|
+| 70.1 | Cambiando scheda e tornando si è ancora dentro il gruppo, con la stessa selezione; la scheda nuova non lo eredita |

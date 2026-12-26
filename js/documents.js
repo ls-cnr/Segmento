@@ -13,7 +13,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 /* Document tabs. The SVG editor remains the single active view; state and history belong to each tab. */
 (function () {
   const A=window.App,M=window.Model;
-  const fields=['doc','ci','activeLayerId','selection','selPoint','styles','tool','sticky','zoom','showRulers','showGrid','showPageBreaks','smartGuidesOn','dirty','filePath','fileHandle','fileCreated'];
+  const fields=['doc','ci','activeLayerId','selection','focusGroup','selPoint','styles','tool','sticky','zoom','showRulers','showGrid','showPageBreaks','smartGuidesOn','dirty','filePath','fileHandle','fileCreated'];
   let entries=[],active=null,next=0,busy=null,restoring=false;
   const original={};
   function capture(){
