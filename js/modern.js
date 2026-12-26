@@ -72,7 +72,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       // folded away: its button in the rail opens it again, and gets the focus
       $('[data-panel-collapse]',panelHeader).onclick=()=>{const b=$(`[data-rail-panel="${this.panelName}"]`);this.panel(null);b?.focus();};
       const footer=document.createElement('div');footer.id='layer-actions';footer.innerHTML=['area','layer','duplicate','lock','delete'].map(id=>`<button data-layer-action="${id}"${ta('title','layers.footer.'+id)}>${icon({area:'note_add',layer:'layers',duplicate:'content_copy',lock:'lock',delete:'delete'}[id])}<span${tx('layers.footer.'+id)}</span></button>`).join('');$('#sidebar').append(footer);
-      footer.onclick=e=>{const b=e.target.closest('[data-layer-action]');if(!b)return;switch(b.dataset.layerAction){case'area':A.addCanvas();this.selectEntity('area');break;case'layer':A.addLayer();break;case'duplicate':A.selection.length?A.duplicate():A.duplicateLayer();break;case'lock':if(A.selection.length)A.lockSelection(!A.selectedObjects().every(o=>A.isLocked(o)));else{A.checkpoint();const l=A.activeLayer();l.locked=!l.locked;if(l.locked)A.activeLayerId=A.writableLayer()?.id??l.id;A.changed();}break;case'delete':A.selection.length?A.deleteSelection():A.deleteLayer();}}
+      footer.onclick=e=>{const b=e.target.closest('[data-layer-action]');if(!b)return;switch(b.dataset.layerAction){case'area':A.addCanvas();this.selectEntity('area');break;case'layer':A.addLayer();break;case'duplicate':A.selection.length?A.duplicate():A.duplicateLayer();break;case'lock':if(A.selection.length)A.lockSelection(!A.selectedObjects().every(o=>A.isLocked(o)));else A.edit(()=>{const l=A.activeLayer();l.locked=!l.locked;if(l.locked)A.activeLayerId=A.writableLayer()?.id??l.id;});break;case'delete':A.selection.length?A.deleteSelection():A.deleteLayer();}}
       $('#sb-body').addEventListener('click',e=>{
         if(e.target.closest('[data-lt],[data-toggle-canvas],[data-toggle-layer]'))return;
         if(e.target.closest('[data-entity="document"]')){e.stopImmediatePropagation();this.selectEntity('document');return;}
@@ -105,7 +105,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       lbar.addEventListener('change', e => {
         const el = e.target, key = el.dataset.layoutK ?? el.dataset.layoutRange;
         if (!key || el.hasAttribute('data-date-input')) return;
-        if (el.type === 'range') { el._live = false; return; }
+        if (el.type === 'range') { const step = el._live; el._live = null; step?.commit(); return; }
         const layer = A.workingLayoutLayer();
         if (!layer) return;
         let value = el.type === 'checkbox' ? el.checked : el.value;
@@ -134,7 +134,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         if (el.type !== 'range' || !key || !layer) return;
         const target = A.layoutParamTarget(layer, key);
         if (+el.value === target.value) return;
-        if (!el._live) { A.checkpoint(); el._live = true; }
+        el._live ||= A.begin();
         target.obj[target.key] = +el.value;
         A.changed();
       });
@@ -145,15 +145,15 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const add=document.createElement('div');add.id='add-properties';scroll.after(add);
       ins.addEventListener('click',e=>{
         if(e.target.closest('.pane > header')&&this.paneCategory){for(const p of $$('.ins-scroll > .pane',ins))rememberPane(this.paneCategory,p.dataset.pane,!p.classList.contains('collapsed'));savePaneMemory();}
-        const chip=e.target.closest('[data-add-property]');if(chip){const id=chip.dataset.addProperty;for(const o of A.selectedObjects())extraPanes.add(o.id+':'+id);if(!A.selection.length)extraPanes.add('tool:'+id);paneMap.get(id)?.classList.remove('collapsed');rememberPane(this.paneCategory,id,true);savePaneMemory();const only=A.selectedObjects()[0];if(id==='text'&&A.selection.length===1&&only.type!=='line'&&!A.isLocked(only)){this.inspector();A.beginTextEdit(only);return;}const letters=id==='shadows'&&A.selection.length>0&&A.selectedObjects().every(o=>o.isText);if(id==='shadow'||id==='shadows'&&!letters)P().applyAll('shadow.type','drop');if(id==='fill'||id==='arrowheads'){const ts=A.selectedObjects().filter(o=>!A.isLocked(o)&&(id==='fill'?o.type!=='line'&&(!o.fill||o.fill.type==='none'):o.type==='line'&&!this.paneApplied(o,'arrows')));if(ts.length){A.checkpoint();ts.forEach(o=>{if(id==='fill')o.fill={type:'solid',color:'#ffffff',color2:'#b8c8dc',angle:90,...(o.fill||{}),type:'solid'};else o.head='filledArrow';});A.changed();}}if(id==='textShadow'||letters){const ts=A.selectedObjects().filter(o=>o.type!=='line'&&!A.isLocked(o));if(ts.length){A.checkpoint();ts.forEach(o=>{o.textShadow={...R.TEXT_SHADOW,...(o.textShadow||{}),type:'drop'};});A.changed();}}this.inspector();if(id==='label')A.beginTextEdit(A.selectedLine());}
+        const chip=e.target.closest('[data-add-property]');if(chip){const id=chip.dataset.addProperty;for(const o of A.selectedObjects())extraPanes.add(o.id+':'+id);if(!A.selection.length)extraPanes.add('tool:'+id);paneMap.get(id)?.classList.remove('collapsed');rememberPane(this.paneCategory,id,true);savePaneMemory();const only=A.selectedObjects()[0];if(id==='text'&&A.selection.length===1&&only.type!=='line'&&!A.isLocked(only)){this.inspector();A.beginTextEdit(only);return;}const letters=id==='shadows'&&A.selection.length>0&&A.selectedObjects().every(o=>o.isText);if(id==='shadow'||id==='shadows'&&!letters)P().applyAll('shadow.type','drop');if(id==='fill'||id==='arrowheads'){const ts=A.selectedObjects().filter(o=>!A.isLocked(o)&&(id==='fill'?o.type!=='line'&&(!o.fill||o.fill.type==='none'):o.type==='line'&&!this.paneApplied(o,'arrows')));if(ts.length){A.edit(()=>ts.forEach(o=>{if(id==='fill')o.fill={type:'solid',color:'#ffffff',color2:'#b8c8dc',angle:90,...(o.fill||{}),type:'solid'};else o.head='filledArrow';}));}}if(id==='textShadow'||letters){const ts=A.selectedObjects().filter(o=>o.type!=='line'&&!A.isLocked(o));if(ts.length){A.edit(()=>ts.forEach(o=>{o.textShadow={...R.TEXT_SHADOW,...(o.textShadow||{}),type:'drop'};}));}}this.inspector();if(id==='label')A.beginTextEdit(A.selectedLine());}
         const action=e.target.closest('[data-modern-action]')?.dataset.modernAction;if(action&&MODERN_ACTIONS[action])Commands.run(MODERN_ACTIONS[action]);if(action?.startsWith('op-'))Commands.run('shape.'+action.slice(3));
         Inspector.dispatch('click',e);
       });
       ins.addEventListener('click',e=>{
         const push=e.target.closest('[data-push-section]');
-        if(push){e.stopPropagation();e.preventDefault();A.checkpoint();M.pushSection(A.doc,A.canvas(),push.dataset.pushSection);A.changed();return;}
+        if(push){e.stopPropagation();e.preventDefault();A.edit(()=>M.pushSection(A.doc,A.canvas(),push.dataset.pushSection));return;}
         const reset=e.target.closest('[data-reset-section]');if(!reset)return;
-        e.stopPropagation();e.preventDefault();A.checkpoint();M.resetSection(A.doc,A.canvas(),reset.dataset.resetSection);A.changed();
+        e.stopPropagation();e.preventDefault();A.edit(()=>M.resetSection(A.doc,A.canvas(),reset.dataset.resetSection));
       },true);
       ins.addEventListener('keydown',e=>{Inspector.dispatch('keydown',e);});
       Fields.bindTags(ins);Fields.bindText(ins);ins.addEventListener('tags',e=>{Inspector.dispatch('tags',e);});
@@ -161,9 +161,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         if(Inspector.dispatch('change',e))return; // a section's own controls (UML, multipart)
         const el=e.target.closest('[data-layer-k]'),layer=this.selectedLayer();if(!el||!layer)return;
         const k=el.dataset.layerK,v=el.type==='checkbox'?el.checked:el.value.trim();if(k==='name'&&!v){this.inspector();return;}
-        A.checkpoint();layer[k]=v;
-        if(k==='locked'&&v){A.selection=A.selection.filter(id=>!layer.objects.some(o=>o.id===id));if(A.activeLayer().id===layer.id)A.activeLayerId=A.writableLayer()?.id??layer.id;}
-        A.changed();
+        A.edit(()=>{
+          layer[k]=v;
+          if(k==='locked'&&v){A.selection=A.selection.filter(id=>!layer.objects.some(o=>o.id===id));if(A.activeLayer().id===layer.id)A.activeLayerId=A.writableLayer()?.id??layer.id;}
+        });
       });
       $('#selection-chips').onclick=e=>{const button=e.target.closest('[data-selection-kind]');if(!button)return;const type=button.dataset.selectionKind,exclude=e.target.closest('[data-exclude-kind]');const ids=A.selectedObjects().filter(o=>(this.kind(o)===type)!==!!exclude).map(o=>o.id);A.select(ids);this.refresh();};
       this.defineCommands();this.buildToolbar();this.buildCommands();this.ready=true;this.panel(null);this.refresh();A.applyStartZoom();/* the first document, as the Settings say */
@@ -425,8 +426,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       C.define('layer.duplicate',{label:'menu.canvas.duplicateLayer',group:'structure',applies:()=>!!ui.selectedLayer(),run:()=>{const l=ui.selectedLayer();A.activeLayerId=l.id;A.duplicateLayer();ui.selectEntity('layer',A.activeLayerId);}});
       C.define('layer.delete',{label:'menu.canvas.deleteLayer',group:'structure',applies:()=>!!ui.selectedLayer(),enabled:()=>A.canvas().layers.length>1,run:()=>{const l=ui.selectedLayer();A.activeLayerId=l.id;A.deleteLayer();ui.selectEntity('area');}});
       C.define('line.linkEndSizes',{label:'arrow.linked',group:'inspector',run:()=>{const targets=A.targets();P().applyAll('linkEndSizes',!targets.every(o=>o.linkEndSizes));ui.inspector();}});
-      C.define('inheritance.resetAll',{label:'inheritance.resetAll',group:'inspector',run:()=>{A.checkpoint();for(const id of M.SECTIONS)M.resetSection(A.doc,A.canvas(),id);A.changed();}});
-      C.define('inheritance.pushAll',{label:'inheritance.pushAll',group:'inspector',run:()=>{A.checkpoint();M.ensureInheritance(A.doc);for(const id of M.SECTIONS)if(!A.canvas().inherit[id])M.pushSection(A.doc,A.canvas(),id);A.changed();}});
+      C.define('inheritance.resetAll',{label:'inheritance.resetAll',group:'inspector',run:()=>A.edit(()=>{for(const id of M.SECTIONS)M.resetSection(A.doc,A.canvas(),id);})});
+      C.define('inheritance.pushAll',{label:'inheritance.pushAll',group:'inspector',run:()=>A.edit(()=>{M.ensureInheritance(A.doc);for(const id of M.SECTIONS)if(!A.canvas().inherit[id])M.pushSection(A.doc,A.canvas(),id);})});
     },
     buildCommands(){
       // Labels and categories are keys of js/locales, resolved when the list is drawn.

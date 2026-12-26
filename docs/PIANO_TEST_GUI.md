@@ -1107,3 +1107,20 @@ File: `tests/gui/C8-annulla-documento-di-prova.spec.mjs`. Codice: `inScratch` e 
 |---|---|
 | 65.1 | Dopo le anteprime dello strumento Modello la storia è la stessa, con 20 passi e con 200 (piena); ⌘Z torna indietro di un passo |
 | 65.2 | Importare da Mermaid un diagramma ER con la storia piena aggiunge un solo passo; ⌘Z toglie il diagramma e lascia il disegno |
+
+## 66. F1, transazioni e avvisi (branch `ottimizzazione`, 2026-12-26)
+
+File: `tests/gui/C9-transazioni.spec.mjs`. Codice: `js/app/edit.js` (`edit`, `begin`, `on`, `notify`, `dropStep`).
+
+| # | Caso |
+|---|---|
+| 66.1 | `edit`: un passo col suo nome, un disegno e un avviso, anche con `edit`, `checkpoint` e `changed` al suo interno; Annulla e Ripeti |
+| 66.2 | Una modifica senza effetto non crea passi, non svuota Ripeti e non segna il documento come modificato |
+| 66.3 | Una modifica che fallisce rimette documento, storia e Ripeti com'erano; l'errore arriva a chi ha chiamato |
+| 66.4 | L'avviso distingue aggiunti, cambiati, tolti e struttura; `all` quando non si sa che cosa è cambiato |
+| 66.5 | L'avviso comprende i nodi spostati da un layout automatico |
+| 66.6 | Canali selezione, vista e strumento; la selezione assegnata direttamente si avvisa al primo cambio |
+| 66.7 | `begin`: un gesto è un passo; se torna al punto di partenza non ne lascia |
+| 66.8 | Un clic su una maniglia senza trascinare non svuota Ripeti |
+| 66.9 | Inspector: lo stesso valore non crea passi, uno nuovo ne crea uno col suo nome |
+| 66.10 | Nessun `checkpoint()` nell'inspector e nei suoi pannelli; altrove al massimo 128; nessun `History.undo.pop()` |

@@ -3585,3 +3585,20 @@ Dopo la correzione: 3.11.15 e 3.7.3 rilanciati passano in entrambi i browser; la
 | webkit | 1174 | 0 | 1 | 1175 |
 
 Il DIFETTO in Chromium è il caso 7.7, che ha superato i 30 secondi con il computer molto carico. Ripetuto da solo passa 5 volte su 5 in circa un secondo, e passa l'intero file `61-omnigraffle` (19 casi): nessun difetto del codice.
+
+## 2026-12-26 — F1, transazioni e avvisi (branch `ottimizzazione`)
+
+- **Nuovo modulo** `js/app/edit.js`: `App.edit`, `App.begin`, `App.on(canale)`, `App.notify`, `App.dropStep`; vi si spostano `checkpoint`, `undo`, `redo` e `changed`.
+- **Convertiti** inspector, livelli, stili, sagome, parametri dei layout, Computed e tabella dei dati. Le chiamate a `checkpoint()` rimaste sono 128.
+- **Cambia per chi usa l'app:** un'azione dell'inspector senza effetto non crea più un passo di Annulla; un clic su una maniglia senza trascinare non svuota più Ripeti.
+- **Difetto introdotto e corretto durante la fase:** il pannello di un Computed si ricostruiva mentre si trascinava un suo cursore (`computed-ui.js`, confronto con `gesture`). Trovato dal caso 34.1.
+- **Test 66.1–66.10** (nuovi).
+
+**Suite completa**, quattro parti in parallelo:
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1184 | 0 | 1 | 1185 |
+| webkit | 1184 | 0 | 1 | 1185 |
+
+**Nota sul metodo:** la suite va eseguita con le tracce della configurazione (`retain-on-failure`). Con `--trace=off` alcuni casi (3.1.geo-8, quadrante del gradiente, 34.2, 62.4 e altri) diventano instabili, anche sul codice precedente a F1.

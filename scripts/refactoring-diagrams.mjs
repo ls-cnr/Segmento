@@ -1,9 +1,10 @@
-// Builds the UML diagrams of docs/refactoring as Segmento documents (.oc), with Segmento itself.
+// Builds the UML diagrams of docs/refactoring (phases C and U) and docs/ottimizzazione (phases F) as Segmento
+// documents (.oc), with Segmento itself.
 //
 //   node scripts/refactoring-diagrams.mjs            → every diagram
 //   node scripts/refactoring-diagrams.mjs C1         → only the diagrams whose name starts with C1
 //
-// The diagrams are described in docs/refactoring/diagrammi.mjs. Each one becomes <name>.oc (to open in Segmento)
+// The diagrams are described in the diagrammi.mjs of each folder. Each one becomes <name>.oc (to open in Segmento)
 // and <name>.svg (to read on GitHub and in the reports).
 import { chromium } from 'playwright';
 import { writeFileSync } from 'node:fs';
@@ -11,8 +12,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const out = path.join(root, 'docs', 'refactoring');
-const { diagrams } = await import(pathToFileURL(path.join(out, 'diagrammi.mjs')).href);
+const diagrams = [];
+for (const folder of ['refactoring', 'ottimizzazione']) {
+  const out = path.join(root, 'docs', folder);
+  diagrams.push(...(await import(pathToFileURL(path.join(out, 'diagrammi.mjs')).href)).diagrams.map(d => ({ ...d, out })));
+}
 const only = process.argv[2] || '';
 
 const browser = await chromium.launch();
@@ -21,7 +25,7 @@ await page.addInitScript(() => { try { localStorage.setItem('segmento.lang', 'it
 await page.goto(pathToFileURL(path.join(root, 'index.html')).href);
 await page.waitForFunction(() => window.App && window.Layout && window.OgClone && window.ModernUI?.ready);
 
-for (const d of diagrams.filter(x => x.name.startsWith(only))) {
+for (const { out, ...d } of diagrams.filter(x => x.name.startsWith(only))) {
   const res = await page.evaluate(async (d) => {
     App.newDocument(); // a clean document for every diagram
     const c = App.canvas(); c.layers.forEach(l => { l.objects = []; }); c.groups = [];

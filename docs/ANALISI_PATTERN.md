@@ -1,6 +1,6 @@
 # Analisi: design pattern per il motore di Segmento
 
-Data: 2026-12-26. Stato: **report da discutere**, con le decisioni aperte in §9. Corretto solo il difetto di §3.1.
+Data: 2026-12-26. Stato: **report da discutere**, con le decisioni aperte in §9. I conteggi del §3 sono quelli della 2.0.0, prima delle fasi di ottimizzazione.
 
 **La domanda:** conviene ristrutturare Segmento con pattern come MVC, Observer e i pattern costruzionali, in vista di due applicazioni sullo stesso motore ([ANALISI_DUE_PRODOTTI.md](ANALISI_DUE_PRODOTTI.md))?
 
@@ -244,7 +244,7 @@ Il piano è uno solo e sta in [ANALISI_DUE_PRODOTTI.md](ANALISI_DUE_PRODOTTI.md)
 | Fase | Pattern |
 |---|---|
 | **F0** Difetto di Annulla (fatta) | – |
-| **F1** Transazioni e avvisi | Command con Memento (§5.2), Observer (§5.3) |
+| **F1** Transazioni e avvisi (fatta) | Command con Memento (§5.2), Observer (§5.3) |
 | **F2** Immagini e ridisegno | Flyweight (§5.7), Observer |
 | **F3** Strumenti e menu | State (§5.4) |
 | **F4** Layout, tipi e Factory | Strategy (§5.5), Factory e Builder (§5.6) |
@@ -283,7 +283,7 @@ Se SegmentoMap si fermasse, F1–F4 resterebbero utili a Segmento. F5–F7 si gi
 
 | N. | Domanda | Proposta |
 |---|---|---|
-| A1 | Quando pubblicare la correzione di Annulla? | in una 2.0.1; il codice è pronto |
+| A1 | Quando pubblicare la correzione di Annulla? | deciso: in una 2.0.1, insieme ad altre correzioni |
 | A2 | Quanta ristrutturazione? | F1–F4 per Segmento; F5–F7 prima del prototipo di SegmentoMap |
 | A3 | Annulla con istantanee o con operazioni inverse? | istantanee, senza immagini |
 | A4 | Oggetti come dati o come classi? | dati, con comportamento nei registri |

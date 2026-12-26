@@ -22,7 +22,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   // the end shared by layout-move, layout-resize
   function end_layout_move(d, p, e, I, K) {
     App._freezeCanvas = false;
-    if (d.moved) App.changed(); else { M.History.undo.pop(); if (d.focusOn) App.enterFocus(d.focusOn.unit, d.focusOn.o); else if (d.home && App.focusGroup === d.home) App.exitFocus(true); else App.renderOverlay(); }
+    if (d.moved) App.changed(); else { App.dropStep(); if (d.focusOn) App.enterFocus(d.focusOn.unit, d.focusOn.o); else if (d.home && App.focusGroup === d.home) App.exitFocus(true); else App.renderOverlay(); }
   }
   Interact
     .handler('layout-move', {
@@ -87,7 +87,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       },
       end(d, p, e, I, K) {
         App._freezeCanvas = false;
-        if (d.moved) App.changed(); else { M.History.undo.pop(); App.renderOverlay(); }
+        if (d.moved) App.changed(); else { App.dropStep(); App.renderOverlay(); }
       },
     })
     .handler('layout-lane', {
@@ -121,7 +121,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       },
       end(d, p, e, I, K) {
         App._freezeCanvas = false; App.ghost = ''; App.smartGuides = null;
-        if (d.moved) App.changed(); else { M.History.undo.pop(); App.renderOverlay(); }
+        if (d.moved) App.changed(); else { App.dropStep(); App.renderOverlay(); }
       },
     })
     .handler('layout-lane-order', {
@@ -145,7 +145,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         const sibs = Layout.laneSiblings(d.layer, d.o), list = d.moved && d.others ? d.others.slice() : null;
         if (list) list.splice(d.index, 0, d.o);
         if (list && list.some((h, i) => h !== sibs[i])) { list.forEach((h, i) => { h.layoutOrder = i; }); App.changed(); }
-        else { M.History.undo.pop(); App.renderOverlay(); }
+        else { App.dropStep(); App.renderOverlay(); }
       },
     })
     .handler('layout-reparent', {

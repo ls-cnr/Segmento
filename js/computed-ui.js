@@ -40,14 +40,17 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   }
 
   /* ---------- in the inspector ---------- */
-  let gesture = null; // the property being moved with a slider: one undo step for the whole movement
+  let gesture = null; // a slider being moved, { key, step }: one undo step for the whole movement
   function store(o, fn, live) {
     if (!o || (App.isLocked && App.isLocked(o))) return;
     const key = o.id;
-    if (gesture !== key) App.checkpoint(); // the end of a slider movement (live = false) is still the same step
-    gesture = live ? key : null;
-    fn(o.computed);
-    App.changed();
+    if (live) {
+      if (gesture?.key !== key) gesture = { key, step: App.begin() };
+      fn(o.computed); App.changed(); return;
+    }
+    const step = gesture?.key === key ? gesture.step : null; gesture = null;
+    if (step) { fn(o.computed); step.commit(); } // the end of a slider movement is still the same step
+    else App.edit(() => fn(o.computed));
   }
   // Fills the inspector's Computed pane for o: the properties and the data. Kept as it is while one of its fields
   // has the focus, so that typing is never interrupted by a redraw.
@@ -57,7 +60,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const sc = Computed.schema(o), c = o.computed;
     const key = JSON.stringify([o.id, I18n.lang, !!sc, sc && Computed.hashOf({ ...o, computed: { ...c, props: {}, data: {} } }), sc?.error, c.props, c.data, c.preset, c.source]);
     if (pane.dataset.computedKey === key) return;
-    if (gesture === o.id && pane.dataset.computedId === o.id) return; // a slider is moving: rebuilt when it is let go
+    if (gesture?.key === o.id && pane.dataset.computedId === o.id) return; // a slider is moving: rebuilt when it is let go
     if (pane.contains(document.activeElement) && document.activeElement.matches('input, select, textarea') && pane.dataset.computedId === o.id) return;
     pane.dataset.computedKey = key; pane.dataset.computedId = o.id;
     props.replaceChildren(propsForm(o, sc, (d) => Computed.propValue(o, d), (d, v, live) => store(o, (cc) => { cc.props = { ...(cc.props || {}), [d.name]: v }; }, live), 'computed'));
@@ -221,12 +224,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const S = this.state; if (!S) return;
       const o = App.find(S.id);
       if (o && this.dirty() && !(App.isLocked && App.isLocked(o))) {
-        App.checkpoint();
         const keep = S.preset && S.source === Computed.sourceOf({ preset: S.preset });
-        o.computed = keep
-          ? { ...o.computed, props: clone(S.props), data: clone(S.data) }
-          : { api: Computed.API, preset: null, source: S.source, props: clone(S.props), data: clone(S.data) };
-        App.changed();
+        App.edit(() => {
+          o.computed = keep
+            ? { ...o.computed, props: clone(S.props), data: clone(S.data) }
+            : { api: Computed.API, preset: null, source: S.source, props: clone(S.props), data: clone(S.data) };
+        });
       }
       this.close();
     },

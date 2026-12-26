@@ -29,7 +29,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     }
     if(d.kind==='point'&&d.moved)App.ensureSelfLoop(d.o);
     if (d.kind === 'move' && d.adopt) { App.ghost = ''; if (d.moved) App.adoptChild(d.objs[0], d.adopt.host, d.adopt.node); }
-    if (d.moved || d.inserted) App.changed(); else { if (!['move','label'].includes(d.kind)) M.History.undo.pop(); App.renderOverlay(); }
+    if (d.moved || d.inserted) App.changed(); else { if (!['move','label'].includes(d.kind)) App.dropStep(); App.renderOverlay(); }
     if (d.kind === 'move' && !d.moved && d.focusOn) App.enterFocus(d.focusOn.unit, d.focusOn.o);
     if (d.kind === 'move' && !d.moved && d.pivot) App.setPivot(d.pivot); // a click on a selected object: it becomes the pivot
     if (d.kind === 'move' && d.moved && d.dup && d.origIds && (d.multi || (I.special))) App.openGridCopy(d.origIds, d.objs.map(o => o.id), d.applied.x, d.applied.y);
@@ -197,7 +197,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         App.render();
       },
       end(d, p, e, I, K) {
-        if (d.moved) App.changed(); else { M.History.undo.pop(); App.renderOverlay(); }
+        if (d.moved) App.changed(); else { App.dropStep(); App.renderOverlay(); }
       },
     })
     .handler('vertex', {
@@ -271,7 +271,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         App.render();
       },
       end(d, p, e, I, K) {
-        if (!d.moved) { M.History.undo.pop(); App.renderOverlay(); return; }
+        if (!d.moved) { App.dropStep(); App.renderOverlay(); return; }
         M.setOrthoStretch(d.o, d.parts, d.k, d.v, true); // stretches lined up again become one
         App.changed();
       },

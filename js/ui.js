@@ -165,7 +165,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       ] },
       { label: 'menu.format.shape', sub: M.SHAPE_NAMES.map(n => ({ label: () => M.shapeLabel(n), action: () => applyAll('shape', n) })) },
       '-',
-      { label: 'menu.format.copyStyle', sc: 'cmd+alt+c', scWeb: 'cmd+shift+alt+c', enabled: has, action: () => { { const o0 = App.selectedObjects()[0]; App.copiedSize = o0 && o0.type !== 'line' ? { w: o0.w, h: o0.h } : null; } App.copiedStyle = App.styleOf(App.selectedObjects()[0]); flash(tr('flash.styleCopied', { keys: I18n.keys(window.native ? '⌥⌘V' : '⌥⇧⌘V') })); App.listeners.forEach(fn => fn({ selection: true })); } },
+      { label: 'menu.format.copyStyle', sc: 'cmd+alt+c', scWeb: 'cmd+shift+alt+c', enabled: has, action: () => { { const o0 = App.selectedObjects()[0]; App.copiedSize = o0 && o0.type !== 'line' ? { w: o0.w, h: o0.h } : null; } App.copiedStyle = App.styleOf(App.selectedObjects()[0]); flash(tr('flash.styleCopied', { keys: I18n.keys(window.native ? '⌥⌘V' : '⌥⇧⌘V') })); App.notify({ selection: true }); } },
       { label: 'menu.format.pasteStyle', sc: 'cmd+alt+v', scWeb: 'cmd+shift+alt+v', enabled: () => has() && !!App.copiedStyle, action: () => window.PasteStyle ? PasteStyle.run() : (App.checkpoint(), App.selectedObjects().forEach(o => App.applyStyle(o, App.copiedStyle)), App.changed()) },
     ] },
     { label: 'menu.arrange', items: [
@@ -1068,7 +1068,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     },
   };
   document.body.classList.toggle('color-marks', ViewPrefs.colorMarks());
-  App.listeners.push((e) => { if (e && e.zoom) kept.set(LAST_ZOOM, String(Math.round(App.zoom * 1000) / 1000)); });
+  App.on('view', ({ zoom }) => kept.set(LAST_ZOOM, String(Math.round(zoom * 1000) / 1000)));
 
   /* =================== defaults =================== */
   function setAsDefaults() {
@@ -1120,7 +1120,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     { label: 'Move to Layer', sub: App.canvas().layers.map(l => ({ label: l.name, checked: () => App.selectedObjects().every(o => App.layerOf(o.id) === l), action: () => moveSelectionToLayer(l.id) })) },
   ];
   const styleItems = () => [
-    { label: 'Copy Style', sc: 'cmd+alt+c', scWeb: 'cmd+shift+alt+c', action: () => { { const o0 = App.selectedObjects()[0]; App.copiedSize = o0 && o0.type !== 'line' ? { w: o0.w, h: o0.h } : null; } App.copiedStyle = App.styleOf(App.selectedObjects()[0]); flash(tr('flash.styleCopied', { keys: I18n.keys(window.native ? '⌥⌘V' : '⌥⇧⌘V') })); App.listeners.forEach(fn => fn({ selection: true })); } },
+    { label: 'Copy Style', sc: 'cmd+alt+c', scWeb: 'cmd+shift+alt+c', action: () => { { const o0 = App.selectedObjects()[0]; App.copiedSize = o0 && o0.type !== 'line' ? { w: o0.w, h: o0.h } : null; } App.copiedStyle = App.styleOf(App.selectedObjects()[0]); flash(tr('flash.styleCopied', { keys: I18n.keys(window.native ? '⌥⌘V' : '⌥⇧⌘V') })); App.notify({ selection: true }); } },
     { label: 'Paste Style', sc: 'cmd+alt+v', scWeb: 'cmd+shift+alt+v', enabled: () => !!App.copiedStyle, action: () => window.PasteStyle ? PasteStyle.run() : (App.checkpoint(), App.selectedObjects().forEach(o => App.applyStyle(o, App.copiedStyle)), App.changed()) },
   ];
   const lockItem = () => App.selectedObjects().some(o => o.locked)

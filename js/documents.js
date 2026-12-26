@@ -21,7 +21,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     for(const k of fields)tab[k]=A[k];
     tab.undo=M.History.undo.slice();tab.redo=M.History.redo.slice();
   }
-  function refresh(){A.syncWindow();A.listeners.forEach(fn=>fn({tabs:true,canvasSwitch:true}));}
+  function refresh(){A.syncWindow();A.notify({tabs:true,canvasSwitch:true});}
   function activate(id){
     if(busy||id===active)return false;
     const target=entries.find(t=>t.id===id);if(!target)return false;

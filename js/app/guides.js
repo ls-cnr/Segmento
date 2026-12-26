@@ -61,7 +61,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       document.body.classList.toggle('guide-mode', on);
       this.showGuideBar();
       this.renderOverlay();
-      this.listeners.forEach(fn => fn({ selection: true }));
+      this.notify({ selection: true });
       return on;
     },
     selectGuide(i) { this.selGuide = i == null ? null : i; this.showGuideBar(); this.renderOverlay(); },

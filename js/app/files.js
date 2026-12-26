@@ -110,7 +110,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       sc.scrollLeft += (pr.left + v.scrollX * v.zoom) - sr.left;
       sc.scrollTop += (pr.top + v.scrollY * v.zoom) - sr.top;
       this.drawRulers();
-      this.listeners.forEach(fn => fn({ zoom: true }));
+      this.notify({ zoom: true });
     },
     // A blank sheet with the default settings.
     blankDocument() {
@@ -187,7 +187,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         else if (this.fileHandle) this.doc.title = baseName(this.fileHandle.name);
         this.dirty = !unchanged;
         this.syncWindow();
-        this.listeners.forEach(fn => fn({}));
+        this.notify({});
         // A close-after-save must not close over edits made while the write was pending.
         return unchanged;
       } catch (e) {

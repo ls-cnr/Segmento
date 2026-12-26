@@ -213,7 +213,7 @@ Valgono le regole del refactoring (ANALISI_REFACTORING §10.1): fasi piccole, su
 | Fase | Contenuto | Costo | Serve anche solo a Segmento? | Finita quando |
 |---|---|---|---|---|
 | **F0 Difetto di Annulla** | la storia resta intatta dopo un documento di prova | piccolo | sì | **fatta** (2026-12-26), test 65.1 e 65.2 |
-| **F1 Transazioni e avvisi** | `edit()` al posto di `checkpoint()` e `changed()`; l'avviso dice che cosa è cambiato; prime conversioni | medio | sì | le modifiche dell'inspector passano da `edit()`; un'azione senza effetto non crea un passo |
+| **F1 Transazioni e avvisi** | `edit()` al posto di `checkpoint()` e `changed()`; l'avviso dice che cosa è cambiato; prime conversioni | medio | sì | **fatta** (2026-12-26): le modifiche dell'inspector passano da `edit()`; un'azione senza effetto non crea un passo |
 | **F2 Immagini e ridisegno** | una sola copia di ogni immagine; `<pattern>` condivisi; ridisegno dei soli oggetti cambiati; misura ripetibile in `scripts/` | medio | sì | un passo di Annulla non contiene immagini; un cambio di colore ridisegna un solo oggetto |
 | **F3 Strumenti e menu** | ogni strumento è un oggetto con il suo stato; menu composti da id di comandi | medio | sì | aggiungere uno strumento non tocca `app.js`, `ui.js` o `modern.js` |
 | **F4 Layout, tipi e Factory** | layout e disegno dei tipi come strategie registrate; Factory degli oggetti; Gantt, UML, profili e Mermaid diventano moduli; controllo del confine | medio | sì | il motore parte e disegna senza quei moduli |
@@ -233,6 +233,8 @@ flowchart LR
   F7 --> F8[F8 Prototipo]
   F2 --> F8
 ```
+
+Il lavoro si svolge sul branch `ottimizzazione`, con i diagrammi di ogni fase in [docs/ottimizzazione](ottimizzazione/README.md).
 
 ### Perché questo ordine
 
@@ -353,8 +355,8 @@ La proposta resta il repository unico con la vetrina. **La scelta però può asp
 |---|---|---|
 | D1 | Codice in un repository unico o in un clone collegato (§9)? | repository unico, orientamento condiviso il 2026-12-26; conferma dopo F4 |
 | D2 | Estensione delle mappe | `.ocmap`, con lo stesso contenuto di `.oc` |
-| D3 | Da quale fase cominciare | F1, transazioni e avvisi: le altre fasi ci si appoggiano |
-| D4 | Ramo di lavoro dopo la 2.0.0 | chiudere `refactoring` e lavorare su `main` con rami brevi |
+| D3 | Da quale fase cominciare | deciso: F1, transazioni e avvisi |
+| D4 | Ramo di lavoro dopo la 2.0.0 | deciso il 2026-12-26: `refactoring` è chiuso, le fasi F1–F8 si fanno sul branch `ottimizzazione` |
 | D5 | Chiave di firma degli aggiornamenti | la stessa per le due applicazioni: un solo segreto da custodire |
 | D6 | Lingue di SegmentoMap | italiano e inglese dall'inizio, come Segmento |
 | D7 | README, sito e release di SegmentoMap | un repository vetrina `ls-cnr/SegmentoMap`, senza codice (§4); non serve con il clone collegato |

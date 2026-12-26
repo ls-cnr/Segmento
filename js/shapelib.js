@@ -104,9 +104,7 @@
     const def = find(id); if (!simple(def)) return;
     const ts = A().targets().filter(o => o.type !== 'line' && !o.isText && !A().isLocked(o) && !o.id.startsWith('style-'));
     if (!ts.length) return;
-    A().checkpoint();
-    for (const o of ts) A().keepMagnets(o, () => apply(o, def));
-    A().changed();
+    A().edit(() => { for (const o of ts) A().keepMagnets(o, () => apply(o, def)); });
   }
 
   /* ---------- making a definition ---------- */

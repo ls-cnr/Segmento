@@ -71,46 +71,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const sel = this.selectedObjects();
       return sel.length ? sel : [this.styles[this.styleKind()]];
     },
-    on(fn) { this.listeners.push(fn); },
-
-    /* ----- history ----- */
-    // a step of undo; name: what it undoes («Spessore»), shown as «Annulla Spessore» (kept in front of the snapshot)
-    checkpoint(name) { M.History.push((name ? '#' + name + '\n' : '') + JSON.stringify({ doc: this.doc, ci: this.ci })); },
-    stepName(which = 'undo') { const s = M.History[which].at(-1); return s?.[0] === '#' ? s.slice(1, s.indexOf('\n')) : ''; },
-    undo() {
-      if (!M.History.undo.length) return;
-      const name = this.stepName('undo');
-      M.History.redo.push((name ? '#' + name + '\n' : '') + JSON.stringify({ doc: this.doc, ci: this.ci }));
-      const s = JSON.parse(M.History.undo.pop().replace(/^#.*\n/, ''));
-      this.doc = s.doc; this.ci = Math.min(s.ci, this.doc.canvases.length - 1);
-      this.selection = this.selection.filter(id => this.find(id));
-      this.changed();
-    },
-    redo() {
-      if (!M.History.redo.length) return;
-      const name = this.stepName('redo');
-      M.History.undo.push((name ? '#' + name + '\n' : '') + JSON.stringify({ doc: this.doc, ci: this.ci }));
-      const s = JSON.parse(M.History.redo.pop().replace(/^#.*\n/, ''));
-      this.doc = s.doc; this.ci = Math.min(s.ci, this.doc.canvases.length - 1);
-      this.selection = this.selection.filter(id => this.find(id));
-      this.changed();
-    },
-
-    /* ----- change propagation ----- */
-    changed(opts = {}) {
-      M.ensureInheritance(this.doc);
-      this.doc.canvases.forEach(c => M.cleanupGroups(c));
-      if (this.focusGroup && !M.groupById(this.canvas(), this.focusGroup)) this.focusGroup = null;
-      this.runLayerLayouts();
-      const shift = this.fitCanvas();
-      this.render();
-      if (shift && (shift.dx || shift.dy)) { // keep the view still when the canvas grew up/left
-        const sc = $('#scroller');
-        sc.scrollLeft += shift.dx * this.zoom; sc.scrollTop += shift.dy * this.zoom;
-      }
-      if (!opts.clean && !opts.canvasSwitch) this.setDirty(true);
-      if (!opts.quiet) this.listeners.forEach(fn => fn(opts));
-    },
+    // edit, begin, checkpoint, undo, redo, changed, on, notify: js/app/edit.js
 
     /* ----- document state (file, edited) ----- */
     filePath: null, fileHandle: null, dirty: false,
@@ -311,7 +272,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         if (l) this.activeLayerId = l.id;
       }
       this.renderOverlay();
-      this.listeners.forEach(fn => fn({ selection: true }));
+      this.notify({ selection: true });
     },
     // A click selects units: an object, or the group around it as seen from the focus group.
     expandUnits(ids) {
@@ -335,7 +296,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       { const g = M.groupById(this.canvas(), gid); if (g && !Kinds.canGroup(g, 'enter')) return; } // a reference to a custom shape is closed: its parts come from the shape
       this.focusGroup = gid;
       this.select(o ? o.id : [], false);
-      this.render(); this.listeners.forEach(fn => fn({ selection: true }));
+      this.render(); this.notify({ selection: true });
     },
     // Leaving the focus selects the group that was being edited.
     exitFocus(selectGroup = true) {
@@ -402,7 +363,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       this.showMagnets = id === 'magnet' || id === 'line';
       document.body.dataset.tool = id;
       this.renderOverlay();
-      this.listeners.forEach(fn => fn({ tool: true }));
+      this.notify({ tool: true });
     },
     toolDone() { if (!this.sticky && this.tool !== 'select') this.setTool('select'); },
 
@@ -693,7 +654,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       this.drawRulers();
       if (preview) {
         const label = $('#zoom-pop'); if (label) label.textContent = `${Math.round(z * 100)}%`;
-      } else this.listeners.forEach(fn => fn({ zoom: true }));
+      } else this.notify({ zoom: true });
     },
     zoomFit() {
       const sc = $('#scroller'), c = this.canvas();
@@ -709,7 +670,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       sc.scrollLeft += paper.left - (r.left + margin);
       if (paper.height > sc.clientHeight - 2 * margin) sc.scrollTop += paper.top - (r.top + 40); // room for the area caption
       this.drawRulers();
-      this.listeners.forEach(fn => fn({ zoom: true }));
+      this.notify({ zoom: true });
     },
     toPage(e) {
       const r = $('#paper').getBoundingClientRect();
@@ -917,13 +878,13 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (tool === 'brush') {
       const o = objAt(target);
       if (!o || (App.brushStyle && App.isLocked(o))) return;
-      if (!App.brushStyle) { App.brushStyle = styleOf(o); App.listeners.forEach(fn => fn({ tool: true })); return; }
+      if (!App.brushStyle) { App.brushStyle = styleOf(o); App.notify({ tool: true }); return; }
       App.checkpoint(); applyStyle(o, App.brushStyle); App.changed();
       return;
     }
     if (tool === 'stamp') {
       const o = objAt(target);
-      if (o && !App.stampObj) { App.stampObj = M.clone(o); App.listeners.forEach(fn => fn({ tool: true })); return; }
+      if (o && !App.stampObj) { App.stampObj = M.clone(o); App.notify({ tool: true }); return; }
       if (App.stampObj) {
         App.checkpoint();
         const [c] = App.cloneObjects([App.stampObj], 0);
@@ -986,7 +947,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         drag = { kind: 'vertex', o, ring: k, index: i, moved: false, converted: o.shape === 'Compound' };
         App.renderOverlay();
       }
-      App.listeners.forEach(fn => fn({ selection: true }));
+      App.notify({ selection: true });
       return;
     }
     if (target.classList.contains('handle')) {
@@ -1008,7 +969,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           drag = { kind: 'pull', o, index, moved: false, pulled: true };
         } else drag = { kind: 'point', o, index, moved: false, reattach: reconnect && Layout.config(App.autoLayer(o)).type === 'swimlane' ? { from: o.from, to: o.to, points: M.clone(o.points) } : null };
         App.renderOverlay();
-        App.listeners.forEach(fn => fn({ selection: true }));
+        App.notify({ selection: true });
       } else if (target.dataset.handle === 'bz') {
         drag = { kind: 'bz', o, index: +target.dataset.index, side: target.dataset.side, moved: false };
         App.selPoint = { id: o.id, index: +target.dataset.index };
@@ -1391,7 +1352,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (!final) return;
       this.setZoom(final.target, final.anchor, { preview: true });
       this.render(); // refresh screen-sized handles, grid and layout frames once at rest
-      this.listeners.forEach(fn => fn({ zoom: true }));
+      this.notify({ zoom: true });
     };
     this.finishZoomGesture = finishZoom;
     const zoomStep = time => {

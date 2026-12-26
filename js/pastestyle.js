@@ -77,7 +77,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (!S) return;
     S = null; const el = $('#paste-style-bar'); if (el) el.hidden = true;
     document.removeEventListener('pointerdown', outside, true);
-    window.App?.listeners?.forEach(fn => fn({ selection: true }));
+    window.App?.notify({ selection: true });
   }
   function outside(e) { if (!e.target.closest || !e.target.closest('#paste-style-bar')) close(); }
 

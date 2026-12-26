@@ -118,7 +118,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const fresh = o && this._freshTextId === o.id;
       this._freshTextId = null;
       if (document.activeElement === ed) ed.blur();
-      if (fresh && o.isText && (cancel || !txt)) M.History.undo.pop();
+      if (fresh && o.isText && (cancel || !txt)) App.dropStep();
       if (o && !cancel && txt !== this._editStart) {
         if (!fresh) this.checkpoint();
         o.text = txt;
