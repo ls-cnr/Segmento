@@ -259,7 +259,7 @@ Il lavoro si svolge sul branch `ottimizzazione`, con i diagrammi di ogni fase in
 - **F1 è la prima** perché le altre ci si appoggiano: il ridisegno parziale deve sapere che cosa è cambiato, e strumenti e layout nuovi nascono già con il modo nuovo di modificare il documento.
 - **F2 non è un prerequisito di F3–F5.** Riguarda velocità e memoria, e può scambiarsi con F3. La parte delle immagini non dipende nemmeno da F1: si può anticipare se qualcuno segnala problemi con documenti pieni di immagini.
 - **F5 è la più importante e la più costosa**, quindi viene dopo F1, F3 e F4, che la semplificano. Quando modifiche, strumenti e layout passano da pochi punti, togliere l'`App` globale significa cambiare quei punti, non 39 moduli.
-- **F6 richiede F5:** un'interfaccia si può staccare solo da un editor che esiste da solo.
+- **F6 si appoggia a F5,** ma ne bastano i primi tre passi (F5a–F5c): vedi [ANALISI_EDITOR.md](ANALISI_EDITOR.md), con diagrammi, rischi e vantaggi.
 
 **Dopo F4 ci si ferma a valutare:** fino a lì ogni fase serve comunque a Segmento. F5–F7 si affrontano se SegmentoMap è confermato.
 
