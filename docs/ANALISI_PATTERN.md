@@ -1,6 +1,6 @@
 # Analisi: design pattern per il motore di Segmento
 
-Data: 2026-12-26. Stato: **report da discutere**, con le decisioni aperte in §9. Nessuna modifica al codice.
+Data: 2026-12-26. Stato: **report da discutere**, con le decisioni aperte in §9. Corretto solo il difetto di §3.1.
 
 **La domanda:** conviene ristrutturare Segmento con pattern come MVC, Observer e i pattern costruzionali, in vista di due applicazioni sullo stesso motore ([ANALISI_DUE_PRODOTTI.md](ANALISI_DUE_PRODOTTI.md))?
 
@@ -10,14 +10,18 @@ Data: 2026-12-26. Stato: **report da discutere**, con le decisioni aperte in §9
 
 **Sì, ma in modo mirato.** Il refactoring C1–C6 ha già introdotto diversi pattern, e funzionano. Ne mancano pochi, e sono quelli che impediscono a due applicazioni di condividere il motore.
 
-| Priorità | Intervento | Perché |
-|---|---|---|
-| **1** | **Editor come oggetto**, non unico e globale | oggi esiste un solo `App`: è l'ostacolo maggiore, e ha già causato un difetto (§3.1) |
-| **2** | **Transazioni** per ogni modifica al documento | Annulla e avvisi dipendono da chiamate da ricordare a mano |
-| **3** | **Observer con contenuto**: l'avviso dice che cosa è cambiato | senza, il ridisegno parziale non è possibile |
-| **4** | **State** per gli strumenti | uno strumento nuovo oggi tocca più file |
-| **5** | **Strategy** per layout e disegno dei tipi | toglie Gantt e UML dal motore |
-| **6** | **Factory** unica per gli oggetti | un solo punto garantisce oggetti validi |
+In ordine di **importanza**; la fase dice **quando** si fa, che è un'altra cosa (§7).
+
+| Intervento | Perché | Costo | Fase |
+|---|---|---|---|
+| **Editor come oggetto**, non unico e globale | oggi esiste un solo `App`: è l'ostacolo maggiore, e ha già causato un difetto (§3.1) | alto | F5 |
+| **Transazioni** per ogni modifica al documento | Annulla e avvisi dipendono da chiamate da ricordare a mano | medio | F1 |
+| **Observer con contenuto**: l'avviso dice che cosa è cambiato | senza, il ridisegno parziale non è possibile | medio | F1 |
+| **State** per gli strumenti | uno strumento nuovo oggi tocca più file | medio | F3 |
+| **Strategy** per layout e disegno dei tipi | toglie Gantt e UML dal motore | medio | F4 |
+| **Factory** unica per gli oggetti | un solo punto garantisce oggetti validi | basso | F4 |
+
+L'intervento più importante è anche il più costoso: si fa dopo quelli che lo semplificano.
 
 **MVC è la direzione giusta come regola sulle dipendenze:** il modello non conosce la vista. Non serve applicarlo alla lettera, con un controller per ogni pannello.
 
@@ -56,18 +60,18 @@ Conteggi sulla 2.0.0, esclusi librerie esterne, testi delle lingue e font. Sono 
 
 #### Un difetto reale nato da qui
 
-Quando la storia di Annulla è piena (200 passi), dopo un documento di prova **⌘Z sostituisce il disegno con quello di prova**.
+Nella 2.0.0, quando la storia di Annulla è piena (200 passi), dopo un documento di prova **⌘Z sostituisce il disegno con quello di prova**. **Corretto il 2026-12-26** (test 65.1 e 65.2).
 
 | Passi in Annulla | Dopo un'anteprima e ⌘Z |
 |---:|---|
 | 50, 199 | corretto: torna indietro di un passo |
 | 200, 230 | **il disegno dell'utente sparisce** |
 
-L'ho riprodotto in Chromium e WebKit chiamando `App.diagramPreview`, la funzione usata dall'elenco dello strumento Modello. L'importazione Mermaid usa `inScratch`, che ripristina la storia allo stesso modo, ma non l'ho provata direttamente.
+Riprodotto dall'interfaccia, in Chromium e WebKit: basta aprire l'elenco dello strumento Modello, che disegna le anteprime, oppure importare da Mermaid un diagramma ER.
 
 **Causa:** il documento di prova aggiunge un passo alla storia vera, che a 200 elimina il più vecchio. Il ripristino guarda solo la lunghezza, rimasta 200, quindi non si accorge del passo estraneo. Il disegno non è perso, perché `undo()` lo mette prima fra i passi di Ripeti, ma l'utente vede l'area cambiare senza motivo.
 
-La correzione immediata è piccola: salvare e ripristinare una copia della storia, come già si fa per Ripeti. Quella strutturale è avere due editor distinti: il problema non potrebbe esistere.
+La correzione salva e ripristina una copia della storia, come già si faceva per Ripeti; `diagramPreview` ora passa da `inScratch`, quindi il meccanismo è scritto una volta sola. La soluzione strutturale resta avere due editor distinti: il problema non potrebbe esistere.
 
 ### 3.2 Modificare il documento è un rito da ricordare
 
@@ -158,7 +162,7 @@ editor.edit('Spessore', (tx) => {
 
 `edit` salva per Annulla, esegue, controlla la validità e avvisa una volta sola. Se la funzione fallisce, il documento torna com'era. Se non cambia nulla, non crea un passo. I trascinamenti aprono la transazione all'inizio e la chiudono al rilascio.
 
-- **Memento resta:** l'istantanea del documento è semplice e robusta. Va tolto solo il peso delle immagini (fase S1). Non propongo comandi con operazione inversa: con i layout automatici, che spostano molti oggetti, sarebbero fragili.
+- **Memento resta:** l'istantanea del documento è semplice e robusta. Va tolto solo il peso delle immagini (fase F2). Non propongo comandi con operazione inversa: con i layout automatici, che spostano molti oggetti, sarebbero fragili.
 - **Durante la migrazione** `checkpoint()` e `changed()` restano validi, e una modifica fatta alla vecchia maniera si tratta come "è cambiato tutto".
 - **Costo: medio.** Il meccanismo è piccolo; i punti da convertire sono molti, ma indipendenti.
 
@@ -185,7 +189,7 @@ Tools.define('wall', {
 });
 ```
 
-Ogni strumento è un oggetto con il suo stato, per esempio i punti già messi dalla polilinea, oggi in `App.pen`. L'editor passa gli eventi allo strumento attivo. Sostituisce la catena di `if` e corrisponde alla fase S2. I gestori di `Interact` restano: uno strumento può avviarne uno.
+Ogni strumento è un oggetto con il suo stato, per esempio i punti già messi dalla polilinea, oggi in `App.pen`. L'editor passa gli eventi allo strumento attivo. Sostituisce la catena di `if` e corrisponde alla fase F3. I gestori di `Interact` restano: uno strumento può avviarne uno.
 
 - **Costo: medio-basso**, con un guadagno immediato per SegmentoMap.
 
@@ -196,7 +200,7 @@ Layout.define('gantt', { defaults, apply, bounds, background, drag, commands });
 Kinds.kind('uml', { match, layout: 'uml', draw(o, ctx) { … } });
 ```
 
-Il motore chiede alla strategia, senza conoscere i nomi. Gantt diventa un modulo e una mappa può definire uno sfondo proprio, per esempio esagonale. Corrisponde alla fase S3.
+Il motore chiede alla strategia, senza conoscere i nomi. Gantt diventa un modulo e una mappa può definire uno sfondo proprio, per esempio esagonale. Corrisponde alla fase F4.
 
 - **Costo: medio**, soprattutto in `app/diagrams.js`.
 
@@ -215,9 +219,9 @@ Il motore chiede alla strategia, senza conoscere i nomi. Gantt diventa un modulo
 
 | Pattern | Uso | Quando |
 |---|---|---|
-| **Flyweight** | una sola copia di ogni immagine, condivisa da oggetti, storia e SVG | subito, fase S1: è il rimedio alle texture lente |
-| **Adapter** per la piattaforma | dati salvati, file, finestre e aggiornamenti dietro un'interfaccia unica; il prefisso dei dati diventa un parametro | fase dell'identità |
-| **Facade** | un'interfaccia piccola e documentata del motore (`createEditor`, `edit`, `on`, registri) | con la separazione delle cartelle |
+| **Flyweight** | una sola copia di ogni immagine, condivisa da oggetti, storia e SVG | fase F2: è il rimedio alle texture lente |
+| **Adapter** per la piattaforma | dati salvati, file, finestre e aggiornamenti dietro un'interfaccia unica; il prefisso dei dati diventa un parametro | fase F7 |
+| **Facade** | un'interfaccia piccola e documentata del motore (`createEditor`, `edit`, `on`, registri) | fase F7 |
 | **Composite** | i gruppi annidati ci sono già, con `group` e `parent` | non cambiare: è anche nel formato |
 
 ---
@@ -235,27 +239,20 @@ Il motore chiede alla strategia, senza conoscere i nomi. Gantt diventa un modulo
 
 ## 7. Piano
 
-Gli interventi non sono un progetto a parte: sono **il modo di realizzare le fasi già previste** in ANALISI_DUE_PRODOTTI §8. Cambia un punto dell'ordine: transazioni e avvisi vengono prima del ridisegno parziale, che ne ha bisogno.
+Il piano è uno solo e sta in [ANALISI_DUE_PRODOTTI.md](ANALISI_DUE_PRODOTTI.md) §8. Gli interventi di questo report sono il modo di realizzarne le fasi:
 
-| Passo | Contenuto | Fase collegata | Costo | Finito quando |
-|---|---|---|---|---|
-| **P0** | correzione del difetto di Annulla (§3.1) | subito, versione 2.0.1 | piccolo | un test con 200 passi e un'anteprima passa |
-| **P1** | Flyweight per le immagini | S1 | medio | un passo di Annulla non contiene immagini |
-| **P2** | `edit()` e avvisi con contenuto; ridisegno parziale; prime conversioni | S1 | medio | cambiare colore a un oggetto su 3 000 ridisegna un solo nodo |
-| **P3** | strumenti come State | S2 | medio | nessun `tool === '…'` fuori dagli strumenti |
-| **P4** | Strategy per layout e disegno, Factory degli oggetti | S3 | medio | il motore non nomina Gantt né UML |
-| **P5** | `Editor` come oggetto | nuova, dopo S3 | alto | schede e anteprime usano editor distinti; `inScratch` non esiste più |
-| **P6** | viste fuori dal motore: l'interfaccia modifica solo con comandi e transazioni | separazione dell'interfaccia | alto | il motore funziona in una pagina con la sola area di disegno |
+| Fase | Pattern |
+|---|---|
+| **F0** Difetto di Annulla (fatta) | – |
+| **F1** Transazioni e avvisi | Command con Memento (§5.2), Observer (§5.3) |
+| **F2** Immagini e ridisegno | Flyweight (§5.7), Observer |
+| **F3** Strumenti e menu | State (§5.4) |
+| **F4** Layout, tipi e Factory | Strategy (§5.5), Factory e Builder (§5.6) |
+| **F5** Editor come oggetto | istanze al posto del Singleton (§5.1) |
+| **F6** Interfaccia fuori dal motore | separazione MVC (§4) |
+| **F7** Identità e cartelle | Adapter e Facade (§5.7) |
 
-```mermaid
-flowchart LR
-  P0[P0 Difetto] --> P1[P1 Immagini] --> P2[P2 Transazioni e avvisi]
-  P2 --> P3[P3 Strumenti] --> P4[P4 Layout e Factory] --> P5[P5 Editor] --> P6[P6 Viste]
-```
-
-**P5 è il più importante, ma non il primo:** diventa più semplice quando modifiche, strumenti e layout passano già da punti unici.
-
-Se SegmentoMap si fermasse, P0–P4 resterebbero utili a Segmento. P5 e P6 si giustificano soprattutto con la seconda applicazione.
+Se SegmentoMap si fermasse, F1–F4 resterebbero utili a Segmento. F5–F7 si giustificano soprattutto con la seconda applicazione.
 
 ### Rischi
 
@@ -286,8 +283,8 @@ Se SegmentoMap si fermasse, P0–P4 resterebbero utili a Segmento. P5 e P6 si gi
 
 | N. | Domanda | Proposta |
 |---|---|---|
-| A1 | Correggere subito il difetto di Annulla? | sì, in una 2.0.1 |
-| A2 | Quanta ristrutturazione? | P0–P4 per Segmento; P5–P6 prima del prototipo di SegmentoMap |
+| A1 | Quando pubblicare la correzione di Annulla? | in una 2.0.1; il codice è pronto |
+| A2 | Quanta ristrutturazione? | F1–F4 per Segmento; F5–F7 prima del prototipo di SegmentoMap |
 | A3 | Annulla con istantanee o con operazioni inverse? | istantanee, senza immagini |
 | A4 | Oggetti come dati o come classi? | dati, con comportamento nei registri |
 | A5 | Moduli ES (`import`) al posto degli script globali? | non ora: basta il controllo del confine. Da rivalutare quando si creano le cartelle |

@@ -14,7 +14,7 @@ Data: 2026-12-26. Stato: **analisi da approvare**, con le decisioni aperte in §
 2. **Il motore non nomina mai un prodotto.** Se le mappe chiedono un comportamento diverso, il motore offre un punto di estensione.
 3. **Versioni separate:** ogni applicazione ha numero, pacchetti e aggiornamenti suoi.
 4. **Prima si prepara Segmento**, a passi piccoli che valgono anche da soli. Poi si costruisce un prototipo delle mappe, che dice se il confine è giusto.
-5. **Due lavori sul motore vengono prima delle mappe vere:** le immagini condivise nella storia di Annulla e il ridisegno parziale (§5).
+5. **Due lavori sul motore vengono prima delle mappe vere:** le immagini condivise nella storia di Annulla e il ridisegno parziale (§5, fase F2).
 
 ### Alternative scartate
 
@@ -127,7 +127,7 @@ GitHub dà a ogni repository una sola README, un solo sito e una sola release "L
 - **Le due README si citano a vicenda** con una sezione breve e un link.
 - **Permessi:** il workflow di Segmento pubblica nella vetrina con un token limitato a quel repository, creato dall'utente.
 - **Sorgente e GPL:** lo zip che GitHub allega da solo conterrebbe soltanto la vetrina. Ogni release indica quindi il tag `map-v…` in `ls-cnr/Segmento` e allega il sorgente completo di quel tag.
-- **Quando:** serve alla prima anteprima pubblica, dopo M1. Le fasi S1–S5 non cambiano.
+- **Quando:** serve alla prima anteprima pubblica, dopo il prototipo (F8). Le altre fasi non cambiano.
 
 **Alternativa più semplice:** tutto in `ls-cnr/Segmento`, con una README comune e il sito in `/Segmento/map/`. Non chiede permessi, ma SegmentoMap sembrerebbe un accessorio e le release si mescolerebbero.
 
@@ -166,7 +166,7 @@ I punti 2, 3 e 4 riguardano anche Segmento, per chi usa molte immagini: corregge
 
 ### Cosa la prova non copre
 
-Non ho misurato la mappa intera visibile a zoom basso, le ombre, i testi, Windows e Linux, né l'app impacchettata. La fase S1 deve ripetere la misura con una mappa realistica.
+Non ho misurato la mappa intera visibile a zoom basso, le ombre, i testi, Windows e Linux, né l'app impacchettata. La fase F2 deve ripetere la misura con una mappa realistica.
 
 ---
 
@@ -204,33 +204,52 @@ La domanda di progetto più difficile è **come si uniscono i muri**. Il punto d
 
 ## 8. Piano
 
+Rivisto il 2026-12-26. È l'unico piano dei lavori: comprende gli interventi di [ANALISI_PATTERN.md](ANALISI_PATTERN.md) e sostituisce le numerazioni precedenti (S1–S5, M1 e P0–P6).
+
 Valgono le regole del refactoring (ANALISI_REFACTORING §10.1): fasi piccole, suite completa verde in Chromium e WebKit, REPORT e PIANO aggiornati, nessun cambiamento visibile nelle fasi di solo codice.
 
-| Fase | Contenuto | Vale anche senza SegmentoMap? | Finita quando |
-|---|---|---|---|
-| **S1 Immagini e ridisegno** | immagini per riferimento in memoria e nella storia; `<pattern>` condivisi; ridisegno parziale; misura ripetibile in `scripts/` | sì | un passo di Annulla non contiene immagini; le misure di §5 migliorano nettamente |
-| **S2 Strumenti e menu** | registro `Tools`; menu composti da id di comandi | sì | aggiungere uno strumento non tocca `app.js`, `ui.js` o `modern.js` |
-| **S3 Domini fuori dal motore** | punti di estensione per disegno, livelli e spostamento; Gantt, UML, profili e Mermaid diventano moduli; controllo del confine | sì | il motore parte e disegna senza quei moduli |
-| **S4 Identità** | nome, prefisso dei dati, aggiornamenti e menu nativi letti dalla configurazione | no | una seconda applicazione vuota si installa accanto a Segmento senza toccarne i dati |
-| **S5 Cartelle** | `engine/`, `modules/`, `apps/`; elenco dei moduli per applicazione; test e workflow divisi | in parte | i pacchetti di Segmento sono equivalenti a prima |
-| **M1 Prototipo** | §7 | – | criteri di §7 |
+**Criterio dell'ordine:** prima ciò che semplifica il resto, poi gli interventi costosi, poi la seconda applicazione.
+
+| Fase | Contenuto | Costo | Serve anche solo a Segmento? | Finita quando |
+|---|---|---|---|---|
+| **F0 Difetto di Annulla** | la storia resta intatta dopo un documento di prova | piccolo | sì | **fatta** (2026-12-26), test 65.1 e 65.2 |
+| **F1 Transazioni e avvisi** | `edit()` al posto di `checkpoint()` e `changed()`; l'avviso dice che cosa è cambiato; prime conversioni | medio | sì | le modifiche dell'inspector passano da `edit()`; un'azione senza effetto non crea un passo |
+| **F2 Immagini e ridisegno** | una sola copia di ogni immagine; `<pattern>` condivisi; ridisegno dei soli oggetti cambiati; misura ripetibile in `scripts/` | medio | sì | un passo di Annulla non contiene immagini; un cambio di colore ridisegna un solo oggetto |
+| **F3 Strumenti e menu** | ogni strumento è un oggetto con il suo stato; menu composti da id di comandi | medio | sì | aggiungere uno strumento non tocca `app.js`, `ui.js` o `modern.js` |
+| **F4 Layout, tipi e Factory** | layout e disegno dei tipi come strategie registrate; Factory degli oggetti; Gantt, UML, profili e Mermaid diventano moduli; controllo del confine | medio | sì | il motore parte e disegna senza quei moduli |
+| **F5 Editor come oggetto** | documento, selezione, storia e strumento in un `Editor`, non più in un solo `App` globale | **alto** | in parte | schede e anteprime usano editor distinti; `inScratch` non esiste più |
+| **F6 Interfaccia fuori dal motore** | finestra, barre, pannelli e menu appartengono all'applicazione e modificano solo con comandi e transazioni | **alto** | no | il motore funziona in una pagina con la sola area di disegno |
+| **F7 Identità e cartelle** | nome, prefisso dei dati, aggiornamenti e menu nativi dalla configurazione; poi `engine/`, `modules/`, `apps/` | medio | no | una seconda applicazione vuota si installa accanto a Segmento senza toccarne i dati; i pacchetti di Segmento sono equivalenti a prima |
+| **F8 Prototipo di SegmentoMap** | §7, con un'interfaccia sua | medio | – | criteri di §7 |
 
 ```mermaid
 flowchart LR
-  S1[S1 Immagini e ridisegno] --> M1[M1 Prototipo]
-  S2[S2 Strumenti e menu] --> S3[S3 Domini fuori dal motore]
-  S3 --> S5[S5 Cartelle]
-  S4[S4 Identità] --> S5
-  S5 --> M1
+  F1[F1 Transazioni e avvisi] --> F2[F2 Immagini e ridisegno]
+  F1 --> F3[F3 Strumenti e menu]
+  F3 --> F4[F4 Layout, tipi, Factory]
+  F4 --> F5[F5 Editor]
+  F5 --> F6[F6 Interfaccia]
+  F6 --> F7[F7 Identità e cartelle]
+  F7 --> F8[F8 Prototipo]
+  F2 --> F8
 ```
 
-S1, S2 e S3 possono uscire con le normali versioni 2.x di Segmento, insieme a correzioni e novità. Lo spostamento delle cartelle (S5) va fatto in un momento senza altri lavori aperti, perché tocca quasi tutti i percorsi.
+### Perché questo ordine
+
+- **F1 è la prima** perché le altre ci si appoggiano: il ridisegno parziale deve sapere che cosa è cambiato, e strumenti e layout nuovi nascono già con il modo nuovo di modificare il documento.
+- **F2 non è un prerequisito di F3–F5.** Riguarda velocità e memoria, e può scambiarsi con F3. La parte delle immagini non dipende nemmeno da F1: si può anticipare se qualcuno segnala problemi con documenti pieni di immagini.
+- **F5 è la più importante e la più costosa**, quindi viene dopo F1, F3 e F4, che la semplificano. Quando modifiche, strumenti e layout passano da pochi punti, togliere l'`App` globale significa cambiare quei punti, non 39 moduli.
+- **F6 richiede F5:** un'interfaccia si può staccare solo da un editor che esiste da solo.
+
+**Dopo F4 ci si ferma a valutare:** fino a lì ogni fase serve comunque a Segmento. F5–F7 si affrontano se SegmentoMap è confermato.
+
+F1–F4 possono uscire con le normali versioni 2.x di Segmento, insieme a correzioni e novità. Lo spostamento delle cartelle (F7) va fatto in un momento senza altri lavori aperti, perché tocca quasi tutti i percorsi.
 
 ### Rischi
 
 | Rischio | Come si contiene |
 |---|---|
-| Segmento si ferma mentre si prepara il motore | S1–S3 sono piccole e rilasciabili; tra una fase e l'altra si lavora alle novità |
+| Segmento si ferma mentre si prepara il motore | F1–F4 sono piccole e rilasciabili; tra una fase e l'altra si lavora alle novità |
 | Il motore si complica per casi solo immaginati | un punto di estensione nasce solo con due usi reali, o con uno di oggi e uno del prototipo |
 | Un rilascio di Segmento aspetta le mappe | le funzioni incomplete stanno in moduli che Segmento non carica |
 | Due prodotti da seguire per una persona | SegmentoMap resta un'anteprima (0.x) finché il prototipo non convince |
@@ -299,7 +318,7 @@ Un conflitto nasce quando entrambi i repository cambiano le stesse righe. Ecco q
 | `js/ui.js` | 33 | menu |
 | `index.html` | 31 | elenco dei moduli |
 
-Non tutti darebbero un conflitto, ma sono i file più attivi. **Le fasi S2 e S3 riducono molto il problema**, perché strumenti, menu e disegni nuovi finiscono in file propri. S1–S3 servono quindi in entrambe le soluzioni.
+Non tutti darebbero un conflitto, ma sono i file più attivi. **Le fasi F3 e F4 riducono molto il problema**, perché strumenti, menu e disegni nuovi finiscono in file propri. F1–F4 servono quindi in entrambe le soluzioni.
 
 C'è poi un rischio che Git non segnala: una modifica al motore si unisce senza conflitti ma rompe le mappe. Lo scoprono solo i test di SegmentoMap, e solo al momento dell'importazione.
 
@@ -313,7 +332,7 @@ C'è poi un rischio che Git non segnala: una modifica al motore si unisce senza 
 | README, sito, release, segnalazioni | serve il repository vetrina (D7) | **già separati**, senza token né vetrina |
 | Sorgente allegato alle release (GPL) | da allegare apposta | **già corretto** |
 | Libertà di cambiare SegmentoMap | limitata dal motore comune | **piena**, ma ogni differenza si paga nelle importazioni |
-| Spostamento delle cartelle (S5) | necessario | si può evitare |
+| Spostamento delle cartelle (F7) | necessario | si può evitare |
 | Lavoro ricorrente | nessuno | importazioni, conflitti, riporti |
 | Se un prodotto si ferma | il suo codice resta e va mantenuto o tolto | l'altro non se ne accorge |
 
@@ -324,7 +343,7 @@ Il clone collegato è praticabile e risolve meglio la parte pubblica: due prodot
 - **Conviene il repository unico** se il motore cambia spesso per tutti e due, come nei primi mesi di SegmentoMap.
 - **Conviene il clone** se SegmentoMap deve prendere una strada molto sua, o se passa a un altro gruppo di sviluppo.
 
-La proposta resta il repository unico con la vetrina. **La scelta però può aspettare:** S1, S2 e S3 si fanno in Segmento e sono uguali nei due casi. Dopo S3 si può provare un clone, contare i conflitti veri e decidere. Passare poi dal repository unico al clone è facile; il contrario costa di più, perché vanno riconciliate le differenze accumulate.
+La proposta resta il repository unico con la vetrina. **La scelta però può aspettare:** F1–F4 si fanno in Segmento e sono uguali nei due casi. Dopo F4 si può provare un clone, contare i conflitti veri e decidere. Passare poi dal repository unico al clone è facile; il contrario costa di più, perché vanno riconciliate le differenze accumulate.
 
 ---
 
@@ -332,9 +351,9 @@ La proposta resta il repository unico con la vetrina. **La scelta però può asp
 
 | N. | Domanda | Proposta |
 |---|---|---|
-| D1 | Codice in un repository unico o in un clone collegato (§9)? | repository unico; scelta definitiva dopo S3 |
+| D1 | Codice in un repository unico o in un clone collegato (§9)? | repository unico, orientamento condiviso il 2026-12-26; conferma dopo F4 |
 | D2 | Estensione delle mappe | `.ocmap`, con lo stesso contenuto di `.oc` |
-| D3 | Da quale fase cominciare | S1, che risolve un problema già presente in Segmento |
+| D3 | Da quale fase cominciare | F1, transazioni e avvisi: le altre fasi ci si appoggiano |
 | D4 | Ramo di lavoro dopo la 2.0.0 | chiudere `refactoring` e lavorare su `main` con rami brevi |
 | D5 | Chiave di firma degli aggiornamenti | la stessa per le due applicazioni: un solo segreto da custodire |
 | D6 | Lingue di SegmentoMap | italiano e inglese dall'inizio, come Segmento |
