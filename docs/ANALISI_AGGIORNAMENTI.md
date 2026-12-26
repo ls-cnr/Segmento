@@ -129,7 +129,7 @@ Questa è anche la strada naturale per arrivare a Windows e Linux. In alternativ
 **Pubblicare la versione X.Y.Z**
 1. `package.json` → X.Y.Z; `node scripts/sync-version.mjs`; note in `docs/release-notes/X.Y.Z.md` e `X.Y.Z.it.md`.
 2. `npm run dist` (`scripts/dist.mjs`): con la chiave produce `.app`, `.dmg` e il pacchetto firmato `Segmento.app.tar.gz(.sig)`.
-3. `python3 scripts/package-web.py`, poi `node scripts/build-pages.mjs <cartella di gh-pages>`: copia web e manuale e scrive `latest.json`; il pacchetto, rinominato `Segmento-X.Y.Z-macOS-arm64.app.tar.gz`, va in `dist/release-vX.Y.Z/`. Un pacchetto di un'altra versione o di una build di prova non entra in `latest.json`.
+3. `python3 scripts/package-web.py`, poi `node scripts/build-pages.mjs <cartella di gh-pages>`: copia web e manuale e scrive `latest.json`; il pacchetto, rinominato `Segmento-X.Y.Z-macOS-arm64.app.tar.gz`, va in `dist/release-vX.Y.Z/`. Un pacchetto di un'altra versione o di una build di prova non entra in `latest.json`. La home del sito sta in `gh-pages` e lo script non la sostituisce: lì si aggiornano a mano la versione e i link di download.
 4. Release `vX.Y.Z` su GitHub con dmg, zip web, manuale e il `.app.tar.gz`; **poi** il push di `gh-pages` con `latest.json` (prima la release, altrimenti l'app scarica un indirizzo che non c'è ancora).
 
 **Provare un aggiornamento prima di pubblicarlo.** `SEGMENTO_UPDATE_URL=<latest.json di prova> SEGMENTO_BUILD_VERSION=<versione> npm run dist` costruisce un'app che legge quel file (anche `http://` locale) e ha un identificativo suo (`local.omniclone.app.updatetrial`), quindi non tocca i dati dell'app vera; con `SEGMENTO_UPDATE_AUTOINSTALL=1` installa da sola quello che trova.
