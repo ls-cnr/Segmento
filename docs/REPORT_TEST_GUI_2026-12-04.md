@@ -3619,3 +3619,21 @@ Il DIFETTO in Chromium è il caso 7.7, che ha superato i 30 secondi con il compu
 | webkit | 1194 | 0 | 1 | 1195 |
 
 Non provata nell'app impacchettata (Tauri), dove le immagini sullo schermo usano ora indirizzi `blob:`.
+
+## 2026-12-26 — F3, strumenti e menu in un registro (branch `ottimizzazione`)
+
+- **Strumenti:** `js/tools/tools.js` (registro `Tools`) e nove file, che descrivono i 17 strumenti. `app.js`, `modern.js`, `commandbar.js`, `chooser.js`, `render.js` e `documents.js` non ne nominano più nessuno. `app.js` scende da 1 432 a 1 104 righe.
+- **Menu:** `js/menus.js` (registro `Menus`) e `js/menu-layout.js` (disposizione, per id); in `ui.js` restano le voci.
+- **Confronto prima e dopo:** menu, scorciatoie, elenco degli strumenti, id dei comandi e pulsanti della barra, estratti dall'app in Chromium, sono identici.
+- **`checkpoint()`:** da 128 a 112. Le azioni convertite che non cambiano nulla non lasciano più un passo di Annulla (pennello sullo stesso stile, nome uguale).
+- **Test esistente modificato:** solo il limite del 66.10, abbassato da 128 a 112.
+- **Test 68.1–68.7** (nuovi).
+
+**Suite completa**, quattro parti in parallelo:
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1201 | 0 | 1 | 1202 |
+| webkit | 1201 | 0 | 1 | 1202 |
+
+Non provata nell'app impacchettata (Tauri), menu nativo compreso.

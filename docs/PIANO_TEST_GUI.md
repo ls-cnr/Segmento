@@ -1123,7 +1123,7 @@ File: `tests/gui/C9-transazioni.spec.mjs`. Codice: `js/app/edit.js` (`edit`, `be
 | 66.7 | `begin`: un gesto è un passo; se torna al punto di partenza non ne lascia |
 | 66.8 | Un clic su una maniglia senza trascinare non svuota Ripeti |
 | 66.9 | Inspector: lo stesso valore non crea passi, uno nuovo ne crea uno col suo nome |
-| 66.10 | Nessun `checkpoint()` nell'inspector e nei suoi pannelli; altrove al massimo 128; nessun `History.undo.pop()` |
+| 66.10 | Nessun `checkpoint()` nell'inspector e nei suoi pannelli; altrove al massimo 112 (128 alla fine di F1); nessun `History.undo.pop()` |
 
 ## 67. F2, immagini condivise e ridisegno parziale (branch `ottimizzazione`, 2026-12-26)
 
@@ -1143,3 +1143,17 @@ File: `tests/gui/CA-immagini-ridisegno.spec.mjs`. Codice: `js/images.js`, `js/sc
 | 67.10 | Finita la modifica di un gruppo nessun oggetto resta sbiadito |
 
 **Verifica estesa:** `SCENE_CHECK=1 npx playwright test` confronta lo schermo con un ridisegno completo dopo ogni disegno, in tutti i casi.
+
+## 68. F3, strumenti e menu in un registro (branch `ottimizzazione`, 2026-12-26)
+
+File: `tests/gui/CB-strumenti-menu.spec.mjs`. Codice: `js/tools/*.js` (`Tools`), `js/menus.js` (`Menus`), `js/menu-layout.js`.
+
+| # | Caso |
+|---|---|
+| 68.1 | Uno strumento definito dal test: pulsante, tasto, clic, suggerimenti, Esc, stato azzerato, un passo di Annulla |
+| 68.2 | Doppio clic sul suo pulsante: resta attivo; il tasto è nell'elenco degli strumenti |
+| 68.3 | Nessun file fuori da `js/tools` confronta o sceglie uno strumento per nome |
+| 68.4 | Ogni id della disposizione dei menu esiste, ogni voce è in un menu, nessuna due volte |
+| 68.5 | Una voce nuova entra in un menu con la sua scorciatoia; una si toglie e il comando resta; menu sconosciuto: errore |
+| 68.6 | Pennello, timbro, multipart e polilinea: lo stato si azzera cambiando strumento |
+| 68.7 | Pennello: un passo di Annulla; sullo stesso stile nessuno |

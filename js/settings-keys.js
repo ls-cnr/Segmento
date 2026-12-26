@@ -27,7 +27,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
   // the shortcuts: tools (a single key) and the commands of the menus (with their modifiers)
   function items() {
-    const tools = (window.TOOLS_LIST || []).filter(t => t.key).map(t => ({ id: 'tool:' + t.id, name: I18n.has('tool.' + t.id) ? tr('tool.' + t.id) : t.name, def: t.key, tool: true }));
+    const tools = Tools.palette().filter(t => t.key).map(t => ({ id: 'tool:' + t.id, name: t.name, def: t.key, tool: true }));
     tools.push({ id: 'tool:guides', name: tr('keys.tool.guides'), def: 'g', tool: true });
     tools.forEach(t => Keymap.register(t.id, t.def));
     const U = window.UI, menus = (U?.ALL_SHORTCUTS || []).map(it => ({ id: 'menu:' + it.label, name: U.parts.menuLabel(it), def: (!window.native && it.scWeb) || it.sc }));

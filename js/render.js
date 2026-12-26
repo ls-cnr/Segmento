@@ -1052,7 +1052,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (lb) {
       const m = 16 / z, x = lb.x - m, y = lb.y - m, w = lb.w + 2 * m, h = lb.h + 2 * m, k = 12 / z;
       // while drawing inside the object, the frame stands out: what is drawn inside becomes part of it
-      const drawing = app.focusGroup && app.focusGroup === ll.id && app.tool && app.tool !== 'select';
+      const drawing = app.focusGroup && app.focusGroup === ll.id && app.tool && app.tool !== Tools.HOME;
       s += `<g class="layout-frame${drawing ? ' drawing' : ''}"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${drawing ? 'rgba(122,77,216,.05)' : 'none'}" stroke="#7a4dd8" stroke-opacity="${drawing ? 1 : .55}" stroke-width="${drawing ? 2 * sw : sw}" stroke-dasharray="${5 / z} ${4 / z}" pointer-events="none"/>` +
         (drawing ? `<text class="layout-frame-hint" x="${x + 4 / z}" y="${y - 6 / z}" font-size="${11 / z}" font-family="-apple-system, Helvetica, sans-serif" fill="#7a4dd8" pointer-events="none">${esc(tr('render.drawInside', { name: ll.diagram?.name || '' }))}</text>` : '') +
         (ll.locked ? '' : `<rect class="layout-edge" data-handle="layout-move" data-layer="${ll.id}" x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="transparent" stroke-width="${8 / z}" pointer-events="stroke" style="cursor:move"><title>${esc(tr('render.dragDiagramBorder'))}</title></rect>` +

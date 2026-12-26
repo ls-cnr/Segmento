@@ -48,3 +48,25 @@ Due moduli nuovi, senza cambi nel documento né nei file.
 ![F2 – sequenza](F2-sequenza-colore.svg)
 
 **Verifica:** con `SCENE_CHECK=1` ogni caso della suite confronta, dopo ogni disegno, lo schermo con un ridisegno completo. Le misure prima e dopo sono in [ANALISI_DUE_PRODOTTI.md](../ANALISI_DUE_PRODOTTI.md) §5 e si ripetono con `node scripts/misura-disegno.mjs`.
+
+---
+
+## F3 – Strumenti e menu
+
+Due registri. Chi li usa non nomina nessuno strumento e nessuna posizione di menu.
+
+- **`js/tools/tools.js` (State):** ogni strumento è un oggetto dichiarato con `Tools.define(id, …)`, in un file di `js/tools/`. Dice dove compare (pulsante, tasto), che stile prende il nuovo oggetto, i suoi suggerimenti e che cosa fa con clic, movimento, doppio clic e tasti. I campi di stato che dichiara si azzerano quando si cambia strumento.
+- **`js/menus.js` e `js/menu-layout.js`:** le voci sono comandi con un id; la disposizione è un elenco di id. Un'altra applicazione può scrivere la sua, o aggiungere voci con `Menus.insert()`.
+- **Il trascinamento non cambia:** lo strumento lo avvia con `K.start()`, poi prosegue nei gestori di `js/interact/`.
+
+**I registri e chi li usa** — [F3-strumenti-classi.oc](F3-strumenti-classi.oc)
+
+![F3 – strumenti](F3-strumenti-classi.svg)
+
+**Un clic con lo strumento Linea** — [F3-sequenza-clic.oc](F3-sequenza-clic.oc)
+
+![F3 – sequenza](F3-sequenza-clic.svg)
+
+**Verifica:** menu, scorciatoie, elenco degli strumenti, comandi e pulsanti della barra, estratti dall'app prima e dopo, sono identici. Le chiamate a `checkpoint()` scendono da 128 a 112.
+
+**Restano fuori:** la modalità Linee guida, che è un modo e non uno strumento, e i menu contestuali, ancora scritti in `ui.js`.

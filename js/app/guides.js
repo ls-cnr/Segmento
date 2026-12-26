@@ -56,7 +56,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       return t0 > t1 ? null : { a: { x: p.x + u.x * t0, y: p.y + u.y * t0 }, b: { x: p.x + u.x * t1, y: p.y + u.y * t1 } };
     },
     toggleGuideMode(on = !this.guideMode) {
-      if (on) { if (this.pointEdit) this.togglePointEdit(false); if (this.tool !== 'select') this.setTool('select'); this.select([]); }
+      if (on) { if (this.pointEdit) this.togglePointEdit(false); if (this.tool !== Tools.HOME) this.setTool(Tools.HOME); this.select([]); }
       this.guideMode = on; this.selGuide = null; this.activeGuides = null;
       document.body.classList.toggle('guide-mode', on);
       this.showGuideBar();

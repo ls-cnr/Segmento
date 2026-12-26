@@ -31,7 +31,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const tr = (k, p) => I18n.t(k, p);
   const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const KEYS = { constrain: I18n.keys('⇧'), alternate: I18n.keys('⌥'), free: I18n.keys('⌘'), special: I18n.keys('⇧⌥') };
-  const CREATE = new Set(['shape', 'text', 'computed', 'object', 'diagram']);
   let held = { constrain: false, alternate: false, free: false, special: false };
   // The stacking order does not change for locked objects (the menus allow it and do nothing).
   const ORDER = new Set(['arrange.bringToFront', 'arrange.bringForward', 'arrange.sendBackward', 'arrange.sendToBack']);
@@ -226,10 +225,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   function dragKind(ctx) {
     const d = A().currentDrag && A().currentDrag();
     if (d) return d.kind;
-    const tool = A().tool;
-    if (tool === 'line') return 'newline';
-    if (CREATE.has(tool)) return 'create';
-    if (tool !== 'select' || !ctx || !ctx.sel.length) return null;
+    if (Tools.current?.drag) return Tools.current.drag;
+    if (A().tool !== Tools.HOME || !ctx || !ctx.sel.length) return null;
     if (ctx.layout === 'line' || ctx.layout === 'umlline' || ctx.layout === 'pline') return 'point';
     if (A().pointEdit && A().pointTarget()) return 'vertex';
     const o = ctx.sel[0];
@@ -263,11 +260,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const kind = dragKind(ctx), H = kind ? Interact.hints(kind, dragging ? App.currentDrag() : null) : {};
       const lead = dragging || !kind ? '' : kind === 'create' ? 'hint.dragDrawing' : kind === 'newline' ? 'hint.dragLine' : kind === 'vertex' ? 'hint.dragPoint' : 'hint.dragSelection';
       const creating = false;
-      const picking = App.tool === 'multipart' && !(App.currentDrag && App.currentDrag());
-      // the Polyline tool: how to add a vertex, close it, leave it open, cancel (from the start: it is not obvious)
-      const tracing = App.tool === 'pen' && !App.editingId ? (App.pen ? App.pen.pts.length : 0) : -1;
+      const own = Tools.current?.hints?.({ dragging }) || null; // the tool's own line (js/tools/*.js)
       const choosing = !dragging && window.Chooser ? Chooser.mode() : null;
-      const hints = Object.keys(H).length || picking || choosing || tracing >= 0 ? H : null;
+      const hints = Object.keys(H).length || own || choosing ? H : null;
       // the bar's width: the largest of WIDTHS the drawing area holds
       const host = bar.parentElement, avail = host ? host.clientWidth - 40 : 640;
       const size = WIDTHS.find(w => w <= avail) || Math.max(320, avail);
@@ -308,15 +303,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       over.hidden = !more.length || !bar._moreOpen;
       const mb = $('[data-bar-more]', row); if (mb) { mb.setAttribute('aria-expanded', String(!over.hidden)); mb.classList.toggle('mode-on', !over.hidden); }
       // 3. the keys
-      const hrow = $('.cb-hints', bar), hkey = JSON.stringify([I18n.lang, kind, H, lead, creating, picking, choosing, Math.min(tracing, 3)]);
+      const hrow = $('.cb-hints', bar), hkey = JSON.stringify([I18n.lang, kind, H, lead, creating, own, choosing]);
       if (hrow._key !== hkey) {
         hrow._key = hkey;
         const hint = (k, t, data) => `<span class="cb-hint"${data ? ` data-hint="${data}"` : ''}>${k ? `<kbd>${esc(k)}</kbd>` : ''}${esc(t)}</span>`;
-        hrow.innerHTML = tracing >= 0 ? hint(tr('hint.click'), tr(tracing ? 'hint.polyNext' : 'hint.polyFirst'), 'poly-add') +
-            (tracing >= 3 ? hint(tr('hint.click'), tr('hint.polyClose'), 'poly-close') : '') +
-            (tracing >= 2 ? hint(I18n.keys('↩'), tr('hint.polyOpen'), 'poly-open') : '') +
-            (tracing ? hint('Esc', tr('hint.polyCancel'), 'poly-cancel') : '')
-          : choosing ? `<span class="cb-hint">${esc(Chooser.hint(choosing))}</span><span class="cb-hint"><kbd>Esc</kbd>${esc(tr('hint.esc'))}</span>` : picking ? `<span class="cb-hint">${esc(tr('hint.multipartTool'))}</span><span class="cb-hint"><kbd>Esc</kbd>${esc(tr('hint.finish'))}</span>` : (lead && Object.keys(H).length ? `<span class="cb-hint cb-lead">${esc(tr(lead))}</span>` : '') + Object.entries(H).map(([k, t]) => `<span class="cb-hint" data-intent="${k}"><kbd>${window.Keymap ? Keymap.modLabel(k) : KEYS[k]}</kbd>${esc(t)}</span>`).join('') +
+        hrow.innerHTML = own ? own.map(h => hint(h.key, h.text, h.id)).join('')
+          : choosing ? `<span class="cb-hint">${esc(Chooser.hint(choosing))}</span><span class="cb-hint"><kbd>Esc</kbd>${esc(tr('hint.esc'))}</span>` : (lead && Object.keys(H).length ? `<span class="cb-hint cb-lead">${esc(tr(lead))}</span>` : '') + Object.entries(H).map(([k, t]) => `<span class="cb-hint" data-intent="${k}"><kbd>${window.Keymap ? Keymap.modLabel(k) : KEYS[k]}</kbd>${esc(t)}</span>`).join('') +
           (creating ? `<span class="cb-hint"><kbd>Esc</kbd>${esc(tr('hint.esc'))}</span>` : '');
         // one line: the lead-in yields its place when the keys need all of it
         hrow.classList.remove('no-lead');

@@ -25,14 +25,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   function activate(id){
     if(busy||id===active)return false;
     const target=entries.find(t=>t.id===id);if(!target)return false;
-    A.commitTextEdit();if(A.pen)A.finishPen(false);capture();
+    A.commitTextEdit();Tools.current?.leave?.();capture();
     restoring=true;
     try{
       active=id;for(const k of fields)A[k]=target[k];
       M.History.undo.length=0;M.History.redo.length=0;
       M.History.undo.push(...target.undo);M.History.redo.push(...target.redo);
       document.body.classList.toggle('no-rulers',!A.showRulers);document.body.dataset.tool=A.tool;
-      A.ghost='';A.smartGuides=null;A.hoverTarget=null;A.marquee=null;A.pen=null;
+      A.ghost='';A.smartGuides=null;A.hoverTarget=null;A.marquee=null;
       if(window.ModernUI?.ready)ModernUI.resetSelectionView();
       A.changed({canvasSwitch:true,clean:true});refresh();
     }finally{restoring=false;}
@@ -40,9 +40,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   }
   function newTab(){
     if(busy)return false;
-    A.commitTextEdit();if(A.pen)A.finishPen(false);capture();
+    A.commitTextEdit();Tools.current?.leave?.();capture();
     active='doc-tab-'+(++next);entries.push({id:active,undo:[],redo:[]});
-    original.blankDocument.call(A);A.tool='select';A.sticky=false;A.showRulers=window.ViewPrefs?ViewPrefs.rulers():!!A.defaults?.view?.showRulers;document.body.classList.toggle('no-rulers',!A.showRulers);document.body.dataset.tool='select';
+    original.blankDocument.call(A);A.tool=Tools.HOME;A.sticky=false;A.showRulers=window.ViewPrefs?ViewPrefs.rulers():!!A.defaults?.view?.showRulers;document.body.classList.toggle('no-rulers',!A.showRulers);document.body.dataset.tool=Tools.HOME;
     if(next>1)A.doc.title=I18n.t('doc.untitledN',{n:next});capture();
     if(window.ModernUI?.ready)ModernUI.resetSelectionView();
     refresh();return active;

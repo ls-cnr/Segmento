@@ -17,34 +17,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const DEFAULTS_KEY = 'omniclone.defaults.v1';
   const tr = (k, p) => I18n.t(k, p);
 
-  const TOOLS = window.TOOLS_LIST = [
-    { id: 'select', name: 'Selection', key: 'v', num: '1', icon: 'select' },
-    { id: 'shape', name: 'Shape', key: 's', num: '2', icon: 'shape' },
-    { id: 'line', name: 'Line', key: 'c', num: '3', icon: 'line' },
-    { id: 'text', name: 'Text', key: 't', num: '4', icon: 'text' },
-    { id: 'pen', name: 'Polyline', key: 'e', num: '5', icon: 'polyline' },
-    { id: 'point', name: 'Point Editor', key: 'f', num: '6', icon: 'pointEditor', extra: true },
-    { id: 'divider', name: 'Divider', key: null, num: '7', icon: 'divider', extra: true },
-    { id: 'diagram', name: 'Diagram', key: 'd', num: '8', icon: 'diagram', extra: true },
-    { id: 'computed', name: 'Computed', key: null, icon: 'computed', extra: true }, // a Computed shape with an empty script
-    { id: 'brush', name: 'Style Brush', key: 'w', num: '9', icon: 'brush', extra: true },
-    { id: 'stamp', name: 'Rubber Stamp', key: 'r', num: '0', icon: 'stamp', extra: true },
-    { id: 'magnet', name: 'Magnet', key: 'm', icon: 'magnet', extra: true },
-    { id: 'zoom', name: 'Zoom', key: 'z', icon: 'zoom', extra: true },
-    { id: 'hand', name: 'Hand', key: null, icon: 'hand', extra: true, hint: 'Space' },
-    { id: 'browse', name: 'Action Browse', key: 'b', icon: 'browse', extra: true },
-  ];
-  // names in the current language (js/locales: tool.<id>)
-  TOOLS.forEach(t => Object.defineProperty(t, 'name', { get: () => tr('tool.' + t.id), enumerable: true }));
-
   const App = window.App = {
-    TOOLS,
+    get TOOLS() { return Tools.palette(); }, // js/tools/*.js
     doc: null, ci: 0, activeLayerId: null,
-    selection: [], tool: 'select', sticky: false, zoom: 1,
+    selection: [], tool: Tools.HOME, sticky: false, zoom: 1,
     showRulers: true, showGrid: true, showPageBreaks: true, showSidebar: true, showInspector: true,
     smartGuidesOn: true, showMagnets: false,
     clipboard: null, editingId: null, hoverTarget: null, marquee: null, smartGuides: null, ghost: '',
-    brushStyle: null, stampObj: null, pen: null, selPoint: null, pointEdit: false, selVertex: null, guideMode: false, selGuide: null, activeGuides: null, hoverMagnet: null, gridCopy: null,
+    selPoint: null, pointEdit: false, selVertex: null, guideMode: false, selGuide: null, activeGuides: null, hoverMagnet: null, gridCopy: null,
     styles: {
       shape: Object.assign({ id: 'style-shape', type: 'shape', shape: 'Rectangle', w: 100, h: 70 }, M.defaultShapeStyle()),
       line: Object.assign({ id: 'style-line', type: 'line', points: [] }, M.defaultLineStyle()),
@@ -65,7 +45,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     layerOf(id) { return this.canvas().layers.find(l => l.objects.some(o => o.id === id)); },
     selectedObjects() { return this.selection.map(id => this.find(id)).filter(Boolean); },
     isLocked(o) { const l = this.layerOf(o.id); return (l && l.locked) || o.locked; },
-    styleKind() { return this.tool === 'line' || this.tool === 'multipart' ? 'line' : this.tool === 'text' ? 'text' : 'shape'; },
+    styleKind() { return Tools.style(this.tool) || 'shape'; },
     // Objects the inspector edits: the selection, or the current tool's style when nothing is selected.
     targets() {
       const sel = this.selectedObjects();
@@ -354,16 +334,16 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     selectAll() { this.select(this.canvas().layers.filter(l => l.visible && !l.locked).flatMap(l => l.objects.filter(o => !o.layoutHidden).map(o => o.id))); },
 
     setTool(id, sticky = false) {
-      if (this.pen) this.finishPen(false);
+      Tools.current?.leave?.();
       if (this.guideMode) this.toggleGuideMode(false);
-      this.tool = id; this.sticky = sticky; this.mpPick = null;
-      this.brushStyle = null; this.stampObj = null;
-      this.showMagnets = id === 'magnet' || id === 'line';
+      this.tool = id; this.sticky = sticky;
+      Tools.clearState();
+      this.showMagnets = !!Tools.get(id)?.magnets;
       document.body.dataset.tool = id;
       this.renderOverlay();
       this.notify({ tool: true });
     },
-    toolDone() { if (!this.sticky && this.tool !== 'select') this.setTool('select'); },
+    toolDone() { if (!this.sticky && this.tool !== Tools.HOME) this.setTool(Tools.HOME); },
 
     /* ----- object creation ----- */
     writableLayer(layer = this.activeLayer()) {
@@ -675,34 +655,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       return { x: (e.clientX - r.left) / this.zoom, y: (e.clientY - r.top) / this.zoom };
     },
 
-    /* ----- pen tool ----- */
-    finishPen(close) {
-      const pen = this.pen; this.pen = null; this.ghost = ''; this._penDoneAt = performance.now();
-      if (!pen || pen.pts.length < 2 || !this.writableLayer()) { this.renderOverlay(); return; }
-      // open: a line through the vertices (straight segments, the style of the lines); closed: a shape
-      if (!close) {
-        const pts = pen.pts.filter((p, i, a) => !i || Math.hypot(p.x - a[i - 1].x, p.y - a[i - 1].y) > 0.01);
-        if (pts.length < 2) { this.renderOverlay(); return; }
-        this.checkpoint();
-        const l = this.makeLine(pts[0], pts[pts.length - 1]);
-        l.points = pts.map(p => ({ x: p.x, y: p.y })); l.lineType = 'straight'; delete l.ortho;
-        this.addObject(l);
-        this.selection = [l.id];
-        this.changed();
-        this.toolDone();
-        return;
-      }
-      const xs = pen.pts.map(p => p.x), ys = pen.pts.map(p => p.y);
-      const x = Math.min(...xs), y = Math.min(...ys);
-      const w = Math.max(1, Math.max(...xs) - x), h = Math.max(1, Math.max(...ys) - y);
-      this.checkpoint();
-      const o = this.makeShape(x, y, w, h, 'shape', { shape: 'Custom', closed: true, points: pen.pts.map(p => [(p.x - x) / w, (p.y - y) / h]) });
-      this.addObject(o);
-      this.selection = [o.id];
-      this.changed();
-      this.toolDone();
-    },
-
     // Shift while moving shapes by hand: the lines with a vertex (not routed by a layout) that join a moved shape to one
     // that stays have their end segment made horizontal or vertical. The offset {x, y} nearest to the drag, or null.
     squareEnds(drag, dx, dy) {
@@ -780,7 +732,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   function snapPt(p) { const g = !suppressSnap && App.guideSnapPoint(p); return g || { x: snap(p.x), y: snap(p.y) }; }
 
   // The helpers of js/app.js the handlers of the drags use (js/interact/*.js, phase C5).
-  const kit = { snap, snapPt, smartSnap, sizeBadge, lineBadge, lineRoute, angleBadge, shapeAtPoint, resizeTo, isOverRuler };
+  const kit = { snap, snapPt, smartSnap, sizeBadge, lineBadge, lineRoute, angleBadge, shapeAtPoint, resizeTo, isOverRuler, objAt, start: (d) => (drag = d) };
   function onPointerDown(e) {
     if (App.gridCopy) App.cancelGridCopy();
     const I = Interact.intents(e); suppressSnap = I.free; // the modifier keys, read once (js/interact/interact.js)
@@ -792,23 +744,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (ae && ae !== document.body && ae.id !== 'text-editor' && ae.blur) ae.blur();
     App.commitTextEdit();
     const p = App.toPage(e);
-    const tool = (spaceDown || e.button === 1) ? 'hand' : App.tool;
+    const tool = Tools.get(spaceDown || e.button === 1 ? Tools.PAN : App.tool) || Tools.get(Tools.HOME); // js/tools/*.js
     svg.setPointerCapture(e.pointerId);
     const target = e.target;
-    // the badge of a collapsed node (found by position: the selection overlay may cover it) expands the node
-    const badge = tool === 'select' && window.Layout ? Layout.badgeAt(App.diagramHosts(), p, App.zoom) : null;
-    if (badge) { App.toggleCollapsed(badge.id); return; }
-
-    if (tool === 'hand') {
-      const sc = $('#scroller');
-      drag = { kind: 'pan', sx: e.clientX, sy: e.clientY, sl: sc.scrollLeft, st: sc.scrollTop };
-      document.body.classList.add('panning');
-      return;
-    }
-    if (tool === 'zoom') {
-      App.setZoom(I.alternate ? App.zoom / 1.5 : App.zoom * 1.5, { cx: e.clientX, cy: e.clientY });
-      return;
-    }
+    if (tool.first?.(p, e, I, kit)) return;
     if (App.guideMode) {
       // guide mode: only guides react; the drawing underneath is untouched
       const gh = target.dataset && target.dataset.guideHandle, gi = target.dataset && target.dataset.guide;
@@ -821,232 +760,16 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       drag = { kind: 'guide-new', p0: snapPt(p), index: null, moved: false };
       return;
     }
-    if (['shape', 'diagram', 'line', 'multipart', 'text', 'pen', 'stamp', 'computed'].includes(tool) && !App.writableLayer()) return;
-    if (tool === 'multipart') { App.multipartPick(shapeAtPoint(e)); return; }
-    if (tool === 'object') { // a complex object (diagram with an automatic layout) where the click is
-      if (App.objectKind === 'script' && window.Chooser) Chooser.placeMetamodel(snapPt(p)); else App.createDiagram(App.objectKind || 'hierarchical', snapPt(p)); App.toolDone(); return;
-    }
-    if (tool === 'shape' || tool === 'computed' || (tool === 'diagram' && !objAt(target))) {
-      const q0 = snapPt(p);
-      drag = { kind: 'create', x0: q0.x, y0: q0.y, x1: q0.x, y1: q0.y, moved: false, diagram: tool === 'diagram', computed: tool === 'computed' };
-      return;
-    }
-    if (tool === 'diagram') {
-      const src = objAt(target);
-      if (src && src.type !== 'line') { diagramChild(src); return; }
-    }
-    if (tool === 'line') {
-      // a magnet near the pointer wins (shapes and lines); inside a shape without one, the line starts at its centre
-      const m = App.magnetAt(p), src = m ? App.find(m.id) : shapeAtPoint(e);
-      const start = m ? { x: m.p.x, y: m.p.y } : src ? M.center(src) : snapPt(p);
-      drag = { kind: 'newline', from: src && src.id, fromMagnet: m ? m.magnet : null, start, end: p, moved: false };
-      return;
-    }
-    if (tool === 'text') {
-      // beginTextEdit re-renders the clicked SVG node; in WebKit the following mousedown then reaches a
-      // detached node and its default action moves focus to <body>, closing the editor. Cancel it here.
-      e.preventDefault();
-      const o = objAt(target);
-      if (o) { App.select(o.id); App.beginTextEdit(o); App.toolDone(); return; }
-      App.checkpoint();
-      const t = App.makeShape(p.x, p.y - 8, 40, 20, 'text', { isText: true });
-      App.addObject(t);
-      App.selection = [t.id];
-      App.changed();
-      App.beginTextEdit(t);
-      App._freshTextId = t.id;
-      App.toolDone();
-      return;
-    }
-    if (tool === 'pen') {
-      const q = { x: snap(p.x), y: snap(p.y) }, now = performance.now();
-      if (!App.pen) App.pen = { pts: [q] };
-      else {
-        const f = App.pen.pts[0], l = App.pen.last;
-        if (App.pen.pts.length > 2 && Math.hypot(f.x - q.x, f.y - q.y) < 6 / App.zoom) { App.finishPen(true); return; }
-        // a double click leaves it open: the browser sends no dblclick here (the preview under the pointer is redrawn
-        // between the two clicks), so the second click, close in time and place to the last one, finishes it
-        if (l && now - l.t < 450 && Math.hypot(l.x - e.clientX, l.y - e.clientY) < 6) { App.finishPen(false); return; }
-        App.pen.pts.push(q);
-      }
-      App.pen.last = { t: now, x: e.clientX, y: e.clientY };
-      penGhost(q);
-      return;
-    }
-    if (tool === 'brush') {
-      const o = objAt(target);
-      if (!o || (App.brushStyle && App.isLocked(o))) return;
-      if (!App.brushStyle) { App.brushStyle = styleOf(o); App.notify({ tool: true }); return; }
-      App.checkpoint(); applyStyle(o, App.brushStyle); App.changed();
-      return;
-    }
-    if (tool === 'stamp') {
-      const o = objAt(target);
-      if (o && !App.stampObj) { App.stampObj = M.clone(o); App.notify({ tool: true }); return; }
-      if (App.stampObj) {
-        App.checkpoint();
-        const [c] = App.cloneObjects([App.stampObj], 0);
-        if (c.type === 'line') { const dx = p.x - c.points[0].x, dy = p.y - c.points[0].y; c.points.forEach(q => { q.x += dx; q.y += dy; }); }
-        else { c.x = p.x - c.w / 2; c.y = p.y - c.h / 2; }
-        App.addObject(c); App.selection = [c.id]; App.changed();
-      }
-      return;
-    }
-    if (tool === 'browse') {
-      const o = objAt(target);
-      if (o) runAction(o);
-      return;
-    }
-
-    // ---- selection tool (also Point Editor / Divider / Magnet fallbacks) ----
-    if (target.dataset.ganttTwisty) { App.ganttToggle(target.dataset.ganttTwisty); return; } // a summary of a Gantt: closes or opens
-    if (target.dataset.ganttName) { App.ganttNameClick(target.dataset.ganttName, e); return; } // a name in the column of a Gantt
-    if (target.dataset.multiHandle) {
-      const objs=App.selectedObjects().filter(o=>!App.isLocked(o));if(!objs.length)return;
-      App.checkpoint();drag={kind:'multi-resize',h:target.dataset.handle,p0:p,box:M.bbox(objs,App.find),objs,originals:M.clone(objs),moved:false};return;
-    }
-    if (target.dataset.handle === 'layout-move' || target.dataset.handle === 'layout-resize') {
-      const layer = App.hostById(target.dataset.layer);
-      if (!layer || layer.locked || !Layout.config(layer)) return;
-      App.checkpoint();
-      drag = App.layoutDragState(target.dataset.handle, layer, p);
-      if (target.dataset.handle === 'layout-move' && App.focusGroup === layer.id) drag.home = layer.id; // a click on it: back to the whole object
-      return;
-    }
-    if (target.dataset.handle === 'lseg') { // orthogonal layout: a middle segment of a line moves across, the others stay orthogonal
-      const o = App.find(target.dataset.id), layer = o && App.autoLayer(o);
-      if (o && !App.laidOut(o)) { if (!App.isLocked(o)) { App.checkpoint(); drag = App.stretchDrag(o, +target.dataset.index); } return; }
-      if (!o || !layer || layer.locked) return;
-      const k = +target.dataset.index, a = o.points[k], b = o.points[k + 1];
-      App.checkpoint(); drag = { kind: 'layout-seg', o, k, horiz: Math.abs(a.y - b.y) < .01, grid: Math.max(1, +Layout.config(layer).grid || 1), moved: false };
-      return;
-    }
-    if (target.dataset.handle === 'img-pan') { drag = App.imagePanDrag(App.find(target.dataset.id), p); return; } // an image moved inside its shape (js/app/imagepan.js)
-    if (target.dataset.handle === 'label-anchor') {
-      const o = App.find(target.dataset.id);
-      if (!o || App.isLocked(o)) return;
-      App.checkpoint(); drag = { kind: 'label-anchor', o, moved: false };
-      return;
-    }
-    if (target.dataset.handle === 'vx' || target.dataset.handle === 'vmid') {
-      const o = App.find(target.dataset.id), i = +target.dataset.index, k = +target.dataset.ring || 0;
-      if (!o || App.isLocked(o)) return;
-      if (target.dataset.handle === 'vx' && I.alternate) { App.toggleShapePointSmooth(o, i); return; } // ⌥-clic: angolo ↔ curva
-      App.checkpoint();
-      if (target.dataset.handle === 'vmid') {
-        if (o.shape !== 'Compound') App.ensureCustom(o);
-        const r = App.pointRings(o)[k], pts = r.pts, m = App.shapeMidpoint(pts, i, r.closed);
-        pts.splice(i + 1, 0, m); App.setRingPoints(o, k, pts);
-        App.selVertex = { id: o.id, index: i + 1, ring: k };
-        drag = { kind: 'vertex', o, ring: k, index: i + 1, moved: false, inserted: true, converted: true };
-        App.render();
-      } else {
-        App.selVertex = { id: o.id, index: i, ring: k };
-        drag = { kind: 'vertex', o, ring: k, index: i, moved: false, converted: o.shape === 'Compound' };
-        App.renderOverlay();
-      }
-      App.notify({ selection: true });
-      return;
-    }
-    if (target.classList.contains('handle')) {
-      const o = App.find(target.dataset.id);
-      if (!o || App.isLocked(o)) return;
-      // arrows of an automatic layout cannot be detached or reshaped; in a free orthogonal graph an end can be moved to another shape
-      // the centre of a multipart does not resize; a branch's end at the centre stays there
-      if (target.dataset.handle && target.dataset.handle.length <= 2 && o.type !== 'line' && !Kinds.can(o, 'resize') && target.dataset.handle !== 'pt' && target.dataset.handle !== 'bz') return;
-      if (o.type === 'line' && target.dataset.handle === 'pt' && +target.dataset.index === 0 && !Kinds.can(o, 'detachFrom')) return;
-      const reconnect = o.type === 'line' && target.dataset.handle === 'pt' && ['orthogonal', 'swimlane'].includes(Layout.config(App.autoLayer(o) || {})?.type) && [0, o.points.length - 1].includes(+target.dataset.index);
-      if (o.type === 'line' && App.laidOut(o) && !reconnect) return;
-      App.checkpoint();
-      if (target.dataset.handle === 'pt') {
-        const index = +target.dataset.index;
-        App.selPoint = { id: o.id, index };
-        if (I.alternate && o.lineType === 'bezier') {
-          // Option-drag on a Bézier point pulls out a fresh pair of symmetric handles
-          M.ensureHandles(o, App.find);
-          drag = { kind: 'pull', o, index, moved: false, pulled: true };
-        } else drag = { kind: 'point', o, index, moved: false, reattach: reconnect && Layout.config(App.autoLayer(o)).type === 'swimlane' ? { from: o.from, to: o.to, points: M.clone(o.points) } : null };
-        App.renderOverlay();
-        App.notify({ selection: true });
-      } else if (target.dataset.handle === 'bz') {
-        drag = { kind: 'bz', o, index: +target.dataset.index, side: target.dataset.side, moved: false };
-        App.selPoint = { id: o.id, index: +target.dataset.index };
-      } else if (I.free && target.dataset.handle.length === 2) {
-        const c = M.center(o);
-        drag = { kind: 'rotate', o, c, a0: Math.atan2(p.y - c.y, p.x - c.x), r0: o.rotation || 0, moved: false };
-      } else {
-        drag = { kind: 'resize', o, h: target.dataset.handle, orig: { x: o.x, y: o.y, w: o.w, h: o.h }, p0: p, moved: false };
-      }
-      return;
-    }
-    const o = objAt(target);
-    if (o) {
-      if(o.type==='line'&&target.closest('.line-label')&&!I.constrain&&!I.free){
-        App.select(o.id);if(App.isLocked(o))return;
-        const box=R.lineLabelBox(o,App.find);drag={kind:'label',o,mode:box.mode,p0:p,grab:{x:box.cx-p.x,y:box.cy-p.y},moved:false};return;
-      }
-      const cv = App.canvas();
-      if (App.isHub(o) && I.alternate && !I.constrain && !App.isLocked(o)) { // ⌥ dragging the centre of a multipart connection: a new branch
-        App.select(o.id);
-        drag = { kind: 'newline', from: o.id, fromMagnet: null, start: M.center(o), end: p, moved: false, hub: o.id };
-        return;
-      }
-      if (App.focusGroup && M.unitOf(cv, o, App.focusGroup) === null) App.exitFocus(false); // a click outside the group ends the focus
-      const unit = M.unitOf(cv, o, App.focusGroup), unitIds = M.unitObjects(cv, unit).map(x => x.id);
-      const groupWasSelected = M.isGroupId(cv, unit) && App.selection.length === unitIds.length && unitIds.every(id => App.selection.includes(id));
-      const multiCopy = I.special && !I.free, wasIn = App.selection.length > 1 && App.selection.includes(o.id); // Shift+Option drag: multiple copy, never a selection toggle
-      if (multiCopy) { if (!App.selection.includes(o.id)) App.select(o.id); }
-      else if (I.constrain || I.free) {
-        if (unitIds.every(id => App.selection.includes(id))) App.select(App.selection.filter(id => !unitIds.includes(id)), false, { raw: true });
-        else App.select(unitIds, true, { raw: true });
-      } else if (!App.selection.includes(o.id)) App.select(o.id);
-      const sl = App.selection.length === 1 && App.selection[0] === o.id && !I.alternate && !App.isLocked(o) && App.autoLayer(o);
-      if (sl && !sl.locked && Layout.config(sl).type === 'swimlane' && Layout.graph(sl).ids.has(o.id)) {
-        App.checkpoint();
-        drag = Layout.isHeader(o) ? { kind: 'layout-lane-order', o, layer: sl, p0: p, moved: false } : { kind: 'layout-lane', o, layer: sl, p0: p, start: { x: o.x, y: o.y }, lane0: o.layoutLaneId, moved: false };
-        return;
-      }
-      // a complex object selected as a whole moves as one (its layout follows); a click without moving enters it
-      const dh = !multiCopy && !I.constrain && !I.free && !I.alternate ? App.selectedDiagram() : null;
-      if (dh && M.unitOf(cv, o, App.focusGroup) === dh.id) {
-        if (dh.locked || !Layout.config(dh)) return;
-        App.checkpoint();
-        drag = App.layoutDragState('layout-move', dh, p); drag.focusOn = groupWasSelected ? { unit, o } : null;
-        return;
-      }
-      if (App.selection.includes(o.id)) {
-        // Locked objects stay put: with nothing movable there is no drag to start.
-        // nodes and lines placed by an automatic layout do not move by hand
-        // a complex object selected whole moves with the others through its layout (js/app/diagrams.js selectedHosts)
-        const hosts = I.alternate || multiCopy ? [] : App.selectedHosts(), inHost = new Set(hosts.flatMap(h => h.objects.map(x => x.id)));
-        const objs = App.selectedObjects().filter(x => !App.isLocked(x) && !App.laidOut(x) && !inHost.has(x.id));
-        const focusOn = groupWasSelected && !I.constrain && !I.free ? { unit, o } : null;
-        if (objs.length || hosts.length || focusOn) drag = { kind: 'move', p0: p, last: p, moved: false, dup: I.alternate, multi: multiCopy, objs, hosts, focusOn, pivot: wasIn && !I.constrain && !I.free && !I.alternate && !multiCopy ? o.id : null };
-        else if (App.laidOut(o) && o.type !== 'line' && !App.isLocked(o) && App.selection.length === 1)
-          drag = { kind: 'layout-reparent', o, p0: p, moved: false };
-      }
-      return;
-    }
-    // blank canvas → marquee; inside the frame of the complex object being edited, the parts stay editable (a marquee
-    // selects them) and a plain click goes back to the whole object and its layout
-    drag = { kind: 'marquee', add: I.constrain, base: I.constrain ? [...App.selection] : [] };
-    App.marquee = { x1: p.x, y1: p.y, x2: p.x, y2: p.y };
-    const fg = App.focusGroup && M.groupById(App.canvas(), App.focusGroup), fh = fg && fg.layout && App.host(fg.id), fb = fh && Layout.bounds(fh), fm = 16 / App.zoom;
-    if (fb && p.x >= fb.x - fm && p.x <= fb.x + fb.w + fm && p.y >= fb.y - fm && p.y <= fb.y + fb.h + fm) { drag.home = fg.id; if (!I.constrain) App.select([]); }
-    else if (!I.constrain) { if (App.focusGroup) { App.focusGroup = null; App.render(); } App.select([]); }
+    if (tool.writes && !App.writableLayer()) return;
+    tool.down?.(p, e, I, kit);
   }
 
   function onPointerMove(e) {
     const I = Interact.intents(e); suppressSnap = I.free;
     const p = App.toPage(e);
     updateCoords(p);
-    if (App.pen && !drag) { penGhost(p); }
     if (!drag) {
-      if (App.tool === 'line' || App.tool === 'magnet') {
-        const m = App.magnetAt(p), t = m ? App.find(m.id) : shapeAtPoint(e);
-        const id = t ? t.id : App.lineNear(p)?.id || null, hm = m ? { id: m.id, magnet: m.magnet } : null;
-        if (id !== App.hoverTarget || JSON.stringify(hm) !== JSON.stringify(App.hoverMagnet)) { App.hoverTarget = id; App.hoverMagnet = hm; App.renderOverlay(); }
-      }
+      Tools.current?.hover?.(p, e, I, kit);
       return;
     }
     if ((drag.o && App.isLocked(drag.o)) || (drag.objs && drag.objs.some(o => App.isLocked(o)))) {
@@ -1175,35 +898,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     return { x, y, lines };
   }
 
-  function penGhost(p) {
-    const pts = [...App.pen.pts, p];
-    const z = App.zoom;
-    App.ghost = `<path d="M${pts.map(q => `${q.x} ${q.y}`).join(' L')}" fill="none" stroke="#2f7cf6" stroke-width="${1 / z}"/>` +
-      App.pen.pts.map((q, i) => `<rect x="${q.x - 3 / z}" y="${q.y - 3 / z}" width="${6 / z}" height="${6 / z}" fill="${i ? '#fff' : '#2f7cf6'}" stroke="#2f7cf6" stroke-width="${1 / z}"/>`).join('');
-    App.renderOverlay();
-  }
-
-  function diagramChild(src) {
-    const layer = App.writableLayer(App.layerOf(src.id));
-    if (!layer) return;
-    App.checkpoint();
-    const dir = 'down', gap = 54; // the new shape goes below, like the children of a hierarchy
-    const kids = App.allObjects().filter(l => l.type === 'line' && l.from === src.id).map(l => App.find(l.to)).filter(Boolean);
-    const n = App.makeShape(0, 0, src.w, src.h, 'shape', { shape: src.shape, fill: M.clone(src.fill), stroke: M.clone(src.stroke), font: M.clone(src.font), radius: src.radius });
-    if (dir === 'right' || dir === 'left') {
-      n.x = src.x + (dir === 'right' ? src.w + gap : -src.w - gap);
-      n.y = kids.length ? Math.max(...kids.map(k => k.y + k.h)) + 18 : src.y;
-    } else {
-      n.y = src.y + (dir === 'down' ? src.h + gap : -src.h - gap);
-      n.x = kids.length ? Math.max(...kids.map(k => k.x + k.w)) + 18 : src.x;
-    }
-    App.addObject(n, layer);
-    App.addObject(App.makeLine(M.center(src), M.center(n), src.id, n.id), layer);
-    App.selection = [n.id];
-    App.changed();
-    App.beginTextEdit(n);
-  }
-
   const STYLE_KEYS = ['fill', 'stroke', 'shadow', 'innerShadow', 'textShadow', 'font', 'textAlign', 'vAlign', 'wrap', 'textFit', 'radius', 'lineType', 'head', 'tail', 'headScale', 'tailScale', 'linkEndSizes', 'hops', 'shape'];
   function styleOf(o) { const s = {}; STYLE_KEYS.forEach(k => { if (o[k] !== undefined) s[k] = M.clone(o[k]); }); return s; }
   function applyStyle(o, s, keys) {
@@ -1217,16 +911,6 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     });
   }
   App.styleOf = styleOf; App.applyStyle = applyStyle;
-
-  function runAction(o) {
-    const a = o.action;
-    if (!a || a.type === 'none') return;
-    if (a.type === 'url' && a.url) window.open(a.url, '_blank', 'noopener');
-    if (a.type === 'canvas') { const i = App.doc.canvases.findIndex(c => c.id === a.canvas); if (i >= 0) App.switchCanvas(i); } // by id: renaming keeps the link
-    if (a.type === 'next') App.switchCanvas(Math.min(App.ci + 1, App.doc.canvases.length - 1));
-    if (a.type === 'prev') App.switchCanvas(Math.max(App.ci - 1, 0));
-    if (a.type === 'layer') { App.doc.canvases.forEach(c => c.layers.forEach(l => { if (l.id === a.layer) l.visible = !l.visible; })); App.changed(); }
-  }
 
   function updateCoords(p) {
     const u = M.measure(App.canvas());
@@ -1253,14 +937,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (inField && !(inField.type === 'range' && (e.metaKey || e.ctrlKey))) return;
     // Enter and Space choose a focused list option or open a combobox (e.g. the arrow-head menu), not canvas shortcuts.
     if ((e.key === 'Enter' || e.key === ' ') && !e.metaKey && !e.ctrlKey && e.target.closest('[role="option"], [role="combobox"]')) return;
-    if (e.key === 'Escape' && App.tool === 'multipart' && !drag) { e.preventDefault(); App.multipartToolEnd(); return; }
-    if(e.key==='Escape'&&drag?.kind==='create'){drag=null;App.previewBox=null;App.ghost='';App.smartGuides=null;App.select([]);App.setTool('select');e.preventDefault();return;}
+    if (Tools.current?.onKey?.(e, drag)) return; // the keys of the tool
+    if(e.key==='Escape'&&drag?.kind==='create'){drag=null;App.previewBox=null;App.ghost='';App.smartGuides=null;App.select([]);App.setTool(Tools.HOME);e.preventDefault();return;}
     const mod = e.metaKey || e.ctrlKey;
     if (e.key === ' ' && !spaceDown) { spaceDown = true; document.body.classList.add('space-pan'); e.preventDefault(); return; }
-    if (App.pen) {
-      if (e.key === 'Enter') { App.finishPen(false); return; }
-      if (e.key === 'Escape') { App.pen = null; App.ghost = ''; App.renderOverlay(); window.CommandBar?.render(); return; }
-    }
     if (window.UI && UI.handleShortcut(e)) { e.preventDefault(); return; }
     if (mod || e.altKey) return;
     if (e.key === 'Escape' && App.gridCopy) { App.cancelGridCopy(); return; } if (e.key === 'Escape' && App.imagePan) { App.toggleImagePan(false); return; }
@@ -1273,7 +953,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (e.key.toLowerCase() === 'g') { App.toggleGuideMode(false); return; }
       if (e.key === 'Enter') return;
     }
-    if (e.key === 'Escape') { if (App.selPoint) { App.selPoint = null; App.renderOverlay(); return; } if (App.selVertex) { App.selVertex = null; App.renderOverlay(); return; } if (App.pointEdit) { App.togglePointEdit(false); return; } if (App.exitFocus()) return; App.select([]); App.setTool('select'); return; }
+    if (e.key === 'Escape') { if (App.selPoint) { App.selPoint = null; App.renderOverlay(); return; } if (App.selVertex) { App.selVertex = null; App.renderOverlay(); return; } if (App.pointEdit) { App.togglePointEdit(false); return; } if (App.exitFocus()) return; App.select([]); App.setTool(Tools.HOME); return; }
     if (e.key === 'Backspace' || e.key === 'Delete') {
       e.preventDefault();
       if (App.selPoint && App.removeLinePoint()) return;
@@ -1285,10 +965,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     if (arrows[e.key]) { e.preventDefault(); const k = e.shiftKey ? 10 : 1; App.nudge(arrows[e.key][0] * k, arrows[e.key][1] * k); return; }
     const k = e.key.toLowerCase();
     const key = (id, d) => window.Keymap ? Keymap.combo('tool:' + id, d) : d; // the user's keys (Settings ▸ Keyboard)
-    if (k === key('point', 'f')) { App.togglePointEdit(); return; } // Editor punti
     if (k === key('guides', 'g')) { App.toggleGuideMode(); return; } // Linee guida
-    const t = TOOLS.find(t => (t.key ? key(t.id, t.key) === k : false) || t.num === k);
-    if (t) { App.setTool(t.id); }
+    Tools.press(k);
   }
   function onKeyUp(e) {
     altDuringDrag(e);
@@ -1318,15 +996,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     $('#stage').addEventListener('pointerdown', (e) => { if (e.target.id === 'stage') onPointerDown(e); });
     svg.addEventListener('dblclick', (e) => {
       if (App.guideMode) return; // guide mode never touches the drawing
-      if (App._penDoneAt && performance.now() - App._penDoneAt < 600) return; // the double click that just ended a polyline
+      if (performance.now() < Tools.quiet) return; // the double click that just ended a polyline
       // Pointer capture can retarget the native dblclick to the root SVG.
       const target=e.target===svg?document.elementFromPoint(e.clientX,e.clientY):e.target;
       const o = target&&(target.dataset&&target.dataset.ganttName?App.find(target.dataset.ganttName):objAt(target));
-      if (['select','point'].includes(App.tool)&&o?.type==='line'&&!target.closest('.line-label')&&!target.closest('.handle')){
-        if(!e.shiftKey&&!e.metaKey&&!e.ctrlKey&&!App.isLocked(o)){e.preventDefault();App.select(o.id);App.addLinePoint(o,App.toPage(e));}return;
-      }
-      if (App.tool === 'select' && o) App.beginTextEdit(o, o.uml ? R.umlFieldAt(o, App.toPage(e)) : undefined);
-      if (App.tool === 'pen' && App.pen) { App.pen.pts.pop(); App.finishPen(false); }
+      if (target) Tools.current?.dblclick?.(App.toPage(e), e, target, o);
     });
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
@@ -1426,7 +1100,5 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 
   App.startGuideDrag = (d) => { drag = d; };
   App.currentDrag = () => drag; // the drag in progress, or null (js/commandbar.js: the keys of that drag)
-  App.runAction = runAction;
-  App.diagramChild = diagramChild;
 
 })();

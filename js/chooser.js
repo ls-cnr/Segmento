@@ -62,9 +62,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // Which chooser the tool shows now: 'meta', 'script' or null.
     mode() {
       const A = window.App; if (!A || A.selection.length) return null;
-      if (A.tool === 'object' && A.objectKind === 'script') return 'meta';
-      if (A.tool === 'computed') return 'script';
-      return null;
+      return Tools.current?.chooser?.() || null;
     },
     // The models of the Model tool: the UML diagrams (laid out by the application), the metamodels of the library
     // (Scripts, marked with the script badge), and the empty metamodel.
