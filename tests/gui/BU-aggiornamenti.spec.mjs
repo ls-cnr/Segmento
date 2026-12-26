@@ -24,7 +24,7 @@ test.describe('51 Aggiornamenti', () => {
   test('51.1 la versione è una sola: quella di package.json, nella pagina e nei file salvati', async ({ page }) => {
     const r = await page.evaluate(() => ({ app: window.APP_VERSION, upd: Updater.current }));
     expect(r).toEqual({ app: pkg.version, upd: pkg.version });
-    expect(pkg.version).toMatch(/^2\.0\.0(-beta\.\d+)?$/);
+    expect(pkg.version).toMatch(/^2\.0\.\d+(-beta\.\d+)?$/);
     const cargo = readFileSync(new URL('../../src-tauri/Cargo.toml', import.meta.url), 'utf8');
     expect(cargo).toMatch(new RegExp(`^version = "${pkg.version.replace(/\./g, '\\.')}"`, 'm'));
     const conf = JSON.parse(readFileSync(new URL('../../src-tauri/tauri.conf.json', import.meta.url), 'utf8'));
@@ -178,14 +178,14 @@ test.describe('51 Aggiornamenti', () => {
       };
       Updater.target = 'darwin-aarch64';
     });
-    // senza il pacchetto: Scarica, che apre la pagina della release nel browser; la correzione 2.0.1 si offre
-    await serve(page, latest('2.0.1'));
+    // senza il pacchetto: Scarica, che apre la pagina della release nel browser; la correzione 2.0.9 si offre
+    await serve(page, latest('2.0.9'));
     expect(await page.evaluate(() => Updater.check())).toBe('found');
     await pill(page).click();
     await page.locator('[data-update="download"]').click();
-    expect(await page.evaluate(() => window.__calls)).toEqual([['open', 'https://github.com/ls-cnr/Segmento/releases/tag/v2.0.1']]);
+    expect(await page.evaluate(() => window.__calls)).toEqual([['open', 'https://github.com/ls-cnr/Segmento/releases/tag/v2.0.9']]);
     // con il pacchetto
-    await serve(page, latest('2.0.1', { platforms: { 'darwin-aarch64': { url: 'https://example.invalid/Segmento.app.tar.gz', signature: 'x' } } }));
+    await serve(page, latest('2.0.9', { platforms: { 'darwin-aarch64': { url: 'https://example.invalid/Segmento.app.tar.gz', signature: 'x' } } }));
     await page.evaluate(() => { window.__calls = []; return Updater.check(); });
     await pill(page).click();
     await expect(page.locator('[data-update="install"]')).toHaveText('Installa e riavvia');
