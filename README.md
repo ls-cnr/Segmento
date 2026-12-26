@@ -17,11 +17,11 @@ How does a rider unlock a bike? What information does the system need? How long 
 
 | Download an editable example | Try this in Segmento |
 | --- | --- |
-| [UML classes](assets/readme/classes.oc) | Add an attribute to the Rider class. |
-| [Sequence diagram](assets/readme/sequence.oc) | Follow the unlock request and edit a message. |
-| [Gantt chart](assets/readme/gantt.oc) | Change a task’s duration and check its dependencies. |
+| [UML classes](https://github.com/ls-cnr/Segmento/raw/main/assets/readme/classes.oc) | Add an attribute to the Rider class. |
+| [Sequence diagram](https://github.com/ls-cnr/Segmento/raw/main/assets/readme/sequence.oc) | Follow the unlock request and edit a message. |
+| [Gantt chart](https://github.com/ls-cnr/Segmento/raw/main/assets/readme/gantt.oc) | Change a task’s duration and check its dependencies. |
 
-Save an `.oc` file from the links above, then choose **Open** in Segmento. You can save your own version or export a PDF.
+Click a link to download the `.oc` file, then choose **Open** in Segmento. You can save your own version or export a PDF.
 
 ![The Segmento workspace with drawing tools on the left and the inspector on the right](docs/manual/images/workspace.jpg)
 

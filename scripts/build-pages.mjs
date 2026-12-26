@@ -29,6 +29,8 @@ const web = join(root, 'dist/web', 'Segmento-' + releaseVersion + '-web');
 if (!existsSync(join(web, 'index.html'))) throw new Error('Run python3 scripts/package-web.py first');
 cpSync(web, join(output, 'app', version), { recursive: true });
 copyFileSync(join(root, 'docs/website/index.html'), join(output, 'index.html'));
+// the picture shown when the home page is shared (og:image)
+copyFileSync(join(root, 'assets/readme/Segmento-2.0-Launch.png'), join(output, 'social.png'));
 copyFileSync(join(root, 'docs/website/.nojekyll'), join(output, '.nojekyll'));
 // the file the app and the web check for a new version (scripts/latest-json.mjs)
 const latest = latestJson({ version: releaseVersion });
