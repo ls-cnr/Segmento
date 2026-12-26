@@ -109,9 +109,27 @@ Le Computed sono un buon ponte: uno script Lua può disegnare una scala, una tor
 ### Rilasci
 
 - **Tag:** `v2.1.0` per Segmento, come oggi, e `map-v0.1.0` per SegmentoMap. Il workflow attuale parte solo con `v*`, quindi il secondo tag non lo attiva per errore.
-- **Aggiornamenti:** due `latest.json`. Le uscite di SegmentoMap su GitHub vanno pubblicate con `--latest=false`, così "Latest" resta Segmento.
+- **Aggiornamenti:** due `latest.json`. Le release di SegmentoMap escono nel suo repository vetrina (qui sotto), quindi ognuno dei due prodotti ha la sua "Latest".
 - **Correzioni urgenti:** partono dal tag dell'applicazione interessata, e la correzione torna subito in `main`.
 - **Il motore non ha una versione pubblica.** Il formato `.oc` conserva la sua numerazione, unica per i due prodotti.
+
+### README, sito e release: un repository vetrina
+
+GitHub dà a ogni repository una sola README, un solo sito e una sola release "Latest". Il codice resta in un posto solo, le vetrine sono due.
+
+| | `ls-cnr/Segmento` | `ls-cnr/SegmentoMap` |
+|---|---|---|
+| Contiene | tutto il codice, anche quello delle mappe | README, sito e release, senza codice |
+| Sito | `ls-cnr.github.io/Segmento/`, invariato | `ls-cnr.github.io/SegmentoMap/` |
+| Segnalazioni | Segmento e motore | mappe |
+
+- **I sorgenti della vetrina** (README, sito, manuale) stanno in `apps/segmentomap/`. Uno script li pubblica; la vetrina non si modifica a mano.
+- **Le due README si citano a vicenda** con una sezione breve e un link.
+- **Permessi:** il workflow di Segmento pubblica nella vetrina con un token limitato a quel repository, creato dall'utente.
+- **Sorgente e GPL:** lo zip che GitHub allega da solo conterrebbe soltanto la vetrina. Ogni release indica quindi il tag `map-v…` in `ls-cnr/Segmento` e allega il sorgente completo di quel tag.
+- **Quando:** serve alla prima anteprima pubblica, dopo M1. Le fasi S1–S5 non cambiano.
+
+**Alternativa più semplice:** tutto in `ls-cnr/Segmento`, con una README comune e il sito in `/Segmento/map/`. Non chiede permessi, ma SegmentoMap sembrerebbe un accessorio e le release si mescolerebbero.
 
 ---
 
@@ -224,9 +242,10 @@ S1, S2 e S3 possono uscire con le normali versioni 2.x di Segmento, insieme a co
 
 | N. | Domanda | Proposta |
 |---|---|---|
-| D1 | Un solo repository o due? | uno |
+| D1 | Un solo repository o due per il codice? | uno |
 | D2 | Estensione delle mappe | `.ocmap`, con lo stesso contenuto di `.oc` |
 | D3 | Da quale fase cominciare | S1, che risolve un problema già presente in Segmento |
 | D4 | Ramo di lavoro dopo la 2.0.0 | chiudere `refactoring` e lavorare su `main` con rami brevi |
 | D5 | Chiave di firma degli aggiornamenti | la stessa per le due applicazioni: un solo segreto da custodire |
 | D6 | Lingue di SegmentoMap | italiano e inglese dall'inizio, come Segmento |
+| D7 | README, sito e release di SegmentoMap | un repository vetrina `ls-cnr/SegmentoMap`, senza codice (§4) |
