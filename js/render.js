@@ -43,6 +43,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       return `<linearGradient id="${id}" x1="${.5 - x}" y1="${.5 - y}" x2="${.5 + x}" y2="${.5 + y}"><stop offset="0" stop-color="${f.color}"/><stop offset=".5" stop-color="${f.color2}"/><stop offset="1" stop-color="${f.color}"/></linearGradient>`;
     }
     if (f.type === 'plastic') return `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".45" stop-color="${f.color}"/><stop offset="1" stop-color="${f.color}" stop-opacity=".85"/></linearGradient>`;
+    if (f.type === 'pattern') return Patterns.def(id, f);
     if (f.type === 'stipple') return `<pattern id="${id}" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="${f.color2}"/><circle cx="1" cy="1" r=".7" fill="${f.color}"/><circle cx="3" cy="3" r=".7" fill="${f.color}"/></pattern>`;
     return '';
   }

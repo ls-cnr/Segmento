@@ -551,6 +551,24 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     return ops;
   }
 
+  // A pattern fill (js/patterns.js) as real paths clipped by the shape, so that it stays sharp in PDF and EPS.
+  // False when it has to become a picture: under a filter, see-through, or with too many lines.
+  let motifs = 0;
+  function patternAsPaths(svg, el) {
+    const ref = /^url\(#(.+)\)$/.exec(el.getAttribute('fill') || ''), pattern = ref && svg.querySelector('#' + CSS.escape(ref[1]));
+    if (!pattern?.dataset.motif || el.hasAttribute('filter') || (parseFloat(el.getAttribute('fill-opacity') ?? 1) < 1)) return false;
+    const [name, size, line, turn, x, y] = pattern.dataset.motif.split(' '), b = el.getBBox(), box = { x: b.x, y: b.y, w: b.width, h: b.height };
+    const ink = pattern.querySelector('path'), color = ink ? (ink.getAttribute('stroke') || ink.getAttribute('fill')) : '#000';
+    const lines = Patterns.cover({ pattern: name, size, line, turn, color2: color }, box, { x: +x, y: +y });
+    if (lines === null) return false;
+    const id = 'motif-clip-' + (++motifs), g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    if (el.hasAttribute('transform')) g.setAttribute('transform', el.getAttribute('transform'));
+    const shape = el.cloneNode(false); for (const k of ['transform', 'stroke', 'class', 'fill']) shape.removeAttribute(k);
+    g.innerHTML = `<clipPath id="${id}">${shape.outerHTML}</clipPath><g clip-path="url(#${id})"><rect x="${b.x}" y="${b.y}" width="${b.width}" height="${b.height}" fill="${pattern.querySelector('rect').getAttribute('fill')}"/>${lines}</g>`;
+    el.before(g); el.setAttribute('fill', 'none');
+    return true;
+  }
+
   // Render an export SVG into the hidden host and walk it.
   async function displayListFor(page, scale, transparent) {
     const r = page.region;
@@ -566,7 +584,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     });
     const defs=[...svg.querySelectorAll('defs')].map(e=>e.outerHTML).join('');
     for(const el of targets){
-      if(!el.isConnected)continue;
+      if(!el.isConnected||patternAsPaths(svg,el))continue;
       const box=el.getBBox(),padding=el.hasAttribute('filter')?Math.max(box.width,box.height)/2+4:2;
       const x=box.x-padding,y=box.y-padding,w=Math.max(1,box.width+padding*2),hh=Math.max(1,box.height+padding*2);
       const clone=el.cloneNode(true);clone.removeAttribute('transform');

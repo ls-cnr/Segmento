@@ -156,7 +156,7 @@ test.describe('6. File .oc', () => {
     const doc = await page.evaluate(() => { const d = Model.newDocument(); d.futuro = { x: 1 }; d.canvases[0].futuro = 'area'; d.canvases[0].layers[0].objects.push({ id: 'o1', type: 'shape', shape: 'Rectangle', x: 10, y: 10, w: 50, h: 40, fill: { type: 'solid', color: '#ffffff' }, stroke: { type: 'single', color: '#000000', width: 1 }, text: '', futuro: [1, 2] }); return d; });
     const pkg = (v) => rawZip(page, [['mimetype', 'application/vnd.omniclone+zip', true], ['manifest.json', JSON.stringify({ format: 'omniclone', formatVersion: v })], ['document.json', JSON.stringify(doc)]]);
     expect(await open(page, await pkg('2.0'), 'futuro.oc')).toEqual(['“futuro” richiede una versione più recente di Segmento (formato 2.0).']);
-    expect(await open(page, await pkg('1.3'), 'recente.oc')).toEqual([]);
+    expect(await open(page, await pkg('1.4'), 'recente.oc')).toEqual([]);
     await expect(page.locator('.open-report')).toContainText('versione più recente');
     await page.locator('.open-report button').click();
     expect(await page.evaluate(() => App.dirty)).toBe(true);

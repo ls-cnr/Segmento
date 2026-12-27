@@ -20,7 +20,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
  * message completes the sentence "“name” …". The reader repairs what it can and lists the repairs (§10). */
 (function () {
   const M = window.Model;
-  const MIME = 'application/vnd.omniclone+zip', FORMAT = 'segmento', VERSION = '1.2', APP_VERSION = window.APP_VERSION || '0.0.0';
+  const MIME = 'application/vnd.omniclone+zip', FORMAT = 'segmento', VERSION = '1.3', APP_VERSION = window.APP_VERSION || '0.0.0';
   // The version a document needs: 1.1 only with Computed shapes (§16) or see-through fills (fill.opacity below 1,
   // §5.3), so that files without them still open in 1.0 without the "newer version" notice. 1.0 opens see-through
   // fills too, and draws them opaque.
@@ -31,7 +31,9 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const usesTextModes = (d) => (d.canvases || []).some(c => (c.layers || []).some(l => (l.objects || []).some(o => o && (TEXT_MODES.has(o.textMode) || o.textFit === 'size'))));
   // 1.2 also with a Gantt (layout.type "gantt", docs/ANALISI_GANTT.md): a 1.1 reader keeps the bars where they are, without the grid
   const usesGantt = (d) => (d.canvases || []).some(c => (c.groups || []).some(g => g && g.layout && g.layout.type === 'gantt'));
-  const needsVersion = (d) => usesTextModes(d) || usesGantt(d) ? '1.2' : needsVersion11(d);
+  // 1.3 with a pattern fill (fill.type "pattern", §5.4): a 1.2 reader leaves those shapes without a fill
+  const usesPatterns = (d) => (d.canvases || []).some(c => (c.layers || []).some(l => (l.objects || []).some(o => o && o.fill && o.fill.type === 'pattern')));
+  const needsVersion = (d) => usesPatterns(d) ? '1.3' : usesTextModes(d) || usesGantt(d) ? '1.2' : needsVersion11(d);
   const needsVersion11 = (d) => (Array.isArray(d.shapes) && d.shapes.length) || (d.canvases || []).some(c => (c.groups || []).some(g => g && g.layout && g.layout.kind === 'script') ||
     (c.layers || []).some(l => (l.objects || []).some(o => o && ((o.shape === 'Computed' && o.computed) || o.multipart || (o.fill && typeof o.fill.opacity === 'number' && o.fill.opacity < 1))))) ? '1.1' : '1.0';
   const enc = new TextEncoder(), dec = new TextDecoder();
@@ -407,6 +409,10 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           for (const k of ['fill', 'stroke', 'font', 'shadow', 'innerShadow']) color(o[k], 'color', k === 'fill' ? '#ffffff' : '#000000');
           color(o.fill, 'color2', '#ffffff');
           if (o.stroke) num(o.stroke, 'width', 1, 0);
+          if (o.fill && o.fill.type === 'pattern') { // §5.4: what is missing takes the default; a wrong value is put right
+            const right = Patterns.of(o.fill);
+            for (const k of Object.keys(right)) if (o.fill[k] !== undefined && o.fill[k] !== right[k]) { o.fill[k] = right[k]; tally('value'); }
+          }
           if (o.font) num(o.font, 'size', 12, 1);
           if (o.fill && o.fill.opacity !== undefined) { num(o.fill, 'opacity', 1, 0); if (o.fill.opacity > 1) { o.fill.opacity = 1; tally('value'); } }
         }

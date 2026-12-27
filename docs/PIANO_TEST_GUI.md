@@ -1203,3 +1203,17 @@ File: `tests/gui/CE-core.spec.mjs`. Codice: `core.json`, `js/shell.js`, `js/segm
 | 71.8 | Un'altra app (`window.PRODUCT`): nome nei file, estensione, preferenze proprie; quelle di Segmento restano |
 | 71.9 | La finestra di scelta di un file: l'elemento resta nella pagina fino alla scelta, poi sparisce |
 | 71.10 | Un fondale (`Kinds.backdrop`): generato dagli oggetti del livello, sotto e sopra, vivo durante il trascinamento, assente dal file e presente nell'esportazione |
+
+---
+
+## 72. Riempimento a reticolo (branch `core`, 2026-12-27)
+
+File: `tests/gui/CF-reticolo.spec.mjs`. Codice: `js/patterns.js`.
+
+| # | Caso |
+|---|---|
+| 72.1 | Dall'inspector: motivo, modulo, spessore, angolo, colori; un passo di Annulla per modifica |
+| 72.2 | Ogni motivo, dritto e ruotato, si ripete senza giunture |
+| 72.3 | Formato 1.3: salvato e riaperto uguale, valori errati riparati; senza reticoli la versione non cambia |
+| 72.4 | EPS (stesso percorso del PDF): linee vettoriali; semitrasparente diventa immagine |
+| 72.5 | In .graffle resta il colore di fondo |

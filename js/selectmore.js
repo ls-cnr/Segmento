@@ -33,7 +33,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const CRITERIA = [
     { id: 'kind', label: 'sm.kind', title: 'sm.kindT', get: (o) => isLine(o) ? 'line' : o.image ? 'image' : o.isText ? 'text' : 'shape' },
     { id: 'shape', label: 'sm.shape', title: 'sm.shapeT', get: (o) => isLine(o) ? undefined : o.shape },
-    { id: 'fill', label: 'sm.fill', title: 'sm.fillT', get: (o) => isLine(o) ? undefined : none(o.fill) ? 'none' : [o.fill.type, o.fill.color, ...(o.fill.type === 'solid' ? [] : [o.fill.color2, o.fill.angle])].join('|') },
+    { id: 'fill', label: 'sm.fill', title: 'sm.fillT', get: (o) => isLine(o) ? undefined : none(o.fill) ? 'none' : [o.fill.type, o.fill.color, ...(o.fill.type === 'solid' ? [] : o.fill.type === 'pattern' ? [o.fill.color2, ...Object.values(Patterns.of(o.fill))] : [o.fill.color2, o.fill.angle])].join('|') },
     { id: 'strokeColor', label: 'sm.strokeColor', get: (o) => none(o.stroke) ? 'none' : o.stroke.color },
     { id: 'strokeWidth', label: 'sm.strokeWidth', get: (o) => none(o.stroke) ? 'none' : +o.stroke.width },
     { id: 'strokeType', label: 'sm.strokeType', title: 'sm.strokeTypeT', get: (o) => none(o.stroke) ? 'none' : `${o.stroke.type}|${o.stroke.pattern || 'solid'}` },

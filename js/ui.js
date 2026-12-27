@@ -634,7 +634,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     } else if (sidebarTab === 'selection') {
       const groups = {};
       App.allObjects().forEach(o => {
-        const key = o.type === 'line' ? `line|${o.stroke.color}|${o.stroke.width}|${o.lineType}|${o.head}|${o.stroke.pattern}` : `shape|${o.shape}|${o.fill.type}|${o.fill.color}|${o.stroke.type}|${o.stroke.color}|${o.stroke.width}|${o.radius}`;
+        const key = o.type === 'line' ? `line|${o.stroke.color}|${o.stroke.width}|${o.lineType}|${o.head}|${o.stroke.pattern}` : `shape|${o.shape}|${o.fill.type}|${o.fill.color}|${o.fill.type === 'pattern' ? Object.values(Patterns.of(o.fill)) + o.fill.color2 : ''}|${o.stroke.type}|${o.stroke.color}|${o.stroke.width}|${o.radius}`;
         (groups[key] = groups[key] || []).push(o);
       });
       const keys = Object.keys(groups);

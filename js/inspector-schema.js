@@ -16,7 +16,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
   const M = window.Model, R = window.Render;
   const tr = I18n.t;
 
-  const FILL_TYPES = ['none', 'solid', 'linear', 'radial', 'doubleLinear', 'stipple'].map(type => [type, 'ins.fillType.' + type]);
+  const FILL_TYPES = ['none', 'solid', 'linear', 'radial', 'doubleLinear', 'stipple', 'pattern'].map(type => [type, 'ins.fillType.' + type]);
+  const MOTIFS = Patterns.NAMES.map(name => [name, 'ins.motif.' + name]);
   const STROKE_TYPES = ['none', 'single', 'double'].map(type => [type, 'ins.strokeType.' + type]);
   const PATTERNS = ['solid', 'dash', 'longdash', 'dot', 'dashdot', 'fine'].map(p => [p, 'ins.strokePattern.' + p]);
   const strokePreview = (pattern) => `<svg width="35" height="14" viewBox="0 0 35 14" aria-hidden="true"><path d="M1 7H34" ${R.strokeAttrs({ color: 'currentColor', width: 1.5, pattern })}/></svg>`;
@@ -47,6 +48,11 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     // the model keeps a multiplier, the inspector shows %
     lineHeight: { read: lineSpacing,
       write: (o, value, h) => h.set('font.lineHeight', Math.max(.5, Math.min(4, (h.relative ? lineSpacing(o) + value : value) / 100))) },
+    // a pattern fill shows the values it is drawn with, also those the object does not have (js/patterns.js)
+    motif: { read: o => Patterns.of(o.fill).pattern },
+    motifSize: { read: o => Patterns.of(o.fill).size },
+    motifLine: { read: o => Patterns.of(o.fill).line },
+    motifTurn: { read: o => Patterns.of(o.fill).turn, clamp: (value, relative) => relative ? value : Fields.normalizeAngle(value) },
     angle: { clamp: (value, relative) => relative ? value : Fields.normalizeAngle(value) },
     // turned on from its menu, the shadow of the letters starts from its own values (as with the «+» button)
     textShadowType: { read: o => o.textShadow?.type || 'none', write: (o, value, h) => {
@@ -280,10 +286,14 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     describePage('object', [
       sec('fill', 'ins.fill', 'pFill', [
         field('ins.type', 'select/text', 'fill.type', { options: FILL_TYPES }),
+        field('ins.motif', 'select/preview', 'fill.pattern', { options: MOTIFS, preview: name => Patterns.sample(name), bind: BIND.motif }, { visible: 'patterned' }),
         field('ins.color', 'color', 'fill.color', { palette: 'fill' }, { className: 'fill-color' }),
         field('ins.second', 'color', 'fill.color2', { palette: 'fill' }, gradient),
         field('', 'buttons/one', 'swapFill', { icon: 'swap', text: 'ins.swapColors' }, gradient),
         field('ins.angle', 'number/angle', 'fill.angle', { bind: BIND.angle }, { visible: 'fillAngle' }),
+        field('ins.motifSize', 'number/single', 'fill.size', { unit: 'pt', min: 2, step: 1, ariaLabel: 'ins.aria.motifSize', bind: BIND.motifSize }, { visible: 'patterned' }),
+        field('ins.motifLine', 'number/single', 'fill.line', { unit: 'pt', min: 0, step: 0.5, ariaLabel: 'ins.aria.motifLine', bind: BIND.motifLine }, { visible: 'patterned' }),
+        field('ins.angle', 'number/single', 'fill.turn', { unit: '°', step: 5, ariaLabel: 'ins.aria.motifTurn', bind: BIND.motifTurn }, { visible: 'patterned' }),
         field('ins.opacity', 'number/range', 'fill.opacity',
           { min: 0, max: 1, step: 0.05, ariaLabel: 'ins.aria.fillOpacity', readout: 'percent' }, { visible: 'filled' }),
       ], 'shape'),
@@ -492,7 +502,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     const line = () => App.selectedLine(), point = () => line() && App.selPoint;
     const images = c => shapes(c).map(o => o.image).filter(image => image?.src);
     const conditions = {
-      gradient: c => ['linear', 'radial', 'doubleLinear', 'stipple'].includes(fillType(c)),
+      gradient: c => ['linear', 'radial', 'doubleLinear', 'stipple', 'pattern'].includes(fillType(c)),
+      patterned: c => fillType(c) === 'pattern',
       fillAngle: c => ['linear', 'doubleLinear'].includes(fillType(c)),
       filled: c => ![undefined, 'none'].includes(fillType(c)),
       shadowOn: on('shadow.type'),

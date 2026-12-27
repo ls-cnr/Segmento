@@ -238,13 +238,24 @@ Un oggetto complesso è un gruppo con un `layout`:
 | `radius` | raggio degli angoli |
 | `points`, `closed` | solo `Custom`: punti `[fx, fy, curvo]` in frazioni del riquadro, contorno chiuso o aperto |
 | `combined` | forma combinata: `{ op: "union"\|"intersection"\|"difference", originals: [oggetti], box, links }`. `originals` sono le forme di partenza complete, per poterle ripristinare. |
-| `fill` | `{ type: "none"\|"solid"\|"linear"\|"radial"\|"doubleLinear"\|"stipple"\|"marker"\|"plastic", color, color2, angle, opacity }`. `opacity` (dalla 1.1, facoltativo): da 0 a 1, assente = 1 (opaco); vale per ogni tipo di riempimento, non per tratto, immagine e testo. Un file con almeno un riempimento sotto 1 è 1.1; la 1.0 lo apre e disegna quei riempimenti opachi. In apertura un valore non numerico diventa 1, uno fuori da 0–1 si riporta dentro. In .graffle è il canale alfa dei colori del riempimento. |
+| `fill` | `{ type: "none"\|"solid"\|"linear"\|"radial"\|"doubleLinear"\|"stipple"\|"pattern"\|"marker"\|"plastic", color, color2, angle, opacity }`. `"pattern"` (dalla 1.3): riempimento a reticolo, vedi sotto. `opacity` (dalla 1.1, facoltativo): da 0 a 1, assente = 1 (opaco); vale per ogni tipo di riempimento, non per tratto, immagine e testo. Un file con almeno un riempimento sotto 1 è 1.1; la 1.0 lo apre e disegna quei riempimenti opachi. In apertura un valore non numerico diventa 1, uno fuori da 0–1 si riporta dentro. In .graffle è il canale alfa dei colori del riempimento. |
 | `stroke` | `{ type: "none"\|"single"\|"double", color, width, pattern: "solid"\|"dash"\|"dot"\|"dashdot"\|"longdash"\|"fine" }` (un vecchio `join` o `cap` si ignora e si toglie all'apertura: estremità sempre piatte, angoli sempre vivi) |
 | `image` | immagine nella forma: `{ src: "asset:…", nw, nh, placement, opacity, scale, ox?, oy? }` (§6); `ox`, `oy` (punti, facoltativi): spostamento dell'immagine dentro la forma, per `natural` dal centro, per `tile` dell'inizio del motivo; mancano = 0 |
 | `magnets` | insieme dei magneti: `"0"`, `"4"`, `"corners"`, `"8"`, `"12"`, `"16"`, `"vertices"`, `"vertices-sides"`, `"center"`, `"lr"`, `"tb"`. Se manca vale `"4"`. |
 | `allowConnections` | `false` se le linee non si possono collegare |
 | `uml` | classe UML: `{ kind: "class"\|"abstract"\|"interface"\|"enum", name, stereotype?, attrs, ops, showAttrs? }`. `attrs` e `ops` hanno un membro per riga; `{static}` e `{abstract}` sono marcatori nel testo. Se manca `stereotype` vale quello del tipo. `w` e `h` sono derivati dal contenuto. `text` non si usa. |
 | testo | vedi §5.5 |
+
+**Riempimento a reticolo** (`fill.type: "pattern"`, dalla 1.3): `color` è il fondo, `color2` il colore delle linee. Campi propri, tutti facoltativi:
+
+| Campo | Predefinito | Note |
+|---|---|---|
+| `pattern` | `"lines"` | motivo: `lines`, `cross`, `grid`, `dots`, `checker`, `bricks`, `slabs`, `planks`, `herringbone`, `hexagons`, `waves` |
+| `size` | 12 | modulo in punti (il lato di un quadretto, l'altezza di un mattone), da 2 a 1000 |
+| `line` | 1 | spessore delle linee in punti, da 0 a 100 |
+| `turn` | 0 | rotazione in gradi, in senso orario (`angle` resta quello dei gradienti) |
+
+Il motivo parte dall'angolo in alto a sinistra della forma e si sposta e ruota con lei. In apertura un valore errato si riporta al predefinito o dentro i limiti. Un file con almeno un reticolo è 1.3; un lettore 1.2 lo apre con l'avviso e lascia quelle forme senza riempimento. In .graffle resta il colore di fondo, con un avviso. In PDF ed EPS le linee sono vettoriali; con `opacity` sotto 1 o con ombra il riempimento diventa un'immagine.
 
 ### 5.5 Testo (forme e testi liberi)
 
@@ -575,6 +586,7 @@ Avvisi: contorni doppi, riempimenti speciali, forme con più contorni (resta il 
 | 2026-12-16 | 1.2 | Gantt: parametri `nameCol`, `dates`, `percent`, `totalUnits`; `barLabels` non toglie più la colonna dei nomi; intestazione a due righe. |
 | 2026-12-16 | 1.2 | Gantt: `gantt.resources`; parametri `resources`, `resourceWidth`, `barLabels`, `majorOn`, `major`. |
 | 2026-12-16 | 1.2 | Gantt (fasi 3–5): `ganttDep` sulle linee, `gantt.collapsed` dei riepiloghi; un file con un Gantt è 1.2 (un lettore 1.1 tiene le barre dove sono, senza griglia né colonna dei nomi). All'apertura un `kind` sconosciuto vale `task`, un `ganttDep` sconosciuto `FS`, numeri non validi 0; il profilo «Diagramma di Gantt» non è più fra i modelli inclusi, ma uno Script che lo usa si apre come prima (il profilo è nel file). |
+| 2026-12-27 | 1.3 | §5.4: riempimento a reticolo, `fill.type: "pattern"` con `pattern`, `size`, `line`, `turn`. Versione 1.3 perché un lettore 1.2 lascia quelle forme senza riempimento. |
 
 ---
 

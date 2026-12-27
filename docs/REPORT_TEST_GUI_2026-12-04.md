@@ -3702,3 +3702,15 @@ Non provata nell'app impacchettata (Tauri).
 |---|---:|---:|---:|---:|
 | chromium | 1223 | 0 | 1 | 1224 |
 | webkit | 1223 | 0 | 1 | 1224 |
+
+## 2026-12-27 — Riempimento a reticolo (branch `core`)
+
+- **Contenuto:** `js/patterns.js` (undici motivi), `fill.type: "pattern"` nel disegno, nell'inspector, in «Seleziona simili», in PDF ed EPS come linee vettoriali. Formato 1.3 per i documenti che lo usano.
+- **Test 72.1–72.5** (nuovi). **Test esistente modificato:** il 6.6 usava 1.3 come versione futura; ora usa 1.4.
+- **Controllo visivo:** gli undici motivi in Chromium, WebKit e nel PDF.
+- **Non provata** l'app installata.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1228 | 0 | 1 | 1229 |
+| webkit | 1228 | 0 | 1 | 1229 |

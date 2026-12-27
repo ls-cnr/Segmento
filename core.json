@@ -10,6 +10,7 @@
     "js/icons.js",
     "js/vendor/polygon-clipping.umd.min.js",
     "js/model.js",
+    "js/patterns.js",
     "js/objects.js",
     "js/kinds.js",
     "js/commands.js",
