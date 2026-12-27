@@ -171,3 +171,16 @@ omniTest('71.10 un fondale (Kinds.backdrop): disegnato dagli oggetti del livello
   });
   expect(r).toEqual({ inFile: false, svg: true });
 });
+
+test('71.11 un tipo che si aggancia dal centro (snapEdges): trascinato resta centrato sulla griglia; gli altri dal bordo', async ({ page, open }) => {
+  await open(); await page.evaluate(() => {
+    Kinds.trait('perno', { match: o => !!o.perno, caps: { snapEdges: false } }); Object.assign(App.canvas().grid, { major: 40, minor: 2, snap: true });
+    const put = (x, perno) => { const o = App.makeShape(x, 90, 20, 20); if (perno) o.perno = true; App.addObject(o); }; put(90, true); put(190, false); put(290, true); App.setTool('select'); App.select([]); App.render();
+  });
+  const at = (x, y) => page.evaluate(([x, y]) => { const r = document.querySelector('#paper').getBoundingClientRect(); return [r.left + x * App.zoom, r.top + y * App.zoom]; }, [x, y]);
+  const mids = () => page.evaluate(() => App.allObjects().map(o => [o.x + o.w / 2, o.y + o.h / 2]));
+  await drag(page, await at(100, 100), await at(143, 163)); expect((await mids())[0]).toEqual([140, 160]);
+  await drag(page, await at(200, 100), await at(243, 163)); expect((await mids())[1]).toEqual([250, 170]); // bordo a 240, 160
+  await page.evaluate(() => App.select([App.allObjects()[0].id, App.allObjects()[2].id])); // insieme: contano come il primo
+  await drag(page, await at(300, 100), await at(322, 121)); const m = await mids(); expect([m[0], m[2]]).toEqual([[160, 180], [320, 120]]);
+});

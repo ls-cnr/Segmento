@@ -76,6 +76,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
           drag.start = drag.objs.map(o => o.type === 'line' ? null : { x: o.x, y: o.y }); delete drag.squares;
           drag.hostStart = hosts.map(h => ({ ...(h.layout.origin || { x: 0, y: 0 }) }));
           drag.bb0 = M.bbox([...drag.objs, ...hosts.flatMap(h => h.objects)], App.find);drag.applied={x:0,y:0};
+          // objects placed by their middle (Kinds, snapEdges): the middle of the first one stays on the grid
+          drag.middle = !hosts.length && drag.objs.every(o => o.type !== 'line' && !Kinds.can(o, 'snapEdges')) ? M.center(drag.objs[0]) : null;
         }
         let dx = p.x - drag.p0.x, dy = p.y - drag.p0.y;
         // Shift with broken lines attached (free drawing): the place nearest the pointer where the segment from the
@@ -88,7 +90,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         let nx = bb.x + dx, ny = bb.y + dy;
         App.smartGuides = null;
         if (square) {} // already exact
-        else if (App.canvas().grid.snap) { nx = snap(nx); ny = snap(ny); }
+        else if (App.canvas().grid.snap) { const m = drag.middle; nx = m ? bb.x + snap(m.x + dx) - m.x : snap(nx); ny = m ? bb.y + snap(m.y + dy) - m.y : snap(ny); }
         else if (App.smartGuidesOn && !I.free) {
           const sg = smartSnap({ x: nx, y: ny, w: bb.w, h: bb.h }, new Set([...drag.objs, ...hosts.flatMap(h => h.objects)].map(o => o.id)));
           nx = sg.x; ny = sg.y; App.smartGuides = sg.lines;

@@ -3714,3 +3714,14 @@ Non provata nell'app impacchettata (Tauri).
 |---|---:|---:|---:|---:|
 | chromium | 1228 | 0 | 1 | 1229 |
 | webkit | 1228 | 0 | 1 | 1229 |
+
+## 2026-12-27 — Aggancio dal centro (branch `core`)
+
+- **Contenuto:** capacità `snapEdges` in `js/kinds.js`. Un tipo che la ritira, quando viene trascinato, si aggancia alla griglia dal centro e non dal bordo. In Segmento nessun tipo la ritira: il comportamento non cambia. Serve ai simboli di SegmentoMap.
+- **Test 71.11** (nuovo). Nessun test esistente modificato.
+- **Non provata** l'app installata.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1229 | 0 | 1 | 1230 |
+| webkit | 1229 | 0 | 1 | 1230 |

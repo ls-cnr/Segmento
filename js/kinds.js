@@ -45,6 +45,7 @@
  *   pointEdit   the Point editor may open on it
  *   operand     it can take part in Union / Intersection / Subtract
  *   modify      its look and outline may be changed (not locked)
+ *   snapEdges   dragged, its box snaps to the grid by its corner; withdrawn: by its middle
  *   adopt       dropped on a node of a tree, it may join the complex object
  *   asSagoma    it may be saved as a custom shape by itself
  *   enter       (groups) a double click enters its parts
