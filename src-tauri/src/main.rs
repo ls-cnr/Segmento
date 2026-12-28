@@ -974,7 +974,8 @@ fn main() {
       }
       // documents passed on the command line (Finder opens arrive as RunEvent::Opened)
       let args: Vec<PathBuf> = std::env::args().skip(1).filter(|a| DOC_EXTS.iter().any(|e| a.to_lowercase().ends_with(&format!(".{e}")))).map(PathBuf::from).collect();
-      if args.is_empty() {
+      // a file opened from the Finder may have made its window already: an empty one would cover it
+      if args.is_empty() && handle.webview_windows().is_empty() {
         create_window(&handle, None)?;
       }
       for a in args {

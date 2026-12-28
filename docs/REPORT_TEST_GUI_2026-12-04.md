@@ -3725,3 +3725,14 @@ Non provata nell'app impacchettata (Tauri).
 |---|---:|---:|---:|---:|
 | chromium | 1229 | 0 | 1 | 1230 |
 | webkit | 1229 | 0 | 1 | 1230 |
+
+## 2026-12-28 — File aperto dal Finder con l'app chiusa (Mac)
+
+- **Difetto:** avviando Segmento da un documento si aprivano due finestre, e quella vuota copriva il documento. macOS consegna il file prima della fine dell'avvio, che poi creava comunque una finestra vuota.
+- **Correzione:** `src-tauri/src/main.rs`: la finestra vuota si crea solo se non ce n'è già una.
+- **Prova sull'app costruita** (la suite GUI non copre l'avvio nativo): 2.0.0 dal file, 2 finestre; corretta dal file, 1 finestra con il documento (tre volte); corretta senza file, 1 finestra vuota.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1229 | 0 | 1 | 1230 |
+| webkit | 1229 | 0 | 1 | 1230 |

@@ -1218,3 +1218,7 @@ File: `tests/gui/CF-reticolo.spec.mjs`. Codice: `js/patterns.js`.
 | 72.3 | Formato 1.3: salvato e riaperto uguale, valori errati riparati; senza reticoli la versione non cambia |
 | 72.4 | EPS (stesso percorso del PDF): linee vettoriali; semitrasparente diventa immagine |
 | 72.5 | In .graffle resta il colore di fondo |
+
+## Prova a mano dell'app Mac: avvio da un documento (2026-12-28)
+
+Con Segmento chiuso, aprire un `.oc` dal Finder: una sola finestra, con il documento. Senza documento: una finestra vuota. Da ripetere prima di ogni rilascio.
