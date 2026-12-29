@@ -3736,3 +3736,15 @@ Non provata nell'app impacchettata (Tauri).
 |---|---:|---:|---:|---:|
 | chromium | 1229 | 0 | 1 | 1230 |
 | webkit | 1229 | 0 | 1 | 1230 |
+
+## 2026-12-29 — Puntatore sulle maniglie di un oggetto ruotato (core)
+
+- **Difetto:** le maniglie di un oggetto ruotato mostravano il puntatore della posizione non ruotata; a un quarto di giro le frecce erano invertite. Trovato lavorando a SegmentoMap.
+- **Correzione:** `js/render.js`: con una rotazione il puntatore segue la direzione della maniglia sulla pagina, a passi di 45°. Senza rotazione vale ancora `css/core.css`.
+- **Test 71.12** (nuovo). Nessun test esistente modificato.
+- **Non provata** l'app installata.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1230 | 0 | 1 | 1231 |
+| webkit | 1230 | 0 | 1 | 1231 |

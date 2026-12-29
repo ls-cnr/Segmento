@@ -184,3 +184,13 @@ test('71.11 un tipo che si aggancia dal centro (snapEdges): trascinato resta cen
   await page.evaluate(() => App.select([App.allObjects()[0].id, App.allObjects()[2].id])); // insieme: contano come il primo
   await drag(page, await at(300, 100), await at(322, 121)); const m = await mids(); expect([m[0], m[2]]).toEqual([[160, 180], [320, 120]]);
 });
+
+test('71.12 un oggetto ruotato: il puntatore sulle maniglie segue la direzione che hanno sulla pagina', async ({ page, open }) => {
+  await open(); const all = (turn) => page.evaluate((turn) => {
+    const o = App.allObjects()[0] || App.addObject(App.makeShape(200, 200, 120, 80)); o.rotation = turn; App.setTool('select'); App.select([o.id]); App.render();
+    return Object.fromEntries([...document.querySelectorAll('#overlay [data-handle]')].filter(e => e.dataset.handle.length <= 2).map(e => [e.dataset.handle, getComputedStyle(e).cursor.replace('-resize', '')]));
+  }, turn);
+  const flat = { n: 'ns', s: 'ns', e: 'ew', w: 'ew', nw: 'nwse', se: 'nwse', ne: 'nesw', sw: 'nesw' }, quarter = { n: 'ew', s: 'ew', e: 'ns', w: 'ns', nw: 'nesw', se: 'nesw', ne: 'nwse', sw: 'nwse' };
+  expect(await all(0)).toEqual(flat); expect(await all(90)).toEqual(quarter); expect(await all(270)).toEqual(quarter); expect(await all(-90)).toEqual(quarter); expect(await all(180)).toEqual(flat); expect(await all(20)).toEqual(flat);
+  expect(await all(45)).toEqual({ n: 'nesw', s: 'nesw', e: 'nwse', w: 'nwse', nw: 'ns', se: 'ns', ne: 'ew', sw: 'ew' });
+});

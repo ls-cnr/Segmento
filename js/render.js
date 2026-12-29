@@ -836,6 +836,8 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       const A = labelAnchor(o, app.find), d = 5.5 / z;
       return `<path class="handle label-anchor" data-handle="label-anchor" data-id="${o.id}" d="M${A.x} ${A.y - d} L${A.x + d} ${A.y} L${A.x} ${A.y + d} L${A.x - d} ${A.y} Z" fill="#ff8a00" stroke="#fff" stroke-width="${1.2 / z}"><title>${esc(tr('render.labelAnchor'))}</title></path>`;
     }).join('');
+    // The pointer over a handle of a turned object: it shows the way the handle goes on the page (core.css has the others).
+    const pull = (h, turn) => (turn ? ` style="cursor:${['ns', 'nesw', 'ew', 'nwse'][(((Math.round((['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'].indexOf(h) * 45 + turn) / 45)) % 4) + 4) % 4]}-resize"` : '');
     // the handle in the middle of a stretch of an orthogonal line: it moves the stretch across
     const stretchHandle = (o, k, a, b) => {
       const hz = Math.abs(a.y - b.y) < .01, m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, T = 6 / z;
@@ -904,7 +906,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         const x = o.x-margin + (o.w+margin*2) * fx - hs / 2, y = o.y-margin + (o.h+margin*2) * fy - hs / 2;
         s += locked
           ? `<rect x="${x}" y="${y}" width="${hs}" height="${hs}" fill="#bbb" stroke="#888" stroke-width="${sw}" pointer-events="none"/>`
-          : `<rect class="handle" data-handle="${h}" data-id="${o.id}" x="${x}" y="${y}" width="${hs}" height="${hs}" fill="#fff" stroke="#2f7cf6" stroke-width="${sw}"/>`;
+          : `<rect class="handle" data-handle="${h}" data-id="${o.id}" x="${x}" y="${y}" width="${hs}" height="${hs}" fill="#fff" stroke="#2f7cf6" stroke-width="${sw}"${pull(h, o.rotation)}/>`;
       });
       s += '</g>';
     });
