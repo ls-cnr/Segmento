@@ -1206,6 +1206,7 @@ File: `tests/gui/CE-core.spec.mjs`. Codice: `core.json`, `js/shell.js`, `js/segm
 | 71.11 | Un tipo che si aggancia dal centro (`snapEdges`): trascinato resta centrato sulla griglia; gli altri si agganciano dal bordo |
 | 71.12 | Oggetto ruotato: il puntatore sulle maniglie segue la direzione che hanno sulla pagina |
 | 71.13 | Una pagina molto grande si vede intera anche sotto il 10%; una normale si ferma al 10%; lo zoom salvato torna |
+| 71.14 | ⌘ premuto: gli angoli di un oggetto, anche ruotato, mostrano il puntatore della rotazione |
 
 ---
 

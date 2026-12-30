@@ -202,3 +202,11 @@ test('71.13 una pagina molto grande si vede intera, anche sotto il 10%', async (
   const back = await page.evaluate(() => { App.zoomFit(); const z = App.zoom; App.recordView(); App.setZoom(1); App.applyView(); return [z, App.zoom]; });
   expect(back[0]).toBeLessThan(.1); expect(back[1]).toBeCloseTo(back[0], 3);
 });
+
+test('71.14 con ⌘ premuto le maniglie d’angolo mostrano il puntatore della rotazione, anche su un oggetto ruotato; lasciato, tornano le frecce', async ({ page, open }) => {
+  await open(); await page.evaluate(() => { const o = App.addObject(App.makeShape(200, 200, 120, 80)); o.rotation = 30; App.setTool('select'); App.select([o.id]); App.render(); });
+  const cursors = () => page.evaluate(() => Object.fromEntries(['nw', 'ne', 'se', 'sw', 'n'].map(h => [h, getComputedStyle(document.querySelector(`#overlay [data-handle="${h}"]`)).cursor.replace(/^url.*, /s, '')])));
+  const b = await page.locator('#overlay [data-handle="se"]').boundingBox(); await page.mouse.move(b.x + 2, b.y + 2); const flat = await cursors(); expect(flat.se).toMatch(/resize/);
+  await page.keyboard.down('Meta'); await page.mouse.move(b.x + 3, b.y + 3); expect(await cursors()).toEqual({ nw: 'alias', ne: 'alias', se: 'alias', sw: 'alias', n: flat.n });
+  await page.keyboard.up('Meta'); await page.mouse.move(b.x + 2, b.y + 2); expect(await cursors()).toEqual(flat);
+});

@@ -27,7 +27,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
 #overlay [data-handle="pt"] { cursor: move; }
 body.cmd-down #overlay [data-handle="nw"], body.cmd-down #overlay [data-handle="ne"],
 body.cmd-down #overlay [data-handle="se"], body.cmd-down #overlay [data-handle="sw"] {
-  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M6 15a7 7 0 1 0 2-8' fill='none' stroke='white' stroke-width='4'/%3E%3Cpath d='M6 15a7 7 0 1 0 2-8' fill='none' stroke='black' stroke-width='1.6'/%3E%3Cpath d='M4 4l5 2.5-4.5 3z' fill='black' stroke='white' stroke-width='.8'/%3E%3C/svg%3E") 12 12, alias;
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M6 15a7 7 0 1 0 2-8' fill='none' stroke='white' stroke-width='4'/%3E%3Cpath d='M6 15a7 7 0 1 0 2-8' fill='none' stroke='black' stroke-width='1.6'/%3E%3Cpath d='M4 4l5 2.5-4.5 3z' fill='black' stroke='white' stroke-width='.8'/%3E%3C/svg%3E") 12 12, alias !important; /* over the direction each handle has on a turned object */
 }
 #overlay .guide-hit { cursor: move; }
 #overlay .guide-handle { cursor: move; }

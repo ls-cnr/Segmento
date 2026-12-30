@@ -3760,3 +3760,15 @@ Non provata nell'app impacchettata (Tauri).
 |---|---:|---:|---:|---:|
 | chromium | 1231 | 0 | 1 | 1232 |
 | webkit | 1231 | 0 | 1 | 1232 |
+
+## 2026-12-30 — Puntatore della rotazione su un oggetto ruotato (core)
+
+- **Difetto:** con ⌘ premuto gli angoli di un oggetto ruotato giravano l'oggetto, ma mostravano ancora le frecce del ridimensionamento. Nato con la correzione del 71.12: il puntatore scritto sulla maniglia vinceva sulla regola di `css/core.css`. Trovato lavorando a SegmentoMap.
+- **Correzione:** `css/core.css`: con ⌘ premuto vale il puntatore della rotazione, qualunque sia l'angolo.
+- **Test 71.14** (nuovo). Nessun test esistente modificato.
+- **Non provata** l'app installata.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1232 | 0 | 1 | 1233 |
+| webkit | 1232 | 0 | 1 | 1233 |
