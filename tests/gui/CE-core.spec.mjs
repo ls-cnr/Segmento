@@ -194,3 +194,11 @@ test('71.12 un oggetto ruotato: il puntatore sulle maniglie segue la direzione c
   expect(await all(0)).toEqual(flat); expect(await all(90)).toEqual(quarter); expect(await all(270)).toEqual(quarter); expect(await all(-90)).toEqual(quarter); expect(await all(180)).toEqual(flat); expect(await all(20)).toEqual(flat);
   expect(await all(45)).toEqual({ n: 'nesw', s: 'nesw', e: 'nwse', w: 'nwse', nw: 'ns', se: 'ns', ne: 'ew', sw: 'ew' });
 });
+
+test('71.13 una pagina molto grande si vede intera, anche sotto il 10%', async ({ page, open }) => {
+  await open(); const size = (w, h) => page.evaluate(([w, h]) => { const c = App.canvas(); c.width = w; c.height = h; App.render(); App.setZoom(.001); const sc = document.querySelector('#scroller'); return { z: App.zoom, whole: w * App.zoom <= sc.clientWidth && h * App.zoom <= sc.clientHeight }; }, [w, h]);
+  expect((await size(800, 600)).z).toBeCloseTo(.1, 6);
+  const big = await size(30000, 24000); expect(big.z).toBeLessThan(.1); expect(big.whole).toBe(true);
+  const back = await page.evaluate(() => { App.zoomFit(); const z = App.zoom; App.recordView(); App.setZoom(1); App.applyView(); return [z, App.zoom]; });
+  expect(back[0]).toBeLessThan(.1); expect(back[1]).toBeCloseTo(back[0], 3);
+});

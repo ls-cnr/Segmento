@@ -3748,3 +3748,15 @@ Non provata nell'app impacchettata (Tauri).
 |---|---:|---:|---:|---:|
 | chromium | 1230 | 0 | 1 | 1231 |
 | webkit | 1230 | 0 | 1 | 1231 |
+
+## 2026-12-30 — Zoom sotto il 10% per le pagine molto grandi (core)
+
+- **Difetto:** lo zoom si fermava al 10%, quindi una pagina molto grande non si vedeva mai intera. Trovato lavorando alle metropoli di SegmentoMap.
+- **Correzione:** `js/app.js` (`minZoom`): il minimo resta il 10%, o meno quando serve per vedere tutta la pagina; `js/app/files.js` salva e ritrova anche questi valori.
+- **Test 71.13** (nuovo). Nessun test esistente modificato.
+- **Non provata** l'app installata.
+
+| Browser | OK | DIFETTO | NON IMPL | Totale |
+|---|---:|---:|---:|---:|
+| chromium | 1231 | 0 | 1 | 1232 |
+| webkit | 1231 | 0 | 1 | 1232 |

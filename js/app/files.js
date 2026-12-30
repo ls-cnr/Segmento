@@ -97,12 +97,12 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
       if (!sc || !paper || !c) return;
       const sr = sc.getBoundingClientRect(), pr = paper.getBoundingClientRect();
       const r = (v) => Math.round(v * 100) / 100;
-      c.view = { zoom: r(this.zoom), scrollX: r((sr.left - pr.left) / this.zoom), scrollY: r((sr.top - pr.top) / this.zoom) };
+      c.view = { zoom: this.zoom < 0.1 ? Math.round(this.zoom * 1e4) / 1e4 : r(this.zoom), scrollX: r((sr.left - pr.left) / this.zoom), scrollY: r((sr.top - pr.top) / this.zoom) };
       this.doc.view = { canvas: c.id };
     },
     applyView() {
       const v = this.canvas().view;
-      if (!v || !(v.zoom >= 0.1 && v.zoom <= 8) || !Number.isFinite(v.scrollX) || !Number.isFinite(v.scrollY)) { this.applyStartZoom(); return; } // no view saved: as a new document
+      if (!v || !(v.zoom >= 0.01 && v.zoom <= 8) || !Number.isFinite(v.scrollX) || !Number.isFinite(v.scrollY)) { this.applyStartZoom(); return; } // no view saved: as a new document
       const sc = $('#scroller'); if (!sc) return;
       this.zoom = v.zoom; this.render();
       const sr = sc.getBoundingClientRect(), pr = $('#paper').getBoundingClientRect();

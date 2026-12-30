@@ -609,10 +609,15 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     },
 
     /* ----- zoom ----- */
+    // 10%, or less when that is what it takes to see all of a very large page.
+    minZoom() {
+      const sc = $('#scroller'), c = this.canvas();
+      return Math.max(0.01, Math.min(0.1, (sc.clientWidth - 80) / c.width, (sc.clientHeight - 80) / c.height));
+    },
     setZoom(z, anchor, { preview = false } = {}) {
       if (!Number.isFinite(z)) return;
       if (!preview) this.finishZoomGesture?.();
-      z = Math.max(0.1, Math.min(8, z));
+      z = Math.max(this.minZoom(), Math.min(8, z));
       const sc = $('#scroller');
       const rect = sc.getBoundingClientRect();
       const ax = anchor ? anchor.cx - rect.left : rect.width / 2, ay = anchor ? anchor.cy - rect.top : rect.height / 2;
@@ -635,13 +640,13 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
     zoomFit() {
       const sc = $('#scroller'), c = this.canvas();
       const z = Math.min((sc.clientWidth - 80) / c.width, (sc.clientHeight - 80) / c.height);
-      this.setZoom(Math.max(0.1, Math.floor(z * 100) / 100));
+      this.setZoom(z < 0.1 ? z : Math.floor(z * 100) / 100);
     },
     // The area's width fills the visible canvas, with a thin grey margin each side; the top of the area stays in view.
     zoomFitWidth(margin = 12) {
       const sc = $('#scroller'), c = this.canvas();
       // the vertical scrollbar may appear or go away with the new zoom: a second pass uses the final width
-      for (let pass = 0; pass < 2; pass++) this.setZoom(Math.max(0.1, (sc.clientWidth - 2 * margin) / c.width));
+      for (let pass = 0; pass < 2; pass++) this.setZoom((sc.clientWidth - 2 * margin) / c.width);
       const paper = $('#paper').getBoundingClientRect(), r = sc.getBoundingClientRect();
       sc.scrollLeft += paper.left - (r.left + margin);
       if (paper.height > sc.clientHeight - 2 * margin) sc.scrollTop += paper.top - (r.top + 40); // room for the area caption
@@ -1040,7 +1045,7 @@ of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
         motion = { doc: this.doc, canvas: this.canvas(), time: performance.now(),
           anchor: { ...anchor, point: this.toPage({ clientX: anchor.cx, clientY: anchor.cy }) } };
       }
-      motion.target = Math.max(.1, Math.min(8, target));
+      motion.target = Math.max(this.minZoom(), Math.min(8, target));
       if (!zoomFrame) zoomFrame = requestAnimationFrame(zoomStep);
       clearTimeout(zoomIdle); zoomIdle = setTimeout(finishZoom, 140);
     };
