@@ -9,7 +9,7 @@ const intro=q('#hint').textContent;
 function showExample(){
  q('#hint').textContent=tips[current]||intro;
  q('#edit').textContent=current?'Open in Segmento ↗':'Open full canvas ↗';
- q('#edit').href='app/2.0/index.html?example='+samples[current];
+ q('#edit').href='app/2.1/index.html?example='+samples[current];
  q('#download').href='examples/'+samples[current]+'.oc';
 }
 const views=[[2592,1466,5400],[842,494,1690],[2592,494,1690],[4342,494,1690],[4342,2440,1690],[2592,2440,1690],[842,2440,1690]];

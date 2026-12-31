@@ -1,27 +1,27 @@
 {
-  "version": "2.0.1",
-  "pub_date": "2026-12-26T17:31:29Z",
-  "notes": "## What's new\n\n- **Undo**: with a full history (200 steps), opening the list of the Model tool or importing some Mermaid diagrams no longer makes the drawing disappear at the next ⌘Z / Ctrl+Z.\n- **Much faster with images and textures**: only the objects that change are redrawn, and undo no longer keeps a copy of every image at every step, so it takes far less memory.\n- **Tabs**: when you go back to a tab, you are still inside the group you were editing.\n- **Undo and redo, tidier**: an action that changes nothing no longer adds an empty step, and a click on a handle without dragging no longer clears Redo.\n\nUnder the hood, tools, menus, layouts and diagram kinds are now independent parts. Documents stay in the .oc 1.2 format.",
-  "notes_it": "## Novità\n\n- **Annulla**: con la storia piena (200 passi), aprire l'elenco dello strumento Modello o importare alcuni diagrammi Mermaid non fa più sparire il disegno al successivo ⌘Z / Ctrl+Z.\n- **Molto più veloce con immagini e texture**: si ridisegnano solo gli oggetti che cambiano, e Annulla non conserva più una copia di ogni immagine a ogni passo, quindi usa molta meno memoria.\n- **Schede**: tornando a una scheda si è ancora dentro il gruppo che si stava modificando.\n- **Annulla e Ripeti più puliti**: un'azione che non cambia nulla non aggiunge più un passo a vuoto, e un clic su una maniglia senza trascinare non svuota più Ripeti.\n\nDietro le quinte, strumenti, menu, layout e tipi di diagramma sono ora parti indipendenti. I documenti restano nel formato .oc 1.2.",
-  "release": "https://github.com/ls-cnr/Segmento/releases/tag/v2.0.1",
-  "web": "https://ls-cnr.github.io/Segmento/app/2.0/",
-  "manual": "https://ls-cnr.github.io/Segmento/2.0/",
+  "version": "2.1.0",
+  "pub_date": "2026-12-31T12:07:22Z",
+  "notes": "## What's new\n\n- **Pattern fill**: fill a shape with one of eleven patterns (lines, grid, bricks, slabs, planks, hexagons and more), and choose its size, line width, angle and colors. In PDF and EPS the lines stay sharp.\n- **Mac**: a document opened from the Finder while Segmento was closed is no longer covered by an empty window.\n- **Open**: in some browsers the command sometimes did not show the window to choose a file. Now it always does.\n- **Very large pages** can be seen whole, also below 10% zoom.\n- **Rotated objects**: the pointer on the handles shows the right direction.\n\nDocuments that use a pattern are saved in the .oc 1.3 format: Segmento 2.0 opens them, with a warning, but shows those shapes without a fill. All the others keep the format they had.",
+  "notes_it": "## Novità\n\n- **Riempimento a reticolo**: riempi una forma con uno di undici motivi (linee, griglia, mattoni, lastre, assi, esagoni e altri) e scegli modulo, spessore delle linee, angolo e colori. In PDF ed EPS le linee restano nitide.\n- **Mac**: un documento aperto dal Finder con Segmento chiuso non resta più coperto da una finestra vuota.\n- **Apri**: in alcuni browser il comando a volte non mostrava la finestra per scegliere il file. Ora la mostra sempre.\n- **Pagine molto grandi** visibili per intero, anche sotto il 10% di zoom.\n- **Oggetti ruotati**: il puntatore sulle maniglie mostra la direzione giusta.\n\nI documenti che usano un reticolo sono salvati nel formato .oc 1.3: Segmento 2.0 li apre con un avviso, ma mostra quelle forme senza riempimento. Tutti gli altri mantengono il formato che avevano.",
+  "release": "https://github.com/ls-cnr/Segmento/releases/tag/v2.1.0",
+  "web": "https://ls-cnr.github.io/Segmento/app/2.1/",
+  "manual": "https://ls-cnr.github.io/Segmento/2.1/",
   "platforms": {
     "darwin-aarch64": {
-      "url": "https://github.com/ls-cnr/Segmento/releases/download/v2.0.1/Segmento-2.0.1-macOS-arm64.app.tar.gz",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTbjhDUmNwTW9kZlI1TERMUDFmN2hhbk5ZeDZvWG8zZmhEaVNzcEdSWDBwQ01jQzlWcDl4NmlHUUkxNkxnc2pVd081YTBVSEszc0JTVGdVMGJ6a3kyUVFsTVpTK2JoZVFVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MzA2MjU5CWZpbGU6U2VnbWVudG8uYXBwLnRhci5negl2ZXJzaW9uOjIuMC4xCitMKzMrUjNIOE1DMUJHNXhzVGo3bXJGSStQZnkxYlZTakUwdUpVaDVXdStuSFNzUXp0UjZCYXRrV0UrOVh6QVZibEZCUkhpaUs5ZDRuT29CQ3M0NURnPT0K"
+      "url": "https://github.com/ls-cnr/Segmento/releases/download/v2.1.0/Segmento-2.1.0-macOS-arm64.app.tar.gz",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTbjhDUmNwTW9kZmQ1UVVHQUNyNTFzZllSZWpzUGl2ZUNoa2o2WDJYQjE4U0c1Tm9IOXhLQ0V4Y3BpSVBHQmx5emgzU1VaT09kN0N5WWk3QzRlMkNOT0x1dDY1OHQvckFJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NzE4ODE5CWZpbGU6U2VnbWVudG8uYXBwLnRhci5negl2ZXJzaW9uOjIuMS4wCkZNdHp1TTdTemxIQ1pSU0RQVHA1KzRnTnR0SThhUUJ2TXlQZHVFMnBFY2ZQQkN0V2pBYzhRVzFRUllVNXlWUE9OOUNaVDlvR2p4Q3I1aXZyVE82ZENRPT0K"
     },
     "darwin-x86_64": {
-      "url": "https://github.com/ls-cnr/Segmento/releases/download/v2.0.1/Segmento-2.0.1-macOS-x64.app.tar.gz",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTbjhDUmNwTW9kZlZUVEdHWFIyM2VkdUxabElrTWJjVmNwYXhiV2VXSmdtN2V3ZytDQkNyN3FkK3JhbTZiWUtDSVRocDdRekQybEhnR05uR0pmRi9aN3J5V3ExMjFkYlEwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MzA2MjAzCWZpbGU6U2VnbWVudG8uYXBwLnRhci5negl2ZXJzaW9uOjIuMC4xCkRFVFI4RWMxaHJyelNZU1hFVVk2UVRVRkpzY1VjR1J6NzRJTkhRaTE3VkRHQ3VEanlXNFlmbkVKT1RCOHRTcFRXMW5KNUlhQTNVT25xRzN2b2VhbERRPT0K"
+      "url": "https://github.com/ls-cnr/Segmento/releases/download/v2.1.0/Segmento-2.1.0-macOS-x64.app.tar.gz",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTbjhDUmNwTW9kZmN1WEV5MWRnaXVhOTRmd1F0bFpDK1RveVV4V0M5UXZ5d3A1eXFQUGZtMWVGZEh0OFg5bEdsODdjZXFiSXEyUUtLcm1sd2drV3V6ZHo1RnNZd3JhRnd3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NzE4NTc0CWZpbGU6U2VnbWVudG8uYXBwLnRhci5negl2ZXJzaW9uOjIuMS4wClNEVURsZXUvRVdJanBWQm1pWDZra2U3V0ZsUTFzT1FQOTEwN3B3VWc0RjYwdFFzVEQ2QnFmMUNzOEJVWWJqWDRiamFXTUV2bUhKSU91dWNJQ0NocUNBPT0K"
     },
     "windows-x86_64": {
-      "url": "https://github.com/ls-cnr/Segmento/releases/download/v2.0.1/Segmento-2.0.1-Windows-x64-setup.exe",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTbjhDUmNwTW9kZmJ6K0grWW52aFF5YUxGMmxvVVlaRTJleS9ZaHNNcEdEZDFPeDh1VzIvTHQ1UFBRS08rMnMwU0xMYnNwT0R1QWZsYTh3SFNsTDV0M01GZ3RZeHJwdndFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MzA1MjUzCWZpbGU6U2VnbWVudG9fMi4wLjFfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjIuMC4xCnVLV08wcHZ4NFU0TGFPZ2dLNzdIdHNNZkw1YlBFQ3lKcENwZEs1Zi9KVUY1bkNHZGVpSm93S21GTCtqQ1I0SUhZVHRVUERlckJOd0tUcGwreWp3bUJBPT0K"
+      "url": "https://github.com/ls-cnr/Segmento/releases/download/v2.1.0/Segmento-2.1.0-Windows-x64-setup.exe",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTbjhDUmNwTW9kZlVGUGVGcmppakxPdVJhdmxQTWk4bGovM1JmbWduS21hZXJUNU42eU1ZQWJJVUJaaDJxQkJsb1J6UzdHM3N6YzFiMXZtYTBkclZZaHlrWGU1bGJZZ0FvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NzE4NDQyCWZpbGU6U2VnbWVudG9fMi4xLjBfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjIuMS4wCjVmc0F5SkswZzV3WjZ6K2FLTlRucERZWDBpUmFYalNJa3Zmd3hLWFZiamRMQ3lrRXpldzBPSlgvSDR4a1VjVm1MZjVrTUZxbUxkWlJmeGg2ZjlLZkJ3PT0K"
     },
     "linux-x86_64": {
-      "url": "https://github.com/ls-cnr/Segmento/releases/download/v2.0.1/Segmento-2.0.1-Linux-x64.AppImage",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTbjhDUmNwTW9kZmZ1VVRLdmtUMUw4ZnNORG1OL1U3WklLUXpsdTB6cTlzRytGTEExR3JFTVhsZzFNUXZLOEJzV3NzZW90SklsSDNjeWQxTzZMMUVPU3lodVgrRWFDSlFzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MzA1Mjg3CWZpbGU6U2VnbWVudG9fMi4wLjFfYW1kNjQuQXBwSW1hZ2UJdmVyc2lvbjoyLjAuMQowT0tKSko1aEczSk9ZNmdrVVU5YlBHUHJ1U0ttMmxpeWY4eFk4NTlEZ21EZkNzZkdQNGt5ekdtUUp3bEhVL0dKSWZ2SWFINXJxckVUbFlEd1o4aFBDUT09Cg=="
+      "url": "https://github.com/ls-cnr/Segmento/releases/download/v2.1.0/Segmento-2.1.0-Linux-x64.AppImage",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTbjhDUmNwTW9kZlhWOGVXMmNieDdVZ2t3bERubVNXd21yS0NRUmtUUjVabHZUVWlXVFdadU9SZ1BmRzB2WCtsRG0yczVpK2EvcnRsRGlWSmFVRExxRHBtSnRMK0pMZndnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NzE4NDIwCWZpbGU6U2VnbWVudG9fMi4xLjBfYW1kNjQuQXBwSW1hZ2UJdmVyc2lvbjoyLjEuMApEb3ZtS2pNcndLSFhLcE8zbENXYnJPNnZyWDVrQkdzTWg3MG1HYWk1RnJtQklWVnNQOXhTK0syUU9aRGl2b1NCd1Y2dDMydHVkdDlLUGgvK05ZM0xCdz09Cg=="
     }
   }
 }
