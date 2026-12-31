@@ -6,7 +6,7 @@
 </a>
 
 <p align="center">
-  <strong><a href="https://ls-cnr.github.io/Segmento/">Website</a></strong>　·　<a href="https://ls-cnr.github.io/Segmento/app/2.0/">Try online</a>　·　<a href="https://github.com/ls-cnr/Segmento/releases/latest">Download</a>　·　<a href="https://ls-cnr.github.io/Segmento/2.0/">Manual</a>　·　<a href="https://ls-cnr.github.io/Segmento/academy/">Academy</a>
+  <strong><a href="https://ls-cnr.github.io/Segmento/">Website</a></strong>　·　<a href="https://ls-cnr.github.io/Segmento/app/2.1/">Try online</a>　·　<a href="https://github.com/ls-cnr/Segmento/releases/latest">Download</a>　·　<a href="https://ls-cnr.github.io/Segmento/2.1/">Manual</a>　·　<a href="https://ls-cnr.github.io/Segmento/academy/">Academy</a>
 </p>
 
 Segmento is a free, open-source diagram editor for **macOS, Windows, Linux and the web**. Sketch an idea by hand, turn it into a UML model or plan a project with a Gantt chart. When you change the structure, Segmento can rearrange the diagram for you.
@@ -53,7 +53,7 @@ Download the file for your system from [Releases](https://github.com/ls-cnr/Segm
 | Windows 10 or 11 | `…-Windows-x64-setup.exe` |
 | Linux, any distribution | `…-Linux-x64.AppImage` |
 | Debian, Ubuntu | `…-Linux-x64.deb` |
-| Any system, in the browser | `…-web.zip`, or the [online edition](https://ls-cnr.github.io/Segmento/app/2.0/) |
+| Any system, in the browser | `…-web.zip`, or the [online edition](https://ls-cnr.github.io/Segmento/app/2.1/) |
 
 The packages are not signed with a paid certificate, so the first start shows a warning:
 
@@ -76,7 +76,7 @@ To run the web ZIP on your computer, extract it, open a terminal in its folder a
 4. Choose **Object** or **Model** for a diagram that arranges itself.
 5. Save the `.oc` document, then export a copy to share.
 
-The [manual](https://ls-cnr.github.io/Segmento/2.0/) has fifteen illustrated chapters, in English. Its sources are in [`docs/manual/`](docs/manual/); after editing `content.json`, run `node scripts/build-manual.mjs`.
+The [manual](https://ls-cnr.github.io/Segmento/2.1/) has fifteen illustrated chapters, in English. Its sources are in [`docs/manual/`](docs/manual/); after editing `content.json`, run `node scripts/build-manual.mjs`.
 
 </details>
 
@@ -115,7 +115,7 @@ A version tag starts [the workflow](.github/workflows/release.yml) that builds t
 ## Document format
 
 
-A `.oc` document is a ZIP archive with JSON, images and a preview. The format is described in [FORMATO_OGCLONE.md](docs/FORMATO_OGCLONE.md) (in Italian). Documents from Segmento 1.0 open normally; Segmento 1.0 opens 2.0 documents with a warning.
+A `.oc` document is a ZIP archive with JSON, images and a preview. The format is described in [FORMATO_OGCLONE.md](docs/FORMATO_OGCLONE.md) (in Italian). Documents from Segmento 1.0 open normally; Segmento 1.0 opens 2.x documents with a warning.
 
 [Report a bug or suggest a feature](https://github.com/ls-cnr/Segmento/issues)
 

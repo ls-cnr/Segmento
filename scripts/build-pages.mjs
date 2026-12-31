@@ -28,6 +28,12 @@ for (const entry of readdirSync(join(source, 'images'), { withFileTypes: true })
 const web = join(root, 'dist/web', 'Segmento-' + releaseVersion + '-web');
 if (!existsSync(join(web, 'index.html'))) throw new Error('Run python3 scripts/package-web.py first');
 cpSync(web, join(output, 'app', version), { recursive: true });
+// The home page opens its examples in the app (?example=…): example.js, in the gh-pages branch, loads them
+if (existsSync(join(output, 'example.js'))) {
+  const page = join(output, 'app', version, 'index.html'), html = readFileSync(page, 'utf8');
+  if (!html.includes('</body>')) throw new Error('No </body> in the web app: the examples of the home page would not open');
+  writeFileSync(page, html.replace('</body>', '<script src="../../example.js"></script></body>'));
+}
 // The home page and its pictures now live in the gh-pages branch, where they are edited: never replaced here (they are
 // made only in an empty folder). Its version and download links (releases/download/vX.Y.Z) are updated there by hand.
 if (!existsSync(join(output, 'index.html'))) {

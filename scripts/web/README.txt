@@ -1,10 +1,10 @@
 SEGMENTO — WEB EDITION
 
 Use online, with no installation:
-https://ls-cnr.github.io/Segmento/app/2.0/
+https://ls-cnr.github.io/Segmento/app/2.1/
 
 User manual:
-https://ls-cnr.github.io/Segmento/2.0/
+https://ls-cnr.github.io/Segmento/2.1/
 
 LOCAL USE
 1. Extract the complete ZIP archive. Keep index.html, css, js and assets together.
