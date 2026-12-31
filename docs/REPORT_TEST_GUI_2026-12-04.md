@@ -3772,3 +3772,11 @@ Non provata nell'app impacchettata (Tauri).
 |---|---:|---:|---:|---:|
 | chromium | 1232 | 0 | 1 | 1233 |
 | webkit | 1232 | 0 | 1 | 1233 |
+
+## 2026-12-31 — Versione 2.1.0 (ramo `release-2.1`, non ancora pubblicata)
+
+- **Contenuto:** numero di versione, note (`docs/release-notes/2.1.0*.md`), manuale e README. I test 51.x sugli aggiornamenti seguono la versione corrente invece di numeri fissi.
+- **Difetto del sito:** pubblicando la 2.0.1, `scripts/build-pages.mjs` aveva tolto dalla web app la riga che carica gli esempi della home (`example.js`). Ora la rimette. Nella copia locale del sito 2.1 si aprono 17 esempi, compresi due delle mappe.
+- **Pacchetti:** prova su GitHub 52948512652 riuscita su macOS (Apple e Intel), Windows e Linux; firme valide.
+- **App per Apple silicon, provata sul Mac:** aperta da un documento, una sola finestra; senza documento, una sola finestra; preferenze conservate. Non provati a mano salvataggio ed esportazione nell'app.
+- **Suite completa** in quattro parti, con i test di SegmentoMap in corso sullo stesso computer: 2435 OK, 29 tempi scaduti, 2 NON IMPL. Rilanciati per intero gli 8 file coinvolti: resta un tempo scaduto (1.2.1 in WebKit), che da solo passa 3 volte su 3 in 10–13 s. Nessun risultato sbagliato.
